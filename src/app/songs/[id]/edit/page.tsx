@@ -1,9 +1,14 @@
 import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
+import type { Song } from '@/t/database'
 
 interface PageProps {
   params: Promise<{ id: string }>
+}
+
+type SongEditData = Song & {
+  song_tags: { tag: string }[]
 }
 
 export default async function EditSongPage({ params }: PageProps) {
@@ -13,7 +18,11 @@ export default async function EditSongPage({ params }: PageProps) {
 
   if (!user) redirect('/?auth=login')
 
-  const { data: song } = await supabase.from('songs').select('*, song_tags(tag)').eq('id', id).single()
+  const { data: song } = await supabase
+    .from('songs')
+    .select('*, song_tags(tag)')
+    .eq('id', id)
+    .single() as { data: SongEditData | null }
 
   if (!song) notFound()
   if (song.owner_id !== user.id) redirect('/mine')

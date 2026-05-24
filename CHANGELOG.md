@@ -1,5 +1,51 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.12 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.13 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.13] — 2025-05-24 — TypeScript Fix: songs/[id]/edit/page.tsx owner_id Type Error
+
+### 🔴 באג קריטי — Build נכשל: "Property 'owner_id' does not exist on type 'never'"
+
+**סיבת הבעיה:** ב-`src/app/songs/[id]/edit/page.tsx`, השאילתה ל-`songs` עם `.single()` לא קיבלה type annotation, אז TypeScript הסיק שהתוצאה היא `never`. כשניסינו לגשת ל-`song.owner_id` בבדיקת הבעלות, TypeScript התלונן.
+
+**שגיאה ב-Netlify:**
+```
+Error: Property 'owner_id' does not exist on type 'never'
+Location: src/app/songs/[id]/edit/page.tsx:19
+```
+
+**תיקון:**
+- הגדרנו `type SongEditData` המרכיב את `Song` עם `song_tags`
+- הוספנו `import type { Song } from '@/t/database'`
+- הוספנו type assertion: `as { data: SongEditData | null }`
+- TypeScript עכשיו יודע ש-`song.owner_id` קיים
+
+### ✅ קוד אחרי התיקון
+```typescript
+import type { Song } from '@/t/database'
+
+type SongEditData = Song & {
+  song_tags: { tag: string }[]
+}
+
+const { data: song } = await supabase
+  .from('songs')
+  .select('*, song_tags(tag)')
+  .eq('id', id)
+  .single() as { data: SongEditData | null }
+
+if (!song) notFound()
+if (song.owner_id !== user.id) redirect('/mine') // ✅ עובד!
+```
+
+**למה זה עובד:**
+- TypeScript יודע שכל שדה מ-`Song` קיים ב-`song`
+- `owner_id` מוגדר ב-interface `Song` ב-`database.ts`
+- הבדיקה `song.owner_id !== user.id` עובדת ללא שגיאות
+
+**קבצים שהשתנו:**
+- `src/app/songs/[id]/edit/page.tsx` — תיקון type assertion
 
 ---
 
