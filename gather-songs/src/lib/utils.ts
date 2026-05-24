@@ -1,0 +1,73 @@
+import { clsx, type ClassValue } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+export function formatDuration(seconds: number | null): string {
+  if (!seconds) return '--:--'
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function formatRelativeDate(dateString: string): string {
+  const date = new Date(dateString)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+  const diffMinutes = Math.floor(diffMs / (1000 * 60))
+
+  if (diffMinutes < 1) return 'עכשיו'
+  if (diffMinutes < 60) return `לפני ${diffMinutes} דקות`
+  if (diffHours < 24) return `לפני ${diffHours} שעות`
+  if (diffDays === 1) return 'אתמול'
+  if (diffDays < 7) return `לפני ${diffDays} ימים`
+  if (diffDays < 30) return `לפני ${Math.floor(diffDays / 7)} שבועות`
+  if (diffDays < 365) return `לפני ${Math.floor(diffDays / 30)} חודשים`
+  return `לפני ${Math.floor(diffDays / 365)} שנים`
+}
+
+export function getYouTubeEmbedUrl(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+  ]
+  for (const pattern of patterns) {
+    const match = url.match(pattern)
+    if (match) return `https://www.youtube.com/embed/${match[1]}`
+  }
+  return null
+}
+
+export function getSpotifyEmbedUrl(url: string): string | null {
+  const match = url.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/)
+  if (match) return `https://open.spotify.com/embed/${match[1]}/${match[2]}`
+  return null
+}
+
+export function isExternalUrl(url: string): boolean {
+  return url.startsWith('http://') || url.startsWith('https://')
+}
+
+export function truncate(str: string, length: number): string {
+  if (str.length <= length) return str
+  return str.slice(0, length) + '...'
+}
+
+export function generateStoragePath(userId: string, songId: string, fileName: string): string {
+  const sanitized = fileName.replace(/[^a-zA-Z0-9._-]/g, '_')
+  return `${userId}/${songId}/${Date.now()}_${sanitized}`
+}
+
+export function generateAvatarPath(userId: string, fileName: string): string {
+  const ext = fileName.split('.').pop() || 'jpg'
+  return `${userId}/avatar_${Date.now()}.${ext}`
+}

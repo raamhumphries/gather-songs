@@ -1,0 +1,170 @@
+import { Suspense } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { MapPin, Users, MessageCircle } from 'lucide-react'
+import { createClient } from '@/lib/supabase/server'
+import { PartnerFilters } from '@/components/network/PartnerFilters'
+
+interface PageProps {
+  searchParams: Promise<Record<string, string>>
+}
+
+async function getCreators(params: Record<string, string>) {
+  const supabase = await createClient()
+  let query = supabase
+    .from('profiles')
+    .select(`
+      id, username, display_name, avatar_url, bio, city,
+      expertise: profile_expertise_tags (tag),
+      looking: profile_looking_for_tags (tag)
+    `)
+    .not('username', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(60)
+
+  if (params.expertise) {
+    query = query.in(
+      'id',
+      (
+        await supabase.from('profile_expertise_tags').select('profile_id').eq('tag', params.expertise)
+      ).data?.map((r) => r.profile_id) ?? []
+    )
+  }
+
+  const { data } = await query
+  return data ?? []
+}
+
+async function getUser() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  return user
+}
+
+type Creator = {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  bio: string | null
+  city: string | null
+  expertise: { tag: string }[]
+  looking: { tag: string }[]
+}
+
+function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: boolean }) {
+  const expertiseTags = creator.expertise?.map((e) => e.tag) ?? []
+  const lookingTags = creator.looking?.map((l) => l.tag) ?? []
+
+  return (
+    <div className="glass rounded-2xl p-5 flex flex-col gap-4 hover:border-white/15 border border-white/5 transition-all">
+      <div className="flex items-start gap-3">
+        {creator.avatar_url ? (
+          <Image
+            src={creator.avatar_url}
+            alt={creator.display_name || creator.username}
+            width={48}
+            height={48}
+            className="rounded-xl object-cover flex-shrink-0"
+          />
+        ) : (
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-lg font-bold text-white flex-shrink-0">
+            {(creator.display_name || creator.username)?.[0]?.toUpperCase()}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-white truncate">{creator.display_name || creator.username}</p>
+          <p className="text-white/40 text-xs truncate">@{creator.username}</p>
+          {creator.city && (
+            <p className="text-white/40 text-xs flex items-center gap-1 mt-0.5">
+              <MapPin className="w-2.5 h-2.5" />
+              {creator.city}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {creator.bio && (
+        <p className="text-white/60 text-sm leading-relaxed line-clamp-2">{creator.bio}</p>
+      )}
+
+      {expertiseTags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {expertiseTags.slice(0, 4).map((t) => (
+            <span key={t} className="badge text-xs bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{t}</span>
+          ))}
+          {expertiseTags.length > 4 && (
+            <span className="badge text-xs text-white/30">+{expertiseTags.length - 4}</span>
+          )}
+        </div>
+      )}
+
+      {lookingTags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 items-center">
+          <span className="text-xs text-white/30">מחפש:</span>
+          {lookingTags.slice(0, 3).map((t) => (
+            <span key={t} className="badge text-xs bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2 mt-auto pt-2 border-t border-white/5">
+        <Link href={`/pro/${creator.username}`} className="btn-ghost flex-1 text-sm py-1.5 text-center">
+          פרופיל
+        </Link>
+        {isLoggedIn ? (
+          <Link href={`/inbox?to=${creator.id}`} className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
+            <MessageCircle className="w-3.5 h-3.5" />
+            שלח הודעה
+          </Link>
+        ) : (
+          <Link href="/?auth=login" className="btn-ghost flex-1 text-sm py-1.5 text-center text-white/40">
+            <MessageCircle className="w-3.5 h-3.5 inline ml-1" />
+            צור קשר
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default async function NetworkPage({ searchParams }: PageProps) {
+  const params = await searchParams
+  const [creators, user] = await Promise.all([getCreators(params), getUser()])
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-7xl">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+          <Users className="w-8 h-8 text-violet-400" />
+          חפש שותפי יצירה
+        </h1>
+        <p className="text-white/50">מצא זמרים, מפיקים, מלחינים, ומוזיקאים לשיתוף פעולה</p>
+      </div>
+
+      <div className="flex gap-8 items-start">
+        <aside className="hidden lg:block w-56 flex-shrink-0 glass rounded-2xl p-4 sticky top-24">
+          <Suspense fallback={null}>
+            <PartnerFilters />
+          </Suspense>
+        </aside>
+
+        <main className="flex-1 min-w-0">
+          <p className="text-sm text-white/40 mb-4">{creators.length} יוצרים</p>
+          {creators.length === 0 ? (
+            <div className="text-center py-20 text-white/30">
+              <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p>לא נמצאו יוצרים</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              {(creators as Creator[]).map((c) => (
+                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} />
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  )
+}

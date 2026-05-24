@@ -1,0 +1,676 @@
+-- ============================================================
+-- GATHER SONGS - SUPABASE DATABASE SCHEMA
+-- פלטפורמת יוצרי מוזיקה ישראלית
+-- Version 1.0.0
+-- ============================================================
+-- Run this entire file in Supabase SQL Editor (once)
+-- ============================================================
+
+-- ============================================================
+-- EXTENSIONS
+-- ============================================================
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ============================================================
+-- ENUMS (Type definitions)
+-- ============================================================
+
+CREATE TYPE song_type_enum AS ENUM (
+  'complete_song',
+  'lyrics_only',
+  'melody_only'
+);
+
+CREATE TYPE readiness_enum AS ENUM (
+  'draft',
+  'in_progress',
+  'demo',
+  'ready'
+);
+
+CREATE TYPE contract_type_enum AS ENUM (
+  'A', 'B', 'C', 'D', 'E'
+);
+
+CREATE TYPE suggestion_type_enum AS ENUM (
+  'text',
+  'audio',
+  'video',
+  'link'
+);
+
+CREATE TYPE notification_type_enum AS ENUM (
+  'new_suggestion',
+  'new_rating',
+  'new_message',
+  'song_saved',
+  'new_follower'
+);
+
+-- ============================================================
+-- TABLE: profiles
+-- Extends auth.users — one row per registered user
+-- ============================================================
+CREATE TABLE profiles (
+  id                  UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  username            TEXT UNIQUE NOT NULL,
+  display_name        TEXT,
+  bio                 TEXT,
+  avatar_url          TEXT,
+  city                TEXT,
+  website_url         TEXT,
+  youtube_url         TEXT,
+  spotify_url         TEXT,
+  instagram_url       TEXT,
+  soundcloud_url      TEXT,
+  -- Private fields — never exposed publicly unless user opts in
+  phone               TEXT,
+  email_public        BOOLEAN NOT NULL DEFAULT FALSE,
+  phone_public        BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Map visibility
+  show_on_map         BOOLEAN NOT NULL DEFAULT FALSE,
+  map_lat             DECIMAL(10, 8),
+  map_lng             DECIMAL(11, 8),
+  map_location_label  TEXT,
+  -- Timestamps — immutable creation timestamp for proof
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: profile_expertise_tags
+-- What the creator can do (e.g., "Singer", "Producer")
+-- ============================================================
+CREATE TABLE profile_expertise_tags (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id  UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  tag         TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(profile_id, tag)
+);
+
+-- ============================================================
+-- TABLE: profile_looking_for_tags
+-- What the creator is seeking (e.g., "Lyricist", "Drummer")
+-- ============================================================
+CREATE TABLE profile_looking_for_tags (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id  UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  tag         TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(profile_id, tag)
+);
+
+-- ============================================================
+-- TABLE: songs
+-- Core content entity — every song/track/lyrics item
+-- ============================================================
+CREATE TABLE songs (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id         UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  title            TEXT NOT NULL,
+  description      TEXT,
+  song_type        song_type_enum NOT NULL DEFAULT 'complete_song',
+  readiness        readiness_enum NOT NULL DEFAULT 'draft',
+  genre            TEXT,
+  duration_seconds INTEGER,
+  -- CONTRACT: Immutable ownership fields — only owner can change
+  contract_type    contract_type_enum NOT NULL DEFAULT 'A',
+  -- EXTERNAL LINKS
+  youtube_url      TEXT,
+  spotify_url      TEXT,
+  -- MEDIA
+  cover_url        TEXT,
+  -- VISIBILITY
+  is_public        BOOLEAN NOT NULL DEFAULT TRUE,
+  -- STATS (auto-updated by triggers)
+  play_count       INTEGER NOT NULL DEFAULT 0,
+  average_rating   DECIMAL(3, 2),
+  rating_count     INTEGER NOT NULL DEFAULT 0,
+  -- TIMESTAMPS (immutable created_at for copyright proof)
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: song_files
+-- Actual media files attached to a song (in Supabase Storage)
+-- ============================================================
+CREATE TABLE song_files (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id          UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  owner_id         UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  file_path        TEXT NOT NULL,     -- Storage path: {owner_id}/{song_id}/{filename}
+  file_name        TEXT NOT NULL,
+  file_type        TEXT NOT NULL,     -- MIME type
+  file_size_bytes  BIGINT NOT NULL,
+  is_primary       BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: song_tags
+-- Searchable tags per song (genre, style, mood, etc.)
+-- ============================================================
+CREATE TABLE song_tags (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id    UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  tag        TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(song_id, tag)
+);
+
+-- ============================================================
+-- TABLE: song_ratings
+-- 1-5 star rating per user per song
+-- ============================================================
+CREATE TABLE song_ratings (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id    UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  rater_id   UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  rating     INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(song_id, rater_id)
+);
+
+-- ============================================================
+-- TABLE: song_saves
+-- Favorites / bookmarks per user
+-- ============================================================
+CREATE TABLE song_saves (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id    UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(song_id, user_id)
+);
+
+-- ============================================================
+-- TABLE: song_suggestions
+-- Reactions / feedback attached to a song
+-- Supports: text comment, link, or file attachment
+-- ============================================================
+CREATE TABLE song_suggestions (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id          UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  author_id        UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  suggestion_type  suggestion_type_enum NOT NULL DEFAULT 'text',
+  content          TEXT,          -- text or URL
+  file_path        TEXT,          -- storage path if file
+  file_name        TEXT,
+  file_type        TEXT,          -- MIME type
+  file_size_bytes  BIGINT,
+  is_deleted       BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: messages
+-- Direct messages between users
+-- ============================================================
+CREATE TABLE messages (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id         UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  recipient_id      UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  content           TEXT NOT NULL,
+  is_read           BOOLEAN NOT NULL DEFAULT FALSE,
+  read_at           TIMESTAMPTZ,
+  sender_deleted    BOOLEAN NOT NULL DEFAULT FALSE,
+  recipient_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: notifications
+-- In-app notifications per user
+-- ============================================================
+CREATE TABLE notifications (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  type           notification_type_enum NOT NULL,
+  title          TEXT NOT NULL,
+  body           TEXT,
+  reference_id   UUID,    -- e.g., song_id, message_id
+  reference_type TEXT,    -- 'song', 'message', 'profile'
+  is_read        BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- INDEXES (Performance optimization)
+-- ============================================================
+
+-- Songs — most frequent query patterns
+CREATE INDEX idx_songs_owner_id       ON songs(owner_id);
+CREATE INDEX idx_songs_song_type      ON songs(song_type);
+CREATE INDEX idx_songs_readiness      ON songs(readiness);
+CREATE INDEX idx_songs_genre          ON songs(genre);
+CREATE INDEX idx_songs_is_public      ON songs(is_public);
+CREATE INDEX idx_songs_contract_type  ON songs(contract_type);
+CREATE INDEX idx_songs_created_at     ON songs(created_at DESC);
+CREATE INDEX idx_songs_average_rating ON songs(average_rating DESC NULLS LAST);
+
+-- Song files
+CREATE INDEX idx_song_files_song_id   ON song_files(song_id);
+CREATE INDEX idx_song_files_owner_id  ON song_files(owner_id);
+
+-- Song tags — for tag-based filtering
+CREATE INDEX idx_song_tags_song_id    ON song_tags(song_id);
+CREATE INDEX idx_song_tags_tag        ON song_tags(tag);
+
+-- Ratings
+CREATE INDEX idx_song_ratings_song_id   ON song_ratings(song_id);
+CREATE INDEX idx_song_ratings_rater_id  ON song_ratings(rater_id);
+
+-- Saves / favorites
+CREATE INDEX idx_song_saves_song_id  ON song_saves(song_id);
+CREATE INDEX idx_song_saves_user_id  ON song_saves(user_id);
+
+-- Suggestions / reactions
+CREATE INDEX idx_song_suggestions_song_id   ON song_suggestions(song_id);
+CREATE INDEX idx_song_suggestions_author_id ON song_suggestions(author_id);
+
+-- Profiles
+CREATE INDEX idx_profiles_username      ON profiles(username);
+CREATE INDEX idx_profiles_show_on_map   ON profiles(show_on_map);
+CREATE INDEX idx_profiles_city          ON profiles(city);
+
+-- Profile tags
+CREATE INDEX idx_profile_expertise_profile    ON profile_expertise_tags(profile_id);
+CREATE INDEX idx_profile_expertise_tag        ON profile_expertise_tags(tag);
+CREATE INDEX idx_profile_looking_for_profile  ON profile_looking_for_tags(profile_id);
+CREATE INDEX idx_profile_looking_for_tag      ON profile_looking_for_tags(tag);
+
+-- Messages
+CREATE INDEX idx_messages_sender_id     ON messages(sender_id);
+CREATE INDEX idx_messages_recipient_id  ON messages(recipient_id);
+CREATE INDEX idx_messages_created_at    ON messages(created_at DESC);
+
+-- Notifications
+CREATE INDEX idx_notifications_user_id   ON notifications(user_id);
+CREATE INDEX idx_notifications_is_read   ON notifications(is_read);
+CREATE INDEX idx_notifications_created_at ON notifications(created_at DESC);
+
+-- ============================================================
+-- FUNCTIONS & TRIGGERS
+-- ============================================================
+
+-- Auto-update updated_at column
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_profiles_updated_at
+  BEFORE UPDATE ON profiles
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_songs_updated_at
+  BEFORE UPDATE ON songs
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_song_ratings_updated_at
+  BEFORE UPDATE ON song_ratings
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_song_suggestions_updated_at
+  BEFORE UPDATE ON song_suggestions
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================================
+-- Auto-create profile when a new user registers
+-- ============================================================
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS TRIGGER AS $$
+DECLARE
+  base_username TEXT;
+  final_username TEXT;
+  counter INT := 0;
+BEGIN
+  -- Generate username from email prefix
+  base_username := LOWER(REGEXP_REPLACE(SPLIT_PART(NEW.email, '@', 1), '[^a-z0-9_]', '_', 'g'));
+  final_username := base_username;
+
+  -- Ensure uniqueness
+  WHILE EXISTS (SELECT 1 FROM profiles WHERE username = final_username) LOOP
+    counter := counter + 1;
+    final_username := base_username || counter::TEXT;
+  END LOOP;
+
+  INSERT INTO profiles (id, username, display_name)
+  VALUES (
+    NEW.id,
+    final_username,
+    COALESCE(
+      NEW.raw_user_meta_data->>'display_name',
+      NEW.raw_user_meta_data->>'full_name',
+      SPLIT_PART(NEW.email, '@', 1)
+    )
+  );
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
+-- ============================================================
+-- Auto-update song rating stats when ratings change
+-- ============================================================
+CREATE OR REPLACE FUNCTION update_song_rating_stats()
+RETURNS TRIGGER AS $$
+DECLARE
+  target_song_id UUID;
+BEGIN
+  target_song_id := COALESCE(NEW.song_id, OLD.song_id);
+
+  UPDATE songs
+  SET
+    average_rating = (
+      SELECT ROUND(AVG(rating)::NUMERIC, 2)
+      FROM song_ratings
+      WHERE song_id = target_song_id
+    ),
+    rating_count = (
+      SELECT COUNT(*)
+      FROM song_ratings
+      WHERE song_id = target_song_id
+    )
+  WHERE id = target_song_id;
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_song_rating_insert
+  AFTER INSERT ON song_ratings
+  FOR EACH ROW EXECUTE FUNCTION update_song_rating_stats();
+
+CREATE TRIGGER trg_song_rating_update
+  AFTER UPDATE ON song_ratings
+  FOR EACH ROW EXECUTE FUNCTION update_song_rating_stats();
+
+CREATE TRIGGER trg_song_rating_delete
+  AFTER DELETE ON song_ratings
+  FOR EACH ROW EXECUTE FUNCTION update_song_rating_stats();
+
+-- ============================================================
+-- ROW LEVEL SECURITY (RLS)
+-- Enable on all tables with user content
+-- ============================================================
+
+ALTER TABLE profiles               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profile_expertise_tags ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profile_looking_for_tags ENABLE ROW LEVEL SECURITY;
+ALTER TABLE songs                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_files             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_tags              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_ratings           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_saves             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_suggestions       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications          ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================
+-- RLS POLICIES: profiles
+-- ============================================================
+
+-- Anyone (including guests) can read profiles
+CREATE POLICY "profiles_select_public"
+  ON profiles FOR SELECT
+  USING (true);
+
+-- Only the owner can update their own profile
+CREATE POLICY "profiles_update_own"
+  ON profiles FOR UPDATE
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
+
+-- Only the owner can delete their own profile
+CREATE POLICY "profiles_delete_own"
+  ON profiles FOR DELETE
+  USING (auth.uid() = id);
+
+-- ============================================================
+-- RLS POLICIES: profile tags
+-- ============================================================
+
+CREATE POLICY "expertise_tags_select_public"
+  ON profile_expertise_tags FOR SELECT
+  USING (true);
+
+CREATE POLICY "expertise_tags_insert_own"
+  ON profile_expertise_tags FOR INSERT
+  WITH CHECK (auth.uid() = profile_id);
+
+CREATE POLICY "expertise_tags_delete_own"
+  ON profile_expertise_tags FOR DELETE
+  USING (auth.uid() = profile_id);
+
+CREATE POLICY "looking_for_tags_select_public"
+  ON profile_looking_for_tags FOR SELECT
+  USING (true);
+
+CREATE POLICY "looking_for_tags_insert_own"
+  ON profile_looking_for_tags FOR INSERT
+  WITH CHECK (auth.uid() = profile_id);
+
+CREATE POLICY "looking_for_tags_delete_own"
+  ON profile_looking_for_tags FOR DELETE
+  USING (auth.uid() = profile_id);
+
+-- ============================================================
+-- RLS POLICIES: songs
+-- ============================================================
+
+-- Public songs visible to everyone; private songs only to owner
+CREATE POLICY "songs_select"
+  ON songs FOR SELECT
+  USING (is_public = true OR auth.uid() = owner_id);
+
+-- Authenticated users can insert their own songs
+CREATE POLICY "songs_insert_own"
+  ON songs FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = owner_id);
+
+-- Only owner can update their songs
+CREATE POLICY "songs_update_own"
+  ON songs FOR UPDATE
+  USING (auth.uid() = owner_id)
+  WITH CHECK (auth.uid() = owner_id);
+
+-- Only owner can delete their songs
+CREATE POLICY "songs_delete_own"
+  ON songs FOR DELETE
+  USING (auth.uid() = owner_id);
+
+-- ============================================================
+-- RLS POLICIES: song_files
+-- ============================================================
+
+-- Authenticated users can read files of accessible songs
+CREATE POLICY "song_files_select"
+  ON song_files FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_files.song_id
+        AND (songs.is_public = true OR songs.owner_id = auth.uid())
+    )
+  );
+
+-- Only owner can insert
+CREATE POLICY "song_files_insert_own"
+  ON song_files FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = owner_id);
+
+-- Only owner can delete
+CREATE POLICY "song_files_delete_own"
+  ON song_files FOR DELETE
+  USING (auth.uid() = owner_id);
+
+-- ============================================================
+-- RLS POLICIES: song_tags
+-- ============================================================
+
+CREATE POLICY "song_tags_select"
+  ON song_tags FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_tags.song_id
+        AND (songs.is_public = true OR songs.owner_id = auth.uid())
+    )
+  );
+
+CREATE POLICY "song_tags_insert_own"
+  ON song_tags FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_tags.song_id
+        AND songs.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "song_tags_delete_own"
+  ON song_tags FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_tags.song_id
+        AND songs.owner_id = auth.uid()
+    )
+  );
+
+-- ============================================================
+-- RLS POLICIES: song_ratings
+-- ============================================================
+
+CREATE POLICY "song_ratings_select"
+  ON song_ratings FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_ratings.song_id
+        AND (songs.is_public = true OR songs.owner_id = auth.uid())
+    )
+  );
+
+-- Authenticated users can rate songs they don't own
+CREATE POLICY "song_ratings_insert"
+  ON song_ratings FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND auth.uid() = rater_id
+    AND NOT EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_ratings.song_id
+        AND songs.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "song_ratings_update_own"
+  ON song_ratings FOR UPDATE
+  USING (auth.uid() = rater_id);
+
+CREATE POLICY "song_ratings_delete_own"
+  ON song_ratings FOR DELETE
+  USING (auth.uid() = rater_id);
+
+-- ============================================================
+-- RLS POLICIES: song_saves
+-- ============================================================
+
+-- Users can only see their own saves
+CREATE POLICY "song_saves_select_own"
+  ON song_saves FOR SELECT
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "song_saves_insert"
+  ON song_saves FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = user_id);
+
+CREATE POLICY "song_saves_delete_own"
+  ON song_saves FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- ============================================================
+-- RLS POLICIES: song_suggestions
+-- ============================================================
+
+CREATE POLICY "song_suggestions_select"
+  ON song_suggestions FOR SELECT
+  USING (
+    is_deleted = false
+    AND EXISTS (
+      SELECT 1 FROM songs
+      WHERE songs.id = song_suggestions.song_id
+        AND (songs.is_public = true OR songs.owner_id = auth.uid())
+    )
+  );
+
+CREATE POLICY "song_suggestions_insert"
+  ON song_suggestions FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND auth.uid() = author_id
+  );
+
+-- Author can soft-delete their suggestion
+CREATE POLICY "song_suggestions_update_own"
+  ON song_suggestions FOR UPDATE
+  USING (auth.uid() = author_id);
+
+-- ============================================================
+-- RLS POLICIES: messages
+-- ============================================================
+
+-- Only sender and recipient can read messages
+CREATE POLICY "messages_select"
+  ON messages FOR SELECT
+  USING (
+    auth.uid() = sender_id OR auth.uid() = recipient_id
+  );
+
+CREATE POLICY "messages_insert"
+  ON messages FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND auth.uid() = sender_id
+  );
+
+-- Both participants can mark messages or soft-delete
+CREATE POLICY "messages_update"
+  ON messages FOR UPDATE
+  USING (
+    auth.uid() = sender_id OR auth.uid() = recipient_id
+  );
+
+-- ============================================================
+-- RLS POLICIES: notifications
+-- ============================================================
+
+CREATE POLICY "notifications_select_own"
+  ON notifications FOR SELECT
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "notifications_update_own"
+  ON notifications FOR UPDATE
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "notifications_delete_own"
+  ON notifications FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- ============================================================
+-- END OF SCHEMA
+-- ============================================================

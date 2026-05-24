@@ -1,0 +1,85 @@
+import type { Metadata } from 'next'
+import './globals.css'
+import { Navbar } from '@/components/layout/Navbar'
+import { Footer } from '@/components/layout/Footer'
+import { createClient } from '@/lib/supabase/server'
+
+export const metadata: Metadata = {
+  title: 'Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית',
+  description: 'העלו שירים, מצאו שותפי יצירה, שתפו פעולה ובנו את הקריירה המוזיקלית שלכם.',
+  keywords: 'מוזיקה ישראלית, יוצרים, שירים, שיתוף פעולה, זמרים, מפיקים, כותבי שירים',
+  openGraph: {
+    title: 'Gather Songs',
+    description: 'פלטפורמת יוצרי המוזיקה הישראלית',
+    url: 'https://gather-songs.com',
+    siteName: 'Gather Songs',
+    locale: 'he_IL',
+    type: 'website',
+  },
+}
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  let profile = null
+  if (user) {
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, username, display_name, avatar_url')
+      .eq('id', user.id)
+      .single()
+    profile = data
+  }
+
+  return (
+    <html lang="he" dir="rtl" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
+        />
+        <link
+          rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossOrigin=""
+        />
+      </head>
+      <body className="bg-background text-text-primary font-sans antialiased">
+        {/* Background grid pattern */}
+        <div
+          className="fixed inset-0 pointer-events-none z-0"
+          style={{
+            backgroundImage: `
+              linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)
+            `,
+            backgroundSize: '40px 40px',
+          }}
+        />
+        {/* Hero ambient glow */}
+        <div
+          className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] pointer-events-none z-0"
+          style={{
+            background: 'radial-gradient(ellipse 80% 100% at 50% 0%, rgba(0, 229, 255, 0.07), transparent)',
+          }}
+        />
+
+        <div className="relative z-10 min-h-screen flex flex-col">
+          <Navbar user={user} profile={profile} />
+          <main className="flex-1">
+            {children}
+          </main>
+          <Footer />
+        </div>
+      </body>
+    </html>
+  )
+}
