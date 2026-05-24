@@ -1,5 +1,39 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.0 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.1 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.1] — 2025-05-24 — Netlify Build Fix: autoprefixer missing
+
+### 🔴 באג קריטי — Build נכשל: "Cannot find module 'autoprefixer'"
+
+**סיבת הבעיה:** Next.js דורש `autoprefixer` כדי לעבד CSS (במיוחד עם Tailwind), אבל החבילה **לא הייתה** ב-`devDependencies` של `package.json`.
+
+**שגיאה ב-Netlify:**
+```
+Error: Cannot find module 'autoprefixer'
+Require stack:
+- /opt/build/repo/node_modules/next/dist/build/webpack/config/blocks/css/index.js
+```
+
+**תיקון:**
+- הוספנו `"autoprefixer": "^10.4.20"` ל-`devDependencies` ב-`package.json`
+
+### ✅ package.json מעודכן
+```json
+"devDependencies": {
+  ...
+  "autoprefixer": "^10.4.20",
+  "postcss": "^8",
+  "tailwindcss": "^3.4.17",
+  ...
+}
+```
+
+**למה זה נדרש:**
+- Tailwind CSS משתמש ב-PostCSS
+- PostCSS צריך את autoprefixer כדי להוסיף vendor prefixes אוטומטית
+- Next.js מצפה למצוא אותו כשהוא מעבד CSS
 
 ---
 
