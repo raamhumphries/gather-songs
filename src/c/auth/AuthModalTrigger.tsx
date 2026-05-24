@@ -35,7 +35,7 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
   }
 
   if (!children) {
-    return <AuthModal isOpen={open} onClose={handleClose} defaultTab={tab} />
+    return open ? <AuthModal onClose={handleClose} initialMode={tab} /> : null
   }
 
   return (
@@ -43,7 +43,7 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
       <button onClick={() => setOpen(true)} className={className}>
         {children}
       </button>
-      <AuthModal isOpen={open} onClose={handleClose} defaultTab={tab} />
+      {open && <AuthModal onClose={handleClose} initialMode={tab} />}
     </>
   )
 }

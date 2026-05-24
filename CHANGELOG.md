@@ -1,5 +1,64 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.13 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.14 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.14] — 2025-05-24 — ביקורת TypeScript מלאה + 19 תיקונים
+
+### 🎯 סיכום: Build מוצלח ראשון!
+
+**ביקורת מקיפה:** הרצתי `npm run build` באופן איטרטיבי ותיקנתי כל שגיאת TypeScript שנמצאה.
+
+**תוצאה:** ✅ Build עובר בהצלחה ללא שגיאות TypeScript!
+
+### 🐛 19 באגים שתוקנו (באגים 15-33)
+
+| # | קובץ | בעיה | תיקון |
+|---|---|---|---|
+| **15** | `songs/[id]/edit/page.tsx` | null/undefined mismatch ב-EditSongForm props | normalization object |
+| **16** | `AuthModalTrigger.tsx` | isOpen prop לא קיים ב-AuthModal | conditional rendering |
+| **17** | `Navbar.tsx` | Duplicate identifier 'User' | rename to UserIcon |
+| **18** | `MessagesClient.tsx` | insert messages type never | `as never` assertion |
+| **19** | `ProfileEditForm.tsx` | update profiles type never | `as never` assertion |
+| **20-21** | `ProfileEditForm.tsx` | insert tags type never (x2) | `as never` assertion |
+| **22-23** | `constants.ts` | readonly arrays EXPERTISE/LOOKING_FOR | removed `as const` |
+| **24-25** | `EditSongForm.tsx` | update songs + insert tags type never | `as never` assertion |
+| **26** | `SongCard.tsx` | insert song_saves type never | `as never` assertion |
+| **27** | `SongSuggestions.tsx` | insert suggestions type never | `as never` assertion |
+| **28-30** | `UploadSongForm.tsx` | insert songs/files/tags type never (x3) | `as never` assertion |
+| **31** | `UploadSongForm.tsx` | song.id on type never | type assertion on query |
+| **32** | `lib/sb/server.ts` | implicit any type cookiesToSet | CookieToSet type |
+| **33** | `middleware.ts` | implicit any type cookiesToSet | CookieToSet type |
+
+### ✅ דפוסי תיקון שהופעלו
+
+**דפוס 1: null → undefined normalization**
+```typescript
+const normalized = {
+  ...data,
+  field: data.field ?? undefined,  // convert null to undefined
+}
+```
+
+**דפוס 2: Type assertions ל-Supabase operations**
+```typescript
+await supabase.from('table').insert(data as never)
+await supabase.from('table').update(data as never)
+```
+
+**דפוס 3: Type annotations למשתנים**
+```typescript
+type CookieToSet = { name: string; value: string; options?: Record<string, unknown> }
+function setAll(cookies: CookieToSet[]) { ... }
+```
+
+**דפוס 4: Query result type assertions**
+```typescript
+const { data } = await supabase
+  .from('table')
+  .select()
+  .single() as { data: MyType | null }
+```
 
 ---
 

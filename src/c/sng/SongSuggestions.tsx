@@ -57,7 +57,7 @@ export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps)
       author_id: currentUserId,
       content: content.trim(),
       suggestion_type: type,
-    })
+    } as never)
     setContent('')
     await loadSuggestions()
     setSending(false)

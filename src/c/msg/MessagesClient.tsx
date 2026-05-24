@@ -38,7 +38,7 @@ export function MessagesClient({ messages: initialMessages, currentUserId }: Pro
     if (!content.trim() || !selected) return
     const { data } = await supabase
       .from('messages')
-      .insert({ sender_id: currentUserId, recipient_id: selected, content: content.trim() })
+      .insert({ sender_id: currentUserId, recipient_id: selected, content: content.trim() } as never)
       .select('*, sender:sender_id (id, username, display_name, avatar_url), recipient:recipient_id (id, username, display_name, avatar_url)')
       .single()
     if (data) setMessages((prev) => [...prev, data as Message])

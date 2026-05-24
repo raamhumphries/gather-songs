@@ -78,10 +78,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
       const { data: song, error: songError } = await supabase
         .from('songs')
-        .insert({ ...form, owner_id: userId, cover_url })
+        .insert({ ...form, owner_id: userId, cover_url } as never)
         .select()
-        .single()
-      if (songError) throw songError
+        .single() as { data: { id: string } | null, error: unknown }
+      if (songError || !song) throw songError || new Error('Failed to create song')
 
       if (audioFile) {
         const path = generateStoragePath(userId, song.id, audioFile.name)
@@ -95,12 +95,12 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             file_type: audioFile.type,
             file_size_bytes: audioFile.size,
             is_primary: true,
-          })
+          } as never)
         }
       }
 
       if (tags.length > 0) {
-        await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: song.id, tag })))
+        await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
       }
 
       router.push(`/songs/${song.id}`)

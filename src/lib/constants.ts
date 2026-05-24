@@ -94,7 +94,7 @@ export const EXPERTISE_TAGS = [
   'מנצח/ת',
   'מפיק/ה מנהלי/ת',
   'מחבר/ת שירים',
-] as const
+]
 
 // ─── Looking For Tags ──────────────────────────────────────
 
@@ -115,7 +115,7 @@ export const LOOKING_FOR_TAGS = [
   'ערכאי/ת',
   'מיקסר/ת',
   'ספונסר / השקעה',
-] as const
+]
 
 // ─── File Upload Limits ────────────────────────────────────
 

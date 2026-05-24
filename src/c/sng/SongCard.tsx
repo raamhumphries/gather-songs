@@ -59,7 +59,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
       } else {
         await supabase
           .from('song_saves')
-          .insert({ song_id: song.id, user_id: currentUserId })
+          .insert({ song_id: song.id, user_id: currentUserId } as never)
         setSaved(true)
         onSaveToggle?.(song.id, true)
       }

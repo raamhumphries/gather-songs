@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   Music2, Menu, X, Upload, LayoutDashboard,
   Map, BookOpen, LogOut, Heart, MessageCircle,
-  User, ChevronDown, MicVocal, Users
+  User as UserIcon, ChevronDown, MicVocal, Users
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
@@ -156,7 +156,7 @@ export function Navbar({ user, profile }: NavbarProps) {
                             onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-hover)', e.currentTarget.style.color = 'var(--text-primary)')}
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
                           >
-                            <User className="w-4 h-4" />
+                            <UserIcon className="w-4 h-4" />
                             הפרופיל שלי
                           </Link>
                           <button

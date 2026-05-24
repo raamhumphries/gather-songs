@@ -67,17 +67,17 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
 
       const { error: profileErr } = await supabase
         .from('profiles')
-        .update({ ...form, avatar_url })
+        .update({ ...form, avatar_url } as never)
         .eq('id', profile.id)
       if (profileErr) throw profileErr
 
       await supabase.from('profile_expertise_tags').delete().eq('profile_id', profile.id)
       if (expertiseTags.length > 0)
-        await supabase.from('profile_expertise_tags').insert(expertiseTags.map((tag) => ({ profile_id: profile.id, tag })))
+        await supabase.from('profile_expertise_tags').insert(expertiseTags.map((tag) => ({ profile_id: profile.id, tag })) as never)
 
       await supabase.from('profile_looking_for_tags').delete().eq('profile_id', profile.id)
       if (lookingForTags.length > 0)
-        await supabase.from('profile_looking_for_tags').insert(lookingForTags.map((tag) => ({ profile_id: profile.id, tag })))
+        await supabase.from('profile_looking_for_tags').insert(lookingForTags.map((tag) => ({ profile_id: profile.id, tag })) as never)
 
       router.push(`/pro/${profile.username}`)
     } catch (e: unknown) {

@@ -27,10 +27,24 @@ export default async function EditSongPage({ params }: PageProps) {
   if (!song) notFound()
   if (song.owner_id !== user.id) redirect('/mine')
 
+  // Normalize null to undefined for component compatibility
+  const normalizedSong = {
+    id: song.id,
+    title: song.title,
+    description: song.description ?? undefined,
+    song_type: song.song_type,
+    genre: song.genre ?? undefined,
+    readiness: song.readiness,
+    contract_type: song.contract_type,
+    youtube_url: song.youtube_url ?? undefined,
+    spotify_url: song.spotify_url ?? undefined,
+    is_public: song.is_public,
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <h1 className="text-3xl font-bold text-white mb-8">עריכת שיר</h1>
-      <EditSongForm song={song} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} />
+      <EditSongForm song={normalizedSong} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} />
     </div>
   )
 }

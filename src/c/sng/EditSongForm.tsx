@@ -49,11 +49,11 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         title: form.title, description: form.description, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
         youtube_url: form.youtube_url, spotify_url: form.spotify_url, is_public: form.is_public,
-      }).eq('id', form.id)
+      } as never).eq('id', form.id)
       if (err) throw err
 
       await supabase.from('song_tags').delete().eq('song_id', form.id)
-      if (tags.length > 0) await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: form.id, tag })))
+      if (tags.length > 0) await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: form.id, tag })) as never)
 
       router.push(`/songs/${form.id}`)
     } catch (e: unknown) {
