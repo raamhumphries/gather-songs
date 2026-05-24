@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   Music2, Menu, X, Upload, LayoutDashboard,
   Map, BookOpen, LogOut, Heart, MessageCircle,
-  User, ChevronDown, Bell, MicVocal, Users
+  User, ChevronDown, MicVocal, Users
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
@@ -149,7 +149,7 @@ export function Navbar({ user, profile }: NavbarProps) {
                         ))}
                         <div style={{ borderTop: '1px solid var(--border)' }}>
                           <Link
-                            href={`/pro/${profile.username}`}
+                            href={`/pro/${profile.username ?? ''}`}
                             onClick={() => setUserMenuOpen(false)}
                             className="flex items-center gap-3 px-4 py-3 text-sm transition-colors"
                             style={{ color: 'var(--text-secondary)' }}

@@ -5,16 +5,17 @@ import { useRouter } from 'next/navigation'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
   song: {
     id: string
     title: string
     description?: string
-    song_type: string
+    song_type: SongType
     genre?: string
-    readiness: string
-    contract_type: string
+    readiness: ReadinessType
+    contract_type: ContractType
     youtube_url?: string
     spotify_url?: string
     is_public: boolean
@@ -33,7 +34,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
 
-  const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
 
   const addTag = () => {
     const t = tagInput.trim()

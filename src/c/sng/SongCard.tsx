@@ -33,7 +33,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
   const [isHovered, setIsHovered] = useState(false)
   const supabase = createClient()
 
-  const TypeIcon = SONG_TYPE_ICONS[song.song_type]
+  const TypeIcon = SONG_TYPE_ICONS[song.song_type as keyof typeof SONG_TYPE_ICONS] ?? Music2
   const isOwner = currentUserId === song.owner_id
 
   async function handleSave(e: React.MouseEvent) {

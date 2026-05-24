@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { MessageSquare, Send, Paperclip } from 'lucide-react'
+import { MessageSquare, Send } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
 

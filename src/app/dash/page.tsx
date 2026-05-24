@@ -25,7 +25,7 @@ export default async function DashboardPage() {
   const quickLinks = [
     { label: 'העלה שיר חדש', href: '/songs/new', icon: Upload, desc: 'שתף את היצירה שלך' },
     { label: 'גלה שירים', href: '/songs', icon: TrendingUp, desc: 'מצא שיתופי פעולה' },
-    { label: 'עריכת פרופיל', href: `/pro/${profile?.username}/edit`, icon: Settings, desc: 'עדכן את הפרופיל שלך' },
+    { label: 'עריכת פרופיל', href: profile?.username ? `/pro/${profile.username}/edit` : '/dash', icon: Settings, desc: 'עדכן את הפרופיל שלך' },
   ]
 
   return (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Upload, Link, Music2, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { generateStoragePath } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
@@ -23,10 +24,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    song_type: 'complete_song' as string,
+    song_type: 'complete_song' as SongType,
     genre: '',
-    readiness: 'draft' as string,
-    contract_type: 'A' as string,
+    readiness: 'draft' as ReadinessType,
+    contract_type: 'A' as ContractType,
     youtube_url: '',
     spotify_url: '',
     is_public: true,
@@ -37,7 +38,8 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
 
-  const set = (k: string, v: unknown) => setForm((f) => ({ ...f, [k]: v }))
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
 
   const addTag = () => {
     const t = tagInput.trim()
