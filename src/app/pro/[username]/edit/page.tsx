@@ -6,6 +6,30 @@ interface PageProps {
   params: Promise<{ username: string }>
 }
 
+// Type definition for the profile query result
+type ProfileEditData = {
+  id: string
+  username: string
+  display_name: string | null
+  bio: string | null
+  avatar_url: string | null
+  city: string | null
+  website_url: string | null
+  youtube_url: string | null
+  spotify_url: string | null
+  instagram_url: string | null
+  soundcloud_url: string | null
+  phone: string | null
+  email_public: boolean
+  phone_public: boolean
+  show_on_map: boolean
+  map_lat: number | null
+  map_lng: number | null
+  map_location_label: string | null
+  profile_expertise_tags: { tag: string }[]
+  profile_looking_for_tags: { tag: string }[]
+}
+
 export default async function ProfileEditPage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
@@ -16,7 +40,7 @@ export default async function ProfileEditPage({ params }: PageProps) {
     .from('profiles')
     .select(`*, profile_expertise_tags (tag), profile_looking_for_tags (tag)`)
     .eq('username', username)
-    .single()
+    .single() as { data: ProfileEditData | null }
 
   if (!profile) notFound()
   if (profile.id !== user.id) redirect(`/pro/${username}`)
