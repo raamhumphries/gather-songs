@@ -1,5 +1,46 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.14 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.15 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.15] — 2025-05-24 — Google OAuth Integration
+
+### ✨ Feature חדש: כניסה עם Google
+
+**נוסף:** כפתור "כניסה עם Google" במסך הכניסה/הרשמה
+
+**שינויים:**
+- הוספת פונקציה `handleGoogleLogin()` ב-`AuthModal.tsx`
+- הוספת כפתור Google מעוצב עם לוגו רשמי
+- Divider "או" בין כניסה רגילה לכניסה עם Google
+- תמיכה גם בכניסה וגם בהרשמה עם Google
+
+**קוד:**
+```typescript
+async function handleGoogleLogin() {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+    },
+  })
+}
+```
+
+**UI:**
+- כפתור עם לוגו Google בצבעים מקוריים
+- משתנה דינמית: "כניסה עם Google" / "הרשמה עם Google"
+- מופיע רק במסכי login ו-register (לא ב-forgot password)
+
+**⚠️ דרוש הגדרה ידנית:**
+כדי שהתכונה תעבוד, צריך להגדיר Google OAuth ב-Supabase Dashboard:
+1. Authentication → Providers → Google
+2. הפעלת Provider
+3. הוספת Client ID ו-Client Secret מ-Google Cloud Console
+4. הגדרת Authorized redirect URIs
+
+**קבצים שהשתנו:**
+- `src/c/auth/AuthModal.tsx` — הוספת Google OAuth
 
 ---
 
