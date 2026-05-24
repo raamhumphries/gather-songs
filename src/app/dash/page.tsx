@@ -3,6 +3,11 @@ import Link from 'next/link'
 import { Music2, Heart, MessageSquare, TrendingUp, Upload, Settings } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 
+type ProfileData = {
+  display_name: string | null
+  username: string | null
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -14,7 +19,11 @@ export default async function DashboardPage() {
     supabase.from('song_suggestions').select('*', { count: 'exact', head: true }).eq('author_id', user.id),
   ])
 
-  const { data: profile } = await supabase.from('profiles').select('display_name, username').eq('id', user.id).single()
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('display_name, username')
+    .eq('id', user.id)
+    .single() as { data: ProfileData | null }
 
   const stats = [
     { label: 'השירים שלי', value: songCount ?? 0, icon: Music2, color: 'text-cyan-400', href: '/mine' },

@@ -1,5 +1,42 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.4 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.5 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.5] — 2025-05-24 — TypeScript Fix: dash/page.tsx profile type
+
+### 🔴 באג קריטי — Build נכשל: "Property 'username' does not exist on type 'never'"
+
+**סיבת הבעיה:** ב-`src/app/dash/page.tsx`, המשתנה `profile` לא קיבל type annotation, אז TypeScript הסיק את הטיפוס שלו כ-`never` (או משהו כללי מדי), ולכן גישה ל-`profile.username` בשורה 28 נכשלה.
+
+**שגיאה ב-Netlify:**
+```
+./src/app/dash/page.tsx:28:45
+Type error: Property 'username' does not exist on type 'never'.
+```
+
+**תיקון:**
+- הגדרנו `type ProfileData` עם השדות `display_name` ו-`username`
+- הוספנו type assertion ל-query result: `as { data: ProfileData | null }`
+
+### ✅ קוד אחרי התיקון
+```typescript
+type ProfileData = {
+  display_name: string | null
+  username: string | null
+}
+
+const { data: profile } = await supabase
+  .from('profiles')
+  .select('display_name, username')
+  .eq('id', user.id)
+  .single() as { data: ProfileData | null }  // ✅ explicit type
+```
+
+**למה זה עובד:**
+- TypeScript עכשיו יודע בדיוק מה יש ב-`profile`
+- הגישה ל-`profile?.username` תקינה
+- אין יותר type inference errors
 
 ---
 
