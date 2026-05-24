@@ -10,6 +10,18 @@ interface PageProps {
   params: Promise<{ username: string }>
 }
 
+// Type definition for the profile query result
+type ProfileViewData = {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  bio: string | null
+  city: string | null
+  profile_expertise_tags: { tag: string }[]
+  profile_looking_for_tags: { tag: string }[]
+}
+
 export default async function ProfilePage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
@@ -19,7 +31,7 @@ export default async function ProfilePage({ params }: PageProps) {
     .from('profiles')
     .select(`*, profile_expertise_tags (tag), profile_looking_for_tags (tag)`)
     .eq('username', username)
-    .single()
+    .single() as { data: ProfileViewData | null }
 
   if (!profile) notFound()
 

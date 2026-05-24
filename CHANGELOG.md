@@ -1,5 +1,60 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.10 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.11 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.11] — 2025-05-24 — TypeScript Fix: pro/[username]/page.tsx profile.id Type Error
+
+### 🔴 באג קריטי — Build נכשל: "Property 'id' does not exist on type 'never'"
+
+**סיבת הבעיה:** ב-`src/app/pro/[username]/page.tsx`, השאילתה ל-`profiles` עם `.single()` לא קיבלה type annotation, אז TypeScript הסיק שהתוצאה היא `never`. כשניסינו לגשת ל-`profile.id` בשאילתת songs, TypeScript התלונן.
+
+**שגיאה ב-Netlify:**
+```
+Error: Property 'id' does not exist on type 'never'
+Location: src/app/pro/[username]/page.tsx:29
+```
+
+**תיקון:**
+- הגדרנו `type ProfileViewData` עם השדות הנדרשים
+- הוספנו type assertion: `as { data: ProfileViewData | null }`
+- TypeScript עכשיו יודע ש-`profile.id` קיים
+
+### ✅ קוד אחרי התיקון
+```typescript
+type ProfileViewData = {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  bio: string | null
+  city: string | null
+  profile_expertise_tags: { tag: string }[]
+  profile_looking_for_tags: { tag: string }[]
+}
+
+const { data: profile } = await supabase
+  .from('profiles')
+  .select(`*, profile_expertise_tags (tag), profile_looking_for_tags (tag)`)
+  .eq('username', username)
+  .single() as { data: ProfileViewData | null }
+
+if (!profile) notFound()
+
+// עכשיו profile.id עובד!
+const { data: songs } = await supabase
+  .from('songs')
+  .select(...)
+  .eq('owner_id', profile.id) // ✅
+```
+
+**למה זה עובד:**
+- TypeScript יודע שכל שדה קיים ב-`profile`
+- גישה ל-`profile.id` עובדת ללא שגיאות
+- השאילתה של songs יכולה להשתמש ב-`profile.id`
+
+**קבצים שהשתנו:**
+- `src/app/pro/[username]/page.tsx` — תיקון type assertion
 
 ---
 
