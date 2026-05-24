@@ -1,5 +1,55 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.1 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.2 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.2] — 2025-05-24 — TypeScript Fix: cookiesToSet implicit any
+
+### 🔴 באג קריטי — Build נכשל: "Parameter 'cookiesToSet' implicitly has an 'any' type"
+
+**סיבת הבעיה:** ב-`src/app/auth/callback/route.ts`, הפרמטר `cookiesToSet` בפונקציה `setAll` לא היה לו type annotation. TypeScript strict mode דורש typing מפורש לכל הפרמטרים.
+
+**שגיאה ב-Netlify:**
+```
+src/app/auth/callback/route.ts(22,18): error TS7006: 
+Parameter 'cookiesToSet' implicitly has an 'any' type.
+```
+
+**תיקון:**
+- הגדרנו `interface CookieToSet` עם המבנה המדויק של cookie object
+- הוספנו type annotation: `cookiesToSet: CookieToSet[]`
+
+### ✅ קוד אחרי התיקון
+```typescript
+interface CookieToSet {
+  name: string
+  value: string
+  options?: {
+    path?: string
+    maxAge?: number
+    expires?: Date | string
+    httpOnly?: boolean
+    secure?: boolean
+    sameSite?: 'lax' | 'strict' | 'none'
+  }
+}
+
+// בתוך createServerClient:
+setAll(cookiesToSet: CookieToSet[]) {
+  try {
+    cookiesToSet.forEach(({ name, value, options }) =>
+      cookieStore.set(name, value, options)
+    )
+  } catch {
+    // ignore
+  }
+}
+```
+
+**למה זה נדרש:**
+- TypeScript strict mode (`"strict": true` ב-`tsconfig.json`) דורש typing מפורש
+- Next.js auto-generates TypeScript config עם strict mode enabled
+- הוספת interface מבטיחה type safety ומונעת באגים בזמן runtime
 
 ---
 

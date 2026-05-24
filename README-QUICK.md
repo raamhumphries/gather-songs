@@ -3,7 +3,7 @@
 ## 📥 שלב 1: פרוס את הקוד המתוקן
 ```bash
 cd /path/to/your/project
-# פרוס את gather-songs-v0.11.1-FINAL.zip כאן
+# פרוס את gather-songs-v0.11.2-FINAL.zip כאן
 # זה ידרוס את הקבצים הישנים עם הגרסאות המתוקנות
 ```
 
@@ -17,7 +17,7 @@ npm install
 ## 🔨 שלב 3: דחוף ל-GitHub
 ```bash
 git add .
-git commit -m "fix: add autoprefixer + fix map dynamic import (v0.11.1)"
+git commit -m "fix: add autoprefixer + fix map dynamic + fix TypeScript types (v0.11.2)"
 git push origin main
 ```
 
@@ -29,6 +29,7 @@ git push origin main
 
 1. **`src/app/map/page.tsx`** - הסרת `dynamic()` שגוי
 2. **`package.json`** - הוספת `autoprefixer: ^10.4.20`
+3. **`src/app/auth/callback/route.ts`** - הוספת `CookieToSet` interface
 
 ---
 

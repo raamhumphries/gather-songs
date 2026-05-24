@@ -1,11 +1,12 @@
-# סיכום תיקונים - Gather Songs v0.11.1
+# סיכום תיקונים - Gather Songs v0.11.2
 
 ## 🎯 סיכום כללי
 
-תיקנתי **שני באגים** שמנעו את ה-build ב-Netlify:
+תיקנתי **שלושה באגים** שמנעו את ה-build ב-Netlify:
 
 1. ✅ **באג 1:** `dynamic()` לא חוקי ב-Server Component
 2. ✅ **באג 2:** `autoprefixer` חסר מ-`package.json`
+3. ✅ **באג 3:** `cookiesToSet` חסר type annotation (TypeScript error)
 
 ---
 
@@ -76,15 +77,61 @@ Error: Cannot find module 'autoprefixer'
 
 ---
 
+## 🔴 באג #3 - TypeScript implicit any
+
+### הבעיה:
+```
+Parameter 'cookiesToSet' implicitly has an 'any' type
+```
+
+### הקובץ הבעייתי:
+`src/app/auth/callback/route.ts` - הפרמטר `cookiesToSet` חסר type annotation
+
+### התיקון:
+**לפני:**
+```typescript
+setAll(cookiesToSet) {  // ❌ חסר type
+  cookiesToSet.forEach(({ name, value, options }) => ...)
+}
+```
+
+**אחרי:**
+```typescript
+interface CookieToSet {
+  name: string
+  value: string
+  options?: {
+    path?: string
+    maxAge?: number
+    expires?: Date | string
+    httpOnly?: boolean
+    secure?: boolean
+    sameSite?: 'lax' | 'strict' | 'none'
+  }
+}
+
+setAll(cookiesToSet: CookieToSet[]) {  // ✅ typed
+  cookiesToSet.forEach(({ name, value, options }) => ...)
+}
+```
+
+### למה זה נדרש:
+- TypeScript strict mode (`"strict": true` ב-`tsconfig.json`) דורש type annotation לכל פרמטר
+- Next.js מגדיר strict mode אוטומטית
+- הוספת interface מבטיחה type safety ומונעת באגים
+
+---
+
 ## 📦 מה יש ב-ZIP המעודכן?
 
-הקובץ `gather-songs-v0.11.1-FINAL.zip` כולל:
+הקובץ `gather-songs-v0.11.2-FINAL.zip` כולל:
 
-### קבצים שהשתנו:
+### קבצים שהשתנו (3):
 - ✅ `src/app/map/page.tsx` - הסרת `dynamic()`
 - ✅ `package.json` - הוספת `autoprefixer`
-- 📝 `CHANGELOG.md` - תיעוד שני התיקונים
-- 📝 `.ai-context.md` - עדכון לגרסה 0.11.1
+- ✅ `src/app/auth/callback/route.ts` - הוספת `CookieToSet` interface
+- 📝 `CHANGELOG.md` - תיעוד שלושת התיקונים
+- 📝 `.ai-context.md` - עדכון לגרסה 0.11.2
 - 📝 `QUICK-FIX-GUIDE.md` - הנחיות תיקון מהיר (חדש!)
 
 ### שאר הקבצים:
