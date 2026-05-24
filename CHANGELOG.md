@@ -184,3 +184,24 @@ ProfileEditForm, LoadingSpinner, StarRating
 
 ### 📋 הערה על env variables
 חוסר ב-`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` **לא ישבור build**, אבל **ישבור את ה-runtime** (כל קריאות Supabase ייכשלו). יש להגדיר לפני הרצת `npm run dev` על ידי העתקת `.env.local.example` ל-`.env.local` ומילוי הערכים מ-Supabase Dashboard → Settings → API.
+
+## [0.10.0] — 2025-05-24 — Session 10 (Netlify Build Fix)
+
+### 🔴 באג קריטי — Netlify build נכשל: `Module not found: Can't resolve 'lucide-react'`
+
+**סיבה:** בסשן 8, בעת הסרת `react-leaflet`, ה-`str_replace` הראשון שנכשל הסיר בטעות את `lucide-react` מ-`package.json` (שורות סמוכות). לאחר מכן ה-Python script הסיר את `react-leaflet` שנשאר — אבל `lucide-react` כבר לא הייתה שם. הקוד כולל עשרות imports מ-lucide-react, כך שה-build נכשל לחלוטין.
+
+**תיקון:** החזרת `lucide-react: "^0.475.0"` ל-`dependencies` ב-`package.json`.
+
+**dependencies סופי:**
+```json
+"@supabase/ssr": "^0.5.2"
+"@supabase/supabase-js": "^2.49.4"
+"clsx": "^2.1.1"
+"leaflet": "^1.9.4"
+"lucide-react": "^0.475.0"
+"next": "^15.3.3"
+"react": "^19.0.0"
+"react-dom": "^19.0.0"
+"tailwind-merge": "^3.0.2"
+```
