@@ -1,5 +1,75 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.6 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.7 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.7] — 2025-05-24 — TypeScript Fix: map/page.tsx Spread Operator Error
+
+### 🔴 באג קריטי — Build נכשל: "Spread types may only be created from object types"
+
+**סיבת הבעיה:** ב-`src/app/map/page.tsx`, השימוש ב-spread operator על פריטים במערך `data` נכשל כי TypeScript לא ידע שהפריטים הם אובייקטים. בנוסף, השאילתה לא משכה את כל השדות הנדרשים (`bio`, `looking_for_tags`).
+
+**שגיאה ב-Netlify:**
+```
+Error: Spread types may only be created from object types
+Location: src/app/map/page.tsx:68-69
+```
+
+**תיקון:**
+- הוספנו `type ProfileMapData` שמגדיר את מבנה התוצאה מהשאילתה
+- הוספנו type assertion ל-query: `as { data: ProfileMapData[] | null }`
+- הוספנו type assertion ל-data: `((data ?? []) as ProfileMapData[])`
+- הרחבנו את השאילתה לכלול `bio` ו-`looking_for_tags`
+- החלפנו spread operator במיפוי מפורש של כל שדה
+
+### ✅ קוד אחרי התיקון
+```typescript
+type ProfileMapData = {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  bio: string | null
+  city: string | null
+  map_lat: number | null
+  map_lng: number | null
+  expertise_tags: { tag: string }[]
+  looking_for_tags: { tag: string }[]
+}
+
+const { data } = await supabase
+  .from('profiles')
+  .select(`
+    id, username, display_name, avatar_url, bio, city, 
+    map_lat, map_lng, 
+    expertise_tags:profile_expertise_tags(tag),
+    looking_for_tags:profile_looking_for_tags(tag)
+  `)
+  .not('map_lat', 'is', null) as { data: ProfileMapData[] | null }
+
+const creators: MapCreator[] = ((data ?? []) as ProfileMapData[]).map((p) => ({
+  id: p.id,
+  username: p.username,
+  display_name: p.display_name,
+  avatar_url: p.avatar_url,
+  bio: p.bio,
+  city: p.city,
+  map_lat: p.map_lat ?? 0,
+  map_lng: p.map_lng ?? 0,
+  map_location_label: null,
+  expertise_tags: p.expertise_tags?.map((t) => t.tag) ?? [],
+  looking_for_tags: p.looking_for_tags?.map((t) => t.tag) ?? [],
+}))
+```
+
+**למה זה עובד:**
+- TypeScript יודע בדיוק מה הטיפוס של כל פריט במערך
+- אין שימוש ב-spread על טיפוס לא ידוע
+- כל השדות הנדרשים נמשכים מהשאילתה
+- המיפוי מפורש ובטוח מבחינת type safety
+
+**קבצים שהשתנו:**
+- `src/app/map/page.tsx` — תיקון מלא של הבעיה
 
 ---
 
