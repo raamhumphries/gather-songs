@@ -35,7 +35,13 @@ export async function GET(request: Request) {
           setAll(cookiesToSet: CookieToSet[]) {
             try {
               cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
+                cookieStore.set(name, value, {
+                  ...options,
+                  expires:
+                    options?.expires && typeof options.expires === 'string'
+                      ? new Date(options.expires)
+                      : options?.expires,
+                })
               )
             } catch {
               // ignore

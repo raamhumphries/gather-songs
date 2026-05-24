@@ -1,5 +1,49 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.2 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.3 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.3] — 2025-05-24 — TypeScript Fix: expires type conversion
+
+### 🔴 באג קריטי — Build נכשל: "Type 'string' is not assignable to type 'number | Date'"
+
+**סיבת הבעיה:** ה-interface `CookieToSet` הגדיר `expires?: Date | string`, אבל `cookieStore.set()` מקבל רק `number | Date` - **לא** `string`. כשהקוד מנסה להעביר `expires` כ-string, TypeScript דוחה את זה.
+
+**שגיאה ב-Netlify:**
+```
+Type 'string | Date | undefined' is not assignable to type 'number | Date | undefined'.
+  Type 'string' is not assignable to type 'number | Date'.
+```
+
+**תיקון:**
+- נרמלנו את `options.expires` לפני הקריאה ל-`cookieStore.set()`
+- אם `expires` הוא string → המרנו אותו ל-`new Date(expires)`
+- אם `expires` הוא Date או undefined → השארנו אותו כמו שהוא
+
+### ✅ קוד אחרי התיקון
+```typescript
+setAll(cookiesToSet: CookieToSet[]) {
+  try {
+    cookiesToSet.forEach(({ name, value, options }) =>
+      cookieStore.set(name, value, {
+        ...options,
+        expires:
+          options?.expires && typeof options.expires === 'string'
+            ? new Date(options.expires)  // ✅ המרה מ-string ל-Date
+            : options?.expires,
+      })
+    )
+  } catch {
+    // ignore
+  }
+}
+```
+
+**למה זה עובד:**
+- `cookieStore.set()` מקבל `expires: number | Date | undefined`
+- אם `expires` מגיע כ-string (למשל ISO date string), אנחנו ממירים אותו ל-`Date` object
+- TypeScript מרוצה כי עכשיו התואם את הסיגנטורה הנכונה
+- Runtime גם עובד נכון כי `Date` object תקין
 
 ---
 
