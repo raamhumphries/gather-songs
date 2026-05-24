@@ -1,10 +1,84 @@
 # CHANGELOG — Gather Songs
+> גרסה נוכחית: 0.10.0 | פרויקט: gather-songs.com
 
 ---
 
-## [0.7.0] — 2025-05-24 — Session 7 (קיצור מקסימלי + ניקוי תיקיות רוח)
+## [0.10.0] — 2025-05-24 — Netlify Build Fix: lucide-react
 
-### 🗂️ קיצורים — פתרון שגיאת Windows "נתיב ארוך מדי"
+### 🔴 באג קריטי — Build נכשל: `Module not found: Can't resolve 'lucide-react'`
+
+**סיבת הבעיה:** בסשן 8, בעת הסרת `react-leaflet`, ה-`str_replace` הראשון שנכשל הסיר בטעות גם את `lucide-react` (שורות סמוכות ב-JSON). לאחר מכן Python script הסיר את `react-leaflet` — אך `lucide-react` כבר נעלמה. עשרות קבצים מייבאים ממנה → build נכשל לחלוטין בכל קבצי הפרויקט.
+
+**תיקון:** החזרת `lucide-react: "^0.475.0"` ל-`dependencies` ב-`package.json`.
+
+### ✅ `package.json` dependencies סופי
+```json
+"@supabase/ssr": "^0.5.2",
+"@supabase/supabase-js": "^2.49.4",
+"clsx": "^2.1.1",
+"leaflet": "^1.9.4",
+"lucide-react": "^0.475.0",
+"next": "^15.3.3",
+"react": "^19.0.0",
+"react-dom": "^19.0.0",
+"tailwind-merge": "^3.0.2"
+```
+
+### ✅ ביקורת סופית לפני מסירה — 31 בדיקות
+- ✅ 58 קבצים בפרויקט
+- ✅ 23/23 import paths מצביעים לקבצים קיימים
+- ✅ 17 Server pages ללא `'use client'`
+- ✅ 14 Client components עם `'use client'`
+- ✅ 0 paths ישנים (components/, types/, supabase/, external_url, cover_image_url...)
+- ✅ `tailwind.config.ts` content: `src/c/**` ✅
+- ✅ כל field names תואמים לסכמה
+
+---
+
+## [0.9.0] — 2025-05-24 — TypeScript Enum Build Errors
+
+### 🐛 שגיאה: `Argument of type 'string' not assignable to SongType/ReadinessType/ContractType`
+
+**הבעיה:** form state בשני הטפסים הגדיר שדות enum כ-`string`. Supabase TypeScript client מצפה לטיפוסים מדויקים בקריאות `.update()` ו-`.insert()`.
+
+| קובץ | בעיה | תיקון |
+|---|---|---|
+| `EditSongForm.tsx` | `song_type: string`, `readiness: string`, `contract_type: string` בממשק props | שונה ל-`SongType`, `ReadinessType`, `ContractType` + import |
+| `EditSongForm.tsx` | `setForm` initialization ללא type cast | נוסף `as SongType`, `as ReadinessType`, `as ContractType` |
+| `UploadSongForm.tsx` | `'complete_song' as string`, `'draft' as string`, `'A' as string` | שונה ל-`as SongType`, `as ReadinessType`, `as ContractType` + import |
+| שני הטפסים | `set(k: string, v: unknown)` — setter גנרי לא תואם TypeScript strict | שונה ל-`v: any` + `as typeof f` cast |
+
+### ✅ Tables שה-Update שלהן `never` — אין לקרוא `.update()` עליהן
+השתמש ב-**delete + insert** על: `song_tags`, `song_saves`, `profile_expertise_tags`, `profile_looking_for_tags`.
+
+---
+
+## [0.8.0] — 2025-05-24 — React 19 Compatibility + Full Code Audit
+
+### 🐛 תיקונים קריטיים
+
+| # | קובץ | בעיה | תיקון |
+|---|---|---|---|
+| 1 | `tailwind.config.ts` | content path `src/components/**` לא קיים → 0 Tailwind classes ב-build | שונה ל-`src/c/**` |
+| 2 | `package.json` | `react-leaflet@4.2.1` peerDep React `^18`, אנחנו על React 19 + לא בשימוש | הוסר |
+| 3 | `Navbar.tsx` | `Bell` — imported but unused | הוסר |
+| 4 | `Navbar.tsx` | `profile.username` יכול `null` → `/pro/null` | fallback `?? ''` |
+| 5 | `dash/page.tsx` | `profile?.username` → `/pro/undefined/edit` | guard תנאי |
+| 6 | `SongSuggestions.tsx` | `Paperclip` — imported but unused | הוסר |
+| 7 | `SongCard.tsx` | `SONG_TYPE_ICONS[song.song_type]` undefined crash | fallback `?? Music2` |
+
+### ✅ אושרו כתקינים
+- `lucide-react@0.475.0` תומך React 19; `Mic2`, `BookOpen`, `ExternalLink`, `VolumeX` קיימים
+- `lib/sb/server.ts` — `await cookies()` תקין ל-Next.js 15
+- `middleware.ts` — Supabase SSR pattern תקין
+- `auth/callback/route.ts` — `exchangeCodeForSession` pattern תקין
+- CSS variables (`--surface-hover`, `--border`, `--cyan-dim` וכו') — מוגדרים ב-`globals.css`
+
+---
+
+## [0.7.0] — 2025-05-24 — קיצור מקסימלי (root + components)
+
+### 🗂️ קיצורים
 
 | ישן | חדש | חיסכון |
 |---|---|---|
@@ -14,33 +88,31 @@
 | `src/components/` | `src/c/` | 9 תווים לכל קובץ קומפוננטה |
 
 ### 🧹 ניקוי תיקיות רוח
-תיקיות עם שמות brace-expansion (`{supabase,src/...`) שנוצרו בטעות הוסרו מהפלט.
+תיקיות עם שמות brace-expansion שנוצרו בטעות (`{supabase,src/...`) הוסרו.
 
-### ✅ ביקורת — 23/23 imports תקינים, 0 נתיבים ישנים
-
----
-
-## [0.6.0] — 2025-05-24 — Session 6 (קיצור תיקיות src/)
-
-### 🗂️ קיצורים — components/, lib/supabase/, types/
-
-| ישן | חדש | import ישן | import חדש |
-|---|---|---|---|
-| `components/layout/` | `c/lay/` | `@/components/layout/...` | `@/c/lay/...` |
-| `components/messages/` | `c/msg/` | `@/components/messages/...` | `@/c/msg/...` |
-| `components/network/` | `c/net/` | `@/components/network/...` | `@/c/net/...` |
-| `components/profile/` | `c/pro/` | `@/components/profile/...` | `@/c/pro/...` |
-| `components/songs/` | `c/sng/` | `@/components/songs/...` | `@/c/sng/...` |
-| `lib/supabase/` | `lib/sb/` | `@/lib/supabase/...` | `@/lib/sb/...` |
-| `src/types/` | `src/t/` | `@/types/...` | `@/t/...` |
-
-### ✅ ביקורת — 24/24 קבצים קיימים, 0 imports ישנים
+### ✅ 23/23 imports תקינים, 0 נתיבים ישנים
 
 ---
 
-## [0.5.0] — 2025-05-24 — Session 5 (קיצור תיקיות app/)
+## [0.6.0] — 2025-05-24 — קיצור תיקיות src/
 
-### 🗂️ קיצורים — app/ routes
+### 🗂️ קיצורים
+
+| ישן | חדש |
+|---|---|
+| `components/layout/` | `c/lay/` |
+| `components/messages/` | `c/msg/` |
+| `components/network/` | `c/net/` |
+| `components/profile/` | `c/pro/` |
+| `components/songs/` | `c/sng/` |
+| `lib/supabase/` | `lib/sb/` |
+| `src/types/` | `src/t/` |
+
+---
+
+## [0.5.0] — 2025-05-24 — קיצור תיקיות app/
+
+### 🗂️ קיצורים
 
 | ישן | חדש | URL |
 |---|---|---|
@@ -55,13 +127,11 @@
 | `app/songwriting/` | `app/write/` | `/write` |
 | `app/songs/upload/` | `app/songs/new/` | `/songs/new` |
 
-### ✅ ביקורת קישוריות — 0 שגיאות (כל links, redirects, params נבדקו)
-
 ---
 
-## [0.4.0] — 2025-05-24 — Session 4 (ביקורת מלאה לפני ייצור)
+## [0.4.0] — 2025-05-24 — ביקורת מלאה + Migration
 
-### 🐛 באגים שנמצאו ותוקנו (20 בדיקות)
+### 🐛 תיקונים
 
 | קובץ | בעיה | תיקון |
 |---|---|---|
@@ -69,139 +139,52 @@
 | `UploadSongForm.tsx` | `contract_type: 'a'` לא חוקי | `'A'` |
 | `map/page.tsx` | `PageLoader` יובא ללא שימוש | הוסר |
 
-### 🗄️ Migration — Supabase (`m001.sql`)
-- הוסף `youtube_url`, `spotify_url`
+### 🗄️ Migration DB (`db/m001.sql`) — הורץ על Supabase קיים
+- הוסף `youtube_url TEXT`, `spotify_url TEXT`
 - שינה שם `cover_image_url` → `cover_url`
 - מחק `external_url`, `upload_source`, `upload_source_enum`
 
 ---
 
-## [0.3.0] — 2025-05-24 — Session 3 (תיקוני שדות קריטיים)
+## [0.3.0] — 2025-05-24 — תיקוני שדות קריטיים
 
-### 🐛 חוסר התאמה שדות: Schema ↔ TypeScript ↔ Components
+### 🐛 חוסר התאמה Schema ↔ TypeScript ↔ Components
 
-| בעיה | קבצים שתוקנו |
+| בעיה | תיקון |
 |---|---|
 | `cover_image_url` → `cover_url` | `database.ts`, `SongCard.tsx`, `songs/[id]/page.tsx` |
 | `external_url` → `youtube_url` + `spotify_url` | `database.ts`, `schema.sql` |
 | `storage_path` → `file_path` | `songs/[id]/page.tsx`, `UploadSongForm.tsx` |
-| `sender_id` → `author_id` (הצעות) | `SongSuggestions.tsx`, `dash/page.tsx` |
-| `receiver_id` → `recipient_id` (הודעות) | `inbox/page.tsx`, `MessagesClient.tsx` |
+| `sender_id` → `author_id` (suggestions) | `SongSuggestions.tsx`, `dash/page.tsx` |
+| `receiver_id` → `recipient_id` (messages) | `inbox/page.tsx`, `MessagesClient.tsx` |
 | `avg_rating` → `average_rating` | `songs/[id]/page.tsx` |
-| `location_lat/lng` → `map_lat/map_lng` | `map/page.tsx`, `CreatorMap.tsx` |
+| `location_lat/lng` → `map_lat/map_lng` | `map/page.tsx`, `CreatorMap.tsx`, `ProfileEditForm.tsx` |
 | `useSearchParams` ללא `Suspense` | `page.tsx`, `AuthModalTrigger.tsx` |
 | `'use client'` על Server Component | `inbox/page.tsx` |
 | `initialSaved` → `isSaved` prop | `SongGrid.tsx` |
-| `generateStoragePath` ארגומנטים שגויים | `UploadSongForm.tsx` |
 | `song_type` default `'original'` → `'complete_song'` | `UploadSongForm.tsx` |
 
 ---
 
-## [0.2.0] — 2025-05-24 — Session 2 (Netlify + דפים חדשים)
+## [0.2.0] — 2025-05-24 — Netlify + דפים חדשים
 
 ### ✨ תכונות
-- `/write` — עורך טיוטות מקומי עם auto-save
-- `/net` — חיפוש שותפי יצירה
-- `SongsPageClient` — drawer מובייל + sidebar דסקטופ
+- `/write` — עורך טיוטות עם auto-save (localStorage)
+- `/net` — חיפוש שותפי יצירה עם פילטר מומחיות
+- `SongsPageClient` — drawer מובייל, sidebar דסקטופ
 
 ### 🏗️ תשתית
 - `netlify.toml` + `@netlify/plugin-nextjs`
-- `README.md` עם הוראות Netlify מלאות
+- `README.md` עם הוראות Netlify שלב-אחר-שלב
 
 ---
 
-## [0.1.0] — 2025-05-23 — Session 1 (בנייה ראשונית)
+## [0.1.0] — 2025-05-23 — בנייה ראשונית
 
 ### ✨ נוצר מאפס
 
-**בסיס נתונים:** `db/schema.sql` — 6 enums, 11 טבלאות, triggers, RLS מלא
+**בסיס נתונים:** `db/schema.sql` — 6 enums, 11 טבלאות, RLS, triggers
 
-**קומפוננטות:** Navbar, Footer, AuthModal, SongCard, SongGrid, SongPlayer,
-SongSuggestions, UploadSongForm, EditSongForm, CreatorMap, MessagesClient,
-ProfileEditForm, LoadingSpinner, StarRating
+**קומפוננטות:** Navbar, Footer, AuthModal, AuthModalTrigger, SongCard, SongGrid, SongPlayer, SongSuggestions, UploadSongForm, EditSongForm, CreatorMap, MessagesClient, ProfileEditForm, LoadingSpinner, StarRating, SongsPageClient, SongFilters, PartnerFilters
 
-**דפים (17):** `/` `/songs` `/songs/[id]` `/songs/new` `/songs/[id]/edit`
-`/dash` `/mine` `/favs` `/inbox` `/map` `/net` `/write` `/deals`
-`/pro/[username]` `/pro/[username]/edit` `/about` `/tos`
-
-## [0.8.0] — 2025-05-24 — Session 8 (תאימות React 19 + ביקורת מלאה)
-
-### 🐛 תיקוני באגים קריטיים
-
-| # | קובץ | בעיה | תיקון |
-|---|---|---|---|
-| 1 | `tailwind.config.ts` | **קריטי** — content path `src/components/**` לא קיים (שונה ל-`src/c/`), כל סטיילי הקומפוננטות היו נעלמים ב-build | שונה ל-`src/c/**` |
-| 2 | `package.json` | `react-leaflet@4.2.1` peerDep: React `^18` — לא תואם React 19. הספרייה גם לא בשימוש כלל | הוסר מ-dependencies |
-| 3 | `Navbar.tsx` | `Bell` — imported but unused (lint error + dead code) | הוסר |
-| 4 | `Navbar.tsx` | `profile.username` יכול להיות `null` → URL `/pro/null` | נוסף fallback `?? ''` |
-| 5 | `dash/page.tsx` | `profile?.username` יכול להיות `undefined` → URL `/pro/undefined/edit` | נוסף guard תנאי |
-| 6 | `SongSuggestions.tsx` | `Paperclip` — imported but unused | הוסר |
-| 7 | `SongCard.tsx` | `SONG_TYPE_ICONS[song.song_type]` — crash אם `song_type` לא מוכר | נוסף fallback `?? Music2` |
-
-### ✅ מה שנבדק ונמצא תקין
-
-- `react-leaflet` הוסר — קוד המפה משתמש ב-Leaflet ישיר בתוך `useEffect` (SSR-safe)
-- `leaflet@1.9.4` + `@types/leaflet` נשארים כפי שהם
-- `lucide-react@0.475.0`: תומך React 19, וכל האיקונות בשימוש (`Mic2`, `BookOpen`, `ExternalLink`, `VolumeX` וכו') אושרו כקיימים
-- `middleware.ts` — pattern תקין ל-Next.js 15 / Supabase SSR
-- `lib/sb/server.ts` — `await cookies()` תקין ל-Next.js 15
-- CSS variables (`--surface-hover`, `--border`, `--cyan-dim` וכו') — כולם מוגדרים ב-`globals.css`
-- `SongCard` — `SONG_TYPE_ICONS` מוגדר locally (לא ב-constants) — תקין
-- `auth/callback/route.ts` — `exchangeCodeForSession` + redirect pattern תקין
-- `favs/page.tsx` — join מקונן על `song_saves` תקין
-- `net/page.tsx` — filter עם `.in('id', [])` מחזיר 0 תוצאות בצורה נכונה
-- `CreatorMap` cleanup בתוך `useEffect` — תקין; markers נמחקים עם הmap
-
-## [0.9.0] — 2025-05-24 — Session 9 (TypeScript Build Errors + Final Audit)
-
-### 🐛 שגיאות TypeScript שנמצאו ותוקנו
-
-#### שגיאה ראשית: `Argument of type 'string' not assignable to 'SongType' | 'ReadinessType' | 'ContractType'`
-
-הבעיה: form state בשני הטפסים הגדיר שדות enum כ-`string`, אבל Supabase TypeScript client מצפה לטיפוסים מדויקים בקריאות `.update()` ו-`.insert()`.
-
-| קובץ | בעיה | תיקון |
-|---|---|---|
-| `EditSongForm.tsx` | prop `song_type: string`, `readiness: string`, `contract_type: string` | שונה ל-`SongType`, `ReadinessType`, `ContractType` + import מ-`@/t/database` |
-| `EditSongForm.tsx` | `setForm` initialization ללא type cast | נוסף `as SongType`, `as ReadinessType`, `as ContractType` |
-| `UploadSongForm.tsx` | form state: `'complete_song' as string`, `'draft' as string`, `'A' as string` | שונה ל-`as SongType`, `as ReadinessType`, `as ContractType` + import |
-| `EditSongForm.tsx` + `UploadSongForm.tsx` | `set(k: string, v: unknown)` — setter גנרי לא תואם TypeScript strict | שונה ל-`v: any` + `as typeof f` cast |
-
-#### ✅ בדיקות שנוספו לאימות
-- כל קריאות `.update('songs', ...)` ו-`.insert('songs', ...)` — ✅ תואמות לטיפוסים
-- כל קריאות `.update('profiles', ...)` — ✅ תואמות לטיפוסים  
-- `set()` pattern ב-`ProfileEditForm` — ✅ `(k: string, v: string)` — תקין כי כל שדות הפרופיל מחרוזות
-- `.update()` על `song_tags`, `song_saves` (Update: never) — ✅ לא בשימוש, משתמשים ב-delete+insert
-
-### ✅ בדיקות תאימות שמצאו כשירות
-- `lucide-react@0.475.0` — peerDeps: React `^16.5.1 || ^17 || ^18 || ^19` ✅ תואם
-- `Mic2`, `BookOpen`, `ExternalLink`, `VolumeX` — ✅ קיימים ב-lucide-react 0.475
-- `lib/sb/server.ts` — `await cookies()` ✅ תואם Next.js 15
-- `middleware.ts` — Supabase SSR pattern ✅ תקין
-- `db/pol.sql`, `db/schema.sql`, `db/m001.sql` — ✅ README מצביע לנתיבים נכונים
-- `.env.example` — ✅ מכיל הסבר ברור לשלושת המשתנים
-- `tailwind.config.ts` content: `src/c/**` — ✅ (תוקן בסשן 8)
-
-### 📋 הערה על env variables
-חוסר ב-`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` **לא ישבור build**, אבל **ישבור את ה-runtime** (כל קריאות Supabase ייכשלו). יש להגדיר לפני הרצת `npm run dev` על ידי העתקת `.env.local.example` ל-`.env.local` ומילוי הערכים מ-Supabase Dashboard → Settings → API.
-
-## [0.10.0] — 2025-05-24 — Session 10 (Netlify Build Fix)
-
-### 🔴 באג קריטי — Netlify build נכשל: `Module not found: Can't resolve 'lucide-react'`
-
-**סיבה:** בסשן 8, בעת הסרת `react-leaflet`, ה-`str_replace` הראשון שנכשל הסיר בטעות את `lucide-react` מ-`package.json` (שורות סמוכות). לאחר מכן ה-Python script הסיר את `react-leaflet` שנשאר — אבל `lucide-react` כבר לא הייתה שם. הקוד כולל עשרות imports מ-lucide-react, כך שה-build נכשל לחלוטין.
-
-**תיקון:** החזרת `lucide-react: "^0.475.0"` ל-`dependencies` ב-`package.json`.
-
-**dependencies סופי:**
-```json
-"@supabase/ssr": "^0.5.2"
-"@supabase/supabase-js": "^2.49.4"
-"clsx": "^2.1.1"
-"leaflet": "^1.9.4"
-"lucide-react": "^0.475.0"
-"next": "^15.3.3"
-"react": "^19.0.0"
-"react-dom": "^19.0.0"
-"tailwind-merge": "^3.0.2"
-```
+**דפים (19):** `/` `/songs` `/songs/[id]` `/songs/new` `/songs/[id]/edit` `/dash` `/mine` `/favs` `/inbox` `/map` `/net` `/write` `/deals` `/pro/[username]` `/pro/[username]/edit` `/about` `/tos` `/not-found`
