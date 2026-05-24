@@ -53,7 +53,13 @@ export default async function ProfilePage({ params }: PageProps) {
         <div className="flex items-start gap-6">
           {/* Avatar */}
           {profile.avatar_url ? (
-            <Image src={profile.avatar_url} alt={profile.display_name} width={80} height={80} className="rounded-2xl object-cover" />
+            <Image 
+              src={profile.avatar_url!} 
+              alt={profile.display_name ?? profile.username} 
+              width={80} 
+              height={80} 
+              className="rounded-2xl object-cover" 
+            />
           ) : (
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-2xl font-bold text-white flex-shrink-0">
               {(profile.display_name || profile.username)?.[0]?.toUpperCase()}

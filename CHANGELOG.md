@@ -1,5 +1,50 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.11 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.12 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.12] — 2025-05-24 — TypeScript Fix: pro/[username]/page.tsx Image src Type
+
+### 🔴 באג קריטי — Build נכשל: "Type 'string | null' is not assignable to type 'string'"
+
+**סיבת הבעיה:** ב-`src/app/pro/[username]/page.tsx`, הקומפוננט `<Image>` מקבל `profile.avatar_url` שהוא `string | null`, אבל Next.js Image דורש `src: string` (ללא null). למרות שהקוד בודק את הערך בתנאי, TypeScript לא הצליח לעשות type narrowing אוטומטי.
+
+**שגיאה ב-Netlify:**
+```
+Error: Type 'string | null' is not assignable to type 'string'
+Location: src/app/pro/[username]/page.tsx:56
+```
+
+**תיקון:**
+- הוספנו non-null assertion (`!`) ל-`profile.avatar_url` בתוך ה-conditional
+- התנאי כבר בודק ש-`avatar_url` קיים לפני השימוש, אז הassertion בטוח
+- הוספנו גם nullish coalescing ל-`alt` attribute
+
+### ✅ קוד אחרי התיקון
+```typescript
+{/* Avatar */}
+{profile.avatar_url ? (
+  <Image 
+    src={profile.avatar_url!}  // ✅ non-null assertion
+    alt={profile.display_name ?? profile.username}  // ✅ fallback
+    width={80} 
+    height={80} 
+    className="rounded-2xl object-cover" 
+  />
+) : (
+  <div className="...">
+    {(profile.display_name || profile.username)?.[0]?.toUpperCase()}
+  </div>
+)}
+```
+
+**למה זה עובד:**
+- התנאי `profile.avatar_url ?` מבטיח שהערך קיים
+- ה-`!` אומר ל-TypeScript "אני יודע שזה לא null כאן"
+- זה בטוח כי אנחנו כבר בדקנו את הערך
+
+**קבצים שהשתנו:**
+- `src/app/pro/[username]/page.tsx` — תיקון Image src type
 
 ---
 
