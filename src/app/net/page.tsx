@@ -23,12 +23,13 @@ async function getCreators(params: Record<string, string>) {
     .limit(60)
 
   if (params.expertise) {
-    query = query.in(
-      'id',
-      (
-        await supabase.from('profile_expertise_tags').select('profile_id').eq('tag', params.expertise)
-      ).data?.map((r) => r.profile_id) ?? []
-    )
+    const { data: expertiseProfiles } = await supabase
+      .from('profile_expertise_tags')
+      .select('profile_id')
+      .eq('tag', params.expertise) as { data: { profile_id: string }[] | null }
+    
+    const profileIds = expertiseProfiles?.map((r) => r.profile_id) ?? []
+    query = query.in('id', profileIds)
   }
 
   const { data } = await query

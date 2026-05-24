@@ -1,5 +1,46 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.7 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.8 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.8] — 2025-05-24 — TypeScript Fix: net/page.tsx profile_id Type Error
+
+### 🔴 באג קריטי — Build נכשל: "Property 'profile_id' does not exist on type 'never'"
+
+**סיבת הבעיה:** ב-`src/app/net/page.tsx`, השאילתה ל-`profile_expertise_tags` לא קיבלה type annotation, אז TypeScript הסיק שהתוצאה היא `never`. כשניסינו לגשת ל-`r.profile_id` במיפוי, TypeScript התלונן.
+
+**שגיאה ב-Netlify:**
+```
+Error: Property 'profile_id' does not exist on type 'never'
+Location: src/app/net/page.tsx:29-30
+```
+
+**תיקון:**
+- הפרדנו את השאילתה למשתנה נפרד `expertiseProfiles`
+- הוספנו type assertion: `as { data: { profile_id: string }[] | null }`
+- יצרנו משתנה `profileIds` עם הטיפוס הנכון
+- השתמשנו ב-`profileIds` ב-`query.in()`
+
+### ✅ קוד אחרי התיקון
+```typescript
+if (params.expertise) {
+  const { data: expertiseProfiles } = await supabase
+    .from('profile_expertise_tags')
+    .select('profile_id')
+    .eq('tag', params.expertise) as { data: { profile_id: string }[] | null }
+  
+  const profileIds = expertiseProfiles?.map((r) => r.profile_id) ?? []
+  query = query.in('id', profileIds)
+}
+```
+
+**למה זה עובד:**
+- TypeScript יודע שכל אובייקט ב-`expertiseProfiles` יש לו `profile_id`
+- ה-`.map()` מזהה את השדה ועובד ללא שגיאות
+- הקוד יותר קריא עם משתנים נפרדים
+
+**קבצים שהשתנו:**
+- `src/app/net/page.tsx` — תיקון type assertion לשאילתה
 
 ---
 
