@@ -1,5 +1,53 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.3 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.4 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.4] — 2025-05-24 — TypeScript Fix: CookieToSet interface refinement
+
+### 🔴 באג קריטי — Build נכשל: שגיאת TypeScript חוזרת למרות תיקון קודם
+
+**סיבת הבעיה:** למרות שניסינו לנרמל `expires` מ-string ל-Date, ה-interface `CookieToSet` עדיין הגדיר `expires?: Date | string`, מה שגרם ל-TypeScript להתלונן בזמן ה-build.
+
+**הפתרון המשופר:**
+1. שינינו את ה-interface - `expires` עכשיו **רק** `Date`, לא `Date | string`
+2. הזזנו את הנרמול למשתנה נפרד `normalizedOptions` לבהירות
+3. הקוד עכשיו יותר קריא וברור
+
+### ✅ קוד אחרי התיקון
+```typescript
+interface CookieToSet {
+  name: string
+  value: string
+  options?: {
+    expires?: Date  // ✅ רק Date!
+    // ...
+  }
+}
+
+setAll(cookiesToSet: CookieToSet[]) {
+  try {
+    cookiesToSet.forEach(({ name, value, options }) => {
+      const normalizedOptions = options ? {
+        ...options,
+        expires: options.expires && typeof options.expires === 'string'
+          ? new Date(options.expires)  // המרה
+          : options.expires
+      } : undefined
+
+      cookieStore.set(name, value, normalizedOptions)  // ✅ typed נכון
+    })
+  } catch {
+    // ignore
+  }
+}
+```
+
+**למה זה עובד עכשיו:**
+- ה-interface מגדיר `expires?: Date` בלבד
+- הנרמול קורה **לפני** הקריאה ל-`cookieStore.set`
+- TypeScript רואה שהטיפוס תואם ב-runtime
+- הקוד ברור יותר ופחות prone לשגיאות
 
 ---
 

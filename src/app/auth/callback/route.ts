@@ -8,7 +8,7 @@ interface CookieToSet {
   options?: {
     path?: string
     maxAge?: number
-    expires?: Date | string
+    expires?: Date  // ✅ רק Date, לא string!
     httpOnly?: boolean
     secure?: boolean
     sameSite?: 'lax' | 'strict' | 'none'
@@ -34,15 +34,17 @@ export async function GET(request: Request) {
           },
           setAll(cookiesToSet: CookieToSet[]) {
             try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, {
+              cookiesToSet.forEach(({ name, value, options }) => {
+                // נרמל expires לפני השימוש
+                const normalizedOptions = options ? {
                   ...options,
-                  expires:
-                    options?.expires && typeof options.expires === 'string'
-                      ? new Date(options.expires)
-                      : options?.expires,
-                })
-              )
+                  expires: options.expires && typeof options.expires === 'string'
+                    ? new Date(options.expires)
+                    : options.expires
+                } : undefined
+
+                cookieStore.set(name, value, normalizedOptions)
+              })
             } catch {
               // ignore
             }
