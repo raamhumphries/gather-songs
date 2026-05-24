@@ -1,0 +1,260 @@
+'use client'
+
+import Link from 'next/link'
+import { useState } from 'react'
+import {
+  Play, Heart, Star, Clock, Music2, FileText, Mic2,
+  BookOpen, ExternalLink, User
+} from 'lucide-react'
+import { cn, formatDuration, formatRelativeDate, truncate } from '@/lib/utils'
+import {
+  SONG_TYPE_LABELS, READINESS_LABELS, READINESS_COLORS,
+  CONTRACT_SHORT_LABELS, CONTRACT_COLORS
+} from '@/lib/constants'
+import type { SongWithProfile } from '@/t/database'
+import { createClient } from '@/lib/sb/client'
+
+interface SongCardProps {
+  song: SongWithProfile
+  currentUserId?: string
+  isSaved?: boolean
+  onSaveToggle?: (songId: string, saved: boolean) => void
+}
+
+const SONG_TYPE_ICONS = {
+  complete_song: Music2,
+  lyrics_only:   FileText,
+  melody_only:   Mic2,
+}
+
+export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }: SongCardProps) {
+  const [saved, setSaved] = useState(isSaved)
+  const [savingInProgress, setSavingInProgress] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
+  const supabase = createClient()
+
+  const TypeIcon = SONG_TYPE_ICONS[song.song_type]
+  const isOwner = currentUserId === song.owner_id
+
+  async function handleSave(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+
+    if (!currentUserId) {
+      window.location.href = '/?auth=login'
+      return
+    }
+    if (savingInProgress) return
+
+    setSavingInProgress(true)
+    try {
+      if (saved) {
+        await supabase
+          .from('song_saves')
+          .delete()
+          .eq('song_id', song.id)
+          .eq('user_id', currentUserId)
+        setSaved(false)
+        onSaveToggle?.(song.id, false)
+      } else {
+        await supabase
+          .from('song_saves')
+          .insert({ song_id: song.id, user_id: currentUserId })
+        setSaved(true)
+        onSaveToggle?.(song.id, true)
+      }
+    } finally {
+      setSavingInProgress(false)
+    }
+  }
+
+  return (
+    <Link href={`/songs/${song.id}`}>
+      <article
+        className="group relative overflow-hidden rounded-2xl transition-all duration-300 cursor-pointer"
+        style={{
+          background: isHovered ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.04)',
+          border: isHovered ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(255,255,255,0.08)',
+          boxShadow: isHovered
+            ? '0 12px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07)'
+            : '0 4px 24px rgba(0,0,0,0.25)',
+          backdropFilter: 'blur(20px)',
+          transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
+        }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {/* Cover image / placeholder */}
+        <div className="relative h-44 w-full overflow-hidden">
+          {song.cover_url ? (
+            <img
+              src={song.cover_url!}
+              alt={song.title}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center"
+              style={{
+                background: `linear-gradient(135deg, 
+                  rgba(0,229,255,0.08) 0%, 
+                  rgba(168,85,247,0.08) 50%, 
+                  rgba(170,255,0,0.05) 100%)`,
+              }}
+            >
+              {/* Decorative waveform visual */}
+              <div className="flex items-end gap-1 opacity-30">
+                {[3,5,4,7,6,8,5,6,4,3].map((h, i) => (
+                  <div
+                    key={i}
+                    className="w-1 rounded-full"
+                    style={{
+                      height: `${h * 4}px`,
+                      background: 'var(--cyan)',
+                      opacity: 0.4 + (i / 10) * 0.6,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Top badges */}
+          <div className="absolute top-3 right-3 flex flex-wrap gap-1.5">
+            <span className={cn('badge text-xs', READINESS_COLORS[song.readiness])}>
+              {READINESS_LABELS[song.readiness]}
+            </span>
+          </div>
+
+          {/* Save button */}
+          <button
+            onClick={handleSave}
+            aria-label={saved ? 'הסר משמורים' : 'שמור שיר'}
+            className="absolute top-3 left-3 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
+            style={{
+              background: 'rgba(0,0,0,0.5)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+            }}
+          >
+            <Heart
+              className="w-4 h-4 transition-all"
+              style={{ color: saved ? '#FF4D6D' : 'rgba(255,255,255,0.5)', fill: saved ? '#FF4D6D' : 'none' }}
+            />
+          </button>
+
+          {/* Play overlay on hover */}
+          {isHovered && (
+            <div className="absolute inset-0 flex items-center justify-center"
+              style={{ background: 'rgba(0,0,0,0.3)' }}>
+              <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                style={{ background: 'var(--cyan)', boxShadow: '0 0 24px rgba(0,229,255,0.5)' }}>
+                <Play className="w-5 h-5 fill-current text-black mr-0.5" />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="p-4 space-y-3">
+
+          {/* Title & type */}
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-base leading-tight truncate" style={{ color: 'var(--text-primary)' }}>
+                {song.title}
+              </h3>
+            </div>
+            <div className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg text-xs font-medium"
+              style={{ background: 'var(--cyan-dim)', color: 'var(--cyan)', border: '1px solid rgba(0,229,255,0.15)' }}>
+              <TypeIcon className="w-3 h-3" />
+              {SONG_TYPE_LABELS[song.song_type]}
+            </div>
+          </div>
+
+          {/* Creator */}
+          <div className="flex items-center gap-2">
+            {song.profiles.avatar_url ? (
+              <img src={song.profiles.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+            ) : (
+              <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style={{ background: 'var(--violet-dim)', color: 'var(--violet)' }}>
+                {(song.profiles.display_name || song.profiles.username || 'U')[0]}
+              </div>
+            )}
+            <span className="text-sm truncate" style={{ color: 'var(--text-secondary)' }}>
+              {song.profiles.display_name || song.profiles.username}
+            </span>
+            {song.genre && (
+              <>
+                <span style={{ color: 'var(--text-muted)' }}>·</span>
+                <span className="text-sm truncate" style={{ color: 'var(--text-muted)' }}>{song.genre}</span>
+              </>
+            )}
+          </div>
+
+          {/* Description */}
+          {song.description && (
+            <p className="text-sm line-clamp-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {truncate(song.description, 90)}
+            </p>
+          )}
+
+          {/* Tags */}
+          {song.song_tags && song.song_tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {song.song_tags.slice(0, 3).map(tag => (
+                <span key={tag.id} className="px-2 py-0.5 rounded-md text-xs"
+                  style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
+                  {tag.tag}
+                </span>
+              ))}
+              {song.song_tags.length > 3 && (
+                <span className="px-2 py-0.5 rounded-md text-xs"
+                  style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
+                  +{song.song_tags.length - 3}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Footer: stats + contract */}
+          <div className="flex items-center justify-between pt-1"
+            style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+
+            <div className="flex items-center gap-3">
+              {/* Rating */}
+              {song.rating_count > 0 && (
+                <div className="flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    {song.average_rating?.toFixed(1)}
+                  </span>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    ({song.rating_count})
+                  </span>
+                </div>
+              )}
+
+              {/* Duration */}
+              {song.duration_seconds && (
+                <div className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {formatDuration(song.duration_seconds)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Contract badge */}
+            <span className={cn('badge text-xs', CONTRACT_COLORS[song.contract_type])}>
+              <BookOpen className="w-3 h-3" />
+              {CONTRACT_SHORT_LABELS[song.contract_type]}
+            </span>
+          </div>
+        </div>
+      </article>
+    </Link>
+  )
+}
