@@ -1,5 +1,40 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.10.0 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.0 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.0] — 2025-05-24 — Netlify Build Fix: dynamic() in Server Component
+
+### 🔴 באג קריטי — Build נכשל: "ssr: false is not allowed with next/dynamic in Server Components"
+
+**סיבת הבעיה:** `src/app/map/page.tsx` הוא Server Component (async function), אך השתמש ב-`dynamic()` עם `{ ssr: false }` לטעינת `CreatorMap`. ב-Next.js 15, `ssr: false` אסור ב-Server Components.
+
+**הסיבה המעמיקה:** `CreatorMap` כבר הוא Client Component (`'use client'`) שעושה dynamic import פנימי של Leaflet ב-`useEffect`. ה-`dynamic()` החיצוני **לא היה נחוץ בכלל** והיה מיותר ושגוי.
+
+**תיקון:**
+- הסרנו את `import dynamic from 'next/dynamic'`
+- הסרנו את ה-wrapper `const CreatorMap = dynamic(...)`
+- החלפנו ב-import ישיר: `import { CreatorMap } from '@/c/map/CreatorMap'`
+
+### ✅ קוד לפני התיקון
+```typescript
+import dynamic from 'next/dynamic'
+const CreatorMap = dynamic(
+  () => import('@/c/map/CreatorMap').then((m) => m.CreatorMap),
+  { ssr: false, loading: () => <div ... /> }
+)
+```
+
+### ✅ קוד אחרי התיקון
+```typescript
+import { CreatorMap } from '@/c/map/CreatorMap'
+```
+
+**למה זה עובד עכשיו:**
+- `map/page.tsx` נשאר Server Component → יכול לעשות `await createClient()` ולטעון נתונים מ-DB
+- `CreatorMap` הוא Client Component → מתחייב לטעינה דינמית של Leaflet בצד הלקוח
+- Next.js מטפל אוטומטית בשידור Client Component ל-browser
+- אין צורך ב-`dynamic()` כי `CreatorMap` כבר מטפל ב-SSR internally
 
 ---
 

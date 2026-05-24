@@ -1,11 +1,6 @@
-import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/sb/server'
+import { CreatorMap } from '@/c/map/CreatorMap'
 import type { MapCreator } from '@/t/database'
-
-const CreatorMap = dynamic(
-  () => import('@/c/map/CreatorMap').then((m) => m.CreatorMap),
-  { ssr: false, loading: () => <div className="w-full rounded-2xl bg-white/5 animate-pulse" style={{ height: '70vh' }} /> }
-)
 
 export default async function MapPage() {
   const supabase = await createClient()
