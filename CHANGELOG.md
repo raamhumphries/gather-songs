@@ -1,5 +1,44 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.5 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.6 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.6] — 2025-05-24 — TypeScript Fix: favs/page.tsx SavedSongRow type
+
+### 🔴 באג קריטי — Build נכשל: "Property 'songs' does not exist on type 'never'"
+
+**סיבת הבעיה:** ב-`src/app/favs/page.tsx`, המשתנה `data` שחזר מ-query ל-`song_saves` לא קיבל type annotation, אז TypeScript הסיק `never`, ולכן גישה ל-`d.songs` ב-map נכשלה.
+
+**שגיאה ב-Netlify:**
+```
+./src/app/favs/page.tsx
+Property 'songs' does not exist on type 'never'.
+```
+
+**תיקון:**
+- הגדרנו `type SavedSongRow` עם השדה `songs: SongWithProfile | null`
+- הוספנו type assertion ל-query result: `as { data: SavedSongRow[] | null }`
+- עדכנו את ה-cast בשורה 21 להיות פשוט יותר
+
+### ✅ קוד אחרי התיקון
+```typescript
+type SavedSongRow = {
+  songs: SongWithProfile | null
+}
+
+const { data } = await supabase
+  .from('song_saves')
+  .select(`songs (...)`)
+  .eq('user_id', user.id)
+  .order('created_at', { ascending: false }) as { data: SavedSongRow[] | null }
+
+const songs = (data?.map((d) => d.songs).filter(Boolean) as SongWithProfile[]) ?? []
+```
+
+**למה זה עובד:**
+- TypeScript עכשיו יודע ש-`data` הוא מערך של `SavedSongRow`
+- כל `SavedSongRow` יש לו `songs` property
+- ה-map עובד כי TypeScript מכיר את המבנה
 
 ---
 

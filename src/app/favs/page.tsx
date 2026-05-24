@@ -3,6 +3,10 @@ import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import type { SongWithProfile } from '@/t/database'
 
+type SavedSongRow = {
+  songs: SongWithProfile | null
+}
+
 export default async function SavedPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -12,9 +16,9 @@ export default async function SavedPage() {
     .from('song_saves')
     .select(`songs (*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary))`)
     .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
+    .order('created_at', { ascending: false }) as { data: SavedSongRow[] | null }
 
-  const songs = (data?.map((d) => d.songs).filter(Boolean) as unknown as SongWithProfile[]) ?? []
+  const songs = (data?.map((d) => d.songs).filter(Boolean) as SongWithProfile[]) ?? []
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
