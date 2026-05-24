@@ -45,11 +45,29 @@ export default async function ProfileEditPage({ params }: PageProps) {
   if (!profile) notFound()
   if (profile.id !== user.id) redirect(`/pro/${username}`)
 
+  // Normalize null to undefined for component compatibility
+  const normalizedProfile = {
+    ...profile,
+    display_name: profile.display_name ?? undefined,
+    bio: profile.bio ?? undefined,
+    avatar_url: profile.avatar_url ?? undefined,
+    city: profile.city ?? undefined,
+    website_url: profile.website_url ?? undefined,
+    youtube_url: profile.youtube_url ?? undefined,
+    spotify_url: profile.spotify_url ?? undefined,
+    instagram_url: profile.instagram_url ?? undefined,
+    soundcloud_url: profile.soundcloud_url ?? undefined,
+    phone: profile.phone ?? undefined,
+    map_lat: profile.map_lat ?? undefined,
+    map_lng: profile.map_lng ?? undefined,
+    map_location_label: profile.map_location_label ?? undefined,
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <h1 className="text-3xl font-bold text-white mb-8">עריכת פרופיל</h1>
       <ProfileEditForm
-        profile={profile}
+        profile={normalizedProfile}
         expertiseTags={profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? []}
         lookingForTags={profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? []}
       />

@@ -1,5 +1,56 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.9 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.10 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.10] — 2025-05-24 — TypeScript Fix: pro/[username]/edit/page.tsx null/undefined Mismatch
+
+### 🔴 באג קריטי — Build נכשל: "Type 'ProfileEditData' is not assignable to type..."
+
+**סיבת הבעיה:** ב-`src/app/pro/[username]/edit/page.tsx`, השדות ב-`ProfileEditData` מוגדרים כ-`string | null`, אבל הקומפוננט `ProfileEditForm` מצפה ל-`string | undefined`. TypeScript לא מאפשר להעביר `null` למקום שמצפה ל-`undefined`.
+
+**שגיאה ב-Netlify:**
+```
+Error: Type 'ProfileEditData' is not assignable to type...
+Property 'display_name' is incompatible: Type 'string | null' is not assignable to type 'string | undefined'
+Location: src/app/pro/[username]/edit/page.tsx:52
+```
+
+**תיקון:**
+- יצרנו אובייקט `normalizedProfile` שממיר `null` ל-`undefined`
+- השתמשנו ב-nullish coalescing (`??`) להמרה
+- העברנו את `normalizedProfile` ל-`ProfileEditForm` במקום `profile` ישירות
+
+### ✅ קוד אחרי התיקון
+```typescript
+// Normalize null to undefined for component compatibility
+const normalizedProfile = {
+  ...profile,
+  display_name: profile.display_name ?? undefined,
+  bio: profile.bio ?? undefined,
+  avatar_url: profile.avatar_url ?? undefined,
+  city: profile.city ?? undefined,
+  website_url: profile.website_url ?? undefined,
+  youtube_url: profile.youtube_url ?? undefined,
+  spotify_url: profile.spotify_url ?? undefined,
+  instagram_url: profile.instagram_url ?? undefined,
+  soundcloud_url: profile.soundcloud_url ?? undefined,
+  phone: profile.phone ?? undefined,
+  map_lat: profile.map_lat ?? undefined,
+  map_lng: profile.map_lng ?? undefined,
+  map_location_label: profile.map_location_label ?? undefined,
+}
+
+<ProfileEditForm profile={normalizedProfile} ... />
+```
+
+**למה זה עובד:**
+- `??` מחזיר את הערך הימני רק אם השמאלי הוא `null` או `undefined`
+- ממיר `null` ל-`undefined` לכל השדות
+- TypeScript מרוצה כי עכשיו הטיפוסים תואמים
+
+**קבצים שהשתנו:**
+- `src/app/pro/[username]/edit/page.tsx` — המרת null/undefined
 
 ---
 
