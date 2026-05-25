@@ -38,11 +38,14 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
   
   console.log('🔍 [getSong] Song data retrieved successfully')
   
+  // Type assertion to access properties
+  const songData = data as any
+  
   // Now fetch the related data separately
   const { data: profile } = await supabase
     .from('profiles')
     .select('id, username, display_name, avatar_url, bio')
-    .eq('id', data.owner_id)
+    .eq('id', songData.owner_id)
     .single()
   
   const { data: tags } = await supabase
@@ -62,7 +65,7 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
   
   // Combine manually
   const songWithDetails = {
-    ...data,
+    ...songData,
     profiles: profile,
     song_tags: tags || [],
     song_files: files || [],
