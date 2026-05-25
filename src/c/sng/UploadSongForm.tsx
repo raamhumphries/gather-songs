@@ -52,6 +52,19 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const handleCover = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError('קובץ התמונה גדול מדי (מקסימום 5MB)')
+      return
+    }
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setError('יש להעלות קובץ תמונה בלבד')
+      return
+    }
+    
     setCoverFile(file)
     setCoverPreview(URL.createObjectURL(file))
   }
@@ -59,35 +72,102 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const handleAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    
+    // Validate file size (50MB)
+    if (file.size > 50 * 1024 * 1024) {
+      setError('קובץ האודיו גדול מדי (מקסימום 50MB)')
+      return
+    }
+    
+    // Validate file type
+    if (!file.type.startsWith('audio/')) {
+      setError('יש להעלות קובץ אודיו בלבד')
+      return
+    }
+    
     setAudioFile(file)
   }
 
   async function submit() {
-    if (!form.title.trim()) { setError('שם השיר הוא שדה חובה'); return }
+    if (!form.title.trim()) { 
+      setError('שם השיר הוא שדה חובה')
+      return 
+    }
+    
     setLoading(true)
     setError('')
+    
     try {
+      console.log('Starting upload process...')
+      
+      // Step 1: Upload cover if provided
       let cover_url = null
       if (coverFile) {
+        console.log('Uploading cover image...')
         const path = generateStoragePath(userId, `tmp_${Date.now()}`, coverFile.name)
-        const { error: uploadError } = await supabase.storage.from('song-covers').upload(path, coverFile, { upsert: true })
-        if (uploadError) throw uploadError
+        console.log('Cover path:', path)
+        
+        const { error: uploadError, data: uploadData } = await supabase.storage
+          .from('song-covers')
+          .upload(path, coverFile, { upsert: true })
+        
+        if (uploadError) {
+          console.error('Cover upload error:', uploadError)
+          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${uploadError.message}`)
+        }
+        
+        console.log('Cover uploaded successfully:', uploadData)
         const { data: urlData } = supabase.storage.from('song-covers').getPublicUrl(path)
         cover_url = urlData.publicUrl
+        console.log('Cover URL:', cover_url)
       }
+
+      // Step 2: Create song record
+      console.log('Creating song record...')
+      const songData = {
+        ...form,
+        owner_id: userId,
+        cover_url,
+      }
+      console.log('Song data:', songData)
 
       const { data: song, error: songError } = await supabase
         .from('songs')
-        .insert({ ...form, owner_id: userId, cover_url } as never)
+        .insert(songData)
         .select()
-        .single() as { data: { id: string } | null, error: unknown }
-      if (songError || !song) throw songError || new Error('Failed to create song')
+        .single()
+      
+      if (songError) {
+        console.error('Song creation error:', songError)
+        throw new Error(`שגיאה ביצירת השיר: ${songError.message || songError.code || 'Unknown error'}`)
+      }
+      
+      if (!song || !song.id) {
+        console.error('Song creation failed - no song returned')
+        throw new Error('נכשל ביצירת השיר - לא התקבל מזהה שיר')
+      }
+      
+      console.log('Song created successfully:', song.id)
 
+      // Step 3: Upload audio file if provided
       if (audioFile) {
+        console.log('Uploading audio file...')
         const path = generateStoragePath(userId, song.id, audioFile.name)
-        const { error: audioError } = await supabase.storage.from('song-files').upload(path, audioFile, { upsert: true })
-        if (!audioError) {
-          await supabase.from('song_files').insert({
+        console.log('Audio path:', path)
+        
+        const { error: audioError, data: audioData } = await supabase.storage
+          .from('song-files')
+          .upload(path, audioFile, { upsert: true })
+        
+        if (audioError) {
+          console.error('Audio upload error:', audioError)
+          // Don't throw - song is already created, just log the error
+          console.warn('שגיאה בהעלאת קובץ האודיו:', audioError.message)
+        } else {
+          console.log('Audio uploaded successfully:', audioData)
+          
+          // Create song_file record
+          const { error: fileRecordError } = await supabase.from('song_files').insert({
             song_id: song.id,
             owner_id: userId,
             file_path: path,
@@ -95,17 +175,41 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             file_type: audioFile.type,
             file_size_bytes: audioFile.size,
             is_primary: true,
-          } as never)
+          })
+          
+          if (fileRecordError) {
+            console.error('File record creation error:', fileRecordError)
+          } else {
+            console.log('File record created successfully')
+          }
         }
       }
 
+      // Step 4: Add tags if provided
       if (tags.length > 0) {
-        await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
+        console.log('Adding tags...')
+        const { error: tagsError } = await supabase
+          .from('song_tags')
+          .insert(tags.map((tag) => ({ song_id: song.id, tag })))
+        
+        if (tagsError) {
+          console.error('Tags creation error:', tagsError)
+          // Don't throw - song is already created
+        } else {
+          console.log('Tags added successfully')
+        }
       }
 
+      console.log('Upload process completed successfully')
       router.push(`/songs/${song.id}`)
+      
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'אירעה שגיאה, נסה שוב')
+      console.error('Upload failed:', e)
+      if (e instanceof Error) {
+        setError(e.message)
+      } else {
+        setError('אירעה שגיאה לא צפויה. אנא נסה שוב.')
+      }
     } finally {
       setLoading(false)
     }
@@ -138,7 +242,12 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         <div className={cn('h-px w-12', step > 2 ? 'bg-cyan-400' : 'bg-white/10')} />
       </div>
 
-      {error && <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm">{error}</div>}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400 text-sm">
+          <p className="font-semibold mb-1">שגיאה:</p>
+          <p>{error}</p>
+        </div>
+      )}
 
       {/* Step 1: Basic Info */}
       {step === 1 && (
