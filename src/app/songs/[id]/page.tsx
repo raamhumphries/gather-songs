@@ -40,7 +40,7 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
     return null
   }
   
-  console.log('🔍 [getSong] Song found:', data.title)
+  console.log('🔍 [getSong] Song found:', data?.title ?? 'Untitled')
   return data as SongWithDetails | null
 }
 
