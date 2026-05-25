@@ -15,6 +15,8 @@ interface PageProps {
 }
 
 async function getSong(id: string): Promise<SongWithDetails | null> {
+  console.log('🔍 [getSong] Fetching song with ID:', id)
+  
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('songs')
@@ -29,10 +31,16 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
     .maybeSingle()
   
   if (error) {
-    console.error('Error fetching song:', error)
+    console.error('🔍 [getSong] Error fetching song:', error)
     return null
   }
   
+  if (!data) {
+    console.warn('🔍 [getSong] No data returned for song ID:', id)
+    return null
+  }
+  
+  console.log('🔍 [getSong] Song found:', data.title)
   return data as SongWithDetails | null
 }
 
@@ -44,13 +52,23 @@ async function getPrimaryFileUrl(storagePath: string) {
 
 export default async function SongDetailPage({ params }: PageProps) {
   const { id } = await params
+  console.log('🎵 [SongDetailPage] Loading song with ID:', id)
+  
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   const song = await getSong(id)
-  if (!song) notFound()
+  console.log('🎵 [SongDetailPage] Song data:', song ? 'Found' : 'NOT FOUND')
+  
+  if (!song) {
+    console.error('🎵 [SongDetailPage] Song not found, returning 404')
+    notFound()
+  }
 
-  if (!song.is_public && song.owner_id !== user?.id) notFound()
+  if (!song.is_public && song.owner_id !== user?.id) {
+    console.log('🎵 [SongDetailPage] Song is private and user is not owner, returning 404')
+    notFound()
+  }
 
   const primaryFile = song.song_files?.find((f) => f.is_primary)
   const audioUrl = primaryFile ? await getPrimaryFileUrl(primaryFile.file_path) : null

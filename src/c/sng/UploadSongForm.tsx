@@ -115,7 +115,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           .upsert({
             id: userId,
             username: `user_${userId.substring(0, 8)}`
-          }, {
+          } as never, {
             onConflict: 'id',
             ignoreDuplicates: true
           })
@@ -263,6 +263,8 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       }
 
       console.log('Upload process completed successfully')
+      console.log('✅ Redirecting to song page with ID:', song.id)
+      console.log('✅ Full URL:', `/songs/${song.id}`)
       router.push(`/songs/${song.id}`)
       
     } catch (e: unknown) {
