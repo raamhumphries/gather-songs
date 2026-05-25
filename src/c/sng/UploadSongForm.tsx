@@ -135,7 +135,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         .from('songs')
         .insert(songData as never)
         .select()
-        .single()
+        .single() as { data: { id: string } | null; error: unknown }
       
       if (songError) {
         console.error('Song creation error:', songError)

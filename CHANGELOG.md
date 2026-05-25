@@ -1,5 +1,44 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.17 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.18 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.18] — 2025-05-25 — תיקון Type Assertion ל-song.id
+
+### 🐛 באג #36: Property 'id' does not exist on type 'never'
+
+**הבעיה:**
+Build נכשל עם שגיאה:
+```
+Property 'id' does not exist on type 'never'
+```
+
+בשורה 145: `if (!song || !song.id)`
+
+**הסיבה:**
+אחרי שהוספנו `as never` ל-insert (v0.11.17), TypeScript הסיק ש-`song` הוא `never` ולא יכול לגשת ל-`id`.
+
+**התיקון:**
+הוספנו type assertion על כל תוצאת ה-query:
+
+```typescript
+// Line 138 - הוספת type assertion
+const { data: song, error: songError } = await supabase
+  .from('songs')
+  .insert(songData as never)
+  .select()
+  .single() as { data: { id: string } | null; error: unknown }
+```
+
+עכשיו TypeScript מזהה ש-`song` יכול להיות `{ id: string } | null` ומאפשר גישה ל-`song.id`.
+
+**קבצים שתוקנו:**
+- `src/c/sng/UploadSongForm.tsx` — הוספת type assertion לתוצאת query
+
+**בדיקה:**
+✅ `npm run build` — עובר בהצלחה
+✅ TypeScript — אין שגיאות
+✅ `song.id` — נגיש
 
 ---
 
