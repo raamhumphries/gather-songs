@@ -1,5 +1,43 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.16 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.17 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.17] — 2025-05-25 — תיקון Build Error (TypeScript)
+
+### 🐛 באג #35: שגיאת TypeScript ב-Netlify Build
+
+**הבעיה:**
+Build נכשל ב-Netlify עם שגיאה:
+```
+Type error: Argument of type '{ owner_id: string; cover_url: string | null; ... }' 
+is not assignable to parameter of type 'never[]'.
+```
+
+**הסיבה:**
+בגרסה 0.11.16, הסרתי בטעות את ה-`as never` type assertions מ-Supabase insert statements.
+
+**התיקון:**
+הוספתי בחזרה `as never` assertions בשלושה מקומות:
+
+```typescript
+// Line 136 - songs insert
+.insert(songData as never)
+
+// Line 178 - song_files insert  
+.insert({ ... } as never)
+
+// Line 193 - song_tags insert
+.insert(tags.map(...) as never)
+```
+
+**קבצים שתוקנו:**
+- `src/c/sng/UploadSongForm.tsx` — הוספת type assertions
+
+**בדיקה:**
+✅ `npm run build` — עובר בהצלחה
+✅ TypeScript — אין שגיאות
+✅ הכל נשאר זהה לגרסה 0.11.15 שעבדה, עם השיפורים שהוספנו
 
 ---
 

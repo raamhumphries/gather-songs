@@ -133,7 +133,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
       const { data: song, error: songError } = await supabase
         .from('songs')
-        .insert(songData)
+        .insert(songData as never)
         .select()
         .single()
       
@@ -175,7 +175,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             file_type: audioFile.type,
             file_size_bytes: audioFile.size,
             is_primary: true,
-          })
+          } as never)
           
           if (fileRecordError) {
             console.error('File record creation error:', fileRecordError)
@@ -190,7 +190,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         console.log('Adding tags...')
         const { error: tagsError } = await supabase
           .from('song_tags')
-          .insert(tags.map((tag) => ({ song_id: song.id, tag })))
+          .insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
         
         if (tagsError) {
           console.error('Tags creation error:', tagsError)
