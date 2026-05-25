@@ -16,7 +16,7 @@ interface PageProps {
 
 async function getSong(id: string): Promise<SongWithDetails | null> {
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('songs')
     .select(`
       *,
@@ -26,7 +26,13 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
       song_ratings (rating, user_id)
     `)
     .eq('id', id)
-    .single()
+    .maybeSingle()
+  
+  if (error) {
+    console.error('Error fetching song:', error)
+    return null
+  }
+  
   return data as SongWithDetails | null
 }
 

@@ -428,6 +428,11 @@ CREATE POLICY "profiles_select_public"
   ON profiles FOR SELECT
   USING (true);
 
+-- Authenticated users can insert their own profile
+CREATE POLICY "profiles_insert_own"
+  ON profiles FOR INSERT
+  WITH CHECK (auth.uid() = id);
+
 -- Only the owner can update their own profile
 CREATE POLICY "profiles_update_own"
   ON profiles FOR UPDATE

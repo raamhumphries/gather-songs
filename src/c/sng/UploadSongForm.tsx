@@ -112,10 +112,13 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         console.log('Profile not found, creating one automatically...')
         const { error: profileError } = await supabase
           .from('profiles')
-          .insert({
+          .upsert({
             id: userId,
             username: `user_${userId.substring(0, 8)}`
-          } as never)
+          }, {
+            onConflict: 'id',
+            ignoreDuplicates: true
+          })
         
         if (profileError) {
           console.error('Profile creation failed:', profileError)

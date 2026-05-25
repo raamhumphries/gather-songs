@@ -1,5 +1,99 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.20 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.22 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.22] — 2025-05-25 — תיקון 404 בדף השיר
+
+### 🐛 באג #39: 404 בדף השיר אחרי העלאה
+
+**הבעיה:**
+שיר נוצר בהצלחה, אבל כשלוחצים על הכרטיסיה - מועברים ל-404.
+
+**הסיבה:**
+ה-query שמושך את השיר השתמש ב-`.single()` שזורק שגיאה אם אין תוצאה או יש בעיה ב-join.
+
+**התיקון:**
+
+```typescript
+// Before:
+.single()
+return data as SongWithDetails | null
+
+// After:
+.maybeSingle()
+
+if (error) {
+  console.error('Error fetching song:', error)
+  return null
+}
+
+return data as SongWithDetails | null
+```
+
+**שינויים:**
+- שינוי מ-`single()` ל-`maybeSingle()` (לא זורק שגיאה)
+- הוספת error handling מפורש
+- הוספת console.error לדיבאג
+
+**קבצים שתוקנו:**
+- `src/app/songs/[id]/page.tsx` — שיפור getSong query
+
+---
+
+## [0.11.21] — 2025-05-25 — תיקון RLS Policy על Profiles
+
+### 🐛 באג #38: Profile INSERT חסום ע"י RLS
+
+**הבעיה:**
+משתמשים קיבלו שגיאה:
+```
+נכשל ביצירת פרופיל משתמש: new row violates row-level security policy for table "profiles"
+```
+
+**הסיבה:**
+ב-`db/schema.sql` **חסר INSERT policy** על טבלת `profiles`!
+
+רק היו policies ל:
+- ✅ SELECT (profiles_select_public)
+- ✅ UPDATE (profiles_update_own)
+- ✅ DELETE (profiles_delete_own)
+- ❌ INSERT - **חסר!**
+
+בלי INSERT policy, משתמשים לא יכלו ליצור profiles (גם לא הם עצמם).
+
+**התיקון:**
+
+1. **הוספת INSERT policy ל-schema.sql:**
+```sql
+CREATE POLICY "profiles_insert_own"
+  ON profiles FOR INSERT
+  WITH CHECK (auth.uid() = id);
+```
+
+2. **שינוי מ-insert ל-upsert בקוד:**
+```typescript
+// משתמש ב-upsert במקום insert (יותר בטוח)
+await supabase.from('profiles').upsert({
+  id: userId,
+  username: `user_${userId.substring(0, 8)}`
+}, {
+  onConflict: 'id',
+  ignoreDuplicates: true
+})
+```
+
+**קבצים שתוקנו:**
+- `db/schema.sql` — הוספת INSERT policy
+- `src/c/sng/UploadSongForm.tsx` — שינוי insert ל-upsert
+
+**Quick Fix (אם כבר פרסת את v0.11.20):**
+הרץ ב-Supabase SQL Editor:
+```sql
+CREATE POLICY IF NOT EXISTS "profiles_insert_own"
+  ON profiles FOR INSERT
+  WITH CHECK (auth.uid() = id);
+```
 
 ---
 
