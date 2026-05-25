@@ -113,7 +113,15 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         
         if (uploadError) {
           console.error('Cover upload error:', uploadError)
-          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${uploadError.message}`)
+          
+          const errorMessage = 
+            uploadError instanceof Error 
+              ? uploadError.message 
+              : typeof uploadError === 'object' && uploadError !== null && 'message' in uploadError
+                ? String((uploadError as any).message)
+                : String(uploadError)
+          
+          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${errorMessage}`)
         }
         
         console.log('Cover uploaded successfully:', uploadData)
@@ -139,7 +147,16 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       
       if (songError) {
         console.error('Song creation error:', songError)
-        throw new Error(`שגיאה ביצירת השיר: ${songError.message || songError.code || 'Unknown error'}`)
+        
+        // Safe error message extraction with type narrowing
+        const errorMessage = 
+          songError instanceof Error 
+            ? songError.message 
+            : typeof songError === 'object' && songError !== null && 'message' in songError
+              ? String((songError as any).message)
+              : String(songError)
+        
+        throw new Error(`שגיאה ביצירת השיר: ${errorMessage}`)
       }
       
       if (!song || !song.id) {
@@ -161,8 +178,16 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         
         if (audioError) {
           console.error('Audio upload error:', audioError)
+          
+          const errorMessage = 
+            audioError instanceof Error 
+              ? audioError.message 
+              : typeof audioError === 'object' && audioError !== null && 'message' in audioError
+                ? String((audioError as any).message)
+                : String(audioError)
+          
           // Don't throw - song is already created, just log the error
-          console.warn('שגיאה בהעלאת קובץ האודיו:', audioError.message)
+          console.warn('שגיאה בהעלאת קובץ האודיו:', errorMessage)
         } else {
           console.log('Audio uploaded successfully:', audioData)
           

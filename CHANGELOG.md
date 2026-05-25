@@ -1,5 +1,50 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.18 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.19 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.19] — 2025-05-25 — תיקון Error Type Narrowing
+
+### 🐛 באג #37: Property 'message' does not exist on type '{}'
+
+**הבעיה:**
+Build נכשל עם שגיאות:
+```
+Property 'message' does not exist on type '{}'
+```
+
+ב-3 מקומות:
+- שורה 116: `uploadError.message`
+- שורה 142: `songError.message`
+- שורה 182: `audioError.message`
+
+**הסיבה:**
+TypeScript לא יודע שלאובייקטי השגיאה יש property בשם `message` כי הם מוגדרים כ-`unknown` או `{}`.
+
+**התיקון:**
+הוספנו type narrowing בטוח ב-3 המקומות:
+
+```typescript
+// Type-safe error message extraction
+const errorMessage = 
+  error instanceof Error 
+    ? error.message 
+    : typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as any).message)
+      : String(error)
+
+throw new Error(`שגיאה: ${errorMessage}`)
+```
+
+זה מאפשר ל-TypeScript להבין שאנחנו בודקים את הסוג לפני גישה ל-`message`.
+
+**קבצים שתוקנו:**
+- `src/c/sng/UploadSongForm.tsx` — הוספת type narrowing ל-3 error handlers
+
+**בדיקה:**
+✅ `npm run build` — עובר בהצלחה
+✅ TypeScript — אין שגיאות
+✅ Error messages — מוצגים נכון
 
 ---
 
