@@ -1,5 +1,38 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.22 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.23 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.23] — 2025-05-25 — תיקון Audio Player
+
+### 🐛 באג #40: הנגן לא עובד
+
+**הבעיה:**
+שירים הועלו בהצלחה אבל הנגן לא השמיע אותם.
+
+**הסיבה:**
+ה-bucket `song-files` הוא **private**, אבל הקוד השתמש ב-`getPublicUrl()` שלא עובד על bucket פרטי.
+
+**התיקון:**
+
+```typescript
+// ❌ BEFORE:
+const { data } = supabase.storage
+  .from('song-files')
+  .getPublicUrl(storagePath)
+return data?.publicUrl ?? null
+
+// ✅ AFTER:
+const { data, error } = await supabase.storage
+  .from('song-files')
+  .createSignedUrl(storagePath, 3600) // Valid for 1 hour
+return data?.signedUrl ?? null
+```
+
+**Signed URL** יוצר URL זמני (1 שעה) שמאפשר גישה לקובץ פרטי.
+
+**קבצים שתוקנו:**
+- `src/app/songs/[id]/page.tsx` — getPrimaryFileUrl now uses signed URLs
 
 ---
 

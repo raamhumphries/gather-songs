@@ -77,8 +77,16 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
 
 async function getPrimaryFileUrl(storagePath: string) {
   const supabase = await createClient()
-  const { data } = supabase.storage.from('song-files').getPublicUrl(storagePath)
-  return data?.publicUrl ?? null
+  const { data, error } = await supabase.storage
+    .from('song-files')
+    .createSignedUrl(storagePath, 3600) // Valid for 1 hour
+  
+  if (error) {
+    console.error('Error creating signed URL:', error)
+    return null
+  }
+  
+  return data?.signedUrl ?? null
 }
 
 export default async function SongDetailPage({ params }: PageProps) {
