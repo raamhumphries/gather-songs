@@ -100,6 +100,40 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     try {
       console.log('Starting upload process...')
       
+      // Step 0: Ensure profile exists (fallback if trigger didn't run)
+      console.log('Checking if profile exists...')
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .maybeSingle()
+      
+      if (!existingProfile) {
+        console.log('Profile not found, creating one automatically...')
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            username: `user_${userId.substring(0, 8)}`
+          } as never)
+        
+        if (profileError) {
+          console.error('Profile creation failed:', profileError)
+          
+          const errorMessage = 
+            profileError instanceof Error 
+              ? profileError.message 
+              : typeof profileError === 'object' && profileError !== null && 'message' in profileError
+                ? String((profileError as any).message)
+                : String(profileError)
+          
+          throw new Error(`נכשל ביצירת פרופיל משתמש: ${errorMessage}. אנא נסה להתחבר מחדש.`)
+        }
+        console.log('Profile created successfully')
+      } else {
+        console.log('Profile exists')
+      }
+      
       // Step 1: Upload cover if provided
       let cover_url = null
       if (coverFile) {

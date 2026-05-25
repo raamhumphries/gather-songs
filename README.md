@@ -1,5 +1,5 @@
 # 🎵 Gather Songs — מדריך התקנה מלא
-גרסה 0.11.19 | Next.js 15 + Supabase + Vercel
+גרסה 0.11.20 | Next.js 15 + Supabase + Vercel
 
 > ✨ **גרסה זו כוללת תיקון חשוב:** שיפור מערכת העלאת שירים עם error handling מפורט וכלי אבחון.
 > 📖 קרא את `DEBUG_GUIDE_HE.md` אם אתה נתקל בבעיות העלאה.

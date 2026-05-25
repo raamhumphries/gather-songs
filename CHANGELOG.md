@@ -1,5 +1,59 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.19 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.20 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.20] — 2025-05-25 — Auto Profile Creation Fallback
+
+### ✨ Feature חדש: יצירת Profile אוטומטית
+
+**הבעיה שפתרנו:**
+משתמשים שנכנסו עם Google OAuth קיבלו שגיאה בהעלאת שיר:
+```
+insert or update on table "songs" violates foreign key constraint "songs_owner_id_fkey"
+```
+
+**הסיבה:**
+- כשנרשמים עם Google, Supabase יוצר user ב-`auth.users`
+- הטריגר שאמור ליצור profile בטבלת `profiles` לפעמים לא רץ (אם לא הותקן נכון)
+- בלי profile → לא ניתן ליצור שיר (foreign key constraint)
+
+**הפתרון:**
+הוספנו **בדיקה אוטומטית** בתחילת תהליך העלאת השיר:
+
+```typescript
+// Step 0: Ensure profile exists (fallback if trigger didn't run)
+const { data: existingProfile } = await supabase
+  .from('profiles')
+  .select('id')
+  .eq('id', userId)
+  .maybeSingle()
+
+if (!existingProfile) {
+  console.log('Profile not found, creating one automatically...')
+  await supabase.from('profiles').insert({
+    id: userId,
+    username: `user_${userId.substring(0, 8)}`
+  })
+  console.log('Profile created successfully')
+}
+```
+
+**יתרונות:**
+- ✅ עובד גם אם הטריגר לא הותקן
+- ✅ עובד עם Google OAuth מיד
+- ✅ Fallback אוטומטי - אין צורך בהתערבות ידנית
+- ✅ המשתמש לא צריך לדעת שמשהו לא עבד
+- ✅ הודעת שגיאה ברורה אם נכשל
+
+**השפעה:**
+משתמשים חדשים יכולים להעלות שירים **מיד** אחרי הרשמה, גם אם:
+- הטריגר לא הורץ ב-Supabase
+- התקנת הפרויקט לא הושלמה במלואה
+- יש בעיה בטריגר
+
+**קבצים שתוקנו:**
+- `src/c/sng/UploadSongForm.tsx` — הוספת Step 0: Profile check + auto-create
 
 ---
 
