@@ -18,15 +18,11 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
   console.log('🔍 [getSong] Fetching song with ID:', id)
   
   const supabase = await createClient()
+  
+  // First, try simple query without joins
   const { data, error } = await supabase
     .from('songs')
-    .select(`
-      *,
-      profiles:owner_id (id, username, display_name, avatar_url, bio),
-      song_tags (id, tag),
-      song_files (id, file_type, file_path, is_primary),
-      song_ratings (rating, user_id)
-    `)
+    .select('*')
     .eq('id', id)
     .maybeSingle()
   
@@ -41,7 +37,39 @@ async function getSong(id: string): Promise<SongWithDetails | null> {
   }
   
   console.log('🔍 [getSong] Song data retrieved successfully')
-  return data as SongWithDetails | null
+  
+  // Now fetch the related data separately
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, username, display_name, avatar_url, bio')
+    .eq('id', data.owner_id)
+    .single()
+  
+  const { data: tags } = await supabase
+    .from('song_tags')
+    .select('id, tag')
+    .eq('song_id', id)
+  
+  const { data: files } = await supabase
+    .from('song_files')
+    .select('id, file_type, file_path, is_primary')
+    .eq('song_id', id)
+  
+  const { data: ratings } = await supabase
+    .from('song_ratings')
+    .select('rating, user_id')
+    .eq('song_id', id)
+  
+  // Combine manually
+  const songWithDetails = {
+    ...data,
+    profiles: profile,
+    song_tags: tags || [],
+    song_files: files || [],
+    song_ratings: ratings || []
+  }
+  
+  return songWithDetails as SongWithDetails | null
 }
 
 async function getPrimaryFileUrl(storagePath: string) {
