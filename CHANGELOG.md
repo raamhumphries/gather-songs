@@ -1,5 +1,46 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.24 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.25 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.25] — 2026-05-27 — Hotfix: שגיאת קומפילציה בבילד של Netlify
+
+### 🐛 תיקון באג קריטי
+
+**הבעיה:**
+ה-build ב-Netlify נכשל בשלב "Linting and checking validity of types" עם השגיאה:
+```
+./src/c/map/MapSearch.tsx:22:28
+Type error: Expected 1 arguments, but got 0.
+> 22 |   const searchTimeoutRef = useRef<NodeJS.Timeout>()
+     |                            ^
+```
+
+**הסיבה:**
+מאז גרסה 19 של `@types/react`, הסיגנטורה של `useRef` השתנתה. אי אפשר יותר לקרוא ל-`useRef<T>()` בלי לספק ערך התחלתי כאשר ה-generic אינו כולל `undefined`. לפני גרסה 19, היה overload שמאפשר זאת — היום הוא הוסר.
+
+**התיקון:**
+שינוי הטיפוס כך שיכלול `null` בתור ערך אפשרי, ומעבר ערך התחלתי במפורש:
+
+```diff
+- const searchTimeoutRef = useRef<NodeJS.Timeout>()
++ const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+```
+
+**קובץ שעודכן:**
+- `src/c/map/MapSearch.tsx`
+
+### 🔍 הבעיה השנייה — התחברות Google רק עבור הבעלים
+
+**הבעיה שדווחה:**
+התחברות עם Google עובדת רק עבור המשתמש שיצר את הפרויקט, אבל נכשלת עבור כל משתמש אחר.
+
+**הסיבה הסבירה ביותר:** ה-OAuth Consent Screen ב-Google Cloud Console נמצא במצב **"Testing"**. במצב זה, רק משתמשים שהוגדרו במפורש ברשימת "Test users" יכולים להתחבר. כל משתמש אחר מקבל שגיאה.
+
+**פתרונות אפשריים — ראה הוראות מפורטות בהמשך:**
+1. הוספת משתמשים ל-Test users (פתרון זמני, עד 100 משתמשים)
+2. פרסום ה-App (Publish App) — דורש Google Verification אם רוצים scopes רגישים, אבל לScopes בסיסיים (`email`, `profile`, `openid`) הפרסום מיידי וללא verification
+3. ודא ש-Site URL ו-Additional Redirect URLs מוגדרים נכון ב-Supabase Auth
 
 ---
 

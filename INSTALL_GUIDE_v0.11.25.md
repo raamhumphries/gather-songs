@@ -1,9 +1,23 @@
-# מדריך התקנה והפעלה — Gather Songs v0.11.24
+# מדריך התקנה והפעלה — Gather Songs v0.11.25
 
-## 🎉 מה חדש בגרסה זו?
+## 🩹 מה חדש בגרסה זו (Hotfix)?
+
+גרסה זו מבוססת על 0.11.24 ומכילה תיקון Hotfix קריטי:
+
+### 🐛 תוקן: שגיאת קומפילציה בבילד של Netlify
+- **הבעיה:** `useRef<NodeJS.Timeout>()` ללא ערך התחלתי נכשל בגרסאות חדשות של `@types/react@19`
+- **התיקון:** עודכן ל-`useRef<NodeJS.Timeout | null>(null)`
+- **קובץ שעודכן:** `src/c/map/MapSearch.tsx`
+- **תוצאה:** הבילד ב-Netlify אמור לעבור בהצלחה
+
+### ⚠️ בעיית תצורה ידועה: התחברות Google
+התחברות עם Google עובדת רק עבור בעל הפרויקט. **זו אינה בעיה בקוד** — זו בעיית תצורה ב-Google Cloud Console + Supabase Auth. ראה סעיף "פתרון בעיית Google OAuth" בסוף המדריך הזה.
+
+---
+
+## 🎉 פיצ'רים מגרסה 0.11.24
 
 ### מפת יוצרים משופרת
-גרסה 0.11.24 מביאה שיפור משמעותי למפת היוצרים עם:
 - ✅ סינון מתקדם לפי תגיות מומחיות ו"מחפש/ת"
 - ✅ חיפוש ערים וכתובות ישראליות
 - ✅ קביעת מיקום עם click על המפה
@@ -281,6 +295,120 @@ netlify deploy --prod
 
 ---
 
+## 🔐 פתרון בעיית Google OAuth — "עובד רק לי, לא לאחרים"
+
+אם התחברות עם Google עובדת רק עבור משתמש אחד (בדרך כלל בעל הפרויקט) ונכשלת עבור משתמשים אחרים — זו **לא בעיה בקוד**. זו בעיית תצורה בשלושה מקומות שצריך לסדר:
+
+### שלב 1 — Google Cloud Console → OAuth Consent Screen
+
+הסיבה הסבירה ביותר: ה-OAuth Consent Screen נמצא במצב **"Testing"**, ובמצב הזה רק משתמשים מאושרים יכולים להתחבר.
+
+1. כנסי ל-https://console.cloud.google.com/
+2. בחרי את הפרויקט הרלוונטי
+3. **APIs & Services → OAuth consent screen**
+4. בדקי את **Publishing status**:
+   - **"Testing"** → הבעיה כאן
+   - **"In Production"** → הבעיה במקום אחר (עברי לשלב 2)
+
+#### אופציה א' — פתרון מהיר (עד 100 משתמשים)
+- גללי ל-**Test users**
+- לחצי **+ ADD USERS** והוסיפי כתובות אימייל
+
+#### אופציה ב' — פרסום ה-App (מומלץ לפרודקשן)
+- לחצי **PUBLISH APP**
+- כיוון שה-scopes שלך הם רק `email`, `profile`, `openid` (לא רגישים), הפרסום **מיידי וללא Google Verification**
+- מאותו רגע — כל משתמש Google בעולם יכול להתחבר
+
+5. ודאי שמולאו השדות:
+   - **Application home page**: הדומיין שלך (`https://gather-songs.com` או דומיין Netlify)
+   - **Authorized domains**: הוסיפי את הדומיינים שלך
+
+### שלב 2 — Google Cloud Console → Credentials
+
+1. **APIs & Services → Credentials**
+2. לחצי על ה-**OAuth 2.0 Client ID** של ה-Web Application
+
+3. תחת **Authorized JavaScript origins** — חובה שיהיו:
+   ```
+   https://<supabase-project-ref>.supabase.co
+   https://gather-songs.com
+   https://your-site.netlify.app
+   http://localhost:3000
+   ```
+
+4. תחת **Authorized redirect URIs** — חובה שיהיה:
+   ```
+   https://<supabase-project-ref>.supabase.co/auth/v1/callback
+   ```
+   ⚠️ זהו ה-callback של Supabase, **לא** של האתר שלך. ה-callback ב-Google חייב להצביע על Supabase.
+
+### שלב 3 — Supabase Dashboard → Authentication → URL Configuration
+
+1. **Supabase Dashboard** → הפרויקט שלך
+2. **Authentication → URL Configuration**
+
+3. **Site URL** — חייב להיות הדומיין הסופי של ה-production:
+   ```
+   https://gather-songs.com
+   ```
+   (לא localhost, לא URL זמני)
+
+4. **Redirect URLs** — חייבים להיות כל הדומיינים שמהם מתבצעת התחברות:
+   ```
+   https://gather-songs.com/auth/callback
+   https://gather-songs.com/**
+   https://your-site.netlify.app/auth/callback
+   https://your-site.netlify.app/**
+   http://localhost:3000/auth/callback
+   http://localhost:3000/**
+   ```
+
+   ⚠️ **חשוב במיוחד:** הקוד שולח `redirectTo: ${window.location.origin}/auth/callback`. אם הדומיין הזה לא ב-whitelist של Supabase — Supabase ידחה את ההתחברות.
+
+### שלב 4 — Supabase Dashboard → Authentication → Providers → Google
+
+1. ודאי ש-Google **מופעל** (toggle ירוק)
+2. **Client ID** ו-**Client Secret** ממולאים מ-Google Cloud Console
+3. ה-**Callback URL** המוצג כאן — זה ה-URL שצריך להופיע ב-Google Cloud Console תחת "Authorized redirect URIs"
+
+### בדיקה — איך לאבחן את השגיאה המדויקת
+
+אם משתמש אחר נתקל בבעיה, בקשי ממנו צילום מסך של השגיאה. כל שגיאה מצביעה על בעיה אחרת:
+
+| הודעת השגיאה | המקור | מה לתקן |
+|---|---|---|
+| "Access blocked: ... has not completed the Google verification" | Google | OAuth Consent במצב Testing — עברי לשלב 1 |
+| "Error 400: redirect_uri_mismatch" | Google | חסר redirect URI — עברי לשלב 2 |
+| "redirected too many times" | Supabase | Redirect URLs לא מוגדרים — עברי לשלב 3 |
+| מפנה ל-localhost במקום ל-production | Supabase | Site URL מוגדר ל-localhost — עברי לשלב 3 |
+| "Invalid login URL" | Supabase | Site URL ריק או שגוי — עברי לשלב 3 |
+| התחברות מצליחה אך לא חוזרת לאתר | Code/Supabase | בדקי שטבלת profiles נוצרת (ראה DEBUG_GUIDE_HE.md) |
+
+### בדיקת ה-Trigger ב-Supabase
+
+לאחר תיקון התצורה, כדאי לוודא שה-trigger `handle_new_user` שיוצר את ה-profile עובד גם עבור משתמשי Google. ב-Supabase Dashboard → SQL Editor הריצי:
+
+```sql
+SELECT id, email, raw_user_meta_data
+FROM auth.users
+ORDER BY created_at DESC
+LIMIT 5;
+```
+
+לאחר מכן:
+
+```sql
+SELECT p.id, p.username, p.display_name, u.email
+FROM profiles p
+JOIN auth.users u ON u.id = p.id
+ORDER BY p.created_at DESC
+LIMIT 5;
+```
+
+אם משתמש מופיע ב-`auth.users` אבל לא ב-`profiles` — ה-trigger לא רץ, וזה מצביע על בעיה ב-SQL. ראה `db/schema.sql` לבדיקת ה-trigger `handle_new_user`.
+
+---
+
 ## 📚 מסמכים נוספים
 
 - `CHANGELOG.md` — היסטוריית שינויים
@@ -290,6 +418,6 @@ netlify deploy --prod
 
 ---
 
-**גרסה:** 0.11.24  
-**תאריך עדכון:** 2025-05-25  
+**גרסה:** 0.11.25  
+**תאריך עדכון:** 2026-05-27  
 **מתחזק:** Gather Songs Team
