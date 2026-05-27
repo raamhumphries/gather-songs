@@ -1,0 +1,198 @@
+'use client'
+
+import { X, MapPin, Loader2 } from 'lucide-react'
+import { useState } from 'react'
+import { createClient } from '@/lib/sb/client'
+
+interface SetLocationModalProps {
+  isOpen: boolean
+  onClose: () => void
+  lat: number
+  lng: number
+  userId: string
+  onSuccess?: () => void
+}
+
+export function SetLocationModal({
+  isOpen,
+  onClose,
+  lat,
+  lng,
+  userId,
+  onSuccess,
+}: SetLocationModalProps) {
+  const [locationLabel, setLocationLabel] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [isFetchingAddress, setIsFetchingAddress] = useState(false)
+  const [error, setError] = useState('')
+
+  // Fetch address on mount
+  useState(() => {
+    if (isOpen) {
+      fetchAddressFromCoords()
+    }
+  })
+
+  const fetchAddressFromCoords = async () => {
+    setIsFetchingAddress(true)
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?` +
+          new URLSearchParams({
+            lat: lat.toString(),
+            lon: lng.toString(),
+            format: 'json',
+            addressdetails: '1',
+          }),
+        {
+          headers: {
+            'Accept-Language': 'he',
+          },
+        }
+      )
+
+      if (response.ok) {
+        const data = await response.json()
+        setLocationLabel(data.display_name || '')
+      }
+    } catch (err) {
+      console.error('Error fetching address:', err)
+    } finally {
+      setIsFetchingAddress(false)
+    }
+  }
+
+  const handleSaveLocation = async () => {
+    setIsLoading(true)
+    setError('')
+
+    try {
+      const supabase = createClient()
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({
+          map_lat: lat,
+          map_lng: lng,
+          map_location_label: locationLabel || null,
+          show_on_map: true,
+        })
+        .eq('id', userId)
+
+      if (updateError) throw updateError
+
+      onSuccess?.()
+      onClose()
+    } catch (err) {
+      console.error('Error saving location:', err)
+      setError(err instanceof Error ? err.message : 'שגיאה בשמירת המיקום')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className="glass-lg rounded-2xl p-6 w-full max-w-md relative z-10 space-y-4">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-cyan" />
+            <h3 className="font-bold text-lg text-white">קביעת מיקום</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm text-white/70 mb-2">
+              הנקודה שבחרת במפה תוצג כמיקום שלך. משתמשים אחרים יוכלו לראות אותך במפת היוצרים.
+            </p>
+            <div className="glass rounded-xl p-3 text-sm space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-white/50">קואורדינטות:</span>
+                <span className="text-cyan font-mono">
+                  {lat.toFixed(5)}, {lng.toFixed(5)}
+                </span>
+              </div>
+              {isFetchingAddress ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-3 h-3 text-cyan animate-spin" />
+                  <span className="text-white/50 text-xs">מחפש כתובת...</span>
+                </div>
+              ) : locationLabel ? (
+                <div className="flex items-start gap-2">
+                  <span className="text-white/50">כתובת:</span>
+                  <span className="text-white/80 flex-1">{locationLabel}</span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Custom Location Label */}
+          <div>
+            <label className="section-label mb-2 block">תיאור מיקום (אופציונלי)</label>
+            <input
+              type="text"
+              value={locationLabel}
+              onChange={(e) => setLocationLabel(e.target.value)}
+              placeholder="לדוגמה: תל אביב, רמת גן..."
+              className="input-glass"
+              disabled={isLoading}
+            />
+            <p className="text-xs text-white/40 mt-1">
+              תיאור זה יוצג למשתמשים אחרים במפה
+            </p>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400">
+              {error}
+            </div>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-2 pt-2">
+          <button
+            onClick={onClose}
+            disabled={isLoading}
+            className="flex-1 btn-ghost py-2.5"
+          >
+            ביטול
+          </button>
+          <button
+            onClick={handleSaveLocation}
+            disabled={isLoading}
+            className="flex-1 btn-cyan py-2.5"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>שומר...</span>
+              </>
+            ) : (
+              'שמור מיקום'
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

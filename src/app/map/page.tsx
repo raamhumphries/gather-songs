@@ -12,12 +12,17 @@ type ProfileMapData = {
   city: string | null
   map_lat: number | null
   map_lng: number | null
+  map_location_label: string | null
   expertise_tags: { tag: string }[]
   looking_for_tags: { tag: string }[]
 }
 
 export default async function MapPage() {
   const supabase = await createClient()
+  
+  // Get current user
+  const { data: { user } } = await supabase.auth.getUser()
+  
   const { data } = await supabase
     .from('profiles')
     .select(`
@@ -28,10 +33,12 @@ export default async function MapPage() {
       bio,
       city, 
       map_lat, 
-      map_lng, 
+      map_lng,
+      map_location_label, 
       expertise_tags:profile_expertise_tags(tag),
       looking_for_tags:profile_looking_for_tags(tag)
     `)
+    .eq('show_on_map', true)
     .not('map_lat', 'is', null) as { data: ProfileMapData[] | null }
 
   const creators: MapCreator[] = ((data ?? []) as ProfileMapData[]).map((p) => ({
@@ -43,7 +50,7 @@ export default async function MapPage() {
     city: p.city,
     map_lat: p.map_lat ?? 0,
     map_lng: p.map_lng ?? 0,
-    map_location_label: null,
+    map_location_label: p.map_location_label,
     expertise_tags: p.expertise_tags?.map((t) => t.tag) ?? [],
     looking_for_tags: p.looking_for_tags?.map((t) => t.tag) ?? [],
   }))
@@ -52,9 +59,13 @@ export default async function MapPage() {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-white">מפת יוצרים</h1>
-        <p className="text-white/50 mt-1">גלה יוצרים ישראלים לפי מיקום</p>
+        <p className="text-white/50 mt-1">גלה יוצרים ישראלים לפי מיקום, מומחיות והעדפות</p>
       </div>
-      <CreatorMap creators={creators} />
+      <CreatorMap 
+        creators={creators} 
+        currentUserId={user?.id || null}
+        isAuthenticated={!!user}
+      />
     </div>
   )
 }

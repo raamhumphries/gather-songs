@@ -1,5 +1,241 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.23 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.24 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.24] — 2025-05-25 — מפת יוצרים משופרת
+
+### ✨ פיצ'רים חדשים במפה
+
+**הבעיה:**
+מפת היוצרים הייתה בסיסית מדי - רק הצגת markers ללא אפשרות לסנן, לחפש, או לקבוע מיקום.
+
+**הפתרון:**
+מפת יוצרים מתקדמת עם כל הפיצ'רים הדרושים לרשת חברתית של יוצרים מוזיקליים.
+
+### 🎯 רכיבים חדשים
+
+#### 1. **MapFilters** — סינון מתקדם
+```tsx
+src/c/map/MapFilters.tsx
+```
+
+**תכונות:**
+- ✅ Multi-select dropdown לתגיות מומחיות (expertise)
+- ✅ Multi-select dropdown לתגיות "מחפש/ת" (looking for)
+- ✅ מונה יוצרים מסוננים vs סה"כ יוצרים
+- ✅ כפתור ניקוי סינונים
+- ✅ עיצוב glassmorphic עם צבעי נאון
+- ✅ פאנל מתקפל עם אנימציות
+
+**איך זה עובד:**
+- לחיצה על "סינון יוצרים" פותחת פאנל
+- בחירת תגיות מסננת את ה-markers על המפה בזמן אמת
+- המפה עוברת zoom אוטומטי להצגת כל היוצרים המסוננים
+- badge כחול מציג כמות הסינונים הפעילים
+
+#### 2. **MapSearch** — חיפוש מיקום
+```tsx
+src/c/map/MapSearch.tsx
+```
+
+**תכונות:**
+- ✅ חיפוש ערים וכתובות ישראליות
+- ✅ אינטגרציה עם Nominatim API (OpenStreetMap)
+- ✅ Autocomplete עם debouncing (300ms)
+- ✅ תמיכה ב-bounding box — zoom לאיזור ולא רק לנקודה
+- ✅ מיקוד ישראל בלבד (countrycodes: 'il')
+- ✅ תוצאות בעברית
+- ✅ dropdown מעוצב עם icons
+
+**איך זה עובד:**
+- הקלדת חיפוש מפעילה query ל-Nominatim
+- תוצאות מוצגות עם icon מפה
+- לחיצה על תוצאה מזומת את המפה לאיזור
+- אם יש bounding box, המפה עוברת fitBounds לאיזור המלא
+
+#### 3. **SetLocationModal** — קביעת מיקום
+```tsx
+src/c/map/SetLocationModal.tsx
+```
+
+**תכונות:**
+- ✅ modal מעוצב לאישור קביעת מיקום
+- ✅ הצגת קואורדינטות
+- ✅ reverse geocoding אוטומטי (מקבל כתובת מקואורדינטות)
+- ✅ אפשרות לערוך תיאור מיקום
+- ✅ שמירה ל-Supabase profiles
+- ✅ הפעלת show_on_map אוטומטית
+- ✅ הודעות שגיאה ברורות
+
+**איך זה עובד:**
+- משתמש מחובר לוחץ על המפה
+- נפתח modal עם הקואורדינטות
+- המערכת מושכת כתובת משוערת מ-Nominatim
+- המשתמש יכול לערוך את התיאור
+- לחיצה על "שמור מיקום" מעדכנת את הפרופיל
+
+#### 4. **CreatorMap** — מפה משופרת
+```tsx
+src/c/map/CreatorMap.tsx (עודכן)
+```
+
+**שיפורים:**
+- ✅ סינון דינמי של markers לפי תגיות
+- ✅ markers צבעוניים לפי קטגוריית מומחיות:
+  - 🎤 זמר/ת → כחול (cyan)
+  - 🎛️ מפיק/ה → סגול (violet)
+  - 🎸 נגן/ית → ירוק (lime)
+  - ✍️ כותב/ת → צהוב (amber)
+  - 🎵 ברירת מחדל → gradient cyan-violet
+- ✅ popup משופר עם:
+  - תמונת פרופיל (אם קיימת)
+  - bio מקוצר
+  - כל התגיות expertise ו-looking_for
+  - כפתור "צפה בפרופיל"
+  - כפתור "שלח הודעה" (רק למשתמשים מחוברים)
+  - הודעת הגבלה לאורחים
+- ✅ click handler לקביעת מיקום (רק למשתמשים מחוברים)
+- ✅ auto-zoom לכל היוצרים המסוננים
+- ✅ hint message: "לחץ על המפה כדי לקבוע את המיקום שלך"
+- ✅ markers עם hover effect (scale 1.15)
+- ✅ LayerGroup לניהול markers (clear + add efficient)
+
+### 🔐 הגבלות גישה
+
+**משתמשים לא מחוברים (Guests):**
+- ✅ יכולים לראות את כל המפה
+- ✅ יכולים לראות את כל ה-markers
+- ✅ יכולים לראות popups מלאים
+- ✅ יכולים לסנן לפי תגיות
+- ✅ יכולים לחפש מיקומים
+- ❌ לא יכולים לשלוח הודעות (כפתור מושבת עם טקסט "התחבר ליצירת קשר")
+- ❌ לא יכולים לקבוע את המיקום שלהם
+
+**משתמשים מחוברים:**
+- ✅ כל הפיצ'רים של guests
+- ✅ שליחת הודעות ליוצרים אחרים
+- ✅ קביעת מיקום עם click על המפה
+- ✅ הצגת hint message על קביעת מיקום
+
+### 🎨 עיצוב ו-UX
+
+**Glassmorphic Design:**
+- כל הפאנלים והmodals עם אפקט זכוכית מטושטשת
+- גבולות וצללים עדינים
+- צבעי נאון לאקשנים (cyan, violet)
+- אנימציות חלקות (transitions 0.2s)
+
+**Responsive:**
+- פאנל סינון מתאים למובייל (max-w-sm, max-h-70vh)
+- תיבת חיפוש responsive (w-80)
+- popups עם min-width ו-max-width
+- הכל עובד טוב על מסכים קטנים
+
+**Accessibility:**
+- כל הכפתורים עם hover states
+- focus states על inputs
+- צבעים בניגודיות גבוהה
+- טקסט קריא על רקע כהה
+
+### 📊 ביצועים
+
+**אופטימיזציות:**
+- ✅ useMemo לחישוב tags זמינים (רק פעם אחת)
+- ✅ useMemo לסינון creators (רק כשמשתנה)
+- ✅ LayerGroup לניהול markers (clearLayers + batch add)
+- ✅ Debouncing בחיפוש (300ms)
+- ✅ Dynamic import של Leaflet (no SSR issues)
+
+### 🗄️ שינויים ב-Database
+
+**Schema:**
+לא נדרשו שינויים — השדות הבאים כבר היו קיימים:
+- `profiles.map_lat`
+- `profiles.map_lng`
+- `profiles.map_location_label`
+- `profiles.show_on_map`
+- `profile_expertise_tags.tag`
+- `profile_looking_for_tags.tag`
+
+**Query:**
+עודכן query בעמוד המפה:
+```typescript
+.eq('show_on_map', true) // רק יוצרים שרוצים להופיע
+.not('map_lat', 'is', null) // רק יוצרים עם מיקום
+```
+
+### 📦 קבצים חדשים
+
+```
+src/c/map/
+├── MapFilters.tsx       # NEW - סינון לפי תגיות
+├── MapSearch.tsx        # NEW - חיפוש מיקום
+├── SetLocationModal.tsx # NEW - modal לקביעת מיקום
+└── CreatorMap.tsx       # UPDATED - מפה משופרת
+```
+
+### 🔧 קבצים שעודכנו
+
+```
+src/app/map/page.tsx     # העברת currentUserId + isAuthenticated
+src/c/map/CreatorMap.tsx # רכיב מפה משופר לחלוטין
+```
+
+### 🎓 טכנולוגיות ו-APIs
+
+**Nominatim (OpenStreetMap Geocoding):**
+- Search: חיפוש לפי טקסט חופשי
+- Reverse: קבלת כתובת מקואורדינטות
+- מיקוד ישראל: `countrycodes: 'il'`
+- תוצאות בעברית: `Accept-Language: he`
+- בחינם, ללא API key
+
+**Leaflet:**
+- גרסה 1.9.4 (vanilla, לא react-leaflet)
+- Dynamic import למניעת SSR issues
+- LayerGroup לניהול markers
+- fitBounds לzoom אוטומטי
+- Custom divIcon markers
+
+### 💡 איך להשתמש
+
+**כמשתמש:**
+1. פתח את עמוד "מפת יוצרים"
+2. לחץ על "סינון יוצרים" כדי לסנן לפי תגיות
+3. השתמש בתיבת החיפוש כדי למצוא עיר
+4. לחץ על marker כדי לראות פרופיל יוצר
+5. (אם מחובר) לחץ על המפה כדי לקבוע את המיקום שלך
+
+**כמפתח:**
+```bash
+# התקנה
+npm install
+
+# הפעלה
+npm run dev
+
+# גלוש ל
+http://localhost:3000/map
+```
+
+### 🐛 תיקוני Bugs
+
+- ✅ תיקון TypeScript errors עם Leaflet types
+- ✅ תיקון SSR issues עם dynamic import
+- ✅ תיקון memory leaks עם cleanup של map instance
+- ✅ תיקון z-index של overlays (filters, search, modal)
+
+### 🔮 עתיד
+
+רעיונות לגרסאות הבאות:
+- [ ] Clustering של markers כשיש הרבה יוצרים באזור
+- [ ] Heat map של יוצרים לפי תגיות
+- [ ] Custom marker icons לפי expertise (לא רק צבעים)
+- [ ] שיתוף מיקום GPS אמיתי (עם אישור)
+- [ ] חיפוש מתקדם עם radius
+- [ ] שמירת מועדפים במפה
+- [ ] Geofencing — התראות כשיוצרים חדשים מצטרפים באזור
 
 ---
 

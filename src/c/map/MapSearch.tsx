@@ -1,0 +1,150 @@
+'use client'
+
+import { Search, MapPin, Loader2 } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+
+interface SearchResult {
+  display_name: string
+  lat: string
+  lon: string
+  boundingbox?: [string, string, string, string] // [south, north, west, east]
+}
+
+interface MapSearchProps {
+  onLocationSelect: (lat: number, lng: number, bounds?: [number, number, number, number]) => void
+}
+
+export function MapSearch({ onLocationSelect }: MapSearchProps) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<SearchResult[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const searchTimeoutRef = useRef<NodeJS.Timeout>()
+  const wrapperRef = useRef<HTMLDivElement>(null)
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const searchLocation = async (searchQuery: string) => {
+    if (!searchQuery || searchQuery.length < 2) {
+      setResults([])
+      return
+    }
+
+    setIsSearching(true)
+    try {
+      // Nominatim API with Israeli focus
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?` +
+          new URLSearchParams({
+            q: searchQuery,
+            format: 'json',
+            countrycodes: 'il', // Israel only
+            limit: '5',
+            addressdetails: '1',
+          }),
+        {
+          headers: {
+            'Accept-Language': 'he',
+          },
+        }
+      )
+
+      if (response.ok) {
+        const data = await response.json()
+        setResults(data)
+        setIsOpen(true)
+      }
+    } catch (error) {
+      console.error('Search error:', error)
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
+  const handleInputChange = (value: string) => {
+    setQuery(value)
+
+    // Debounce search
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current)
+    }
+
+    searchTimeoutRef.current = setTimeout(() => {
+      searchLocation(value)
+    }, 300)
+  }
+
+  const handleResultClick = (result: SearchResult) => {
+    const lat = parseFloat(result.lat)
+    const lng = parseFloat(result.lon)
+
+    // Convert boundingbox to [south, north, west, east] format
+    let bounds: [number, number, number, number] | undefined
+    if (result.boundingbox) {
+      bounds = [
+        parseFloat(result.boundingbox[0]), // south
+        parseFloat(result.boundingbox[1]), // north
+        parseFloat(result.boundingbox[2]), // west
+        parseFloat(result.boundingbox[3]), // east
+      ]
+    }
+
+    onLocationSelect(lat, lng, bounds)
+    setQuery(result.display_name)
+    setIsOpen(false)
+  }
+
+  return (
+    <div ref={wrapperRef} className="absolute top-4 right-4 z-[1000] w-80">
+      <div className="relative">
+        {/* Search Input */}
+        <div className="relative glass rounded-xl overflow-hidden">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+            {isSearching ? (
+              <Loader2 className="w-4 h-4 text-cyan animate-spin" />
+            ) : (
+              <Search className="w-4 h-4 text-white/40" />
+            )}
+          </div>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => handleInputChange(e.target.value)}
+            onFocus={() => {
+              if (results.length > 0) setIsOpen(true)
+            }}
+            placeholder="חפש עיר או כתובת בישראל..."
+            className="w-full pr-10 pl-4 py-2.5 bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/40"
+          />
+        </div>
+
+        {/* Results Dropdown */}
+        {isOpen && results.length > 0 && (
+          <div className="glass-lg mt-2 rounded-xl overflow-hidden max-h-80 overflow-y-auto">
+            {results.map((result, index) => (
+              <button
+                key={index}
+                onClick={() => handleResultClick(result)}
+                className="w-full px-4 py-3 text-right hover:bg-white/5 transition-colors border-b border-white/5 last:border-b-0 flex items-start gap-3"
+              >
+                <MapPin className="w-4 h-4 text-cyan flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-white/80 leading-tight">
+                  {result.display_name}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
