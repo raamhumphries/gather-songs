@@ -76,7 +76,7 @@ export function SetLocationModal({
           map_lng: lng,
           map_location_label: locationLabel || null,
           show_on_map: true,
-        })
+        } as never)
         .eq('id', userId)
 
       if (updateError) throw updateError

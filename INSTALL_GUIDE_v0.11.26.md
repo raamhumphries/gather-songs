@@ -1,17 +1,30 @@
-# מדריך התקנה והפעלה — Gather Songs v0.11.25
+# מדריך התקנה והפעלה — Gather Songs v0.11.26
 
-## 🩹 מה חדש בגרסה זו (Hotfix)?
+## 🩹 מה חדש בגרסה זו (Hotfix #2)?
 
-גרסה זו מבוססת על 0.11.24 ומכילה תיקון Hotfix קריטי:
+גרסה זו מבוססת על 0.11.25 ומכילה תיקון Hotfix שני קריטי:
 
-### 🐛 תוקן: שגיאת קומפילציה בבילד של Netlify
-- **הבעיה:** `useRef<NodeJS.Timeout>()` ללא ערך התחלתי נכשל בגרסאות חדשות של `@types/react@19`
-- **התיקון:** עודכן ל-`useRef<NodeJS.Timeout | null>(null)`
-- **קובץ שעודכן:** `src/c/map/MapSearch.tsx`
-- **תוצאה:** הבילד ב-Netlify אמור לעבור בהצלחה
+### 🐛 תוקן (#2): שגיאת type ב-`SetLocationModal.tsx`
+- **הבעיה:** קריאה ל-`.update({...})` ב-Supabase client נכשלה בקומפילציה עם
+  ```
+  Argument of type '{...}' is not assignable to parameter of type 'never'.
+  ```
+- **הסיבה:** בעיית type inference ידועה ב-`@supabase/supabase-js@2.49+` עם TypeScript strict mode. הפרויקט כבר השתמש בתבנית `as never` בכל הקריאות האחרות (12 מתוך 12) — הקובץ הזה היה היחיד שחסר לו.
+- **התיקון:** הוספת `as never` לפיילוד של `.update()`, בעקבות תבנית הפרויקט הקיימת
+- **קובץ שעודכן:** `src/c/map/SetLocationModal.tsx`
+
+### 🐛 תוקן (#1, מ-0.11.25): שגיאת `useRef` ב-`MapSearch.tsx`
+- שונה ל-`useRef<NodeJS.Timeout | null>(null)` עבור תאימות עם `@types/react@19`
 
 ### ⚠️ בעיית תצורה ידועה: התחברות Google
 התחברות עם Google עובדת רק עבור בעל הפרויקט. **זו אינה בעיה בקוד** — זו בעיית תצורה ב-Google Cloud Console + Supabase Auth. ראה סעיף "פתרון בעיית Google OAuth" בסוף המדריך הזה.
+
+### ⚠️ באג לוגי מזוהה (לא חוסם build, לא תוקן בגרסה זו)
+ב-`src/c/map/SetLocationModal.tsx` שורה 30 קיים שימוש לא נכון:
+```typescript
+useState(() => { ... })   // אמור להיות useEffect
+```
+זה לא חוסם את ה-build, אבל הלוגיקה לטעינת הכתובת לא תעבוד אחרי ה-mount הראשון. **מומלץ לתקן בנפרד** — לא נכלל ב-hotfix הזה כדי לא להוסיף רגרסיות.
 
 ---
 
@@ -418,6 +431,6 @@ LIMIT 5;
 
 ---
 
-**גרסה:** 0.11.25  
+**גרסה:** 0.11.26  
 **תאריך עדכון:** 2026-05-27  
 **מתחזק:** Gather Songs Team

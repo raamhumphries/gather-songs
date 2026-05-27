@@ -1,5 +1,82 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.25 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.26 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.26] — 2026-05-27 — Hotfix #2: שגיאת type ב-SetLocationModal
+
+### 🐛 תיקון באג קריטי נוסף
+
+**הבעיה:**
+לאחר תיקון השגיאה הקודמת ב-`MapSearch.tsx`, ה-build ב-Netlify נכשל בשגיאה חדשה ב-`SetLocationModal.tsx`:
+
+```
+Type error: Argument of type '{ map_lat: number; map_lng: number;
+map_location_label: string | null; show_on_map: true; }' is not 
+assignable to parameter of type 'never'.
+```
+
+**הסיבה:**
+זוהי בעיה ידועה ב-`@supabase/supabase-js` בגרסאות 2.49+ עם TypeScript strict mode. כש-ה-Database type generic מועבר ל-`createBrowserClient<Database>()`, ה-inference של פונקציות `.update()`, `.insert()`, ו-`.upsert()` לפעמים נכשל ומחזיר `never` כטיפוס הצפוי לפיילוד.
+
+**ההוכחה לכך שזה תקין לפי הפרויקט:** *כל* קריאה אחרת ל-`.update()`, `.insert()`, `.upsert()` בפרויקט (12 מתוך 12) משתמשת בתבנית `as never` בסוף הפיילוד. רק `SetLocationModal.tsx` שכח להוסיף אותה — וזה מה ש-Netlify זיהה.
+
+**התיקון:**
+הוספת `as never` לפיילוד של `.update()`, בעקבות תבנית הפרויקט הקיימת:
+
+```diff
+const { error: updateError } = await supabase
+  .from('profiles')
+  .update({
+    map_lat: lat,
+    map_lng: lng,
+    map_location_label: locationLabel || null,
+    show_on_map: true,
+- })
++ } as never)
+  .eq('id', userId)
+```
+
+**קובץ שעודכן:**
+- `src/c/map/SetLocationModal.tsx`
+
+### 🧹 בדיקה מקיפה של כל קריאות הכתיבה
+
+נסקרו **כל** הקריאות ל-`.update()`, `.insert()`, `.upsert()` בפרויקט:
+
+| קובץ | סוג | סטטוס |
+|---|---|---|
+| `src/c/pro/ProfileEditForm.tsx` | update + insert × 2 | ✅ |
+| `src/c/sng/UploadSongForm.tsx` | upsert + insert × 3 | ✅ |
+| `src/c/sng/SongSuggestions.tsx` | insert | ✅ |
+| `src/c/sng/SongCard.tsx` | insert | ✅ |
+| `src/c/sng/EditSongForm.tsx` | update + insert | ✅ |
+| `src/c/map/SetLocationModal.tsx` | update | ✅ **(תוקן בגרסה זו)** |
+| `src/c/msg/MessagesClient.tsx` | insert | ✅ |
+
+כל 13 הקריאות משתמשות עכשיו ב-`as never` באופן עקבי.
+
+### ⚠️ באג לוגי מזוהה (לא חוסם build)
+
+ב-`SetLocationModal.tsx` שורה 30 יש שימוש שגוי:
+```typescript
+useState(() => {
+  if (isOpen) {
+    fetchAddressFromCoords()
+  }
+})
+```
+
+זה אמור להיות `useEffect`, לא `useState`. הקוד הנוכחי לא יקרא ל-`fetchAddressFromCoords` כאשר ה-modal נפתח לאחר ה-mount הראשון. זה לא חוסם את ה-build, אבל פוגע בפונקציונליות. **מומלץ לתקן בנפרד** — לא נכלל ב-hotfix הזה כדי לא להוסיף שינויים שעלולים לגרום לרגרסיות.
+
+### 📌 רפלקציה — למה ה-Type Inference של Supabase שובר build
+
+הבעיה הזו תקרה שוב בעתיד אם:
+- מוסיפים `.update()` / `.insert()` חדש בלי `as never`
+- משדרגים את `@supabase/supabase-js` לגרסה שה-inference שלה שונה
+- משנים את ה-`Database` type ב-`src/t/database.ts` באופן שמשבש את ה-mapping
+
+**המלצה ארוכת טווח:** לשקול לעבור מ-`as never` ל-טיפוס מפורש דרך `Database['public']['Tables']['<table>']['Update']`, אבל זה דורש refactor משמעותי ולא מתאים ל-hotfix.
 
 ---
 
