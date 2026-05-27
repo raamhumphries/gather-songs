@@ -1,7 +1,7 @@
 'use client'
 
 import { X, MapPin, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/sb/client'
 
 interface SetLocationModalProps {
@@ -26,14 +26,7 @@ export function SetLocationModal({
   const [isFetchingAddress, setIsFetchingAddress] = useState(false)
   const [error, setError] = useState('')
 
-  // Fetch address on mount
-  useState(() => {
-    if (isOpen) {
-      fetchAddressFromCoords()
-    }
-  })
-
-  const fetchAddressFromCoords = async () => {
+  const fetchAddressFromCoords = useCallback(async () => {
     setIsFetchingAddress(true)
     try {
       const response = await fetch(
@@ -60,7 +53,18 @@ export function SetLocationModal({
     } finally {
       setIsFetchingAddress(false)
     }
-  }
+  }, [lat, lng])
+
+  // Fetch address whenever the modal opens at a new location
+  useEffect(() => {
+    if (isOpen) {
+      fetchAddressFromCoords()
+    } else {
+      // Reset when closing so a fresh open doesn't show stale data
+      setLocationLabel('')
+      setError('')
+    }
+  }, [isOpen, fetchAddressFromCoords])
 
   const handleSaveLocation = async () => {
     setIsLoading(true)

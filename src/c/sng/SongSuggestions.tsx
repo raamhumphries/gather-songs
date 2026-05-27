@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { MessageSquare, Send } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
+import { GuestPrompt } from '@/c/ui/GuestPrompt'
 
 interface Suggestion {
   id: string
@@ -17,6 +18,12 @@ interface Suggestion {
 interface SongSuggestionsProps {
   songId: string
   currentUserId?: string
+  /**
+   * Whether the viewer is authenticated. Treated separately from
+   * `currentUserId` so we can show the guest prompt even before the
+   * user object has resolved on the client.
+   */
+  isAuthenticated?: boolean
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -27,7 +34,11 @@ const TYPE_LABELS: Record<string, string> = {
   general: 'כללי',
 }
 
-export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps) {
+export function SongSuggestions({
+  songId,
+  currentUserId,
+  isAuthenticated,
+}: SongSuggestionsProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
@@ -35,11 +46,12 @@ export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps)
   const [sending, setSending] = useState(false)
   const supabase = createClient()
 
-  useEffect(() => {
-    loadSuggestions()
-  }, [songId])
+  // If `isAuthenticated` wasn't supplied explicitly, fall back to
+  // "user id is present" — keeps the prop optional for callers that
+  // haven't been updated yet.
+  const canPost = isAuthenticated ?? !!currentUserId
 
-  async function loadSuggestions() {
+  const loadSuggestions = useCallback(async () => {
     const { data } = await supabase
       .from('song_suggestions')
       .select('*, profiles:author_id (username, display_name, avatar_url)')
@@ -47,7 +59,11 @@ export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps)
       .order('created_at', { ascending: false })
     setSuggestions((data as Suggestion[]) ?? [])
     setLoading(false)
-  }
+  }, [songId, supabase])
+
+  useEffect(() => {
+    loadSuggestions()
+  }, [loadSuggestions])
 
   async function submit() {
     if (!content.trim() || !currentUserId) return
@@ -70,12 +86,13 @@ export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps)
         הצעות ({suggestions.length})
       </h3>
 
-      {currentUserId && (
+      {canPost && currentUserId ? (
         <div className="glass rounded-2xl p-4 space-y-3">
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {Object.entries(TYPE_LABELS).map(([k, v]) => (
               <button
                 key={k}
+                type="button"
                 onClick={() => setType(k)}
                 className={`px-3 py-1 rounded-full text-xs border transition-all ${
                   type === k
@@ -93,14 +110,26 @@ export function SongSuggestions({ songId, currentUserId }: SongSuggestionsProps)
             placeholder="כתוב הצעה, רעיון, או הערה..."
             rows={3}
             className="input-glass w-full resize-none"
+            aria-label="תוכן ההצעה"
           />
           <div className="flex justify-end">
-            <button onClick={submit} disabled={sending || !content.trim()} className="btn-cyan flex items-center gap-2">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={sending || !content.trim()}
+              className="btn-cyan flex items-center gap-2 disabled:opacity-50"
+            >
               <Send className="w-4 h-4" />
               שלח הצעה
             </button>
           </div>
         </div>
+      ) : (
+        <GuestPrompt
+          action="להוסיף הצעה או תגובה לשיר"
+          variant="banner"
+          icon={<MessageSquare className="w-4 h-4 text-cyan-300" aria-hidden="true" />}
+        />
       )}
 
       {loading ? (

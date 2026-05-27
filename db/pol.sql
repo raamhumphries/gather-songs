@@ -84,16 +84,38 @@ CREATE POLICY "song_covers_delete_own"
 
 -- ============================================================
 -- BUCKET: song-files (PRIVATE)
--- Actual audio/video/text files — authenticated access only
+-- Actual audio/video/text files
 -- Path format: {user_id}/{song_id}/{filename}
--- Access via signed URLs for sharing
+--
+-- READ ACCESS MODEL (v0.11.27+):
+--   • PUBLIC songs   → anyone (incl. anon visitors) can read the files
+--                       via signed URLs. This lets unregistered users LISTEN
+--                       to public songs in the in-app player.
+--   • PRIVATE songs  → only the song owner can read.
+--   • Download (creating a signed URL outside the player) is gated in the
+--     application layer — anon users see the UI prompt but can't trigger it.
+--
+-- WRITE ACCESS:  unchanged — only authenticated users can insert/update/delete
+--                their own files (path prefix must match auth.uid()).
 -- ============================================================
 
-CREATE POLICY "song_files_select_authenticated"
+CREATE POLICY "song_files_select_public_or_owner"
   ON storage.objects FOR SELECT
   USING (
     bucket_id = 'song-files'
-    AND auth.uid() IS NOT NULL
+    AND (
+      -- Owner can always read their own files
+      (storage.foldername(name))[1] = auth.uid()::TEXT
+      OR
+      -- Anyone (incl. anon) can read files of PUBLIC songs
+      EXISTS (
+        SELECT 1
+        FROM public.song_files sf
+        JOIN public.songs s ON s.id = sf.song_id
+        WHERE sf.file_path = storage.objects.name
+          AND s.is_public = true
+      )
+    )
   );
 
 CREATE POLICY "song_files_insert_authenticated"

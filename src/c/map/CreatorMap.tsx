@@ -183,10 +183,10 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
                   שלח הודעה
                 </a>
               ` : !isAuthenticated ? `
-                <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);padding:8px 12px;border-radius:10px;font-size:11px;font-weight:500;cursor:not-allowed">
+                <a href="/?auth=login" title="התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600;transition:all 0.2s" onmouseover="this.style.background='rgba(0,229,255,0.18)'" onmouseout="this.style.background='rgba(0,229,255,0.08)'">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  התחבר ליצירת קשר
-                </div>
+                  התחבר/י ליצירת קשר
+                </a>
               ` : ''}
             </div>
           </div>
@@ -275,11 +275,19 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         </span>
       </div>
 
-      {/* Click Hint for Authenticated Users */}
-      {isAuthenticated && currentUserId && (
+      {/* Click Hint */}
+      {isAuthenticated && currentUserId ? (
         <div className="absolute bottom-4 right-4 glass rounded-xl px-3 py-2 text-xs text-white/40 max-w-xs">
           💡 לחץ על המפה כדי לקבוע את המיקום שלך
         </div>
+      ) : (
+        <a
+          href="/?auth=register"
+          className="absolute bottom-4 right-4 glass rounded-xl px-3 py-2 text-xs text-cyan-200 max-w-xs hover:bg-white/10 transition-colors border border-cyan-400/20"
+          title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
+        >
+          ✨ הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים
+        </a>
       )}
 
       {/* Set Location Modal */}

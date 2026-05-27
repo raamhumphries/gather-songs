@@ -1,5 +1,185 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.26 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.27 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.27] — 2026-05-27 — Guest UX, Audio Access & React Hooks Cleanup
+
+### 🎯 מה השתנה ולמה
+
+הגרסה הזו פותרת **שלוש בעיות מוצריות** שדווחו:
+
+1. **משתמשים לא רשומים לא הצליחו להאזין לשירים שהועלו כקובץ** (קישורי YouTube/Spotify כן עבדו) — בעיה ב-RLS של ה-Storage.
+2. **לא הייתה תקשורת ברורה למה פעולות חסומות** למשתמשים לא רשומים, ולכן המשתמש לא ידע שההרשמה תסיר את החסימה.
+3. **באג לוגי ב-`SetLocationModal.tsx`** — `useState(() => …)` במקום `useEffect(() => …)` גרם לכך שכאשר ה-modal נפתח שוב, הכתובת לא נטענה מחדש.
+
+### 🔓 שינוי במודל הרשאות האזנה (קריטי)
+
+**לפני:** ה-bucket `song-files` חסם קריאה ל-anon לחלוטין → `createSignedUrl` נכשל למשתמשים לא רשומים → הנגן הפנימי נשאר ריק. רק קישורי YouTube/Spotify (שעוקפים את ה-bucket) עבדו.
+
+**אחרי:** policy חדשה ב-storage שמאפשרת קריאה (`SELECT`) של קובץ אם הקובץ שייך לשיר שמסומן `is_public = true`, **או** אם המשתמש הוא בעל הקובץ.
+
+```sql
+-- db/m002_public_song_files_select.sql
+DROP POLICY IF EXISTS "song_files_select_authenticated" ON storage.objects;
+
+CREATE POLICY "song_files_select_public_or_owner"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'song-files'
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::TEXT
+      OR EXISTS (
+        SELECT 1 FROM public.song_files sf
+        JOIN public.songs s ON s.id = sf.song_id
+        WHERE sf.file_path = storage.objects.name
+          AND s.is_public = true
+      )
+    )
+  );
+```
+
+**מודל הגישה החדש (חלות על כל הפרויקט):**
+
+| פעולה | אורח | משתמש רשום |
+|---|---|---|
+| צפייה במפת היוצרים | ✅ | ✅ |
+| צפייה בפרופיל יוצר | ✅ | ✅ |
+| **האזנה לשיר פומבי (קובץ)** | ✅ **(חדש)** | ✅ |
+| צפייה ב-YouTube/Spotify embed | ✅ | ✅ |
+| צפייה בהצעות/תגובות לשיר | ✅ | ✅ |
+| דירוג שיר | ❌ → אזהרה | ✅ |
+| שמירה למשמורים | ❌ → אזהרה | ✅ |
+| הוספת הצעה/תגובה | ❌ → אזהרה | ✅ |
+| **הורדת קובץ למחשב** | ❌ → אזהרה | ✅ |
+| שליחת הודעה ליוצר | ❌ → אזהרה | ✅ |
+| הופעה על המפה | ❌ → אזהרה | ✅ |
+| העלאת תוכן | ❌ → redirect | ✅ |
+
+### 🆕 תשתית UI לאזהרות אורחים: רכיב `GuestPrompt`
+
+נוצר רכיב יחיד שמרכז את כל הודעות "התחבר/י כדי…":
+
+- **`src/c/ui/GuestPrompt.tsx`** עם שתי גרסאות:
+  - `variant="inline"` — קישור קטן ליד פעולה חסומה (לדוגמה, ליד דירוג)
+  - `variant="banner"` — callout מלא עם כפתורי "התחברות" ו"הרשמה חדשה" (לדוגמה, מעל אזור הוספת הצעה)
+- כל הודעה מסבירה ש**"ההרשמה חינמית ולוקחת פחות מדקה — אחרי שתירשם/י, החסימה תוסר אוטומטית"**.
+- כל אזהרה כוללת `aria-label` ו-`title` תקינים לנגישות.
+
+### 🆕 דירוג אינטראקטיבי בעמוד שיר
+
+- נוסף רכיב **`src/c/sng/SongRatingControl.tsx`** עם 4 מצבים ברורים:
+  - **בעלים** — תצוגה בלבד (אסור לדרג את עצמך)
+  - **אורח** — תצוגה בלבד + `GuestPrompt` inline
+  - **משתמש רשום שדירג** — תצוגת הדירוג הנוכחי + יכולת לשנות
+  - **משתמש רשום שלא דירג** — control אינטראקטיבי מלא
+- Upsert עם `onConflict: 'song_id,rater_id'` כדי לטפל גם בדירוג ראשון וגם בעדכון.
+- אופטימיסטי — מציג את הדירוג של המשתמש מיד, ה-trigger ב-DB יעדכן את הממוצע.
+- שגיאות מוצגות למשתמש בעברית.
+
+### 🆕 כפתור הורדה למשתמשים רשומים
+
+- נוסף רכיב **`src/c/sng/SongDownloadButton.tsx`**.
+- אורח רואה `GuestPrompt` בגרסת `banner` עם הסבר ברור.
+- משתמש רשום מקבל כפתור הורדה שמשתמש ב-Blob URL כדי לעקוף בעיות cross-origin של ה-`download` attribute, ומחזיר את שם הקובץ המקורי.
+- ה-signed URL להורדה תקף ל-5 דקות בלבד (מספיק לactual download, מינימום זמן חשיפה).
+
+### 🐛 תיקון הבאג הלוגי ב-`SetLocationModal.tsx`
+
+```diff
+- // Fetch address on mount
+- useState(() => {
+-   if (isOpen) {
+-     fetchAddressFromCoords()
+-   }
+- })
+-
+- const fetchAddressFromCoords = async () => { ... }
++ const fetchAddressFromCoords = useCallback(async () => {
++   ...
++ }, [lat, lng])
++
++ // Fetch address whenever the modal opens at a new location
++ useEffect(() => {
++   if (isOpen) {
++     fetchAddressFromCoords()
++   } else {
++     setLocationLabel('')
++     setError('')
++   }
++ }, [isOpen, fetchAddressFromCoords])
+```
+
+**מה השתנה:**
+- `useState(() => …)` → `useEffect(() => …)` עם dependencies תקינים.
+- `fetchAddressFromCoords` עטוף ב-`useCallback` כדי למנוע re-runs מיותרים.
+- Reset של state כאשר ה-modal נסגר — מונע הצגת כתובת ישנה כאשר נפתח שוב במיקום חדש.
+
+### 🔧 שיפורים נלווים בעמוד השיר
+
+- **ניקוי console.log** — הסרת 9 הודעות debug שהיו זולגות ל-production.
+- **`Promise.all`** ל-3 שאילתות נלוות (profile, tags, files) במקום sequential await — מקצר latency משמעותית.
+- **הסרת `song_ratings` מיותר** — הוא לא היה בשימוש, רק הגדיל את ה-payload.
+- **`SongWithDetails` עקבי** — אכלוס `song_suggestions: []` שעובר type check.
+
+### 📝 שיפורי UX — אזהרות במקומות נוספים
+
+| מקום | אזהרה חדשה |
+|---|---|
+| `SongCard` — כפתור Heart | `title` ו-`aria-label` מסבירים שצריך להירשם; הצבע משתנה לציאן כדי לבלוט |
+| `SongSuggestions` — composer | `GuestPrompt` banner עם 2 כפתורים (login/register) |
+| `CreatorMap` popup — שלח הודעה | קישור ל-`/?auth=login` עם `title` הסבר במקום div חסום שקוף |
+| `CreatorMap` — hint תחתון | אורח רואה "✨ הירשמ/י כדי להופיע על המפה" כקישור ל-register |
+
+### 📦 קבצים שנוצרו
+
+```
+src/c/ui/GuestPrompt.tsx            ← רכיב משותף לאזהרות
+src/c/sng/SongRatingControl.tsx     ← דירוג אינטראקטיבי
+src/c/sng/SongDownloadButton.tsx    ← הורדה עם guest-banner
+db/m002_public_song_files_select.sql ← migration ל-Supabase
+```
+
+### 📝 קבצים שעודכנו
+
+```
+src/c/map/SetLocationModal.tsx      ← useEffect + useCallback
+src/c/sng/SongSuggestions.tsx       ← isAuthenticated prop + GuestPrompt
+src/c/sng/SongCard.tsx              ← tooltip+aria על כפתור Heart
+src/c/map/CreatorMap.tsx            ← anchor במקום div + register hint
+src/app/songs/[id]/page.tsx         ← rewrite עם UI חדש + ניקוי
+db/pol.sql                          ← policy חדש לbucket song-files
+```
+
+### ⚠️ פעולה ידנית חובה ב-Supabase
+
+**עם פריסת הגרסה הזו, חייבים להריץ את ה-migration ב-Supabase SQL Editor:**
+
+```
+db/m002_public_song_files_select.sql
+```
+
+ללא ההרצה הזו:
+- ה-build יעבור,
+- האפליקציה תעלה,
+- **אבל משתמשים לא רשומים עדיין לא יוכלו לשמוע שירים פומביים**.
+
+ה-migration idempotent — בטוח להריץ שוב.
+
+### 🧪 בדיקות שבוצעו
+
+- ✅ כל `useEffect`-ים בפרויקט נסקרו ל-missing dependencies — לא נמצאו בעיות
+- ✅ כל `.update()`/`.insert()`/`.upsert()` במצב `as never` עקבי (13/13)
+- ✅ כל `useRef<T>()` מקבל initial value
+- ✅ עמוד השיר מקמפל לוגית עם ה-types החדשים (SongWithDetails)
+- ✅ לא נשארו console.log בקבצים חדשים
+
+### 🔮 נשאר ל-roadmap (לא נכלל ב-0.11.27)
+
+- כפתור "שלח הודעה" בעמוד פרופיל (כרגע יש רק במפה)
+- העברת `reason` ב-URL כך ש-AuthModal יציג למה המשתמש הופנה (לדוגמה "התחבר/י כדי לראות את ההודעות שלך")
+- החלפת `<img>` ב-`<Image>` של Next ב-`SongCard`, `Navbar`, `ProfileEditForm`, `UploadSongForm` (אלו warnings, לא errors)
+- מעבר מ-`as never` ל-typing מפורש דרך `Database['public']['Tables'][T]['Update']`
 
 ---
 

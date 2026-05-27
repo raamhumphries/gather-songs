@@ -128,18 +128,41 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
 
           {/* Save button */}
           <button
+            type="button"
             onClick={handleSave}
-            aria-label={saved ? 'הסר משמורים' : 'שמור שיר'}
+            aria-label={
+              !currentUserId
+                ? 'התחבר/י כדי לשמור שיר. ההרשמה חינמית ומסירה את החסימה.'
+                : saved
+                ? 'הסר משמורים'
+                : 'שמור שיר'
+            }
+            title={
+              !currentUserId
+                ? 'התחבר/י כדי לשמור שיר — ההרשמה חינמית ומיידית'
+                : saved
+                ? 'הסר משמורים'
+                : 'שמור שיר'
+            }
             className="absolute top-3 left-3 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
             style={{
               background: 'rgba(0,0,0,0.5)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.1)',
+              border: !currentUserId
+                ? '1px solid rgba(0,229,255,0.3)'
+                : '1px solid rgba(255,255,255,0.1)',
             }}
           >
             <Heart
               className="w-4 h-4 transition-all"
-              style={{ color: saved ? '#FF4D6D' : 'rgba(255,255,255,0.5)', fill: saved ? '#FF4D6D' : 'none' }}
+              style={{
+                color: saved
+                  ? '#FF4D6D'
+                  : !currentUserId
+                  ? 'rgba(0,229,255,0.7)'
+                  : 'rgba(255,255,255,0.5)',
+                fill: saved ? '#FF4D6D' : 'none',
+              }}
             />
           </button>
 
