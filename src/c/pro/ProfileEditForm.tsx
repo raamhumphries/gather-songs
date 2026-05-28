@@ -6,6 +6,7 @@ import { X, Plus, Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { EXPERTISE_TAGS, LOOKING_FOR_TAGS } from '@/lib/constants'
 import { generateAvatarPath } from '@/lib/utils'
+import { geocodeIsrael } from '@/lib/geo'
 
 interface ProfileEditFormProps {
   profile: {
@@ -70,6 +71,27 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         .update({ ...form, avatar_url } as never)
         .eq('id', profile.id)
       if (profileErr) throw profileErr
+
+      // Auto-place the creator on the map from their city. Geocoding the
+      // city to coordinates + enabling show_on_map means "fill in your city
+      // → appear on the creator map" works without any extra step. We only
+      // touch map fields when a city is present, so a manually-placed pin
+      // isn't wiped when the city field is left empty.
+      const cityText = form.city.trim()
+      if (cityText) {
+        const geo = await geocodeIsrael(cityText)
+        if (geo) {
+          await supabase
+            .from('profiles')
+            .update({
+              map_lat: geo.lat,
+              map_lng: geo.lng,
+              map_location_label: geo.city || cityText,
+              show_on_map: true,
+            } as never)
+            .eq('id', profile.id)
+        }
+      }
 
       await supabase.from('profile_expertise_tags').delete().eq('profile_id', profile.id)
       if (expertiseTags.length > 0)
@@ -140,6 +162,9 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
       <div>
         <label className="block text-sm text-white/60 mb-1">עיר</label>
         <input value={form.city} onChange={(e) => set('city', e.target.value)} className="input-glass w-full" placeholder="תל אביב, ירושלים..." />
+        <p className="text-[11px] text-white/40 mt-1">
+          מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.
+        </p>
       </div>
 
       <TagPicker

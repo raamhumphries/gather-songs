@@ -3,6 +3,7 @@
 import { X, MapPin, Loader2 } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/sb/client'
+import { reverseGeocodeIsrael } from '@/lib/geo'
 
 interface SetLocationModalProps {
   isOpen: boolean
@@ -22,6 +23,7 @@ export function SetLocationModal({
   onSuccess,
 }: SetLocationModalProps) {
   const [locationLabel, setLocationLabel] = useState('')
+  const [detectedCity, setDetectedCity] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingAddress, setIsFetchingAddress] = useState(false)
   const [error, setError] = useState('')
@@ -29,27 +31,11 @@ export function SetLocationModal({
   const fetchAddressFromCoords = useCallback(async () => {
     setIsFetchingAddress(true)
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?` +
-          new URLSearchParams({
-            lat: lat.toString(),
-            lon: lng.toString(),
-            format: 'json',
-            addressdetails: '1',
-          }),
-        {
-          headers: {
-            'Accept-Language': 'he',
-          },
-        }
-      )
-
-      if (response.ok) {
-        const data = await response.json()
-        setLocationLabel(data.display_name || '')
+      const result = await reverseGeocodeIsrael(lat, lng)
+      if (result) {
+        setLocationLabel(result.label || '')
+        setDetectedCity(result.city ?? null)
       }
-    } catch (err) {
-      console.error('Error fetching address:', err)
     } finally {
       setIsFetchingAddress(false)
     }
@@ -62,6 +48,7 @@ export function SetLocationModal({
     } else {
       // Reset when closing so a fresh open doesn't show stale data
       setLocationLabel('')
+      setDetectedCity(null)
       setError('')
     }
   }, [isOpen, fetchAddressFromCoords])
@@ -73,14 +60,20 @@ export function SetLocationModal({
     try {
       const supabase = createClient()
 
+      // Persist the pin to the profile as the creator's approximate location.
+      // Include the detected city when available so it also shows in profile
+      // details (a map pin == approximate location in the profile).
+      const payload: Record<string, unknown> = {
+        map_lat: lat,
+        map_lng: lng,
+        map_location_label: locationLabel || null,
+        show_on_map: true,
+      }
+      if (detectedCity) payload.city = detectedCity
+
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({
-          map_lat: lat,
-          map_lng: lng,
-          map_location_label: locationLabel || null,
-          show_on_map: true,
-        } as never)
+        .update(payload as never)
         .eq('id', userId)
 
       if (updateError) throw updateError
@@ -88,7 +81,6 @@ export function SetLocationModal({
       onSuccess?.()
       onClose()
     } catch (err) {
-      console.error('Error saving location:', err)
       setError(err instanceof Error ? err.message : 'שגיאה בשמירת המיקום')
     } finally {
       setIsLoading(false)

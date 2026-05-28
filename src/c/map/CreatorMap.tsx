@@ -5,7 +5,8 @@ import type { MapCreator } from '@/t/database'
 import { MapFilters } from './MapFilters'
 import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
-import { MapPin, User, Search } from 'lucide-react'
+import { createClient } from '@/lib/sb/client'
+import { MapPin, User, Search, MessageCircle, MousePointerClick, Trash2 } from 'lucide-react'
 
 interface CreatorMapProps {
   creators: MapCreator[]
@@ -99,12 +100,22 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   const markersLayerRef = useRef<unknown>(null)
   const markersByIdRef = useRef<Record<string, unknown>>({})
 
+  // Becomes true once the (async) Leaflet map is fully initialized. Without
+  // this gate the markers effect runs before the map exists and never re-runs,
+  // leaving the map empty even when there are creators to show.
+  const [mapReady, setMapReady] = useState(false)
+
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
   const [selectedLookingFor, setSelectedLookingFor] = useState<string[]>([])
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null)
+  const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
+  const [removing, setRemoving] = useState(false)
 
   const [isSetLocationModalOpen, setIsSetLocationModalOpen] = useState(false)
   const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null)
+
+  const canPlace = !!(isAuthenticated && currentUserId)
+  const isOnMap = !!currentUserId && creators.some((c) => c.id === currentUserId)
 
   const { allExpertiseTags, allLookingForTags } = useMemo(() => {
     const expertiseSet = new Set<string>()
@@ -153,16 +164,23 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         maxZoom: 19,
       }).addTo(map)
 
-      if (isAuthenticated && currentUserId) {
+      if (canPlace) {
         map.on('click', (e: unknown) => {
           const event = e as { latlng: { lat: number; lng: number } }
           setPendingLocation({ lat: event.latlng.lat, lng: event.latlng.lng })
           setIsSetLocationModalOpen(true)
         })
+        // Hover hint: tell the user a click will drop their pin.
+        map.on('mousemove', (e: unknown) => {
+          const event = e as { containerPoint: { x: number; y: number } }
+          setHoverPoint({ x: event.containerPoint.x, y: event.containerPoint.y })
+        })
+        map.on('mouseout', () => setHoverPoint(null))
       }
 
       markersLayerRef.current = L.layerGroup().addTo(map)
       mapInstanceRef.current = map
+      setMapReady(true)
     })
 
     return () => {
@@ -174,12 +192,13 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         markersLayerRef.current = null
         markersByIdRef.current = {}
       }
+      setMapReady(false)
     }
-  }, [isAuthenticated, currentUserId])
+  }, [canPlace])
 
-  // Rebuild markers when the filtered set changes
+  // Rebuild markers when the filtered set changes OR once the map is ready
   useEffect(() => {
-    if (!mapInstanceRef.current || !markersLayerRef.current) return
+    if (!mapReady || !mapInstanceRef.current || !markersLayerRef.current) return
 
     import('leaflet').then((L) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -218,7 +237,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         ;(mapInstanceRef.current as any).fitBounds(bounds, { padding: [50, 50], maxZoom: 12 })
       }
     })
-  }, [filteredCreators, isAuthenticated, currentUserId])
+  }, [mapReady, filteredCreators, isAuthenticated, currentUserId])
 
   const focusCreator = useCallback((creator: MapCreator) => {
     const map = mapInstanceRef.current
@@ -258,6 +277,23 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
   const handleLocationSaved = () => window.location.reload()
 
+  async function removeFromMap() {
+    if (!currentUserId) return
+    if (!confirm('להסיר את עצמך ממפת היוצרים? המיקום שלך יוסר. תוכל/י להוסיף אותו שוב בכל עת.')) return
+    setRemoving(true)
+    const supabase = createClient()
+    await supabase
+      .from('profiles')
+      .update({
+        show_on_map: false,
+        map_lat: null,
+        map_lng: null,
+        map_location_label: null,
+      } as never)
+      .eq('id', currentUserId)
+    window.location.reload()
+  }
+
   const usedCategories = useMemo(() => {
     const set = new Set<MarkerCategory>()
     filteredCreators.forEach((c) => set.add(categoryOf(c.expertise_tags || [])))
@@ -265,162 +301,233 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   }, [filteredCreators])
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      {/* Map column */}
-      <div className="lg:col-span-2 relative">
-        <div
-          ref={mapRef}
-          className="w-full rounded-2xl overflow-hidden"
-          style={{ height: '70vh', minHeight: 460 }}
-        />
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Map column */}
+        <div className="lg:col-span-2 relative">
+          <div
+            ref={mapRef}
+            className={`w-full rounded-2xl overflow-hidden ${canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : ''}`}
+            style={{ height: '70vh', minHeight: 460 }}
+          />
 
-        <MapFilters
-          availableExpertiseTags={allExpertiseTags}
-          availableLookingForTags={allLookingForTags}
-          selectedExpertise={selectedExpertise}
-          selectedLookingFor={selectedLookingFor}
-          onExpertiseChange={setSelectedExpertise}
-          onLookingForChange={setSelectedLookingFor}
-          onClearFilters={handleClearFilters}
-          filteredCount={filteredCreators.length}
-          totalCount={creators.length}
-        />
+          {/* Hover hint — follows the cursor for authenticated users */}
+          {canPlace && hoverPoint && (
+            <div
+              className="pointer-events-none absolute z-[1100] glass rounded-lg px-2.5 py-1.5 text-[11px] text-cyan-200 flex items-center gap-1.5 whitespace-nowrap"
+              style={{
+                left: hoverPoint.x,
+                top: hoverPoint.y,
+                transform: 'translate(-110%, -130%)',
+              }}
+            >
+              <MousePointerClick className="w-3.5 h-3.5" />
+              לחץ/י כדי לדקור את מיקומך כאן
+            </div>
+          )}
 
-        <MapSearch onLocationSelect={handleLocationSelect} />
+          <MapFilters
+            availableExpertiseTags={allExpertiseTags}
+            availableLookingForTags={allLookingForTags}
+            selectedExpertise={selectedExpertise}
+            selectedLookingFor={selectedLookingFor}
+            onExpertiseChange={setSelectedExpertise}
+            onLookingForChange={setSelectedLookingFor}
+            onClearFilters={handleClearFilters}
+            filteredCount={filteredCreators.length}
+            totalCount={creators.length}
+          />
 
-        {/* Legend */}
-        {usedCategories.length > 0 && (
-          <div className="absolute bottom-4 left-4 z-[1000] glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 max-w-[60%]">
-            {usedCategories.map((cat) => (
-              <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/60">
-                <span
-                  className="inline-block w-2.5 h-2.5 rounded-full"
-                  style={{ background: CATEGORY_GRADIENT[cat] }}
-                />
-                {CATEGORY_LABEL[cat]}
-              </span>
-            ))}
-          </div>
-        )}
+          <MapSearch onLocationSelect={handleLocationSelect} />
 
-        {/* Click hint / register prompt */}
-        {isAuthenticated && currentUserId ? (
-          <div className="absolute bottom-4 right-4 z-[1000] glass rounded-xl px-3 py-2 text-xs text-white/40 max-w-xs">
-            💡 לחץ על המפה כדי לקבוע את המיקום שלך
-          </div>
-        ) : (
-          <a
-            href="/?auth=register&reason=map"
-            className="absolute bottom-4 right-4 z-[1000] glass rounded-xl px-3 py-2 text-xs text-cyan-200 max-w-xs hover:bg-white/10 transition-colors border border-cyan-400/20"
-            title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
+          {/* Legend */}
+          {usedCategories.length > 0 && (
+            <div className="absolute bottom-4 left-4 z-[1000] glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 max-w-[55%]">
+              {usedCategories.map((cat) => (
+                <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/60">
+                  <span
+                    className="inline-block w-2.5 h-2.5 rounded-full"
+                    style={{ background: CATEGORY_GRADIENT[cat] }}
+                  />
+                  {CATEGORY_LABEL[cat]}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Self controls / register prompt */}
+          {canPlace ? (
+            <div className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2">
+              <div className="glass rounded-xl px-3 py-2 text-xs text-white/50 max-w-xs flex items-center gap-1.5">
+                <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" />
+                {isOnMap ? 'לחץ/י על המפה כדי לשנות את מיקומך' : 'לחץ/י על המפה כדי להעלות את עצמך'}
+              </div>
+              {isOnMap && (
+                <button
+                  onClick={removeFromMap}
+                  disabled={removing}
+                  className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {removing ? 'מסיר...' : 'הסר אותי מהמפה'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <a
+              href="/?auth=register&reason=map"
+              className="absolute bottom-4 right-4 z-[1000] glass rounded-xl px-3 py-2 text-xs text-cyan-200 max-w-xs hover:bg-white/10 transition-colors border border-cyan-400/20"
+              title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
+            >
+              ✨ הירשמ/י כדי להופיע על המפה
+            </a>
+          )}
+        </div>
+
+        {/* Creator list column */}
+        <div className="lg:col-span-1">
+          <div
+            className="glass rounded-2xl p-3 flex flex-col"
+            style={{ height: '70vh', minHeight: 460 }}
           >
-            ✨ הירשמ/י כדי להופיע על המפה
-          </a>
-        )}
+            <div className="flex items-center justify-between px-1 pb-3 mb-1 border-b border-white/5">
+              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                <User className="w-4 h-4 text-cyan-400" />
+                {filteredCreators.length} {filteredCreators.length === 1 ? 'יוצר' : 'יוצרים'}
+              </h2>
+              {(selectedExpertise.length > 0 || selectedLookingFor.length > 0) && (
+                <button
+                  onClick={handleClearFilters}
+                  className="text-xs text-cyan-300 hover:text-cyan-200 transition-colors"
+                >
+                  נקה סינון
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
+              {filteredCreators.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-3">
+                  <Search className="w-8 h-8 text-white/20" />
+                  <p className="text-sm text-white/50">
+                    {creators.length === 0
+                      ? 'עדיין אין יוצרים על המפה. היה/י הראשון/ה להופיע!'
+                      : 'אין יוצרים שתואמים את הסינון. נסה/י להרחיב את החיפוש.'}
+                  </p>
+                </div>
+              ) : (
+                filteredCreators.map((creator) => {
+                  const cat = categoryOf(creator.expertise_tags || [])
+                  const isSelected = selectedCreatorId === creator.id
+                  return (
+                    <button
+                      key={creator.id}
+                      onClick={() => focusCreator(creator)}
+                      className={`w-full text-right rounded-xl p-3 border transition-all ${
+                        isSelected
+                          ? 'bg-cyan-400/10 border-cyan-400/40'
+                          : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06] hover:border-white/10'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {creator.avatar_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={creator.avatar_url}
+                            alt=""
+                            className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                          />
+                        ) : (
+                          <span
+                            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                            style={{ background: CATEGORY_GRADIENT[cat] }}
+                          >
+                            {(creator.display_name || creator.username)?.[0]?.toUpperCase() || '?'}
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-white truncate">
+                            {creator.display_name || creator.username}
+                          </p>
+                          {(creator.city || creator.map_location_label) && (
+                            <p className="text-xs text-white/40 flex items-center gap-1 truncate">
+                              <MapPin className="w-3 h-3 flex-shrink-0" />
+                              {creator.city || creator.map_location_label}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {creator.expertise_tags && creator.expertise_tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {creator.expertise_tags.slice(0, 3).map((t) => (
+                            <span
+                              key={t}
+                              className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {creator.looking_for_tags && creator.looking_for_tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {creator.looking_for_tags.slice(0, 3).map((t) => (
+                            <span
+                              key={t}
+                              className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
+                            >
+                              מחפש/ת: {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Creator list column */}
-      <div className="lg:col-span-1">
-        <div
-          className="glass rounded-2xl p-3 flex flex-col"
-          style={{ height: '70vh', minHeight: 460 }}
-        >
-          <div className="flex items-center justify-between px-1 pb-3 mb-1 border-b border-white/5">
-            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-              <User className="w-4 h-4 text-cyan-400" />
-              {filteredCreators.length} {filteredCreators.length === 1 ? 'יוצר' : 'יוצרים'}
-            </h2>
-            {(selectedExpertise.length > 0 || selectedLookingFor.length > 0) && (
-              <button
-                onClick={handleClearFilters}
-                className="text-xs text-cyan-300 hover:text-cyan-200 transition-colors"
-              >
-                נקה סינון
-              </button>
-            )}
+      {/* How-to instructions */}
+      <div className="glass rounded-2xl p-5">
+        <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-cyan-400" />
+          איך משתמשים במפת היוצרים?
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-cyan-300 font-medium">
+              <MousePointerClick className="w-4 h-4" />
+              איך מעלים את עצמך
+            </div>
+            <p className="text-white/55 leading-relaxed">
+              {canPlace
+                ? 'לחצ/י בכל מקום על המפה כדי לדקור את מיקומך, או עדכנ/י את שדה "עיר" בפרטי הפרופיל — ותופיע/י על המפה אוטומטית.'
+                : 'הירשמ/י (חינם) ואז לחצ/י על המפה כדי לדקור מיקום, או מלא/י את שדה "עיר" בפרופיל — ותעלה/י למפה אוטומטית.'}
+            </p>
           </div>
-
-          <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
-            {filteredCreators.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-3">
-                <Search className="w-8 h-8 text-white/20" />
-                <p className="text-sm text-white/50">
-                  {creators.length === 0
-                    ? 'עדיין אין יוצרים על המפה. היה/י הראשון/ה להופיע!'
-                    : 'אין יוצרים שתואמים את הסינון. נסה/י להרחיב את החיפוש.'}
-                </p>
-              </div>
-            ) : (
-              filteredCreators.map((creator) => {
-                const cat = categoryOf(creator.expertise_tags || [])
-                const isSelected = selectedCreatorId === creator.id
-                return (
-                  <button
-                    key={creator.id}
-                    onClick={() => focusCreator(creator)}
-                    className={`w-full text-right rounded-xl p-3 border transition-all ${
-                      isSelected
-                        ? 'bg-cyan-400/10 border-cyan-400/40'
-                        : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06] hover:border-white/10'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {creator.avatar_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={creator.avatar_url}
-                          alt=""
-                          className="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                        />
-                      ) : (
-                        <span
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
-                          style={{ background: CATEGORY_GRADIENT[cat] }}
-                        >
-                          {(creator.display_name || creator.username)?.[0]?.toUpperCase() || '?'}
-                        </span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white truncate">
-                          {creator.display_name || creator.username}
-                        </p>
-                        {(creator.city || creator.map_location_label) && (
-                          <p className="text-xs text-white/40 flex items-center gap-1 truncate">
-                            <MapPin className="w-3 h-3 flex-shrink-0" />
-                            {creator.city || creator.map_location_label}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {creator.expertise_tags && creator.expertise_tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {creator.expertise_tags.slice(0, 3).map((t) => (
-                          <span
-                            key={t}
-                            className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {creator.looking_for_tags && creator.looking_for_tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {creator.looking_for_tags.slice(0, 3).map((t) => (
-                          <span
-                            key={t}
-                            className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
-                          >
-                            מחפש/ת: {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </button>
-                )
-              })
-            )}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-violet-300 font-medium">
+              <Trash2 className="w-4 h-4" />
+              איך משנים או מסירים מיקום
+            </div>
+            <p className="text-white/55 leading-relaxed">
+              כדי לשנות — לחצ/י שוב על המפה במיקום החדש. כדי לרדת מהמפה — לחצ/י על
+              "הסר אותי מהמפה" (מופיע כשאת/ה כבר על המפה). שינוי העיר בפרופיל יעדכן גם הוא את המיקום.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-lime-300 font-medium">
+              <MessageCircle className="w-4 h-4" />
+              איך מוצאים ויוצרים קשר
+            </div>
+            <p className="text-white/55 leading-relaxed">
+              סננ/י לפי מומחיות או "מחפש/ת", או חפש/י עיר בתיבת החיפוש. לחיצה על יוצר ברשימה
+              או על סמן במפה תפתח כרטיס עם הפרטים — ומשם "שלח הודעה" (דורש התחברות).
+            </p>
           </div>
         </div>
       </div>
