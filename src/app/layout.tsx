@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import './globals.css'
 import { Navbar } from '@/c/lay/Navbar'
 import { Footer } from '@/c/lay/Footer'
+import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
 import { createClient } from '@/lib/sb/server'
 
 export const metadata: Metadata = {
@@ -51,6 +53,13 @@ export default async function RootLayout({
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
           crossOrigin=""
         />
+        {/* leaflet.markercluster — only the core stylesheet is needed.
+            We skip MarkerCluster.Default.css because the map provides its own
+            iconCreateFunction with bespoke glassmorphic styling. */}
+        <link
+          rel="stylesheet"
+          href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+        />
       </head>
       <body className="bg-background text-text-primary font-sans antialiased">
         {/* Background grid pattern */}
@@ -79,6 +88,16 @@ export default async function RootLayout({
           </main>
           <Footer />
         </div>
+
+        {/* Global auth modal trigger — listens for `?auth=login|register` and
+            optional `&reason=…` on any route, so a redirect like
+            `/?auth=login&reason=contact` opens the modal with the right
+            informational banner no matter which page rendered it. */}
+        {!user && (
+          <Suspense fallback={null}>
+            <AuthModalTrigger />
+          </Suspense>
+        )}
       </body>
     </html>
   )

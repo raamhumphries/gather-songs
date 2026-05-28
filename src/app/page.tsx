@@ -234,10 +234,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Auth modal trigger component - handles ?auth= query params */}
-      <Suspense fallback={null}>
-        <AuthModalTrigger />
-      </Suspense>
+      {/* Note: the global ?auth=…&reason=… listener is mounted in
+          src/app/layout.tsx — no per-page trigger needed here. */}
     </div>
   )
 }

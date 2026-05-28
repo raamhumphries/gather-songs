@@ -1,7 +1,8 @@
 # 🎵 Gather Songs — מדריך התקנה מלא
-גרסה 0.11.30 | Next.js 15 + Supabase + Vercel
+גרסה 0.11.31 | Next.js 15 + Supabase + Vercel
 
-> ✨ **גרסה זו כוללת תיקון חשוב:** שיפור מערכת העלאת שירים עם error handling מפורט וכלי אבחון.
+> ✨ **מה חדש ב-0.11.31:** שליחת הודעות ליוצרים עובדת מהמפה ומחיפוש שותפים; אורחים רואים הסבר מדוע נדרשת הרשמה; קלסטרינג + צורות שונות לסמנים במפה.
+> ⚠️ **שדרוג מ-0.11.30:** יש מיגרציה אחת חדשה — `db/m006_messages_realtime.sql` — שצריכה לרוץ ב-Supabase כדי שהודעות נכנסות יופיעו "חי" אצל הצד השני (שליחה תעבוד גם בלי, ההודעות פשוט יופיעו רק אחרי refresh).
 > 📖 קרא את `DEBUG_GUIDE_HE.md` אם אתה נתקל בבעיות העלאה.
 
 ---
@@ -16,7 +17,21 @@
 ### 1.2 הרץ את הסכמה
 **SQL Editor → New query** → פתח `db/schema.sql` → העתק הכל → **Run**
 
-### 1.3 צור Storage Buckets
+### 1.3 הרץ מיגרציות
+לאחר הסכמה, הריצי **בנפרד** את כל קבצי `db/m*.sql` לפי הסדר (התקנה חדשה לחלוטין: רק `m003`+`m006`; שדרוג מ-0.11.30: רק `m006`):
+
+| קובץ | מטרה |
+|---|---|
+| `m001.sql` | טריגר `handle_new_user` (פרופיל אוטומטי) |
+| `m002_public_song_files_select.sql` | אורחים יכולים להאזין לשירים ציבוריים |
+| `m003_fix_handle_new_user.sql` | תיקון `search_path` קריטי לטריגר |
+| `m004_song_lyrics.sql` | עמודת `lyrics` בטבלת שירים |
+| `m005_suggestion_file_enum.sql` | ערך `file` ב-enum תגובות |
+| **`m006_messages_realtime.sql`** | **חדש 0.11.31** — Realtime לטבלת הודעות |
+
+> כל המיגרציות idempotent — בטוח להריץ אותן שוב בסביבה קיימת.
+
+### 1.4 צור Storage Buckets
 **Storage → New bucket** — צור 4 buckets:
 
 | שם | Public |
@@ -26,10 +41,10 @@
 | `song-files` | ❌ לא |
 | `suggestion-files` | ❌ לא |
 
-### 1.4 הרץ Storage Policies
+### 1.5 הרץ Storage Policies
 **SQL Editor → New query** → פתח `db/pol.sql` → **Run**
 
-### 1.5 הפעל Google OAuth
+### 1.6 הפעל Google OAuth
 **Authentication → Providers → Google → Enable**
 
 ליצור credentials:
@@ -43,7 +58,7 @@
    (PROJECT-REF = Supabase → Settings → General → Project ID)
 5. שמור → העתק **Client ID** + **Client Secret** → חזור ל-Supabase → Google Provider → הכנס → **Save**
 
-### 1.6 Redirect URLs
+### 1.7 Redirect URLs
 **Authentication → URL Configuration:**
 - **Site URL:** `https://gather-songs.com`
 - **Redirect URLs** (הוסף את שניהם):
@@ -52,7 +67,7 @@
   http://localhost:3000/auth/callback
   ```
 
-### 1.7 שמור את מפתחות ה-API
+### 1.8 שמור את מפתחות ה-API
 **Settings → API:**
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 - **anon public** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`

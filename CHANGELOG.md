@@ -1,5 +1,128 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.30 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.31 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.31] — 2026-05-28 — הודעות עובדות, גייטינג אורח עם הקשר, וקלסטרינג + סימבולוגיה במפה
+
+### 1) 🐛 תיקון קריטי: "שלח הודעה" ליוצר במפה לא עבד
+
+**שורש הבעיה:** ה-popup ביוצר במפה (`src/c/map/CreatorMap.tsx`) שולח את המשתמש
+המחובר אל `/inbox?to=<id>`, אבל לא דף ה-inbox (`src/app/inbox/page.tsx`) ולא
+הרכיב `MessagesClient.tsx` קראו את הפרמטר `to` כלל. התוצאה: הקלקה על "שלח
+הודעה" נחתה על אינבוקס שמציג רק שיחות קיימות — וכשאין שיחה קודמת עם אותו
+יוצר (וזה המקרה הנפוץ — פנייה ראשונה), המסך היה "אין שיחות עדיין" ללא דרך
+להתחיל. אותו ניתוב משמש גם את עמוד שותפי היצירה (`/net`), כך שגם שם נכשל.
+
+**תיקון:**
+- `src/app/inbox/page.tsx` — מקבל עכשיו `searchParams`, קורא `?to=<id>`
+  (תומך גם ב-UUID וגם ב-username), טוען את פרופיל הנמען ומעביר אותו ל-
+  `MessagesClient` כ-`initialRecipient`. אם המשתמש לא מחובר — מפנה ל-
+  `/?auth=login&reason=contact&to=<id>` כך שאחרי ההרשמה הוא חוזר אל היעד.
+- `src/c/msg/MessagesClient.tsx` — שכתוב מלא:
+  - תומך ב-prop חדש `initialRecipient` ושותל אותו בסיידבר כ"שיחה טיוטה"
+    גם בלי הודעות קיימות (טקסט "התחל/י שיחה חדשה...").
+  - ה-thread של שיחה ריקה מציג מסך פתיחה ידידותי במקום ריק.
+  - שליחת ההודעה הראשונה עובדת מאותו רגע, ה-state מתעדכן באופן אופטימי,
+    והטיוטה מתחלפת ב-thread רגיל.
+  - הוספת **Supabase Realtime**: מנוי על `INSERT` ב-`public.messages` עם
+    פילטר `recipient_id=eq.<uid>` — הודעות נכנסות מופיעות מיידית בלי
+    רענון. הודעות יוצאות מתווספות מקומית מיד אחרי ה-`insert`.
+  - **סימון "נקרא" אוטומטי** כשפותחים thread עם הודעות לא-נקראות:
+    `is_read=true` ו-`read_at=now()` נשמרים בשרת.
+  - **תווית "לא נקרא"** עם ספירה בסיידבר ליד כל שיחה.
+  - **שיפור מובייל**: 2-pane (סיידבר/חלון שיחה) במקום צד-בצד דחוס.
+  - הודעת שגיאה למשתמש כששליחה נכשלת (לא רק `console.error`).
+
+### 2) 🚪 גייטינג אורח עם הסבר — לא יותר חסימה אילמת
+
+**שורש הבעיה:** ה-popup ביוצר נתן לאורח קישור `/?auth=login&reason=contact`,
+אבל `AuthModalTrigger.tsx` עיבד `reason` רק כאשר קיים גם `error=...`. בלי
+error, הפרמטר התעלם — המודאל נפתח בלי הסבר עברי אחד מדוע ההרשמה נדרשת.
+בעמוד `/net` המצב היה חמור יותר: הקישור לאורחים בכלל לא נשא `reason`.
+
+**תיקון:**
+- `src/c/auth/AuthModalTrigger.tsx` — נוספה הפונקציה `mapAuthReason()`
+  שממירה את `reason` (gating, לא שגיאה) להסבר עברי לפי הפעולה החסומה.
+  כיום נתמכים: `contact`, `message`, `map`, `rate`, `save`, `suggest`,
+  `upload`, `download`. הוספת reason חדש = שורה אחת בלבד.
+- `src/c/auth/AuthModal.tsx` — נוסף prop `initialInfo` שמוצג כבאנר ציאן
+  (לא אדום-שגיאה) מעל הטופס. נפרד לחלוטין מ-`initialError`.
+- `src/app/layout.tsx` — `AuthModalTrigger` הועבר ל-layout הגלובלי (היה
+  רק בעמוד הבית), כך ש-`/?auth=login&reason=…` עובד מכל דף בלי לסמוך
+  על הניווט לעבור קודם דרך `/`.
+- `src/app/net/page.tsx` — קישור האורח מעודכן ל-
+  `/?auth=login&reason=contact&to=<id>`.
+- `src/c/map/CreatorMap.tsx` — קישור האורח ב-popup מעביר עכשיו גם `&to=<id>`
+  כדי לאפשר deep-link אחרי הרשמה (`/inbox` כבר יודע לקרוא את זה).
+
+### 3) 🗺️ קלסטרינג + סימבולוגיה במפת היוצרים
+
+עד גרסה זו, כל הסמנים נראו זהים בצורתם — אותו עיגול עם אות ראשית של השם,
+רק הגרדיינט (הצבע) השתנה לפי קטגוריה. למשתמשים עם עיוורון צבעים זה לא
+מספיק, ובאזורים צפופים (גוש דן) סמנים נערמו זה על זה.
+
+**שינוי ב-`src/c/map/CreatorMap.tsx`:**
+
+- **קלסטרינג** דרך `leaflet.markercluster`:
+  - Markers הקרובים זה לזה מתאחדים לעיגול אחד עם המספר.
+  - `maxClusterRadius: 50`, `disableClusteringAtZoom: 14` — בהגדלת תצוגה
+    הקבוצה מתפצלת מעצמה.
+  - אייקון הקלאסטר זוהר בגרדיינט ציאן→סגול, גדל לפי כמות (40/48/56/64).
+  - לחיצה על יוצר ברשימת הצד מפעילה `zoomToShowLayer` — הקלאסטר שמכיל
+    אותו נפתח אוטומטית והפופ-אפ נפתח.
+- **צורות שונות** (לא רק צבעים) לפי קטגוריה:
+  - זמרים = **עיגול** (מיקרופון)
+  - מפיקים = **משושה** (פוטנציומטרים)
+  - נגנים = **ריבוע מעוגל** (גיטרה+תווים)
+  - כותבים = **מעוין** (עט)
+  - אחר = **מחומש** (כוכב)
+- **אייקון SVG פנימי** לכל קטגוריה (במקום אות ראשית — האייקון אוניברסלי).
+- מקרא (legend) משתמש באותה צורה כקטן כדי לעזור לקריאת המפה.
+- ה-`useRef`-ים של leaflet טופסו ב-`any` במקום `unknown` כדי לפשט את
+  הקריאות ל-`markerClusterGroup` ולמנוע casts חוזרים — כל קריאה עדיין
+  עטופה ב-`as any` או רץ דרך type guard.
+
+### ⚙️ פעולות ידניות נדרשות מהמפעיל
+
+1. **התקנת תלות חדשה** — קומפילציה כבר תושלם בלי בעיה כי הוספנו את
+   `leaflet.markercluster` ל-`package.json`. ב-Vercel/Netlify ה-deploy
+   הבא יריץ `npm install` ויביא אותה אוטומטית. בסביבה מקומית: `npm install`.
+
+2. **מיגרציה ל-Realtime** — הריצי **פעם אחת** ב-Supabase → SQL Editor את
+   הקובץ:
+   - **`db/m006_messages_realtime.sql`** — מצרף את `public.messages`
+     ל-publication `supabase_realtime` ומגדיר `REPLICA IDENTITY FULL`.
+     בלי המיגרציה הזו, הצ'אט יעבוד אחרי refresh, אבל הודעות נכנסות **לא**
+     יופיעו "חי" אצל הצד השני. המיגרציה idempotent ובטוחה להרצה חוזרת.
+
+3. **בדיקה**: אחרי ה-deploy, יוצר A פותח אינבוקס מול יוצר B (`/inbox?to=<id-of-B>`),
+   יוצר B (מחשב אחר/לשונית פרטית) מקליד הודעה — ההודעה אצל A מופיעה
+   בלי refresh.
+
+> **אין** שינוי סכמה — `messages` כבר קיימת, רק ההגדרה של publication שלה
+> משתנה.
+
+### 🧪 בדיקה
+- `tsc --noEmit` נקי.
+- `next build` עבר (17 עמודים, ללא שגיאות).
+- אודיט: `useRef<T>()` ריק = 0, `useState(() =>` = 0, `console.log` = 0.
+- כל קריאת `.update/.insert/.upsert` (17 כולל החדשות) נושאת `as never`.
+
+### 📁 קבצים חדשים / שעודכנו
+
+| סטטוס | קובץ |
+|---|---|
+| 🆕 | `db/m006_messages_realtime.sql` |
+| ✏️ | `package.json` (0.11.31, +`leaflet.markercluster`, +`@types/leaflet.markercluster`) |
+| ✏️ | `src/app/layout.tsx` (+CSS markercluster, +AuthModalTrigger גלובלי) |
+| ✏️ | `src/app/page.tsx` (הוסר Trigger כפול) |
+| ✏️ | `src/app/inbox/page.tsx` (קריאת `?to=…`) |
+| ✏️ | `src/app/net/page.tsx` (קישור אורח עם reason+to) |
+| ✏️ | `src/c/auth/AuthModal.tsx` (+initialInfo) |
+| ✏️ | `src/c/auth/AuthModalTrigger.tsx` (+mapAuthReason) |
+| ✏️ | `src/c/msg/MessagesClient.tsx` (שכתוב מלא — initialRecipient, realtime, mark-as-read, mobile pane) |
+| ✏️ | `src/c/map/CreatorMap.tsx` (clustering + per-category shapes) |
 
 ---
 

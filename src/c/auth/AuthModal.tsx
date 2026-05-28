@@ -11,9 +11,13 @@ interface AuthModalProps {
   initialMode?: 'login' | 'register'
   /** Pre-filled error message (e.g. surfaced from a failed OAuth callback). */
   initialError?: string | null
+  /** Pre-filled informational message — e.g. context for why the modal opened
+   *  ("To send a message you need to register"). Rendered in cyan/violet styling
+   *  rather than the red error styling. */
+  initialInfo?: string | null
 }
 
-export function AuthModal({ onClose, initialMode = 'login', initialError = null }: AuthModalProps) {
+export function AuthModal({ onClose, initialMode = 'login', initialError = null, initialInfo = null }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,6 +25,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null 
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(initialError)
+  const [info, setInfo] = useState<string | null>(initialInfo)
   const [success, setSuccess] = useState<string | null>(null)
 
   // Keep the visible error in sync if a new reason arrives while the modal
@@ -28,6 +33,11 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null 
   useEffect(() => {
     if (initialError) setError(initialError)
   }, [initialError])
+
+  // Same for informational context (e.g. "register to contact").
+  useEffect(() => {
+    if (initialInfo) setInfo(initialInfo)
+  }, [initialInfo])
   const router = useRouter()
   const supabase = createClient()
 
@@ -260,6 +270,21 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null 
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Informational context (why this modal opened) — distinct from
+                an error. Cyan/violet styling matches the rest of the design. */}
+            {info && !error && !success && (
+              <div
+                className="rounded-xl px-4 py-3 text-sm text-right leading-relaxed"
+                style={{
+                  background: 'rgba(0,229,255,0.08)',
+                  border: '1px solid rgba(0,229,255,0.22)',
+                  color: 'var(--cyan)',
+                }}
+              >
+                {info}
               </div>
             )}
 

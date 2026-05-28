@@ -1,5 +1,25 @@
 'use client'
 
+/**
+ * CreatorMap — the public networking map.
+ *
+ * 0.11.31 changes:
+ *   1. Markers are now CLUSTERED via `leaflet.markercluster`. This keeps the
+ *      Israeli map readable as more creators join — areas like the Tel Aviv
+ *      metro would otherwise become a stack of overlapping dots.
+ *   2. Each category (singer / producer / musician / writer / other) gets a
+ *      distinct SHAPE *and* color, not just color — so the map remains
+ *      readable for color-blind users and at small zoom levels.
+ *   3. The legend below the map reflects the new shape language.
+ *   4. The guest "Send Message" call-to-action now carries `reason=contact`
+ *      (and the target `to=<id>`) so the AuthModal opens with a Hebrew
+ *      explanation of why registration is required.
+ *
+ * Note: `leaflet.markercluster` is a side-effecting Leaflet plugin — importing
+ * it attaches `L.markerClusterGroup`. We import it AFTER `import('leaflet')`
+ * resolves so the plugin sees the same L instance Leaflet exports.
+ */
+
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import type { MapCreator } from '@/t/database'
 import { MapFilters } from './MapFilters'
@@ -23,12 +43,24 @@ const CATEGORY_KEYWORDS: Record<Exclude<MarkerCategory, 'other'>, string[]> = {
   writer: ['כותב', 'מילים', 'מלחין', 'מחבר', 'יוצר'],
 }
 
+// Distinct gradient PER category. Color is one half of the symbology; shape
+// is the other half (defined in MARKER_SHAPE_HTML below).
 const CATEGORY_GRADIENT: Record<MarkerCategory, string> = {
-  singer: 'linear-gradient(135deg, #00E5FF, #0BA5FF)',
+  singer:   'linear-gradient(135deg, #00E5FF, #0BA5FF)',
   producer: 'linear-gradient(135deg, #A855F7, #7E22CE)',
   musician: 'linear-gradient(135deg, #AAFF00, #84CC16)',
-  writer: 'linear-gradient(135deg, #FFB800, #F59E0B)',
-  other: 'linear-gradient(135deg, #00E5FF, #A855F7)',
+  writer:   'linear-gradient(135deg, #FFB800, #F59E0B)',
+  other:    'linear-gradient(135deg, #00E5FF, #A855F7)',
+}
+
+// Glow color (slightly desaturated version of the gradient peak) — used in
+// box-shadow so the marker looks like it's emitting light.
+const CATEGORY_GLOW: Record<MarkerCategory, string> = {
+  singer:   'rgba(0,229,255,0.55)',
+  producer: 'rgba(168,85,247,0.55)',
+  musician: 'rgba(170,255,0,0.55)',
+  writer:   'rgba(255,184,0,0.55)',
+  other:    'rgba(255,255,255,0.40)',
 }
 
 const CATEGORY_LABEL: Record<MarkerCategory, string> = {
@@ -37,6 +69,43 @@ const CATEGORY_LABEL: Record<MarkerCategory, string> = {
   musician: 'נגנים',
   writer: 'כותבים',
   other: 'אחר',
+}
+
+// A small inline-SVG icon per category, sized to sit inside the shape.
+const CATEGORY_ICON: Record<MarkerCategory, string> = {
+  singer: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`,
+  producer: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
+  musician: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  writer: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>`,
+  other: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+}
+
+// SHAPE per category. Each value is a CSS `clip-path` (or border-radius)
+// rule applied to a 40×40 box. Using clip-path lets us keep one HTML
+// template and just swap the polygon.
+//
+//   singer    = circle           (round)
+//   producer  = hexagon          (knob)
+//   musician  = squircle         (rounded-square — instrument body)
+//   writer    = diamond / rhombus
+//   other     = pentagon (star-like)
+//
+// The shape difference is intentional: color alone is not accessible enough.
+const CATEGORY_CLIP: Record<MarkerCategory, string> = {
+  singer:   '',   // perfect circle handled via border-radius
+  producer: 'polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%)',
+  musician: '',   // rounded-square handled via border-radius
+  writer:   'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
+  other:    'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)',
+}
+
+// Some shapes need extra border-radius rules even after clip-path.
+const CATEGORY_RADIUS: Record<MarkerCategory, string> = {
+  singer:   '50%',
+  producer: '6px',
+  musician: '20%',
+  writer:   '6px',
+  other:    '6px',
 }
 
 function categoryOf(tags: string[]): MarkerCategory {
@@ -54,6 +123,30 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;')
 }
 
+/** Build the inner HTML of a marker (the colored shape + the inline icon). */
+function buildMarkerHtml(cat: MarkerCategory): string {
+  const clipStyle = CATEGORY_CLIP[cat] ? `clip-path:${CATEGORY_CLIP[cat]};` : ''
+  return `
+    <div style="
+      position:relative;
+      width:40px;height:40px;
+      display:flex;align-items:center;justify-content:center;
+      filter: drop-shadow(0 0 8px ${CATEGORY_GLOW[cat]});
+    ">
+      <div style="
+        position:absolute;inset:0;
+        background:${CATEGORY_GRADIENT[cat]};
+        border-radius:${CATEGORY_RADIUS[cat]};
+        ${clipStyle}
+        border:2px solid rgba(255,255,255,0.55);
+        box-sizing:border-box;
+      "></div>
+      <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:center;">
+        ${CATEGORY_ICON[cat]}
+      </div>
+    </div>`
+}
+
 function buildPopupHtml(
   creator: MapCreator,
   isAuthenticated: boolean,
@@ -67,6 +160,11 @@ function buildPopupHtml(
   const expertise = (creator.expertise_tags || []).slice(0, 6)
   const lookingFor = (creator.looking_for_tags || []).slice(0, 6)
 
+  // The guest CTA carries:
+  //   - auth=login          (open the modal in "login" tab)
+  //   - reason=contact      (cyan informational banner explaining the gate)
+  //   - to=<creator id>     (so we can deep-link the inbox after the user
+  //                          finishes signing in; the inbox page reads `to`)
   return `
     <div style="font-family:Heebo,sans-serif;direction:rtl;min-width:220px;max-width:280px">
       ${creator.avatar_url ? `<div style="width:100%;height:120px;background:url('${escapeHtml(creator.avatar_url)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
@@ -88,21 +186,45 @@ function buildPopupHtml(
         ${isAuthenticated && currentUserId !== creator.id
           ? `<a href="/inbox?to=${creator.id}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">שלח הודעה</a>`
           : !isAuthenticated
-          ? `<a href="/?auth=login&reason=contact" title="התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">התחבר/י ליצירת קשר</a>`
+          ? `<a href="/?auth=login&reason=contact&to=${creator.id}" title="התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">התחבר/י ליצירת קשר</a>`
           : ''}
       </div>
     </div>`
 }
 
+/** Cluster icon — counts neighbours and shows a glowing glassy badge. */
+function buildClusterHtml(count: number): string {
+  // Size scales gently with cluster population for visual rhythm.
+  let size = 40
+  if (count >= 10) size = 48
+  if (count >= 25) size = 56
+  if (count >= 100) size = 64
+  return `
+    <div style="
+      width:${size}px;height:${size}px;
+      border-radius:50%;
+      background:linear-gradient(135deg, rgba(0,229,255,0.92), rgba(168,85,247,0.92));
+      border:2px solid rgba(255,255,255,0.7);
+      box-shadow:0 0 18px rgba(0,229,255,0.55), 0 0 32px rgba(168,85,247,0.35);
+      display:flex;align-items:center;justify-content:center;
+      color:white;font-weight:800;font-size:${size >= 56 ? 16 : 14}px;
+      font-family:Heebo,sans-serif;
+      backdrop-filter: blur(4px);
+    ">${count}</div>`
+}
+
 export function CreatorMap({ creators, currentUserId, isAuthenticated }: CreatorMapProps) {
   const mapRef = useRef<HTMLDivElement>(null)
-  const mapInstanceRef = useRef<unknown>(null)
-  const markersLayerRef = useRef<unknown>(null)
-  const markersByIdRef = useRef<Record<string, unknown>>({})
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapInstanceRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const clusterGroupRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const markersByIdRef = useRef<Record<string, any>>({})
 
-  // Becomes true once the (async) Leaflet map is fully initialized. Without
-  // this gate the markers effect runs before the map exists and never re-runs,
-  // leaving the map empty even when there are creators to show.
+  // Becomes true once the (async) Leaflet map + markercluster plugin are fully
+  // initialized. Without this gate the markers effect runs before the cluster
+  // group exists and never re-runs — the same race we hit in 0.11.30.
   const [mapReady, setMapReady] = useState(false)
 
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
@@ -143,13 +265,19 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
     })
   }, [creators, selectedExpertise, selectedLookingFor])
 
-  // Initialize map once
+  // ─── Initialize map + markercluster plugin once ─────────────────
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return
 
     let cancelled = false
-    import('leaflet').then((L) => {
+    ;(async () => {
+      const L = await import('leaflet')
+      // The markercluster plugin attaches itself to the global L object via
+      // side effect on import. We must import it AFTER leaflet has loaded.
+      await import('leaflet.markercluster')
+
       if (cancelled || !mapRef.current) return
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       delete (L.Icon.Default.prototype as any)._getIconUrl
       L.Icon.Default.mergeOptions({
@@ -178,42 +306,65 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         map.on('mouseout', () => setHoverPoint(null))
       }
 
-      markersLayerRef.current = L.layerGroup().addTo(map)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const clusterGroup = (L as any).markerClusterGroup({
+        chunkedLoading: true,
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        // Group markers within ~50px of each other; tweaks down as the user
+        // zooms in. Disable clustering once we're already zoomed in tightly.
+        maxClusterRadius: 50,
+        disableClusteringAtZoom: 14,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        iconCreateFunction: (cluster: any) => {
+          return L.divIcon({
+            html: buildClusterHtml(cluster.getChildCount()),
+            className: 'creator-cluster',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
+          })
+        },
+      })
+
+      map.addLayer(clusterGroup)
+
+      clusterGroupRef.current = clusterGroup
       mapInstanceRef.current = map
       setMapReady(true)
-    })
+    })()
 
     return () => {
       cancelled = true
       if (mapInstanceRef.current) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ;(mapInstanceRef.current as any).remove()
+        mapInstanceRef.current.remove()
         mapInstanceRef.current = null
-        markersLayerRef.current = null
+        clusterGroupRef.current = null
         markersByIdRef.current = {}
       }
       setMapReady(false)
     }
   }, [canPlace])
 
-  // Rebuild markers when the filtered set changes OR once the map is ready
+  // ─── Rebuild markers when the filtered set changes (and on first ready) ─
   useEffect(() => {
-    if (!mapReady || !mapInstanceRef.current || !markersLayerRef.current) return
+    if (!mapReady || !mapInstanceRef.current || !clusterGroupRef.current) return
 
-    import('leaflet').then((L) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ;(markersLayerRef.current as any).clearLayers()
+    let cancelled = false
+    ;(async () => {
+      const L = await import('leaflet')
+      if (cancelled) return
+
+      clusterGroupRef.current.clearLayers()
       markersByIdRef.current = {}
 
       filteredCreators.forEach((creator) => {
         if (!Number.isFinite(creator.map_lat) || !Number.isFinite(creator.map_lng)) return
 
-        const gradient = CATEGORY_GRADIENT[categoryOf(creator.expertise_tags || [])]
-        const initial = (creator.display_name || creator.username)?.[0]?.toUpperCase() || '?'
+        const cat = categoryOf(creator.expertise_tags || [])
 
         const icon = L.divIcon({
-          html: `<div style="width:40px;height:40px;border-radius:50%;background:${gradient};border:3px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:white;box-shadow:0 0 16px rgba(0,229,255,0.5);cursor:pointer">${initial}</div>`,
-          className: '',
+          html: buildMarkerHtml(cat),
+          className: 'creator-marker',
           iconSize: [40, 40],
           iconAnchor: [20, 20],
         })
@@ -224,8 +375,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
         const marker = L.marker([creator.map_lat, creator.map_lng], { icon }).bindPopup(popup)
         marker.on('click', () => setSelectedCreatorId(creator.id))
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        marker.addTo(markersLayerRef.current as any)
+        clusterGroupRef.current.addLayer(marker)
         markersByIdRef.current[creator.id] = marker
       })
 
@@ -233,22 +383,35 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         const bounds = L.latLngBounds(
           filteredCreators.map((c) => [c.map_lat, c.map_lng] as [number, number])
         )
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ;(mapInstanceRef.current as any).fitBounds(bounds, { padding: [50, 50], maxZoom: 12 })
+        mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 })
       }
-    })
+    })()
+
+    return () => {
+      cancelled = true
+    }
   }, [mapReady, filteredCreators, isAuthenticated, currentUserId])
 
   const focusCreator = useCallback((creator: MapCreator) => {
     const map = mapInstanceRef.current
+    const cluster = clusterGroupRef.current
     if (!map) return
     setSelectedCreatorId(creator.id)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(map as any).flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
     const marker = markersByIdRef.current[creator.id]
-    if (marker) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      setTimeout(() => (marker as any).openPopup(), 350)
+    if (!marker) {
+      map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
+      return
+    }
+    // markercluster: zoom to the cluster that holds this marker, then open.
+    // `zoomToShowLayer` opens any spiderfied cluster and pans correctly even
+    // when the marker is currently hidden inside a collapsed cluster.
+    if (cluster && typeof cluster.zoomToShowLayer === 'function') {
+      cluster.zoomToShowLayer(marker, () => {
+        setTimeout(() => marker.openPopup(), 100)
+      })
+    } else {
+      map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
+      setTimeout(() => marker.openPopup(), 350)
     }
   }, [])
 
@@ -256,16 +419,15 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
     (lat: number, lng: number, bounds?: [number, number, number, number]) => {
       const map = mapInstanceRef.current
       if (!map) return
-      import('leaflet').then((L) => {
+      ;(async () => {
+        const L = await import('leaflet')
         if (bounds) {
           const leafletBounds = L.latLngBounds([bounds[0], bounds[2]], [bounds[1], bounds[3]])
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ;(map as any).fitBounds(leafletBounds, { padding: [50, 50] })
+          map.fitBounds(leafletBounds, { padding: [50, 50] })
         } else {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ;(map as any).setView([lat, lng], 13)
+          map.setView([lat, lng], 13)
         }
-      })
+      })()
     },
     []
   )
@@ -299,6 +461,23 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
     filteredCreators.forEach((c) => set.add(categoryOf(c.expertise_tags || [])))
     return Array.from(set)
   }, [filteredCreators])
+
+  // Tiny preview matching a category's marker shape — used in the legend.
+  const renderLegendShape = (cat: MarkerCategory) => {
+    const clipStyle = CATEGORY_CLIP[cat] ? { clipPath: CATEGORY_CLIP[cat] } : {}
+    return (
+      <span
+        className="inline-block w-3 h-3"
+        style={{
+          background: CATEGORY_GRADIENT[cat],
+          borderRadius: CATEGORY_RADIUS[cat],
+          ...clipStyle,
+          border: '1px solid rgba(255,255,255,0.45)',
+          boxSizing: 'border-box',
+        }}
+      />
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -344,11 +523,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
           {usedCategories.length > 0 && (
             <div className="absolute bottom-4 left-4 z-[1000] glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 max-w-[55%]">
               {usedCategories.map((cat) => (
-                <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/60">
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full"
-                    style={{ background: CATEGORY_GRADIENT[cat] }}
-                  />
+                <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/70">
+                  {renderLegendShape(cat)}
                   {CATEGORY_LABEL[cat]}
                 </span>
               ))}
@@ -525,8 +701,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
               איך מוצאים ויוצרים קשר
             </div>
             <p className="text-white/55 leading-relaxed">
-              סננ/י לפי מומחיות או "מחפש/ת", או חפש/י עיר בתיבת החיפוש. לחיצה על יוצר ברשימה
-              או על סמן במפה תפתח כרטיס עם הפרטים — ומשם "שלח הודעה" (דורש התחברות).
+              סננ/י לפי מומחיות או "מחפש/ת", או חפש/י עיר בתיבת החיפוש. צבירת סמנים
+              מרובה (cluster) מתפצלת אוטומטית בהגדלת התצוגה. לחיצה על סמן או על שורה
+              ברשימה תפתח כרטיס עם פרטי היוצר — ומשם "שלח הודעה" (דורש התחברות).
             </p>
           </div>
         </div>

@@ -119,9 +119,13 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
             שלח הודעה
           </Link>
         ) : (
-          <Link href="/?auth=login" className="btn-ghost flex-1 text-sm py-1.5 text-center text-white/40">
+          <Link
+            href={`/?auth=login&reason=contact&to=${creator.id}`}
+            className="btn-ghost flex-1 text-sm py-1.5 text-center text-white/50 hover:text-cyan-300 transition-colors"
+            title="התחברות חינמית פותחת שליחת הודעות ישירות"
+          >
             <MessageCircle className="w-3.5 h-3.5 inline ml-1" />
-            צור קשר
+            התחבר/י ליצירת קשר
           </Link>
         )}
       </div>

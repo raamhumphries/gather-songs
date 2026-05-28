@@ -1,12 +1,28 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
-import { MessagesClient } from '@/c/msg/MessagesClient'
+import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
 
-export default async function MessagesPage() {
+interface InboxPageProps {
+  // Next.js 15 — searchParams is a Promise that must be awaited.
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function MessagesPage({ searchParams }: InboxPageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/?auth=login')
+  // Preserve `?to=…` through the auth flow so when the guest finishes
+  // registering they land back at the right person.
+  const sp = await searchParams
+  const rawTo = sp.to
+  const toParam = Array.isArray(rawTo) ? rawTo[0] : rawTo
+  if (!user) {
+    const back = toParam ? `&to=${encodeURIComponent(toParam)}` : ''
+    redirect(`/?auth=login&reason=contact${back}`)
+  }
 
+  // Load every message where the user is sender OR recipient, plus the joined
+  // profile data for both endpoints. RLS already restricts visibility to the
+  // two participants — this query is safe.
   const { data: conversations } = await supabase
     .from('messages')
     .select(`
@@ -17,10 +33,37 @@ export default async function MessagesPage() {
     .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
     .order('created_at', { ascending: false })
 
+  // Resolve the optional `to` query parameter into a profile we can pre-select.
+  // We support BOTH a UUID (the format the map popup uses) and a username (so
+  // a /pro/<username> → /inbox?to=<username> link would also work).
+  let initialRecipient: ConversationProfile | null = null
+  if (toParam && toParam !== user.id) {
+    const uuidRe = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+    const query = supabase
+      .from('profiles')
+      .select('id, username, display_name, avatar_url')
+      .limit(1)
+    // `as { data: ConversationProfile | null }` is required because the typed
+    // Supabase client (Database<…>) sometimes collapses the response Row to
+    // `never` (same family of TS2339 errors that we work around with `as never`
+    // on writes — see project convention in .ai-context.md).
+    const { data: profile } = uuidRe.test(toParam)
+      ? (await query.eq('id', toParam).maybeSingle()) as { data: ConversationProfile | null }
+      : (await query.eq('username', toParam).maybeSingle()) as { data: ConversationProfile | null }
+
+    if (profile && profile.id !== user.id) {
+      initialRecipient = profile
+    }
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
       <h1 className="text-3xl font-bold text-white mb-8">הודעות</h1>
-      <MessagesClient messages={conversations ?? []} currentUserId={user.id} />
+      <MessagesClient
+        messages={(conversations ?? []) as ConversationMessage[]}
+        currentUserId={user.id}
+        initialRecipient={initialRecipient}
+      />
     </div>
   )
 }
