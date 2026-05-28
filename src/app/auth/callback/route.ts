@@ -8,11 +8,20 @@ interface CookieToSet {
   options?: {
     path?: string
     maxAge?: number
-    expires?: Date  // ✅ רק Date, לא string!
+    expires?: Date // Date only, never string
     httpOnly?: boolean
     secure?: boolean
     sameSite?: 'lax' | 'strict' | 'none'
   }
+}
+
+// Redirect helper that re-opens the auth modal with a contextual reason
+// so failures are never silent (previously the route swallowed errors and
+// bounced the user to "/" with no explanation).
+function fail(origin: string, code: string, reason?: string) {
+  const params = new URLSearchParams({ auth: 'login', error: code })
+  if (reason) params.set('reason', reason)
+  return NextResponse.redirect(`${origin}/?${params.toString()}`)
 }
 
 export async function GET(request: Request) {
@@ -20,6 +29,15 @@ export async function GET(request: Request) {
   const code = requestUrl.searchParams.get('code')
   const next = requestUrl.searchParams.get('next') ?? '/dash'
   const origin = requestUrl.origin
+
+  // Supabase may redirect back here with an OAuth/provider error instead
+  // of a code — e.g. "server_error / Database error saving new user" when
+  // the handle_new_user trigger fails. Surface it rather than hiding it.
+  const providerError = requestUrl.searchParams.get('error')
+  const errorDescription = requestUrl.searchParams.get('error_description')
+  if (providerError) {
+    return fail(origin, 'provider', errorDescription || providerError)
+  }
 
   if (code) {
     const cookieStore = await cookies()
@@ -35,18 +53,19 @@ export async function GET(request: Request) {
           setAll(cookiesToSet: CookieToSet[]) {
             try {
               cookiesToSet.forEach(({ name, value, options }) => {
-                // נרמל expires לפני השימוש
-                const normalizedOptions = options ? {
-                  ...options,
-                  expires: options.expires && typeof options.expires === 'string'
-                    ? new Date(options.expires)
-                    : options.expires
-                } : undefined
-
+                const normalizedOptions = options
+                  ? {
+                      ...options,
+                      expires:
+                        options.expires && typeof options.expires === 'string'
+                          ? new Date(options.expires)
+                          : options.expires,
+                    }
+                  : undefined
                 cookieStore.set(name, value, normalizedOptions)
               })
             } catch {
-              // ignore
+              // ignore — called from a context where cookies are read-only
             }
           },
         },
@@ -58,7 +77,12 @@ export async function GET(request: Request) {
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`)
     }
+
+    // The code was present but the exchange failed (expired/used code,
+    // or a server-side error). Tell the user instead of looping silently.
+    return fail(origin, 'exchange', error.message)
   }
 
-  return NextResponse.redirect(`${origin}/?error=auth`)
+  // Neither a code nor an error arrived — malformed callback.
+  return fail(origin, 'missing_code')
 }

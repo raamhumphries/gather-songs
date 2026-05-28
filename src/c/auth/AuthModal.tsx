@@ -9,17 +9,25 @@ import { cn } from '@/lib/utils'
 interface AuthModalProps {
   onClose: () => void
   initialMode?: 'login' | 'register'
+  /** Pre-filled error message (e.g. surfaced from a failed OAuth callback). */
+  initialError?: string | null
 }
 
-export function AuthModal({ onClose, initialMode = 'login' }: AuthModalProps) {
+export function AuthModal({ onClose, initialMode = 'login', initialError = null }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError)
   const [success, setSuccess] = useState<string | null>(null)
+
+  // Keep the visible error in sync if a new reason arrives while the modal
+  // is already mounted (e.g. a second failed callback).
+  useEffect(() => {
+    if (initialError) setError(initialError)
+  }, [initialError])
   const router = useRouter()
   const supabase = createClient()
 

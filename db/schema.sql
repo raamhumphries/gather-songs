@@ -326,41 +326,68 @@ CREATE TRIGGER trg_song_suggestions_updated_at
 -- ============================================================
 -- Auto-create profile when a new user registers
 -- ============================================================
-CREATE OR REPLACE FUNCTION handle_new_user()
-RETURNS TRIGGER AS $$
+-- NOTE: SECURITY DEFINER functions MUST set search_path explicitly.
+-- Without it the function runs with the definer's search_path (which
+-- excludes `public`), `profiles` fails to resolve, the trigger raises,
+-- and the AFTER INSERT rolls back the whole auth.users insert — i.e.
+-- every new signup silently fails. See db/m003_fix_handle_new_user.sql.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
-  base_username TEXT;
+  user_email     TEXT := COALESCE(NEW.email, '');
+  base_username  TEXT;
   final_username TEXT;
-  counter INT := 0;
+  counter        INT := 0;
 BEGIN
-  -- Generate username from email prefix
-  base_username := LOWER(REGEXP_REPLACE(SPLIT_PART(NEW.email, '@', 1), '[^a-z0-9_]', '_', 'g'));
+  -- Generate username from email prefix ('i' flag preserves letters)
+  base_username := LOWER(
+    REGEXP_REPLACE(SPLIT_PART(user_email, '@', 1), '[^a-z0-9_]', '_', 'gi')
+  );
+
+  -- Fallback when the local-part yielded nothing usable
+  IF base_username IS NULL OR LENGTH(base_username) = 0 THEN
+    base_username := 'user_' || SUBSTRING(NEW.id::TEXT, 1, 8);
+  END IF;
+
   final_username := base_username;
 
   -- Ensure uniqueness
-  WHILE EXISTS (SELECT 1 FROM profiles WHERE username = final_username) LOOP
+  WHILE EXISTS (SELECT 1 FROM public.profiles WHERE username = final_username) LOOP
     counter := counter + 1;
     final_username := base_username || counter::TEXT;
   END LOOP;
 
-  INSERT INTO profiles (id, username, display_name)
+  INSERT INTO public.profiles (id, username, display_name)
   VALUES (
     NEW.id,
     final_username,
     COALESCE(
       NEW.raw_user_meta_data->>'display_name',
       NEW.raw_user_meta_data->>'full_name',
-      SPLIT_PART(NEW.email, '@', 1)
+      NEW.raw_user_meta_data->>'name',
+      NULLIF(SPLIT_PART(user_email, '@', 1), ''),
+      'משתמש'
     )
-  );
+  )
+  ON CONFLICT (id) DO NOTHING;
 
   RETURN NEW;
+
+EXCEPTION
+  WHEN OTHERS THEN
+    -- A failed profile insert must never block auth user creation.
+    RAISE WARNING 'handle_new_user() failed for user % : %', NEW.id, SQLERRM;
+    RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- ============================================================
 -- Auto-update song rating stats when ratings change

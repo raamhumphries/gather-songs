@@ -1,8 +1,25 @@
-# מדריך התקנה והפעלה — Gather Songs v0.11.27
+# מדריך התקנה והפעלה — Gather Songs v0.11.28
 
 ## 🚨 פעולה ידנית חובה אחרי פריסת הגרסה הזו
 
-לאחר שהפרויקט מתפרס בהצלחה, יש **שלב אחד נוסף שחייבים לבצע ידנית** במסד הנתונים, אחרת משתמשים לא רשומים לא יוכלו להאזין לשירים פומביים:
+לאחר שהפרויקט מתפרס בהצלחה, יש **שתי מיגרציות שחייבים להריץ ידנית** ב-Supabase SQL Editor.
+
+### ⭐ קודם כל — migration `m003` (תיקון ההרשמה עם Google)
+
+זהו התיקון המרכזי של גרסה זו. בלעדיו **אף משתמש חדש לא יוכל להירשם** (Google או אימייל).
+
+1. Supabase Dashboard ← הפרויקט שלך ← **SQL Editor** ← **New query**
+2. פתחי את `db/m003_fix_handle_new_user.sql`, העתיקי את כל התוכן והדביקי
+3. לחצי **Run**
+4. בתחתית הקובץ יש שתי בדיקות אימות. ודאי:
+   - שדה `proconfig` של הפונקציה כולל `search_path=public, pg_temp`
+   - `users_without_profile` = **0**
+
+הקובץ idempotent — הרצה חוזרת בטוחה. הוא גם מבצע **backfill**: יוצר פרופילים לכל
+משתמש שכבר נמצא ב-`auth.users` אך נשאר בלי פרופיל בגלל הבאג.
+
+**בלי השלב הזה:** ה-build יעבור והאתר יעלה, אבל כל ניסיון הרשמה חדש יחזיר את המשתמש
+לדף הבית בלי חשבון.
 
 ### הרצת migration `m002` ב-Supabase
 
@@ -18,7 +35,7 @@
 
 ---
 
-## 🎯 מה חדש בגרסה 0.11.27
+## 🎯 מה חדש בגרסה 0.11.28
 
 ### ✅ בעיות שתוקנו
 
@@ -129,15 +146,19 @@ SUPABASE_SERVICE_ROLE_KEY=
 אם זו התקנה ראשונה, הרץ את סקריפטי ה-SQL הבאים ב-Supabase SQL Editor:
 
 ```bash
-db/schema.sql      # טבלאות, enums, RLS policies
-db/m001.sql        # טריגר ליצירת profile אוטומטי
+db/schema.sql      # טבלאות, enums, RLS policies, טריגר handle_new_user (כבר מתוקן)
+db/m001.sql        # שינויי עמודות בטבלת songs
+db/m002_public_song_files_select.sql   # האזנה לאורחים
+db/m003_fix_handle_new_user.sql        # תיקון/חיזוק טריגר ההרשמה + backfill
 db/pol.sql         # Storage bucket policies
 ```
 
 **סדר הרצה:**
-1. `schema.sql` — יוצר את כל הטבלאות
-2. `m001.sql` — מוסיף טריגר
-3. `pol.sql` — מגדיר storage policies
+1. `schema.sql` — יוצר את כל הטבלאות (כולל הגרסה המתוקנת של `handle_new_user`)
+2. `m001.sql` — עדכוני עמודות
+3. `m002_…` — מאפשר האזנה לאורחים
+4. `m003_…` — בטוח להריץ גם בהתקנה חדשה (idempotent); ה-backfill פשוט לא ימצא מה למלא
+5. `pol.sql` — מגדיר storage policies
 
 ### שלב 5: יצירת Storage Buckets
 
@@ -469,6 +490,6 @@ LIMIT 5;
 
 ---
 
-**גרסה:** 0.11.27  
+**גרסה:** 0.11.28  
 **תאריך עדכון:** 2026-05-27  
 **מתחזק:** Gather Songs Team

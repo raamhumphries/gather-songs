@@ -1,5 +1,48 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.27 | פרויקט: gather-songs.com
+> גרסה נוכחית: 0.11.28 | פרויקט: gather-songs.com
+
+---
+
+## [0.11.28] — 2026-05-28 — תיקון קריטי: הרשמה/התחברות עם Google נכשלה לכל משתמש חדש
+
+### 🐛 מה היה שבור
+משתמשים חדשים (גם Google OAuth וגם אימייל/סיסמה) **לא הצליחו להירשם**: הם הוחזרו
+לדף הבית בלי חשבון ובלי הודעת שגיאה. רק בעל הפרויקט הצליח להתחבר.
+
+### 🔍 שורש הבעיה (root cause)
+הפונקציה `handle_new_user()` הוגדרה `SECURITY DEFINER` אך **ללא `SET search_path`**.
+פונקציית `SECURITY DEFINER` רצה עם ה-`search_path` של המגדיר (`supabase_admin`),
+שאינו כולל את הסכמה `public`. לכן `INSERT INTO profiles` נכשל ("relation does not
+exist"), הטריגר זרק חריגה, ומכיוון שהוא `AFTER INSERT` באותה טרנזקציה — **כל ה-INSERT
+ל-`auth.users` בוטל (rollback)**. התוצאה: אף משתמש חדש לא נוצר.
+
+**למה דווקא בעל הפרויקט הצליח?** שורת ה-`auth.users` שלו כבר הייתה קיימת, כך שהטריגר
+לא רץ שוב בהתחברות — ולכן רק הוא לא נתקל בבאג.
+
+### 🔧 מה שונה
+- **`db/m003_fix_handle_new_user.sql`** (מיגרציה חדשה — חובה להריץ): מגדירה מחדש את
+  `handle_new_user()` עם:
+  - `SET search_path = public, pg_temp` ← **התיקון העיקרי**
+  - הפניות מלאות לסכמה (`public.profiles`)
+  - שם משתמש חלופי בטוח כשחלק־האימייל ריק/לא לטיני (למשל אימייל בעברית)
+  - `ON CONFLICT (id) DO NOTHING` ל-idempotency
+  - בלוק `EXCEPTION` שמבטיח שכשל ביצירת פרופיל **לעולם לא יחסום יותר** יצירת משתמש
+  - **Backfill**: יוצרת פרופילים לכל `auth.users` שנותרו בלי פרופיל
+- **`db/schema.sql`**: הפונקציה הקנונית עודכנה לאותה גרסה (לסביבות חדשות).
+- **`src/app/auth/callback/route.ts`**: כבר לא בולע שגיאות. שגיאת ספק/החלפת קוד
+  מועברת חזרה ל-`/?auth=login&error=…&reason=…` כדי שהמשתמש יראה הסבר.
+- **`src/c/auth/AuthModalTrigger.tsx` + `AuthModal.tsx`**: קוראים את פרמטרי השגיאה,
+  מתרגמים אותם להודעה בעברית ומציגים אותה במודאל (סוף ל"כשל שקט").
+
+### ⚙️ פעולה ידנית נדרשת מהמפעיל
+1. **Supabase → SQL Editor**: הרץ את `db/m003_fix_handle_new_user.sql` פעם אחת על
+   ה-production. ודא ששתי בדיקות ה-VERIFICATION בתחתית הקובץ מחזירות תקין
+   (`proconfig` כולל `search_path`, וכמות המשתמשים בלי פרופיל = 0).
+2. אין שינוי ב-env vars ואין צורך ב-redeploy מיוחד מעבר לדחיפת הקוד החדש ל-Vercel.
+
+### 🧪 בדיקה
+- TypeScript: `tsc --noEmit` עובר נקי.
+- אודיט hooks: `useRef<T>()` ריק = 0, `useState(() =>` = 0.
 
 ---
 
