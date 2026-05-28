@@ -37,7 +37,8 @@ CREATE TYPE suggestion_type_enum AS ENUM (
   'text',
   'audio',
   'video',
-  'link'
+  'link',
+  'file'
 );
 
 CREATE TYPE notification_type_enum AS ENUM (
@@ -115,6 +116,7 @@ CREATE TABLE songs (
   readiness        readiness_enum NOT NULL DEFAULT 'draft',
   genre            TEXT,
   duration_seconds INTEGER,
+  lyrics           TEXT,
   -- CONTRACT: Immutable ownership fields — only owner can change
   contract_type    contract_type_enum NOT NULL DEFAULT 'A',
   -- EXTERNAL LINKS

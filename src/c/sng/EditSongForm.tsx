@@ -12,6 +12,7 @@ interface EditSongFormProps {
     id: string
     title: string
     description?: string
+    lyrics?: string
     song_type: SongType
     genre?: string
     readiness: ReadinessType
@@ -46,7 +47,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
     setLoading(true); setError('')
     try {
       const { error: err } = await supabase.from('songs').update({
-        title: form.title, description: form.description, song_type: form.song_type,
+        title: form.title, description: form.description, lyrics: form.lyrics, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
         youtube_url: form.youtube_url, spotify_url: form.spotify_url, is_public: form.is_public,
       } as never).eq('id', form.id)
@@ -81,6 +82,10 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       <div>
         <label className="block text-sm text-white/60 mb-1">תיאור</label>
         <textarea value={form.description || ''} onChange={(e) => set('description', e.target.value)} rows={3} className={`${inputClass} resize-none`} />
+      </div>
+      <div>
+        <label className="block text-sm text-white/60 mb-1">מילות השיר</label>
+        <textarea value={form.lyrics || ''} onChange={(e) => set('lyrics', e.target.value)} rows={6} placeholder="מילות השיר (לא חובה)..." className={`${inputClass} resize-none`} dir="rtl" />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>

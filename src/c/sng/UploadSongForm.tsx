@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload, Link, Music2, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
-import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS, FILE_LIMITS } from '@/lib/constants'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { generateStoragePath } from '@/lib/utils'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const [form, setForm] = useState({
     title: '',
     description: '',
+    lyrics: '',
     song_type: 'complete_song' as SongType,
     genre: '',
     readiness: 'draft' as ReadinessType,
@@ -72,164 +73,89 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const handleAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    
-    // Validate file size (50MB)
-    if (file.size > 50 * 1024 * 1024) {
-      setError('קובץ האודיו גדול מדי (מקסימום 50MB)')
+
+    // Validate file size (20MB per platform rules)
+    if (file.size > FILE_LIMITS.AUDIO_MAX_BYTES) {
+      setError(`קובץ האודיו גדול מדי (מקסימום ${FILE_LIMITS.AUDIO_MAX_MB}MB)`)
       return
     }
-    
+
     // Validate file type
     if (!file.type.startsWith('audio/')) {
       setError('יש להעלות קובץ אודיו בלבד')
       return
     }
-    
+
+    setError('')
     setAudioFile(file)
   }
 
   async function submit() {
-    if (!form.title.trim()) { 
+    if (!form.title.trim()) {
       setError('שם השיר הוא שדה חובה')
-      return 
+      return
     }
-    
+
     setLoading(true)
     setError('')
-    
+
     try {
-      console.log('Starting upload process...')
-      
-      // Step 0: Ensure profile exists (fallback if trigger didn't run)
-      console.log('Checking if profile exists...')
+      // Step 0: Ensure a profile row exists (defensive fallback).
       const { data: existingProfile } = await supabase
         .from('profiles')
         .select('id')
         .eq('id', userId)
         .maybeSingle()
-      
+
       if (!existingProfile) {
-        console.log('Profile not found, creating one automatically...')
         const { error: profileError } = await supabase
           .from('profiles')
-          .upsert({
-            id: userId,
-            username: `user_${userId.substring(0, 8)}`
-          } as never, {
+          .upsert({ id: userId, username: `user_${userId.substring(0, 8)}` } as never, {
             onConflict: 'id',
-            ignoreDuplicates: true
+            ignoreDuplicates: true,
           })
-        
         if (profileError) {
-          console.error('Profile creation failed:', profileError)
-          
-          const errorMessage = 
-            profileError instanceof Error 
-              ? profileError.message 
-              : typeof profileError === 'object' && profileError !== null && 'message' in profileError
-                ? String((profileError as any).message)
-                : String(profileError)
-          
-          throw new Error(`נכשל ביצירת פרופיל משתמש: ${errorMessage}. אנא נסה להתחבר מחדש.`)
+          throw new Error(`נכשל ביצירת פרופיל משתמש: ${profileError.message}. אנא נסה להתחבר מחדש.`)
         }
-        console.log('Profile created successfully')
-      } else {
-        console.log('Profile exists')
       }
-      
-      // Step 1: Upload cover if provided
-      let cover_url = null
+
+      // Step 1: Upload cover if provided.
+      let cover_url: string | null = null
       if (coverFile) {
-        console.log('Uploading cover image...')
         const path = generateStoragePath(userId, `tmp_${Date.now()}`, coverFile.name)
-        console.log('Cover path:', path)
-        
-        const { error: uploadError, data: uploadData } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('song-covers')
           .upload(path, coverFile, { upsert: true })
-        
         if (uploadError) {
-          console.error('Cover upload error:', uploadError)
-          
-          const errorMessage = 
-            uploadError instanceof Error 
-              ? uploadError.message 
-              : typeof uploadError === 'object' && uploadError !== null && 'message' in uploadError
-                ? String((uploadError as any).message)
-                : String(uploadError)
-          
-          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${errorMessage}`)
+          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${uploadError.message}`)
         }
-        
-        console.log('Cover uploaded successfully:', uploadData)
         const { data: urlData } = supabase.storage.from('song-covers').getPublicUrl(path)
         cover_url = urlData.publicUrl
-        console.log('Cover URL:', cover_url)
       }
 
-      // Step 2: Create song record
-      console.log('Creating song record...')
-      const songData = {
-        ...form,
-        owner_id: userId,
-        cover_url,
-      }
-      console.log('Song data:', songData)
-
-      const { data: song, error: songError } = await supabase
+      // Step 2: Create the song record (form already includes lyrics).
+      const songData = { ...form, owner_id: userId, cover_url }
+      const { data: song, error: songError } = (await supabase
         .from('songs')
         .insert(songData as never)
         .select()
-        .single() as { data: { id: string } | null; error: unknown }
-      
-      if (songError) {
-        console.error('Song creation error:', songError)
-        
-        // Safe error message extraction with type narrowing
-        const errorMessage = 
-          songError instanceof Error 
-            ? songError.message 
-            : typeof songError === 'object' && songError !== null && 'message' in songError
-              ? String((songError as any).message)
-              : String(songError)
-        
-        throw new Error(`שגיאה ביצירת השיר: ${errorMessage}`)
-      }
-      
-      if (!song || !song.id) {
-        console.error('Song creation failed - no song returned')
-        throw new Error('נכשל ביצירת השיר - לא התקבל מזהה שיר')
-      }
-      
-      console.log('Song created successfully:', song.id)
+        .single()) as { data: { id: string } | null; error: { message: string } | null }
 
-      // Step 3: Upload audio file if provided
+      if (songError) {
+        throw new Error(`שגיאה ביצירת השיר: ${songError.message}`)
+      }
+      if (!song?.id) {
+        throw new Error('נכשל ביצירת השיר — לא התקבל מזהה שיר')
+      }
+
+      // Step 3: Upload audio file if provided (non-fatal if it fails).
       if (audioFile) {
-        console.log('Uploading audio file...')
         const path = generateStoragePath(userId, song.id, audioFile.name)
-        console.log('Audio path:', path)
-        
-        const { error: audioError, data: audioData } = await supabase.storage
+        const { error: audioError } = await supabase.storage
           .from('song-files')
           .upload(path, audioFile, { upsert: true })
-        
-        if (audioError) {
-          console.error('Audio upload error:', audioError)
-          
-          const errorMessage = 
-            audioError instanceof Error 
-              ? audioError.message 
-              : typeof audioError === 'object' && audioError !== null && 'message' in audioError
-                ? String((audioError as any).message)
-                : String(audioError)
-          
-          // Don't throw - song is already created, just log the error
-          console.warn('שגיאה בהעלאת קובץ האודיו:', errorMessage)
-        } else {
-          console.log('Audio uploaded successfully:', audioData)
-          
-          // Create song_file record
-          const { error: fileRecordError } = await supabase.from('song_files').insert({
+        if (!audioError) {
+          await supabase.from('song_files').insert({
             song_id: song.id,
             owner_id: userId,
             file_path: path,
@@ -238,42 +164,19 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             file_size_bytes: audioFile.size,
             is_primary: true,
           } as never)
-          
-          if (fileRecordError) {
-            console.error('File record creation error:', fileRecordError)
-          } else {
-            console.log('File record created successfully')
-          }
         }
       }
 
-      // Step 4: Add tags if provided
+      // Step 4: Add tags if provided (non-fatal).
       if (tags.length > 0) {
-        console.log('Adding tags...')
-        const { error: tagsError } = await supabase
+        await supabase
           .from('song_tags')
           .insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
-        
-        if (tagsError) {
-          console.error('Tags creation error:', tagsError)
-          // Don't throw - song is already created
-        } else {
-          console.log('Tags added successfully')
-        }
       }
 
-      console.log('Upload process completed successfully')
-      console.log('✅ Redirecting to song page with ID:', song.id)
-      console.log('✅ Full URL:', `/songs/${song.id}`)
       router.push(`/songs/${song.id}`)
-      
     } catch (e: unknown) {
-      console.error('Upload failed:', e)
-      if (e instanceof Error) {
-        setError(e.message)
-      } else {
-        setError('אירעה שגיאה לא צפויה. אנא נסה שוב.')
-      }
+      setError(e instanceof Error ? e.message : 'אירעה שגיאה לא צפויה. אנא נסה שוב.')
     } finally {
       setLoading(false)
     }
@@ -326,6 +229,12 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           <div>
             <label className="block text-sm text-white/60 mb-1">תיאור</label>
             <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} placeholder="ספר על השיר..." className={`${inputClass} resize-none`} />
+          </div>
+
+          <div>
+            <label className="block text-sm text-white/60 mb-1">מילות השיר</label>
+            <textarea value={form.lyrics} onChange={(e) => set('lyrics', e.target.value)} rows={6} placeholder="כתוב או הדבק כאן את מילות השיר (לא חובה)..." className={`${inputClass} resize-none`} dir="rtl" />
+            <p className="text-[11px] text-white/30 mt-1">המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

@@ -32,6 +32,7 @@ export default async function EditSongPage({ params }: PageProps) {
     id: song.id,
     title: song.title,
     description: song.description ?? undefined,
+    lyrics: song.lyrics ?? undefined,
     song_type: song.song_type,
     genre: song.genre ?? undefined,
     readiness: song.readiness,

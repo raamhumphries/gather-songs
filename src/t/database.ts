@@ -6,7 +6,7 @@
 export type SongType = 'complete_song' | 'lyrics_only' | 'melody_only'
 export type ReadinessType = 'draft' | 'in_progress' | 'demo' | 'ready'
 export type ContractType = 'A' | 'B' | 'C' | 'D' | 'E'
-export type SuggestionType = 'text' | 'audio' | 'video' | 'link'
+export type SuggestionType = 'text' | 'audio' | 'video' | 'link' | 'file'
 export type NotificationType =
   | 'new_suggestion'
   | 'new_rating'
@@ -62,6 +62,7 @@ export interface Song {
   readiness: ReadinessType
   genre: string | null
   duration_seconds: number | null
+  lyrics: string | null
   contract_type: ContractType
   youtube_url: string | null
   spotify_url: string | null

@@ -41,19 +41,25 @@ export default async function MapPage() {
     .eq('show_on_map', true)
     .not('map_lat', 'is', null) as { data: ProfileMapData[] | null }
 
-  const creators: MapCreator[] = ((data ?? []) as ProfileMapData[]).map((p) => ({
-    id: p.id,
-    username: p.username,
-    display_name: p.display_name,
-    avatar_url: p.avatar_url,
-    bio: p.bio,
-    city: p.city,
-    map_lat: p.map_lat ?? 0,
-    map_lng: p.map_lng ?? 0,
-    map_location_label: p.map_location_label,
-    expertise_tags: p.expertise_tags?.map((t) => t.tag) ?? [],
-    looking_for_tags: p.looking_for_tags?.map((t) => t.tag) ?? [],
-  }))
+  // NOTE: Postgres `numeric`/`decimal` columns (map_lat, map_lng) are
+  // serialized by Supabase as STRINGS. Leaflet needs real numbers, so we
+  // coerce here — otherwise markers land at NaN and nothing shows on the map.
+  const creators: MapCreator[] = ((data ?? []) as ProfileMapData[])
+    .map((p) => ({
+      id: p.id,
+      username: p.username,
+      display_name: p.display_name,
+      avatar_url: p.avatar_url,
+      bio: p.bio,
+      city: p.city,
+      map_lat: Number(p.map_lat),
+      map_lng: Number(p.map_lng),
+      map_location_label: p.map_location_label,
+      expertise_tags: p.expertise_tags?.map((t) => t.tag) ?? [],
+      looking_for_tags: p.looking_for_tags?.map((t) => t.tag) ?? [],
+    }))
+    // Drop any rows whose coordinates didn't parse to finite numbers.
+    .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
