@@ -1,41 +1,177 @@
-# מדריך התקנה והפעלה — Gather Songs v0.11.31
+# מדריך התקנה והפעלה — Gather Songs v0.11.33
 
-## 🚨 פעולה ידנית חובה אחרי פריסת הגרסה הזו
+## 🚨 פעולה ידנית חובה בגרסה הזו — מעבר ל-Cloudflare
 
-> **גרסה 0.11.31 כוללת מיגרציה אחת חדשה** — `db/m006_messages_realtime.sql`.
-> בלעדיה הצ'אט יעבוד אחרי refresh, אבל הודעות נכנסות לא יופיעו "חי" אצל הצד השני.
-> זוהי **המיגרציה היחידה** הנדרשת אם אתה משדרג מ-0.11.30. אם אתה משדרג
-> מגרסה ישנה יותר, ודא קודם שהרצת את כל המיגרציות הקודמות (m003/m004/m005).
+> **גרסה 0.11.33 משנה את פלטפורמת ה-deploy מ-Netlify ל-Cloudflare Workers**
+> דרך `@opennextjs/cloudflare`. **אין מיגרציות סכמה חדשות** ב-DB —
+> Supabase נשאר זהה.
+>
+> אם אתה משדרג מ-0.11.32: מה שצריך זה רק הקטע הזה (Cloudflare).
+> אם אתה משדרג מ-0.11.31 או ישן יותר: יש גם מיגרציות m007/m008 ל-Supabase
+> (פירוט בהמשך).
 
-לאחר שהפרויקט מתפרס בהצלחה, יש מיגרציות שחייבים להריץ ידנית ב-Supabase SQL Editor.
+לאחר הקריאה של הפרויקט, יש שני בלוקים של עבודה:
+- **בלוק A** — הגדרות Cloudflare + GitHub Secrets (חובה רק אם זו פעם ראשונה
+  ב-Cloudflare; אם כבר היה לך Pages project — תצטרך לפתוח Workers project חדש)
+- **בלוק B** — מיגרציות Supabase (רק אם משדרג מ-0.11.31 ומטה)
 
-### ⭐ גרסה 0.11.31 — הודעות עובדות + קלסטרינג + סימבולוגיה
+---
 
-#### צעד יחיד שדורש פעולה ב-Supabase
+## 🌩️ בלוק A — Cloudflare Workers (הגדרה ראשונית)
+
+### A.1 — מחק (או התעלם) את ה-Pages project הישן
+
+אם יצרת בעבר Cloudflare Pages project — הוא לא יתאים יותר ל-adapter החדש.
+שתי אפשרויות:
+
+- **למחוק**: dash.cloudflare.com → Workers & Pages → לבחור את הפרויקט →
+  Settings → גלילה לתחתית → **Delete project**
+- **להשאיר**: לא יזיק אם נשאר ריק, אבל יבלבל אותך בעתיד
+
+### A.2 — צור Worker חדש
+
+1. dash.cloudflare.com → **Workers & Pages → Create**
+2. בחר **Workers** (לא Pages! לא Hello World!)
+3. שם: `gather-songs`
+4. לחץ Deploy על הקוד הדיפולטי שלהם (Hello World) — נחליף אותו במיד
+   ב-deploy האמיתי שלנו
+
+### A.3 — הוסף משתני סביבה ב-Worker
+
+ב-Worker שיצרת זה עתה:
+
+**Settings → Variables and Secrets → Add variable** (לכל אחד):
+
+| Name | Type | Value | מאיפה |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | **Plaintext** | `https://xxxx.supabase.co` | Supabase → Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Plaintext** | `eyJhbGci...` | Supabase → Settings → API → "anon public" |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** (אופציונלי) | `eyJhbGci...` | Supabase → Settings → API → "service_role" |
+
+**שים לב:** ה-anon key נטעם "Plaintext" כי הוא ממילא מגיע ללקוח הדפדפן —
+אין סיבה להסתיר אותו. ה-service role key — **חייב להיות Secret** ולעולם
+לא יחשף ללקוח.
+
+### A.4 — צור Cloudflare API Token (פעם אחת בלבד)
+
+1. https://dash.cloudflare.com/profile/api-tokens → **Create Token**
+2. Template: **"Edit Cloudflare Workers"**
+3. תחת Account Resources: בחר את החשבון שלך
+4. תחת Zone Resources: בחר "All zones" (או רק את ה-zone של הדומיין שלך)
+5. **Continue → Create Token** — העתק את הערך **מיד** (Cloudflare לא תראה
+   אותו שוב)
+
+### A.5 — מצא את ה-Account ID
+
+dash.cloudflare.com → **Workers & Pages** → סיידבר ימני → **Account ID**
+(string באורך 32 תווים). העתק.
+
+### A.6 — הוסף 4 secrets ל-GitHub
+
+GitHub.com → repo שלך → **Settings → Secrets and variables → Actions → New repository secret** (חזור 4 פעמים):
+
+| Name | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | מה-A.4 |
+| `CLOUDFLARE_ACCOUNT_ID` | מה-A.5 |
+| `NEXT_PUBLIC_SUPABASE_URL` | אותו ערך כמו A.3 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | אותו ערך כמו A.3 |
+
+**חשוב:** ה-NEXT_PUBLIC_* חייבים להיות **גם** ב-GitHub Actions (build time)
+**וגם** ב-Cloudflare Worker (runtime). אם תוסיף רק במקום אחד — ה-build יצליח
+וה-deploy יתפוצץ, או הפוך.
+
+### A.7 — דחוף את הקוד ל-main
+
+הקובץ `.github/workflows/deploy-cloudflare.yml` שכלול בגרסה הזו ירוץ
+אוטומטית. בלשונית **Actions** של ה-repo תראה את ה-workflow מתחיל.
+
+אחרי 2-3 דקות תקבל URL:
+```
+https://gather-songs.<your-account-subdomain>.workers.dev
+```
+
+ה-URL מופיע ב-output של ה-Action, ובכל מקרה זמין ב-Cloudflare dashboard.
+
+### A.8 — חבר דומיין מותאם (אופציונלי, מומלץ)
+
+Workers → gather-songs → **Settings → Domains & Routes → Add Custom Domain**
+
+הקלד `gather-songs.com` או הסאב-דומיין שלך.
+
+- אם הדומיין כבר ב-Cloudflare: SSL וניתוב יוגדרו אוטומטית
+- אם הדומיין אצל ספק אחר: Cloudflare ייתן רשומת CNAME להוסיף, או ימליץ
+  להעביר את הדומיין כולו ל-Cloudflare (הוא חינמי)
+
+### A.9 — עדכן את Supabase שיודע על ה-URL החדש
+
+Supabase → Authentication → **URL Configuration**:
+
+- **Site URL:** `https://gather-songs.com` (או ה-`.workers.dev` URL זמנית)
+- **Redirect URLs:** הוסף את כל ה-URLs:
+  ```
+  https://gather-songs.com/auth/callback
+  https://gather-songs.<your-account>.workers.dev/auth/callback
+  http://localhost:3000/auth/callback
+  ```
+
+### A.10 — Deploy ידני מהמחשב (חלופה ל-GitHub Actions)
+
+אם תרצה לדלג על GitHub Actions ולהפעיל מהמחשב:
+
+```bash
+# פעם אחת:
+npx wrangler login
+
+# בכל deploy:
+npm run deploy
+```
+
+הסקריפט עושה בילד מלא + deploy + העלאה ל-Cloudflare. עדיין צריך שה-Worker
+יהיה קיים (מ-A.2) ו-vars יהיו מוגדרים (A.3).
+
+---
+
+## 📂 בלוק B — מיגרציות Supabase (רק אם משדרג מ-0.11.31 או ישן יותר)
+
+אם השדרוג שלך הוא מ-0.11.32 → 0.11.33: **אין צורך** במיגרציות. דלג לבדיקה.
+
+### ⭐ גרסה 0.11.32 — אזור התראות, תיקון מפה, חיווי הודעות בנברה
+
+#### שלב 1 — `m007_message_notification_trigger.sql`
 
 1. כנסי ל-Supabase Dashboard ← הפרויקט שלך
 2. **SQL Editor → New query**
-3. פתחי את `db/m006_messages_realtime.sql` במחשב, העתיקי את כל התוכן והדביקי
+3. פתחי את `db/m007_message_notification_trigger.sql` במחשב, העתיקי הכל והדביקי
 4. לחצי **Run**
-5. בתחתית מסך התוצאות יופיעו שתי שורות verification:
-   - שורה ראשונה: `schemaname=public, tablename=messages` — סימן שהטבלה
-     צורפה ל-`supabase_realtime`
-   - שורה שנייה: `relreplident=f` — סימן ש-REPLICA IDENTITY FULL הוגדר
+5. בדוק: שלח/י הודעת בדיקה לחשבון אחר → ב-Table Editor → טבלת `notifications`
+   צריכה להיות שורה חדשה עם `type=new_message`.
 
-הקובץ idempotent — בטוח להריץ אותו פעמיים.
+#### שלב 2 — `m008_notifications_realtime.sql`
 
-**בלי השלב הזה:** האפליקציה תעלה, שליחת הודעות תעבוד, רשימת השיחות תעבוד —
-אבל מי שמקבל הודעה חדשה לא יראה אותה עד שירענן את הדף. שדרוג ה-frontend
-לבדו מספיק לתיקון הבאג של "שלח הודעה" ולתיקון הודעת ה-guest UX — ה-realtime
-הוא רק שיפור חוויה.
+1. **SQL Editor → New query**
+2. פתחי את `db/m008_notifications_realtime.sql`, העתיקי הכל והדביקי
+3. לחצי **Run**
+4. בתחתית מסך התוצאות יופיעו שתי שורות verification:
+   - `schemaname=public, tablename=notifications` — הטבלה צורפה ל-`supabase_realtime`
+   - `relreplident=f` — REPLICA IDENTITY FULL הוגדר
 
-#### למה צריך את זה
+שני הקבצים idempotent — בטוח להריץ אותם פעמיים.
 
-`MessagesClient.tsx` רשום עכשיו ל-`postgres_changes` על טבלת `messages`.
-Supabase Realtime שולח אירועים רק על טבלאות שחברות ב-publication
-`supabase_realtime` — והפצה זו ריקה כברירת מחדל. המיגרציה גם מגדירה
-`REPLICA IDENTITY FULL` כדי שעמודת ה-filter (`recipient_id`) תועבר
-ב-payload של ה-event.
+**מה קורה בלי המיגרציות:**
+- בלי m007 — הודעות יישלחו, אבל לא תיווצר התראה ולא יופיע חיווי בנברה. האזור
+  האישי יציג רק את ההודעות עצמן (בלי "ההתראות שלי").
+- בלי m008 — ההתראות ייווצרו ויופיעו ברענון, אבל לא יקפצו "חי" אצל מי
+  שיושב על הדף הראשי או באזור אישי באותו רגע.
+
+### ⭐ גרסה 0.11.31 — Realtime להודעות (אם עוד לא הורץ)
+
+אם אתה משדרג מ-0.11.30 או ישן יותר, הרץ קודם:
+
+1. **`db/m006_messages_realtime.sql`** — מצרף את `public.messages` ל-publication
+   של Realtime + REPLICA IDENTITY FULL. idempotent.
+
+בלי הקובץ הזה: שליחה תעבוד, הודעות נכנסות יופיעו רק אחרי refresh.
 
 ### ⭐ גרסה 0.11.30 — מילות שיר + קבצים בתגובות (היסטורי)
 
@@ -69,40 +205,84 @@ Supabase Realtime שולח אירועים רק על טבלאות שחברות ב
 
 ---
 
-## 🎯 מה חדש בגרסה 0.11.31
+## 🎯 מה חדש בגרסה 0.11.33
 
-### ✅ בעיות שתוקנו
+### 🌩️ מעבר מ-Netlify ל-Cloudflare Workers
 
-**1. "שלח הודעה" במפה ובחיפוש שותפים לא הצליח להתחיל שיחה חדשה.**  
-ה-popup קישר ל-`/inbox?to=<id>` אבל דף ה-inbox לא קרא את הפרמטר ו-
-MessagesClient לא ידע לפתוח שיחה ללא הודעות קיימות. כעת הינבוקס שולף את
-הפרופיל, פותח אותו כ"שיחה טיוטה" בסיידבר, ומאפשר שליחה ראשונה ישירות.
+- ה-adapter שמשמש אותנו עכשיו הוא **`@opennextjs/cloudflare`** (GA פברואר 2026,
+  מומלץ רשמית של Cloudflare).
+- **ה-Pages adapter הישן (`@cloudflare/next-on-pages`) הוא deprecated ב-npm**
+  ולא נכנס לפרויקט.
+- **הקוד עצמו לא השתנה.** כל הקבצים ב-`src/` זהים ל-0.11.32. רק שכבת ה-build
+  + הגדרות ה-deploy.
+- אין `runtime = 'edge'` בשום מקום. OpenNext עובד עם Node.js runtime ב-Workers
+  ולא תומך ב-directive של edge.
+- `next/image` עם `unoptimized: true` — Workers לא מריצים את שירות
+  אופטימיזציית התמונות של Next.
 
-**2. אורח שלוחץ "התחבר/י ליצירת קשר" לא ראה הסבר עברי.**  
-ה-`reason=contact` בכתובת התעלם כאשר לא היה גם `error=`. נוסף mapping של
-`reason` → טקסט עברי, ובאנר ציאן אינפורמטיבי מעל טופס ההתחברות.
+### קבצים חדשים בגרסה זו
 
-**3. סמני המפה היו מובחנים רק בצבע.**  
-הוספנו צורות שונות לכל קטגוריה (עיגול / משושה / ריבוע מעוגל / מעוין /
-מחומש) ואייקון SVG פנימי — צבע + צורה ביחד = נגישות לעיוורון צבעים.
+| קובץ | תפקיד |
+|---|---|
+| `wrangler.jsonc` | קונפיגורציית Worker (main, compatibility flags, assets binding) |
+| `open-next.config.ts` | קונפיגורציית OpenNext (default — אין ISR, אין צורך ב-KV) |
+| `.github/workflows/deploy-cloudflare.yml` | Build + deploy אוטומטי ב-push ל-main |
 
-### 🆕 פיצ'רים חדשים
+### קבצים שנמחקו
 
-- **Supabase Realtime על הודעות** — הצד המקבל רואה את ההודעה החדשה בלי
-  refresh. דורש את המיגרציה `m006`.
-- **קלסטרינג של סמני המפה** דרך `leaflet.markercluster` — אזורים צפופים
-  (גוש דן, ירושלים) מתאחדים לעיגול אחד עם מספר; מתפצלים בהגדלה.
-- **`zoomToShowLayer`** — לחיצה על יוצר ברשימת הצד מזיזה את המפה ופותחת
-  את הקלאסטר שמכיל אותו אוטומטית.
-- **תווית "לא נקרא" עם ספירה** בסיידבר של ההודעות; סימון "נקרא" אוטומטי
-  בפתיחת thread.
-- **מובייל**: רכיב ההודעות עכשיו עם 2-pane (רשימה/שיחה) במקום צד-בצד דחוס.
+- `netlify.toml` — לא רלוונטי יותר. אם אתה עדיין מפעיל את Netlify (במקביל
+  לבדיקות), תצטרך לשמור עותק שלו מקומית — Netlify לא יחסר אותו לאחר ה-push.
+
+### עוד שדרוגים מ-0.11.32 (אם דילגת)
+
+(הסעיף הבא מתאר את 0.11.32 — אם כבר ראית אותו בעבר, דלג ל"בדיקה" בסוף.)
+
+---
+
+### ✅ רגרסיות שתוקנו
+
+**1. המפה לא הציגה משתמשים כלל אחרי 0.11.31, וחיפוש העיר לא התמקד.**  
+שורש הבעיה: התוסף `leaflet.markercluster` שהוספנו בגרסה הקודמת מצפה ל-`L`
+כמשתנה גלובלי (`window.L`), אבל ה-import הדינמי ב-Next.js לא קושר אותו
+לחלון. כתוצאה, ה-`init` של המפה זרק חריגה אחרי שהרקע (tiles) כבר נטען —
+ה-refs לא נקבעו, `mapReady` נשאר false, גם הסמנים וגם החיפוש (flyTo) קרסו.
+**תיקון:** קביעת `window.L = L` *לפני* `await import('leaflet.markercluster')`,
+plus unwrap נכון של ה-default export, plus fallback ל-`L.layerGroup()` אם
+מסיבה כלשהי הקלאסטר לא נטען (כדי שהסמנים יופיעו גם אז).
+
+**2. שליחת הודעה עבדה — אבל הצד המקבל לא ידע שקיבל הודעה ומאת מי.**  
+לא היה שום חיווי במערכת מחוץ לדף ה-inbox עצמו. **תיקון:** הוספת חיווי בנברה
+על מספר הודעות לא-נקראות + נקודה זוהרת על אווטר המשתמש; הוספת מערכת
+התראות שלמה (ראה למטה) שהופכת כל הודעה נכנסת להתראה במערכת.
+
+### 🆕 פיצ'רים חדשים — מערכת התראות
+
+- **טאב "ההתראות שלי" באזור האישי (`/dash`)**:
+  - מציג את 15 ההתראות האחרונות עם אייקון לפי סוג (`new_message`,
+    `new_suggestion`, `new_rating`, `song_saved`, `new_follower`).
+  - לחיצה על התראה מסמנת אותה כנקראה ומנווטת ליעד הרלוונטי (לשיחה,
+    לשיר, לפרופיל).
+  - כפתור "סמן הכול כנקראו".
+  - התראות חדשות מופיעות "חי" בלי refresh (דרך Realtime ב-m008).
+- **פאנל "ההודעות האחרונות" באזור האישי**:
+  - 8 ההודעות האחרונות (גם נכנסות וגם יוצאות) עם חצים שמראים כיוון.
+  - לחיצה פותחת את השיחה הרלוונטית ב-`/inbox?to=<id>`.
+- **חיווי בנברה (Navbar)**:
+  - מספר ליד "הודעות" — סך ההודעות הלא-נקראות שקיבלת.
+  - מספר ליד "אזור אישי" — סך ההתראות הלא-נקראות שלך.
+  - נקודה ציאן זוהרת על האווטר במצב דסקטופ ועל ההמבורגר במובייל.
+  - מתעדכן חי דרך channel `navbar:<uid>` עם שני subscriptions
+    (`messages` + `notifications`).
+- **טריגר אוטומטי ב-DB**: כל INSERT לטבלת `messages` יוצר שורה תואמת
+  ב-`notifications` עם `type='new_message'`, הכותרת = שם השולח (display_name
+  או username), והתוכן = 100 התווים הראשונים של ההודעה. הטריגר הוא
+  `SECURITY DEFINER` ומקבל הרשאת INSERT לטבלת ההתראות, כך שלקוחות לא
+  יוצרים התראות בעצמם — רק המערכת.
 
 ### 🔧 שינויי תלות
 
-- **חדש**: `leaflet.markercluster@^1.5.3` + `@types/leaflet.markercluster@^1.5.5`
-- ה-deploy הבא ב-Vercel/Netlify יריץ `npm install` ויביא אוטומטית.
-- בסביבה מקומית: הרץ `npm install` אחרי משיכת הקוד החדש.
+- **אין** תלות חדשה ב-0.11.32. ה-`package.json` עלה רק במספר הגרסה.
+- ה-deploy הבא יריץ `npm ci` ללא שינוי בעץ ה-dependencies.
 
 ---
 
@@ -365,33 +545,42 @@ const map = L.map(mapRef.current!, {
 
 ## 🚀 Deploy ל-Production
 
-### Vercel (מומלץ)
+### Cloudflare Workers (הדרך הנוכחית — OpenNext)
 ```bash
-# התחבר ל-Vercel
+# התקנה חד-פעמית של wrangler (כלי ה-CLI של Cloudflare)
+npx wrangler login
+
+# build + deploy בפקודה אחת
+npm run deploy
+
+# preview מקומי של ה-Worker (עוזר לבדוק רגרסיות לפני deploy)
+npm run preview
+
+# העלאת גרסה בלי לפרסם אותה אוטומטית (gradual rollout)
+npm run upload
+```
+
+הגדרת משתני סביבה — **שני מקומות**:
+
+1. **Cloudflare Dashboard** → Workers & Pages → gather-songs → Settings →
+   Variables and Secrets — להוסיף את ה-NEXT_PUBLIC_* (Plaintext)
+   ואת SUPABASE_SERVICE_ROLE_KEY (Secret) אם בשימוש.
+2. **GitHub Secrets** (אם משתמש ב-Actions workflow) — אותם ערכים, כדי
+   שה-build בענן יוכל לקבל אותם בזמן `next build`.
+
+### Vercel (חלופה — אם רוצים לעזוב Cloudflare)
+```bash
 npm install -g vercel
 vercel login
-
-# Deploy
 vercel
 
 # הגדר Environment Variables ב-Vercel Dashboard:
 # Settings → Environment Variables
-# הוסף:
-# - NEXT_PUBLIC_SUPABASE_URL
-# - NEXT_PUBLIC_SUPABASE_ANON_KEY
+# הוסף: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
 ```
 
-### Netlify
-```bash
-# התקן Netlify CLI
-npm install -g netlify-cli
-netlify login
-
-# Deploy
-netlify deploy --prod
-
-# הגדר Environment Variables ב-Netlify Dashboard
-```
+ב-Vercel נדרש למחוק את `wrangler.jsonc` ו-`open-next.config.ts` מהפרויקט
+(אחרת `next build` של Vercel עלול להתבלבל).
 
 ---
 
@@ -445,7 +634,7 @@ netlify deploy --prod
 - מאותו רגע — כל משתמש Google בעולם יכול להתחבר
 
 5. ודאי שמולאו השדות:
-   - **Application home page**: הדומיין שלך (`https://gather-songs.com` או דומיין Netlify)
+   - **Application home page**: הדומיין שלך (`https://gather-songs.com` או דומיין `.workers.dev` של Cloudflare)
    - **Authorized domains**: הוסיפי את הדומיינים שלך
 
 ### שלב 2 — Google Cloud Console → Credentials
@@ -457,7 +646,7 @@ netlify deploy --prod
    ```
    https://<supabase-project-ref>.supabase.co
    https://gather-songs.com
-   https://your-site.netlify.app
+   https://gather-songs.<your-account>.workers.dev
    http://localhost:3000
    ```
 
@@ -482,8 +671,8 @@ netlify deploy --prod
    ```
    https://gather-songs.com/auth/callback
    https://gather-songs.com/**
-   https://your-site.netlify.app/auth/callback
-   https://your-site.netlify.app/**
+   https://gather-songs.<your-account>.workers.dev/auth/callback
+   https://gather-songs.<your-account>.workers.dev/**
    http://localhost:3000/auth/callback
    http://localhost:3000/**
    ```
@@ -543,6 +732,6 @@ LIMIT 5;
 
 ---
 
-**גרסה:** 0.11.31  
-**תאריך עדכון:** 2026-05-28  
+**גרסה:** 0.11.33  
+**תאריך עדכון:** 2026-05-29  
 **מתחזק:** Gather Songs Team

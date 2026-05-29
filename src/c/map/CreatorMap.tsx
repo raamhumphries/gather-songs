@@ -271,9 +271,31 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
     let cancelled = false
     ;(async () => {
-      const L = await import('leaflet')
-      // The markercluster plugin attaches itself to the global L object via
-      // side effect on import. We must import it AFTER leaflet has loaded.
+      const Lmod = await import('leaflet')
+
+      // Resolve the actual Leaflet object. Webpack/turbopack wrap CJS modules
+      // imported via dynamic ESM in a namespace where `default` holds the
+      // original CJS exports; properties on the namespace are SNAPSHOTTED at
+      // module init time, so anything added later (e.g. by a plugin's side
+      // effect) lives only on `default`. We unwrap to get the live object.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const L = ((Lmod as any).default ?? Lmod) as typeof import('leaflet')
+
+      // CRITICAL: leaflet.markercluster@1.5.3 does NOT `require('leaflet')`.
+      // Its UMD wrapper passes only `exports` to the factory and references
+      // `L` as a FREE VARIABLE — i.e., it reads the global `window.L`. If
+      // the global isn't set the script throws `ReferenceError: L is not
+      // defined` on its first statement, init aborts after the tiles render,
+      // and the map looks alive but never gets markers (`mapReady` stays
+      // false) — and `mapInstanceRef.current` stays null, which also breaks
+      // the city search's flyTo. Setting `window.L` before the import is
+      // the fix. (Don't replace an existing window.L if some other plugin
+      // already populated it.)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (typeof window !== 'undefined' && !(window as any).L) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ;(window as any).L = L
+      }
       await import('leaflet.markercluster')
 
       if (cancelled || !mapRef.current) return
@@ -306,25 +328,30 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         map.on('mouseout', () => setHoverPoint(null))
       }
 
+      // Defensive guard — if for any reason markercluster failed to attach
+      // (rare, but a future bundler change could break it), fall back to a
+      // plain layer group so the map at least shows markers. Better than the
+      // entire init aborting and leaving an empty map.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const clusterGroup = (L as any).markerClusterGroup({
-        chunkedLoading: true,
-        showCoverageOnHover: false,
-        spiderfyOnMaxZoom: true,
-        // Group markers within ~50px of each other; tweaks down as the user
-        // zooms in. Disable clustering once we're already zoomed in tightly.
-        maxClusterRadius: 50,
-        disableClusteringAtZoom: 14,
+      const clusterGroup = typeof (L as any).markerClusterGroup === 'function'
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        iconCreateFunction: (cluster: any) => {
-          return L.divIcon({
-            html: buildClusterHtml(cluster.getChildCount()),
-            className: 'creator-cluster',
-            iconSize: [40, 40],
-            iconAnchor: [20, 20],
+        ? (L as any).markerClusterGroup({
+            chunkedLoading: true,
+            showCoverageOnHover: false,
+            spiderfyOnMaxZoom: true,
+            maxClusterRadius: 50,
+            disableClusteringAtZoom: 14,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            iconCreateFunction: (cluster: any) => {
+              return L.divIcon({
+                html: buildClusterHtml(cluster.getChildCount()),
+                className: 'creator-cluster',
+                iconSize: [40, 40],
+                iconAnchor: [20, 20],
+              })
+            },
           })
-        },
-      })
+        : L.layerGroup()
 
       map.addLayer(clusterGroup)
 
@@ -351,7 +378,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
     let cancelled = false
     ;(async () => {
-      const L = await import('leaflet')
+      const Lmod = await import('leaflet')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const L = ((Lmod as any).default ?? Lmod) as typeof import('leaflet')
       if (cancelled) return
 
       clusterGroupRef.current.clearLayers()
@@ -420,7 +449,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       const map = mapInstanceRef.current
       if (!map) return
       ;(async () => {
-        const L = await import('leaflet')
+        const Lmod = await import('leaflet')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const L = ((Lmod as any).default ?? Lmod) as typeof import('leaflet')
         if (bounds) {
           const leafletBounds = L.latLngBounds([bounds[0], bounds[2]], [bounds[1], bounds[3]])
           map.fitBounds(leafletBounds, { padding: [50, 50] })

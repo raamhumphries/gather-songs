@@ -1,8 +1,8 @@
 # 🎵 Gather Songs — מדריך התקנה מלא
-גרסה 0.11.31 | Next.js 15 + Supabase + Vercel
+גרסה 0.11.33 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
-> ✨ **מה חדש ב-0.11.31:** שליחת הודעות ליוצרים עובדת מהמפה ומחיפוש שותפים; אורחים רואים הסבר מדוע נדרשת הרשמה; קלסטרינג + צורות שונות לסמנים במפה.
-> ⚠️ **שדרוג מ-0.11.30:** יש מיגרציה אחת חדשה — `db/m006_messages_realtime.sql` — שצריכה לרוץ ב-Supabase כדי שהודעות נכנסות יופיעו "חי" אצל הצד השני (שליחה תעבוד גם בלי, ההודעות פשוט יופיעו רק אחרי refresh).
+> ✨ **מה חדש ב-0.11.33:** הפלטפורמה עברה מ-Netlify ל-Cloudflare Workers דרך `@opennextjs/cloudflare` (ה-adapter הרשמי המומלץ של Cloudflare ל-Next.js, GA פברואר 2026). הקוד עצמו לא השתנה — רק קונפיגורציית ה-deploy. שני קבצים חדשים בשורש: `wrangler.jsonc` ו-`open-next.config.ts`; workflow חדש ב-`.github/workflows/deploy-cloudflare.yml` ל-deploy אוטומטי ב-push ל-main. `netlify.toml` נמחק.
+> ⚠️ **שדרוג מ-0.11.32:** אם הייתה לך התקנה ב-Netlify, צריך לבצע כעת הגדרה חדשה ב-Cloudflare dashboard (Workers, לא Pages) + GitHub Secrets. ראה את המדריך המלא ב-`INSTALL_GUIDE_v0.11.33.md` — סעיף 3 (Cloudflare) הוא שלם וחדש.
 > 📖 קרא את `DEBUG_GUIDE_HE.md` אם אתה נתקל בבעיות העלאה.
 
 ---
@@ -18,7 +18,7 @@
 **SQL Editor → New query** → פתח `db/schema.sql` → העתק הכל → **Run**
 
 ### 1.3 הרץ מיגרציות
-לאחר הסכמה, הריצי **בנפרד** את כל קבצי `db/m*.sql` לפי הסדר (התקנה חדשה לחלוטין: רק `m003`+`m006`; שדרוג מ-0.11.30: רק `m006`):
+לאחר הסכמה, הריצי **בנפרד** את כל קבצי `db/m*.sql` לפי הסדר (התקנה חדשה לחלוטין: רק `m003`+`m006`+`m007`+`m008`; שדרוג מ-0.11.31: רק `m007`+`m008`):
 
 | קובץ | מטרה |
 |---|---|
@@ -27,7 +27,9 @@
 | `m003_fix_handle_new_user.sql` | תיקון `search_path` קריטי לטריגר |
 | `m004_song_lyrics.sql` | עמודת `lyrics` בטבלת שירים |
 | `m005_suggestion_file_enum.sql` | ערך `file` ב-enum תגובות |
-| **`m006_messages_realtime.sql`** | **חדש 0.11.31** — Realtime לטבלת הודעות |
+| `m006_messages_realtime.sql` | Realtime לטבלת הודעות (0.11.31) |
+| **`m007_message_notification_trigger.sql`** | **חדש 0.11.32** — יוצר התראה אוטומטית בכל הודעה |
+| **`m008_notifications_realtime.sql`** | **חדש 0.11.32** — Realtime לטבלת התראות |
 
 > כל המיגרציות idempotent — בטוח להריץ אותן שוב בסביבה קיימת.
 
@@ -93,55 +95,60 @@ git push -u origin main
 
 ---
 
-## שלב 3 — Netlify
+## שלב 3 — Cloudflare Workers (Deploy)
 
-### 3.1 צור חשבון
-[netlify.com](https://netlify.com) → **Sign up with GitHub**
+> סעיף זה הוא **תקציר**. ההוראות המלאות, מסך-מסך, נמצאות ב-`INSTALL_GUIDE_v0.11.33.md`.
 
-### 3.2 יבא פרויקט
-**Add new site → Import an existing project → GitHub → בחר `gather-songs`**
+### 3.1 צור Worker
+[dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (לא Pages!) → Name: `gather-songs`**
 
-Netlify יזהה אוטומטית Next.js. אל תשנה הגדרות build.
+### 3.2 הוסף משתני סביבה ב-Worker
+**Settings → Variables and Secrets → Add:**
 
-### 3.3 הוסף משתני סביבה
-**לפני Deploy** — גלול ל-**Environment variables → Add variable:**
-
-| Key | Value | מאיפה |
+| Key | Type | Value |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxx.supabase.co` | Supabase → Settings → API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `eyJhbGci...` | Supabase → Settings → API |
-| `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | Supabase → Settings → API |
+| `NEXT_PUBLIC_SUPABASE_URL` | Variable | `https://xxxx.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | `eyJhbGci...` (anon key) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | `eyJhbGci...` (service role, אופציונלי) |
+
+### 3.3 הוסף 4 secrets ב-GitHub
+**GitHub repo → Settings → Secrets and variables → Actions:**
+
+| Secret | מאיפה |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com/profile/api-tokens → "Edit Cloudflare Workers" |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → סיידבר ימני |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Settings → API |
 
 ### 3.4 Deploy
-לחץ **Deploy gather-songs** → המתן 3-5 דקות.
+דחיפה ל-`main` ב-GitHub מפעילה את ה-workflow `.github/workflows/deploy-cloudflare.yml` שעושה build + deploy אוטומטית. אחרי 2-3 דקות:
 
-תקבל URL: `https://gather-songs-abc123.netlify.app`
+```
+https://gather-songs.<your-account>.workers.dev
+```
+
+חלופה ל-deploy ידני מהמחשב: `wrangler login` חד-פעמי, ואז `npm run deploy` בכל פעם.
 
 ### 3.5 עדכן Redirect URL ב-Supabase
-Supabase → Authentication → URL Configuration → הוסף:
+Supabase → Authentication → URL Configuration → הוסף את כתובת ה-Worker:
 ```
-https://gather-songs-abc123.netlify.app/auth/callback
+https://gather-songs.<your-account>.workers.dev/auth/callback
 ```
 
 ### 3.6 חבר דומיין מותאם
-**Netlify → Site settings → Domain management → Add custom domain → `gather-songs.com`**
+**Workers → gather-songs → Settings → Domains & Routes → Add Custom Domain → `gather-songs.com`**
 
-בספק הדומיין שלך:
-
-**אפשרות א׳ (מומלץ) — Nameservers:**
-Netlify יתן 4 nameservers. עדכן אותם אצל ספק הדומיין.
-
-**אפשרות ב׳ — DNS Records:**
+Cloudflare יטפל אוטומטית ב-DNS אם הדומיין כבר ב-Cloudflare. אחרת:
 ```
-A     @    [Netlify IP]
-CNAME www  [your-site].netlify.app
+CNAME @   gather-songs.<your-account>.workers.dev
 ```
 
-SSL אוטומטי — עד 24 שעות.
+SSL אוטומטי.
 
 ### 3.7 עדכן Site URL
-אחרי חיבור הדומיין — Supabase → Authentication → URL Configuration:
-- **Site URL:** שנה ל-`https://gather-songs.com`
+Supabase → Authentication → URL Configuration:
+- **Site URL:** `https://gather-songs.com`
 
 ---
 

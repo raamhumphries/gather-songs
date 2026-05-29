@@ -1,0 +1,252 @@
+'use client'
+
+/**
+ * DashboardClient — interactive bits of the dashboard.
+ *
+ * The dashboard is server-rendered for fast initial paint; this client
+ * island handles the actions that need a browser context:
+ *  - "Mark all as read" for the notifications list
+ *  - Single-notification dismissal (click to mark read + navigate)
+ *  - A small spinner so the user knows the request is in flight
+ *
+ * It also subscribes to Supabase Realtime so a new notification arriving
+ * while the user is sitting on the dashboard appears without a refresh.
+ */
+
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  Bell, Check, MessageCircle, Star, MessageSquare,
+  Bookmark, UserPlus, Loader2,
+} from 'lucide-react'
+import { createClient } from '@/lib/sb/client'
+import { formatRelativeDate } from '@/lib/utils'
+import type { Notification } from '@/t/database'
+
+export interface DashboardNotification extends Notification {
+  // No extra fields right now, but kept as an alias so future joins
+  // (e.g. sender profile for `new_message`) plug in cleanly.
+}
+
+interface DashboardClientProps {
+  currentUserId: string
+  initialNotifications: DashboardNotification[]
+}
+
+const TYPE_ICON: Record<string, typeof Bell> = {
+  new_message: MessageCircle,
+  new_suggestion: MessageSquare,
+  new_rating: Star,
+  song_saved: Bookmark,
+  new_follower: UserPlus,
+}
+
+const TYPE_ACCENT: Record<string, string> = {
+  new_message: 'text-cyan-300',
+  new_suggestion: 'text-violet-300',
+  new_rating: 'text-yellow-300',
+  song_saved: 'text-pink-300',
+  new_follower: 'text-lime-300',
+}
+
+/** Where should a click on this notification take the user? */
+function targetHref(n: DashboardNotification): string {
+  switch (n.type) {
+    case 'new_message':
+      // A message notification's reference_id is the message row. We don't
+      // have a direct message-permalink, so route to the inbox — the latest
+      // conversation surfaces at the top. Future improvement: include the
+      // sender id in the notification body so we can deep-link `?to=<id>`.
+      return '/inbox'
+    case 'new_suggestion':
+    case 'new_rating':
+    case 'song_saved':
+      return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
+    case 'new_follower':
+      return '/dash'
+    default:
+      return '/dash'
+  }
+}
+
+export function DashboardClient({
+  currentUserId,
+  initialNotifications,
+}: DashboardClientProps) {
+  const [notifications, setNotifications] = useState<DashboardNotification[]>(initialNotifications)
+  const [markingAll, setMarkingAll] = useState(false)
+  const supabase = useMemo(() => createClient(), [])
+  const router = useRouter()
+
+  // When a fresh server render lands with a different initial list (e.g. the
+  // user navigated away and back), resync.
+  useEffect(() => {
+    setNotifications(initialNotifications)
+  }, [initialNotifications])
+
+  // Live append on new notifications. Same caveat as the Navbar realtime
+  // subscription — the recipient filter cuts the channel down to just this
+  // user's rows, RLS still applies on top.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`dash-notifications:${currentUserId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${currentUserId}`,
+        },
+        (payload) => {
+          const row = payload.new as DashboardNotification
+          setNotifications((prev) => {
+            if (prev.some((n) => n.id === row.id)) return prev
+            return [row, ...prev]
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [currentUserId, supabase])
+
+  const markAllAsRead = useCallback(async () => {
+    if (markingAll) return
+    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id)
+    if (unreadIds.length === 0) return
+    setMarkingAll(true)
+    // Optimistic update.
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_read: true } as never)
+      .in('id', unreadIds)
+    setMarkingAll(false)
+    if (!error) {
+      // Refresh the navbar badge (server re-renders with count=0).
+      router.refresh()
+    }
+  }, [markingAll, notifications, supabase, router])
+
+  const markOneAsRead = useCallback(
+    async (id: string) => {
+      const target = notifications.find((n) => n.id === id)
+      if (!target || target.is_read) return
+      // Optimistic.
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+      )
+      await supabase
+        .from('notifications')
+        .update({ is_read: true } as never)
+        .eq('id', id)
+      // Best-effort badge refresh — fires off the navigation regardless.
+      router.refresh()
+    },
+    [notifications, supabase, router]
+  )
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length
+
+  return (
+    <div className="glass rounded-2xl p-5">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
+        <h2 className="text-base font-semibold text-white flex items-center gap-2">
+          <Bell className="w-4 h-4 text-cyan-400" />
+          התראות
+          {unreadCount > 0 && (
+            <span
+              className="text-[10px] font-bold rounded-full px-2 py-0.5"
+              style={{
+                background: 'var(--cyan)',
+                color: '#03161A',
+              }}
+            >
+              {unreadCount}
+            </span>
+          )}
+        </h2>
+        {unreadCount > 0 && (
+          <button
+            onClick={markAllAsRead}
+            disabled={markingAll}
+            className="text-xs text-cyan-300 hover:text-cyan-200 transition-colors flex items-center gap-1.5 disabled:opacity-60"
+          >
+            {markingAll ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Check className="w-3 h-3" />
+            )}
+            סמן הכל כנקרא
+          </button>
+        )}
+      </div>
+
+      {notifications.length === 0 ? (
+        <div className="py-10 text-center text-white/40 text-sm flex flex-col items-center gap-2">
+          <Bell className="w-8 h-8 opacity-30" />
+          אין התראות חדשות.
+        </div>
+      ) : (
+        <ul className="space-y-1.5">
+          {notifications.map((n) => {
+            const Icon = TYPE_ICON[n.type] ?? Bell
+            const accent = TYPE_ACCENT[n.type] ?? 'text-white/60'
+            const href = targetHref(n)
+            return (
+              <li key={n.id}>
+                <Link
+                  href={href}
+                  onClick={() => markOneAsRead(n.id)}
+                  className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${
+                    n.is_read
+                      ? 'bg-transparent border-white/[0.04] hover:bg-white/[0.04]'
+                      : 'bg-cyan-400/[0.06] border-cyan-400/15 hover:bg-cyan-400/[0.1]'
+                  }`}
+                >
+                  <span
+                    className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${accent}`}
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                    }}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p
+                        className={`text-sm truncate ${
+                          n.is_read ? 'text-white/70' : 'text-white font-medium'
+                        }`}
+                      >
+                        {n.title}
+                      </p>
+                      {!n.is_read && (
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                          style={{ background: 'var(--cyan)' }}
+                        />
+                      )}
+                    </div>
+                    {n.body && (
+                      <p className="text-xs text-white/40 truncate mt-0.5">{n.body}</p>
+                    )}
+                    <p className="text-[10px] text-white/30 mt-1">
+                      {formatRelativeDate(n.created_at)}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
