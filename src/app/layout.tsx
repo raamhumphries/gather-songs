@@ -29,13 +29,32 @@ export default async function RootLayout({
   const { data: { user } } = await supabase.auth.getUser()
 
   let profile = null
+  let unreadMessageCount = 0
+  let unreadNotificationCount = 0
   if (user) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id, username, display_name, avatar_url')
-      .eq('id', user.id)
-      .single()
-    profile = data
+    // Fan-out: pull the profile + both unread counts in parallel. The two
+    // counts feed the navbar badges; they refresh on every navigation
+    // because the root layout is server-rendered per request.
+    const [profileRes, msgCountRes, notifCountRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .eq('id', user.id)
+        .single(),
+      supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('recipient_id', user.id)
+        .eq('is_read', false),
+      supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('is_read', false),
+    ])
+    profile = profileRes.data
+    unreadMessageCount = msgCountRes.count ?? 0
+    unreadNotificationCount = notifCountRes.count ?? 0
   }
 
   return (
@@ -82,7 +101,12 @@ export default async function RootLayout({
         />
 
         <div className="relative z-10 min-h-screen flex flex-col">
-          <Navbar user={user} profile={profile} />
+          <Navbar
+            user={user}
+            profile={profile}
+            unreadMessageCount={unreadMessageCount}
+            unreadNotificationCount={unreadNotificationCount}
+          />
           <main className="flex-1">
             {children}
           </main>
