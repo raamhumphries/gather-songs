@@ -1,107 +1,28 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect, useMemo } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Music2, Menu, X, Upload, LayoutDashboard,
   Map, BookOpen, LogOut, Heart, MessageCircle,
   User as UserIcon, ChevronDown, MicVocal, Users
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
+import { cn } from '@/lib/utils'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/t/database'
 
 interface NavbarProps {
   user: User | null
   profile: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'> | null
-  /** Server-rendered initial count of unread incoming messages. The component
-   *  keeps this in state and increments it on realtime INSERT events so the
-   *  badge stays current without a page reload. Always non-negative. */
-  unreadMessageCount?: number
-  /** Same shape, for the `notifications` table. */
-  unreadNotificationCount?: number
 }
 
-export function Navbar({
-  user,
-  profile,
-  unreadMessageCount = 0,
-  unreadNotificationCount = 0,
-}: NavbarProps) {
+export function Navbar({ user, profile }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  // Live unread counters. Initialised from server-rendered props; bumped by
-  // realtime INSERTs; reset to 0 on navigation into /inbox or /dash because
-  // those pages mark items read on view (server re-fetch then matches state).
-  const [msgCount, setMsgCount] = useState(unreadMessageCount)
-  const [notifCount, setNotifCount] = useState(unreadNotificationCount)
   const router = useRouter()
-  const pathname = usePathname()
-  const supabase = useMemo(() => createClient(), [])
-
-  // If the server-rendered prop changes (navigation re-renders the layout),
-  // resync — otherwise stale realtime increments could double-count.
-  useEffect(() => {
-    setMsgCount(unreadMessageCount)
-  }, [unreadMessageCount])
-  useEffect(() => {
-    setNotifCount(unreadNotificationCount)
-  }, [unreadNotificationCount])
-
-  // When the user opens /inbox, optimistically zero the message badge — the
-  // inbox marks messages as read on view, so this matches what the server
-  // will report on the next navigation. Same idea for /dash + notifications.
-  useEffect(() => {
-    if (!pathname) return
-    if (pathname.startsWith('/inbox')) setMsgCount(0)
-    if (pathname.startsWith('/dash')) setNotifCount(0)
-  }, [pathname])
-
-  // Realtime: bump the badges live when something arrives while the user is
-  // sitting on a non-inbox page. Skips while the user IS on /inbox (or /dash
-  // for notifications) — the page itself will handle that case.
-  useEffect(() => {
-    if (!user) return
-
-    const channel = supabase
-      .channel(`navbar:${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-          filter: `recipient_id=eq.${user.id}`,
-        },
-        () => {
-          if (pathname?.startsWith('/inbox')) return
-          setMsgCount((n) => n + 1)
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          if (pathname?.startsWith('/dash')) return
-          setNotifCount((n) => n + 1)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-    // pathname is intentionally NOT in deps — re-subscribing on every route
-    // change would drop in-flight events. Reading it via closure is correct
-    // here because the conditional check happens at event time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, supabase])
+  const supabase = createClient()
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -118,20 +39,13 @@ export function Navbar({
     { href: '/deals', label: 'מדריך חוזים',  icon: BookOpen },
   ]
 
-  // Each auth link can carry an unread badge value. `badge` is computed
-  // (rather than baked into the constant) so the realtime state above flows
-  // through every render of the menu.
   const authLinks = [
-    { href: '/dash',  label: 'אזור אישי',   icon: LayoutDashboard, badge: notifCount },
-    { href: '/mine',  label: 'השירים שלי',  icon: Music2,          badge: 0 },
-    { href: '/write', label: 'כתיבת שירים', icon: MicVocal,        badge: 0 },
-    { href: '/favs',  label: 'שמורים',      icon: Heart,           badge: 0 },
-    { href: '/inbox', label: 'הודעות',      icon: MessageCircle,   badge: msgCount },
+    { href: '/dash',    label: 'אזור אישי',    icon: LayoutDashboard },
+    { href: '/mine',     label: 'השירים שלי',   icon: Music2 },
+    { href: '/write',  label: 'כתיבת שירים',  icon: MicVocal },
+    { href: '/favs',        label: 'שמורים',       icon: Heart },
+    { href: '/inbox',     label: 'הודעות',       icon: MessageCircle },
   ]
-
-  // True iff any badge is non-zero — used to put a dot on the avatar button
-  // (visible without opening the menu).
-  const hasAnyUnread = msgCount > 0 || notifCount > 0
 
   return (
     <header className="sticky top-0 z-50 w-full">
@@ -196,9 +110,8 @@ export function Navbar({
                   <div className="relative">
                     <button
                       onClick={() => setUserMenuOpen(!userMenuOpen)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150 relative"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150"
                       style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                      aria-label={hasAnyUnread ? `יש לך ${msgCount + notifCount} עדכונים חדשים` : undefined}
                     >
                       {profile.avatar_url ? (
                         <img src={profile.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
@@ -212,25 +125,12 @@ export function Navbar({
                         {profile.display_name || profile.username}
                       </span>
                       <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
-                      {/* Unread dot — sits on the avatar, visible without
-                          opening the menu. Hidden as soon as both counters
-                          are zero. */}
-                      {hasAnyUnread && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full"
-                          style={{
-                            background: 'var(--cyan)',
-                            boxShadow: '0 0 8px rgba(0,229,255,0.7)',
-                          }}
-                        />
-                      )}
                     </button>
 
                     {/* Dropdown */}
                     {userMenuOpen && (
                       <div
-                        className="absolute left-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
+                        className="absolute left-0 top-full mt-2 w-52 rounded-xl overflow-hidden z-50"
                         style={{ background: '#111118', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 16px 48px rgba(0,0,0,0.5)' }}
                       >
                         {authLinks.map(link => (
@@ -244,20 +144,7 @@ export function Navbar({
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
                           >
                             <link.icon className="w-4 h-4" />
-                            <span className="flex-1">{link.label}</span>
-                            {link.badge > 0 && (
-                              <span
-                                className="text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center"
-                                style={{
-                                  background: 'var(--cyan)',
-                                  color: '#03161A',
-                                  boxShadow: '0 0 8px rgba(0,229,255,0.5)',
-                                }}
-                                aria-label={`${link.badge} חדש`}
-                              >
-                                {link.badge > 99 ? '99+' : link.badge}
-                              </span>
-                            )}
+                            {link.label}
                           </Link>
                         ))}
                         <div style={{ borderTop: '1px solid var(--border)' }}>
@@ -308,24 +195,11 @@ export function Navbar({
             {/* Mobile hamburger */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-lg relative"
+              className="md:hidden p-2 rounded-lg"
               style={{ color: 'var(--text-secondary)' }}
               aria-label="תפריט"
             >
               {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              {/* Unread dot — also surfaces on the hamburger icon when the
-                  user menu is collapsed, so notifications aren't hidden
-                  behind a closed tray on mobile. */}
-              {hasAnyUnread && !mobileOpen && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1 left-1 w-2 h-2 rounded-full"
-                  style={{
-                    background: 'var(--cyan)',
-                    boxShadow: '0 0 8px rgba(0,229,255,0.7)',
-                  }}
-                />
-              )}
             </button>
           </div>
         </div>
@@ -362,20 +236,7 @@ export function Navbar({
                         style={{ color: 'var(--text-secondary)' }}
                       >
                         <link.icon className="w-5 h-5" />
-                        <span className="flex-1">{link.label}</span>
-                        {link.badge > 0 && (
-                          <span
-                            className="text-xs font-bold rounded-full px-2 py-0.5 min-w-[22px] text-center"
-                            style={{
-                              background: 'var(--cyan)',
-                              color: '#03161A',
-                              boxShadow: '0 0 8px rgba(0,229,255,0.5)',
-                            }}
-                            aria-label={`${link.badge} חדש`}
-                          >
-                            {link.badge > 99 ? '99+' : link.badge}
-                          </span>
-                        )}
+                        {link.label}
                       </Link>
                     ))}
                     <Link
