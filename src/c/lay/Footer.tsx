@@ -74,7 +74,7 @@ export function Footer() {
               {[
                 { href: '/tos', label: 'תנאי שימוש' },
                 { href: '/deals', label: 'סוגי חוזים' },
-                { href: '/about', label: 'צרו קשר' },
+                { href: '/contact', label: 'צרו קשר' },
               ].map(link => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-sm transition-colors hover:text-white"

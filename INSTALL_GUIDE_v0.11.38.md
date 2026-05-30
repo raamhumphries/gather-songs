@@ -1,20 +1,52 @@
-# Installation and Setup Guide — Gather Songs v0.11.37
+# Installation and Setup Guide — Gather Songs v0.11.38
+
+## 🚨 Hotfix 0.11.38 — Black map regression + new Contact page
+
+> **No DB migration. No env changes. No deploy-pipeline change.** Two
+> client-side fixes:
+>
+> 1. **Map went black in 0.11.37.** The tile URL was set to
+>    `https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png` —
+>    but CARTO serves the "Dark Matter" basemap under two different
+>    conventions: `/gl/dark-matter-gl-style/style.json` is a Mapbox-GL
+>    vector style (not for Leaflet raster), and `/dark_all/{z}/{x}/{y}.png`
+>    is the raster path. There is no `/dark_matter/` raster URL —
+>    everything 404'd and Leaflet drew nothing. Reverted the URL to
+>    `/dark_all/`; the CSS slate-lift filter introduced in 0.11.37 is
+>    unchanged and still produces the intended slate-charcoal aesthetic.
+> 2. **`/contact` page added.** The footer link "צרו קשר" pointed at
+>    `/about` by mistake. A new dedicated `/contact` page now exists with
+>    a `mailto:contact@gather-songs.com` button (same email already
+>    referenced in `/tos`), four category cards explaining what kinds of
+>    things to write about, and a banner reminding users that
+>    creator-to-creator messaging happens through the in-app inbox.
+>    Footer link updated `/about` → `/contact`. No contact FORM yet —
+>    the project has no server-side email pipeline, and a non-delivering
+>    form is worse than a clean `mailto:` link.
+>
+> Pull the code and deploy as usual — nothing to configure.
+
+---
 
 ## ✨ Update 0.11.37 — Map theme coherence (dark slate) + proper focus zoom
 
 > **No DB migration. No env changes. No deploy-pipeline change.** Two client-
 > side fixes on `/map`:
 >
+> (0.11.38 hotfixed the tile URL — see the top of this guide. The slate
+> aesthetic, focus zoom, and contact page additions all stand.)
+>
 > 1. **Map basemap is now dark slate.** The 0.11.35 light_all and 0.11.36
 >    gray-filtered light_all both fought every panel on the page (filter
 >    pill, search box, legend, popups, creator list, hover hint) — all of
 >    which use the dark `.glass` token from the rest of the app. We're back
->    on a dark basemap (`dark_matter` for cleaner Hebrew labels) lifted with
->    `filter: brightness(1.18) saturate(0.85) contrast(1.05)` so it reads as
->    slate-charcoal (≈ `#202028`) rather than pure black. The basemap now
->    sits in the same color family as the rest of the app shell, every
->    dark-glass overlay floats naturally on it, and the neon markers (which
->    were originally tuned for a dark canvas) glow correctly.
+>    on a dark basemap (`dark_all` — the canonical raster path for "Dark
+>    Matter") lifted with `filter: brightness(1.18) saturate(0.85)
+>    contrast(1.05)` so it reads as slate-charcoal (≈ `#202028`) rather
+>    than pure black. The basemap now sits in the same color family as the
+>    rest of the app shell, every dark-glass overlay floats naturally on
+>    it, and the neon markers (which were originally tuned for a dark
+>    canvas) glow correctly.
 > 2. **Focus zoom is now street-level.** Clicking a creator from the right-
 >    column list or popup used to zoom the map to **13** (Leaflet's "town
 >    overview" — the marker became a tiny dot lost in the borough). Now
@@ -24,9 +56,6 @@
 >    markers inside a cluster, after the cluster auto-expands (≈ zoom 14
 >    in dense areas) we now zoom in further to 16 — no more stopping at
 >    the cluster-expansion zoom.
->
-> Pull the code and deploy as usual — nothing to configure on Supabase or
-> Cloudflare for this release.
 
 ---
 
@@ -886,6 +915,6 @@ If a user appears in `auth.users` but not in `profiles` — the trigger did not 
 
 ---
 
-**Version:** 0.11.37
+**Version:** 0.11.38
 **Last Updated:** 2026-05-30
 **Maintainer:** Gather Songs Team

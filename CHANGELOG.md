@@ -1,5 +1,108 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.37 | Project: gather-songs.com
+> Current version: 0.11.38 | Project: gather-songs.com
+
+---
+
+## [0.11.38] — 2026-05-30 — Hotfix: black map + dedicated Contact page
+
+### 🎯 What Was Requested
+
+1. **Black map** — after deploying 0.11.37 the `/map` page shows a completely
+   black canvas. UI overlays (filter pill, search box, legend, markers) render
+   fine, but the basemap tiles never appear.
+2. **Wrong destination for "צרו קשר"** — the footer's Contact link points to
+   `/about` (the About page), which doesn't make sense. There's no real
+   Contact page in the project.
+
+### 🔧 What Changed
+
+**1. Map tile URL — `src/c/map/CreatorMap.tsx`** (regression hotfix)
+
+Root cause: 0.11.37 changed the tile URL from `/dark_all/` to `/dark_matter/`.
+That looked sensible ("Dark Matter" is the CARTO style name and the path
+appears in other CARTO docs), but the raster PNG tile service has a DIFFERENT
+naming convention than the vector-style service. Confirmed against canonical
+CARTO basemap-styles docs and community references:
+
+- Raster (PNG) paths on `{s}.basemaps.cartocdn.com`: `light_all`,
+  `dark_all`, `rastertiles/voyager`, plus `_nolabels` / `_only_labels`
+  variants. **There is no `/dark_matter/` raster path.**
+- `/gl/dark-matter-gl-style/style.json` exists but serves a Mapbox-GL VECTOR
+  style — not raster PNGs that Leaflet's `L.tileLayer(...)` can render.
+
+So `https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png` returns
+404 for every tile. Leaflet draws nothing, and you see the pitch-black
+`.leaflet-container` placeholder.
+
+```diff
+- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', ...)
++ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', ...)
+```
+
+The CSS slate-lift filter from 0.11.37 (`brightness(1.18) saturate(0.85)
+contrast(1.05)`) is unchanged — it's the right aesthetic and it works
+correctly on `dark_all` (same near-black raw base).
+
+The comment in the file + the matching comment block in `globals.css` were
+updated to document the trap so future iterations don't fall into the same
+hole.
+
+**2. Dedicated `/contact` page — `src/app/contact/page.tsx` (new) + `src/c/lay/Footer.tsx`**
+
+The footer had a "צרו קשר" link, but `href` was `/about` — clicking the
+Contact link sent users to the About page, which is wrong:
+
+```diff
+- { href: '/about', label: 'צרו קשר' },
++ { href: '/contact', label: 'צרו קשר' },
+```
+
+A new `/contact` page now exists, matching the design language of `/about`
+and `/tos`: gradient hero icon, glass containers, RTL Hebrew. The page:
+- Surfaces the primary contact email (`contact@gather-songs.com`, the
+  same one already referenced in `/tos`) with a `mailto:` button.
+- Categorizes request types into four glass cards: support questions,
+  account/privacy, contracts/business, feedback/suggestions — so users
+  understand what kinds of things to write about (vs. user-to-user
+  contact, which goes via the in-app inbox).
+- Reminds users that creator-to-creator messaging happens inside the app
+  (Inbox / Map → "send message"), not through the support email.
+
+**Why no contact form** — the project doesn't currently have a server-side
+email pipeline (no Resend / Postmark / SES / similar). A form that doesn't
+actually deliver messages is worse than a clean `mailto:` link. When email
+delivery is added later, the form can be added in one drop-in step.
+
+### 🧪 How to verify
+
+**Map**:
+1. Deploy. Open `/map`. Map tiles should now render — a clearly visible
+   slate-charcoal cartography with Hebrew city/street labels.
+2. The slate aesthetic from 0.11.37 is preserved (CSS filter unchanged).
+
+**Contact page**:
+1. Scroll to the footer of any page. Click "צרו קשר" under "משפטי".
+2. You should land on `/contact` (NOT `/about`). The page should show the
+   gradient hero, the email button, the four category cards, and the
+   "user-to-user messaging" banner pointing to `/map`.
+3. Clicking the email button should open the OS's default mail client
+   composing a message to `contact@gather-songs.com`.
+
+### 📁 Files touched
+
+```
+src/c/map/CreatorMap.tsx       # tile URL: dark_matter → dark_all + comment
+src/app/globals.css            # comment block updated to document the trap
+src/c/lay/Footer.tsx           # footer link: /about → /contact
+src/app/contact/page.tsx       # NEW — dedicated contact page
+package.json                   # 0.11.37 → 0.11.38
+CHANGELOG.md                   # this entry
+.ai-context.md                 # version header + quick-index row
+README.md                      # version + update banner
+INSTALL_GUIDE_v0.11.38.md      # renamed from v0.11.37, banner updated
+```
+
+### 🧷 No DB / storage / RLS / env / build-pipeline changes in this release.
 
 ---
 

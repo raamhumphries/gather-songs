@@ -361,14 +361,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       })
 
       const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true })
-      // Dark basemap — `dark_matter` rather than `dark_all`, because dark_matter
-      // has cleaner, higher-contrast label glyphs that read well for Hebrew at
-      // the city zoom levels Israeli users hit most. The actual tone is
-      // lifted-off-black to "slate" via a CSS filter on `.leaflet-tile-pane`
-      // (see globals.css). The dark-glass overlays + neon markers were
-      // designed for this canvas — the 0.11.35–0.11.36 light/gray experiments
-      // produced contrast competition with every panel on the page.
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
+      // Dark basemap raster tiles. The CartoDB "Dark Matter" basemap STYLE is
+      // served from `/dark_all/` for raster (PNG) tiles — the `/dark_matter/`
+      // path only exists as a Mapbox-GL vector style.json and returns 404 for
+      // raster PNGs, which is exactly what happened in 0.11.37: tiles never
+      // loaded and the map went pitch black. Canonical CARTO docs (raster
+      // basemap-styles) list `dark_all`, `dark_nolabels`, `dark_only_labels`
+      // as the only valid raster paths for the dark family.
+      // The slate aesthetic comes from the CSS filter on `.leaflet-tile-pane`
+      // (see globals.css) — it lifts the near-black base of `dark_all` up to
+      // a slate ≈#202028 so the dark-glass overlays float naturally.
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
         attribution: '©OpenStreetMap ©CartoDB',
         maxZoom: 19,
       }).addTo(map)

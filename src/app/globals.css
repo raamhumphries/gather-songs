@@ -271,12 +271,15 @@ body {
    That system requires a dark canvas behind it. Earlier iterations tried
    `light_all` (0.11.35) and a grayscale-filtered `light_all` (0.11.36) —
    both produced contrast competition: the dark glass panels looked
-   "pasted on" against a bright/gray basemap. We're back on the CartoDB
-   `dark_matter` tileset (cleaner Hebrew labels than `dark_all`), but
-   lifted slightly so it isn't a pure-black void. That gives us a slate-
-   charcoal cartography that sits in the same color family as the rest of
-   the app shell (`--bg: #06060A`) — overlays float naturally, the neon
-   markers glow correctly, and Israeli streets/labels stay readable.
+   "pasted on" against a bright/gray basemap. 0.11.37 tried `dark_matter`
+   but that path only serves a Mapbox-GL vector style.json, not raster PNGs
+   — so tiles 404'd and the map went pitch black. We're now on the
+   canonical raster path `dark_all` (the actual "Dark Matter" basemap as
+   raster), lifted slightly via the filter below so it isn't a pure-black
+   void. That gives us a slate-charcoal cartography that sits in the same
+   color family as the rest of the app shell (`--bg: #06060A`) — overlays
+   float naturally, the neon markers glow correctly, and Israeli streets/
+   labels stay readable.
    ============================================================ */
 .leaflet-container {
   /* Deep slate placeholder, matches the post-filter tile tone so the
