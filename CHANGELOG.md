@@ -1,5 +1,156 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.36 | Project: gather-songs.com
+> Current version: 0.11.37 | Project: gather-songs.com
+
+---
+
+## [0.11.37] — 2026-05-30 — Map theme coherence (dark slate) + proper focus zoom
+
+### 🎯 What Was Requested
+
+1. The gray map from 0.11.36 was still fighting every other surface on `/map` —
+   the filter panel, the search box, the legend, the instructions, the
+   popups, the creator-list column, the hover hint. All of those use the
+   dark `.glass` token (the app's primary surface), and the gray (and
+   before that, the light-white) basemap created contrast competition with
+   every one of them. The user gave explicit permission to change the map
+   tone in service of an aesthetic, coherent, readable design.
+2. The focus zoom (clicking a creator from the list or popup) was wrong —
+   the map zoomed to "town overview" and the marker became a tiny dot
+   lost on the city grid.
+
+### 🔧 What Changed
+
+**1. Map basemap restored to dark — `src/c/map/CreatorMap.tsx` + `src/app/globals.css`**
+
+Architectural rationale: the design system is "Futuristic Glassmorphic Sonic
+Ecosystem — dark-mode base, neon accents." The whole app shell is dark glass.
+The map is **one zone** of that shell and must sit in the same color family,
+not fight it. Light/gray basemaps inverted the contrast model and made every
+panel on the page look pasted on.
+
+```diff
+- L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', ...)
++ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', ...)
+```
+
+We picked `dark_matter` (not `dark_all`) because dark_matter has cleaner,
+higher-contrast label glyphs — they read better for Hebrew at the city zoom
+levels Israeli users hit most.
+
+CSS on the tile pane (`globals.css`):
+
+```diff
+  .leaflet-container {
+-   background: #CDD1D8 !important;   /* light gray placeholder, clashed */
++   background: #0E1018 !important;   /* deep slate, matches the lifted tiles */
+  }
+  .leaflet-tile-pane {
+-   filter: grayscale(1) brightness(0.88) contrast(0.96);   /* gray */
++   filter: brightness(1.18) saturate(0.85) contrast(1.05); /* slate-lifted dark */
+  }
+```
+
+Why each filter step:
+- `brightness(1.18)` lifts dark_matter's near-black canvas (#0F0F11-ish) up to
+  ≈ `#202028`. The result reads as a **surface** (slate/charcoal) instead of
+  absence of surface. Sits in the same family as `--bg: #06060A`.
+- `saturate(0.85)` strips a hint of cool tint dark_matter has by default,
+  keeping the canvas neutral so the cyan/violet/lime/amber marker palette
+  stays the only color in play.
+- `contrast(1.05)` firms up streets/labels after the brightness lift so they
+  stay sharp at city zoom.
+
+Net visual outcome:
+- Filter pill (top-left), search box (top-right), hover hint, legend
+  (bottom-left), self-controls (bottom-right), and the creator list column
+  on the right — all using the `.glass` token — now float naturally over a
+  matching dark canvas. No "cut-out and pasted on" effect.
+- The neon markers (cyan/violet/lime/amber/white-rim self) glow correctly —
+  they were originally tuned for a dark canvas, and the lifted slate gives
+  them enough contrast without going pitch black.
+- The "אני" pill on the self-marker (white background, dark text) stands
+  out clearly against slate, exactly as designed.
+
+**2. Focus zoom — `src/c/map/CreatorMap.tsx`**
+
+The previous focus zoom was **13** everywhere — Leaflet/OSM zoom 13 is the
+"town overview" level: you see the whole borough, every marker is a
+sub-pixel speck. Recommended Leaflet zoom for single-POI focus ("show me
+this place") is **15-17**; convention is 16 — enough to see the marker
+sitting on a clearly-rendered street block while keeping a sliver of
+neighborhood context.
+
+`focusCreator`:
+```diff
+- map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
++ const FOCUS_ZOOM = 16
++ const targetZoom = Math.max(map.getZoom() || 0, FOCUS_ZOOM)
++ map.flyTo([creator.map_lat, creator.map_lng], targetZoom, { duration: 0.8 })
+```
+
+The `Math.max` guard is important: if the user already drilled in (e.g. zoom
+17 or 18), we don't pull them back out — we respect their state.
+
+For the clustered branch (markercluster's `zoomToShowLayer`): the plugin
+picks its own zoom, usually just deep enough to "spiderfy" the cluster.
+In dense areas (Tel Aviv) that stops at ≈ zoom 14, which is still too far
+out. We now check after the reveal and zoom in further if needed:
+
+```diff
+  cluster.zoomToShowLayer(marker, () => {
++   if ((map.getZoom() || 0) < FOCUS_ZOOM) {
++     map.flyTo([creator.map_lat, creator.map_lng], FOCUS_ZOOM, { duration: 0.5 })
++     setTimeout(() => marker.openPopup(), 550)
++   } else {
+      setTimeout(() => marker.openPopup(), 100)
++   }
+  })
+```
+
+City-search no-bounds fallback (`handleLocationSelect`): the geocoder
+returns a bbox for almost every city/street query, but in edge cases it
+returns only a point. Old fallback was zoom 13 (too wide). New: **14** —
+neighborhood-level, enough to orient the user inside the searched area
+without burying the picked point.
+
+### 🧪 How to verify
+
+**Map theme**:
+1. Deploy. Open `/map`.
+2. The basemap should look like a **slate/charcoal** canvas — clearly a
+   surface, not pitch black, not gray, not white. Streets are visible but
+   muted; labels (Hebrew city/street names) stay readable.
+3. The filter pill (top-left), search box (top-right), legend (bottom-left)
+   and creator list (right column) should all feel like they belong on
+   the same page as the basemap — same color family, glass blending naturally.
+4. Neon markers (cyan/violet/lime/amber) should pop cleanly. The "אני"
+   self-marker (white-rim person glyph + pulsing halo) should remain the
+   most attention-grabbing marker on the map.
+
+**Focus zoom**:
+1. Open `/map`. From the right-column list, click any creator's row.
+2. The map should zoom in noticeably further than before — to street-level
+   (you should see street names around the marker), not city-overview.
+3. Repeat with a creator inside a dense cluster (e.g. central Tel Aviv).
+   The cluster should expand AND then zoom further to street level — not
+   stop at the cluster-expansion zoom.
+4. Manually zoom further (zoom-in twice) then click another creator from
+   the list. The map should pan to them without zooming OUT — the
+   `Math.max` guard should respect your zoom state.
+
+### 📁 Files touched
+
+```
+src/c/map/CreatorMap.tsx      # tile URL + focusCreator zoom + city-search fallback
+src/app/globals.css           # tile pane filter + .leaflet-container bg
+package.json                  # 0.11.36 → 0.11.37
+CHANGELOG.md                  # this entry
+.ai-context.md                # version header + quick-index row
+README.md                     # version + update banner
+INSTALL_GUIDE_v0.11.37.md     # renamed from v0.11.36, banner updated
+```
+
+### 🧷 No DB / storage / RLS / env / build-pipeline changes in this release.
 
 ---
 

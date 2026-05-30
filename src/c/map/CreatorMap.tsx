@@ -361,11 +361,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       })
 
       const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true })
-      // Light basemap (CartoDB `light_all`) — replaces the previous `dark_all`.
-      // The glowing neon markers + dark glass popups read clearly on top of a
-      // clean light cartography, and Israeli streets/labels are far easier to
-      // read at city zoom than on the dark tileset.
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      // Dark basemap — `dark_matter` rather than `dark_all`, because dark_matter
+      // has cleaner, higher-contrast label glyphs that read well for Hebrew at
+      // the city zoom levels Israeli users hit most. The actual tone is
+      // lifted-off-black to "slate" via a CSS filter on `.leaflet-tile-pane`
+      // (see globals.css). The dark-glass overlays + neon markers were
+      // designed for this canvas — the 0.11.35–0.11.36 light/gray experiments
+      // produced contrast competition with every panel on the page.
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
         attribution: '©OpenStreetMap ©CartoDB',
         maxZoom: 19,
       }).addTo(map)
@@ -496,24 +499,40 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
     const cluster = clusterGroupRef.current
     if (!map) return
     setSelectedCreatorId(creator.id)
+
+    // Single-creator focus zoom. The previous value (13) was a "town overview"
+    // level — the marker ended up as a tiny dot lost in the city, with no
+    // street context. Leaflet/OSM POI conventions put single-point focus at
+    // zoom 15–17; we use 16: enough to see the marker's street block clearly
+    // while keeping a sliver of neighborhood context. We never zoom OUT — if
+    // the user already drilled in further (e.g. 17–18), respect that.
+    const FOCUS_ZOOM = 16
+    const targetZoom = Math.max(map.getZoom() || 0, FOCUS_ZOOM)
+
     const marker = markersByIdRef.current[creator.id]
     if (!marker) {
-      map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
+      map.flyTo([creator.map_lat, creator.map_lng], targetZoom, { duration: 0.8 })
       return
     }
     // The self-marker lives outside the cluster, so `zoomToShowLayer` can't
     // resolve it — fly to it directly instead. `hasLayer` tells the two apart.
     const inCluster = cluster && typeof cluster.hasLayer === 'function' && cluster.hasLayer(marker)
-    // markercluster: zoom to the cluster that holds this marker, then open.
-    // `zoomToShowLayer` opens any spiderfied cluster and pans correctly even
-    // when the marker is currently hidden inside a collapsed cluster.
     if (inCluster && typeof cluster.zoomToShowLayer === 'function') {
+      // markercluster: open the cluster first (it picks its own zoom — usually
+      // just deep enough to spiderfy), THEN ensure we're at street-level focus.
+      // Without the second step, dense areas (Tel Aviv) would stop at zoom
+      // ~14, which is still too far out for "I clicked one specific creator."
       cluster.zoomToShowLayer(marker, () => {
-        setTimeout(() => marker.openPopup(), 100)
+        if ((map.getZoom() || 0) < FOCUS_ZOOM) {
+          map.flyTo([creator.map_lat, creator.map_lng], FOCUS_ZOOM, { duration: 0.5 })
+          setTimeout(() => marker.openPopup(), 550)
+        } else {
+          setTimeout(() => marker.openPopup(), 100)
+        }
       })
     } else {
-      map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
-      setTimeout(() => marker.openPopup(), 350)
+      map.flyTo([creator.map_lat, creator.map_lng], targetZoom, { duration: 0.8 })
+      setTimeout(() => marker.openPopup(), 850)
     }
   }, [])
 
@@ -529,7 +548,10 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
           const leafletBounds = L.latLngBounds([bounds[0], bounds[2]], [bounds[1], bounds[3]])
           map.fitBounds(leafletBounds, { padding: [50, 50] })
         } else {
-          map.setView([lat, lng], 13)
+          // No bbox returned — neighborhood-level fallback. Was 13 (town
+          // overview); 14 places the user inside the area they searched for
+          // without being so wide they lose the point they just picked.
+          map.setView([lat, lng], 14)
         }
       })()
     },

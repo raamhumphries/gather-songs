@@ -1,7 +1,8 @@
 # 🎵 Gather Songs — Full Setup Guide
-Version 0.11.36 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+Version 0.11.37 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
-> ✨ **Update 0.11.36:** The Creator Map (`/map`) basemap is now a real **gray** tone (was too bright in 0.11.35). And the **Signup flow** auto-logs the user in for their first session — provided you toggle **Authentication → Providers → Email → "Confirm email" OFF** in the Supabase Dashboard. Pure code change; no DB migration. See `INSTALL_GUIDE_v0.11.36.md` for the one Supabase toggle.
+> ✨ **Update 0.11.37:** The Creator Map (`/map`) basemap is now a coherent **dark slate** — the 0.11.35/0.11.36 light & gray experiments were fighting every dark-glass panel on the page (filters, search, legend, popups). And the **focus zoom** (clicking a creator) now zooms to street-level (zoom 16, with a don't-zoom-out guard) instead of the old "town overview" zoom 13. Pure client-side fix; no DB / env / build changes.
+> ✨ **Update 0.11.36:** The Creator Map (`/map`) basemap is now a real **gray** tone (was too bright in 0.11.35). And the **Signup flow** auto-logs the user in for their first session — provided you toggle **Authentication → Providers → Email → "Confirm email" OFF** in the Supabase Dashboard. Pure code change; no DB migration. See `INSTALL_GUIDE_v0.11.37.md` for the one Supabase toggle.
 > ✨ **Update 0.11.35:** The Creator Map (`/map`) now uses a **light** basemap (instead of dark), and your own location marker is visually distinct from all other creators (larger marker with a pulsing glow, white ring, and "Me" label — always visible outside any cluster). Client-side visual change only — **no migrations and no manual action required**.
 > 🚨 **Hotfix 0.11.34:** If you deployed 0.11.33 and received `ERROR Could not find compiled Open Next config` on deploy — this is not a code bug, it's a missing dashboard instruction. In Cloudflare Workers Builds (the dashboard's Git integration), change the **Build command** from `npm run build` to **`npx opennextjs-cloudflare build`**. Full explanation in `INSTALL_GUIDE_v0.11.35.md` at the top of the document. `package.json` now also contains `npm run build:cloudflare` as a shortcut.
 > ✨ **Background (0.11.33):** The platform migrated from Netlify to Cloudflare Workers via `@opennextjs/cloudflare` (Cloudflare's officially recommended Next.js adapter, GA February 2026). The application code itself did not change — only the deploy configuration.
@@ -99,7 +100,7 @@ git push -u origin main
 
 ## Step 3 — Cloudflare Workers (Deploy)
 
-> This section is a **summary**. Full screen-by-screen instructions are in `INSTALL_GUIDE_v0.11.36.md`.
+> This section is a **summary**. Full screen-by-screen instructions are in `INSTALL_GUIDE_v0.11.37.md`.
 
 ### 3.1 Create Worker
 [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (not Pages!) → Name: `gather-songs`**

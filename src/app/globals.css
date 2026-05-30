@@ -264,18 +264,25 @@ body {
 }
 
 /* ============================================================
-   LEAFLET MAP — GRAY basemap + dark glass UI chrome
-   We use the light CartoDB tileset (`light_all`) but apply a grayscale +
-   slight-darken CSS filter to the tile pane (.leaflet-tile-pane below).
-   The result is a neutral, muted gray cartography — not the bright white
-   it was before. Popups and zoom controls stay dark-glass to match the
-   app shell, and the glowing neon markers read clearly over gray.
+   LEAFLET MAP — DARK SLATE basemap + dark-glass UI chrome
+   The entire app uses a dark glassmorphic shell with neon accents, and the
+   map's many overlays (filters, search, legend, popups, list, hover hint)
+   all use the dark `.glass` token (translucent white over a dark surface).
+   That system requires a dark canvas behind it. Earlier iterations tried
+   `light_all` (0.11.35) and a grayscale-filtered `light_all` (0.11.36) —
+   both produced contrast competition: the dark glass panels looked
+   "pasted on" against a bright/gray basemap. We're back on the CartoDB
+   `dark_matter` tileset (cleaner Hebrew labels than `dark_all`), but
+   lifted slightly so it isn't a pure-black void. That gives us a slate-
+   charcoal cartography that sits in the same color family as the rest of
+   the app shell (`--bg: #06060A`) — overlays float naturally, the neon
+   markers glow correctly, and Israeli streets/labels stay readable.
    ============================================================ */
 .leaflet-container {
-  /* mid-light gray placeholder behind tiles while they load. Matches the
-     post-filter tile tone so the loading flash isn't jarring (was the
-     bright #EAECF2 of the prior light version). */
-  background: #CDD1D8 !important;
+  /* Deep slate placeholder, matches the post-filter tile tone so the
+     loading flash doesn't pop. Was #CDD1D8 (light gray, jarring) and
+     before that #0A0A12 (too black). */
+  background: #0E1018 !important;
   font-family: 'Heebo', sans-serif !important;
 }
 .leaflet-popup-content-wrapper {
@@ -302,17 +309,22 @@ body {
   color: #F0F4FF !important;
 }
 .leaflet-tile-pane {
-  /* Gray map: full desaturation + slight brightness reduction.
-     - grayscale(1) strips the muted greens/blues from CartoDB's light_all
-       so the basemap becomes a flat neutral gray.
-     - brightness(0.88) brings the near-white background down to a clearly
-       gray tone (~#E0E0E0 equivalent on pure white) without going dark.
-     - contrast(0.96) softens label edges that would otherwise feel slightly
-       harsh after the brightness drop, keeping streets/labels comfortable.
-     Was `saturate(0.92)` only — which left the cartography bright/light.
-     Was `brightness(0.6) saturate(0.7)` before that — for the old dark
-     tileset; both are documented here so map-tone iterations have history. */
-  filter: grayscale(1) brightness(0.88) contrast(0.96);
+  /* Dark slate map: lift the deep blacks of dark_matter slightly so the
+     basemap reads as charcoal/slate rather than pure black — sits in the
+     same color family as the app's `--bg: #06060A` shell and lets the
+     dark-glass overlays (filters, search, legend, popups) float without
+     feeling cut out and pasted on.
+       - brightness(1.18) raises the near-black canvas to ≈#202028 — clearly
+         a "surface", not absence of surface.
+       - saturate(0.85) keeps it neutral; CartoDB tints `dark_matter` ever
+         so slightly cool, this trims that down.
+       - contrast(1.05) firms up the label/road tier so streets stay sharp
+         after the brightness lift.
+     History: was `grayscale(1) brightness(0.88) contrast(0.96)` in 0.11.36
+     (bright gray, clashed with the dark-glass UI), `saturate(0.92)` in
+     0.11.35 (untreated light_all, also clashed), and `brightness(0.6)
+     saturate(0.7)` before that (over-darkened dark_all). */
+  filter: brightness(1.18) saturate(0.85) contrast(1.05);
 }
 
 /* ============================================================

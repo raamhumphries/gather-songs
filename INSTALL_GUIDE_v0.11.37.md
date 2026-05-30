@@ -1,14 +1,45 @@
-# Installation and Setup Guide — Gather Songs v0.11.36
+# Installation and Setup Guide — Gather Songs v0.11.37
+
+## ✨ Update 0.11.37 — Map theme coherence (dark slate) + proper focus zoom
+
+> **No DB migration. No env changes. No deploy-pipeline change.** Two client-
+> side fixes on `/map`:
+>
+> 1. **Map basemap is now dark slate.** The 0.11.35 light_all and 0.11.36
+>    gray-filtered light_all both fought every panel on the page (filter
+>    pill, search box, legend, popups, creator list, hover hint) — all of
+>    which use the dark `.glass` token from the rest of the app. We're back
+>    on a dark basemap (`dark_matter` for cleaner Hebrew labels) lifted with
+>    `filter: brightness(1.18) saturate(0.85) contrast(1.05)` so it reads as
+>    slate-charcoal (≈ `#202028`) rather than pure black. The basemap now
+>    sits in the same color family as the rest of the app shell, every
+>    dark-glass overlay floats naturally on it, and the neon markers (which
+>    were originally tuned for a dark canvas) glow correctly.
+> 2. **Focus zoom is now street-level.** Clicking a creator from the right-
+>    column list or popup used to zoom the map to **13** (Leaflet's "town
+>    overview" — the marker became a tiny dot lost in the borough). Now
+>    zooms to **16** (Leaflet POI convention; a single marker sits clearly
+>    on a recognizable street block). A `Math.max(currentZoom, 16)` guard
+>    ensures users already drilled in further aren't pulled back out. For
+>    markers inside a cluster, after the cluster auto-expands (≈ zoom 14
+>    in dense areas) we now zoom in further to 16 — no more stopping at
+>    the cluster-expansion zoom.
+>
+> Pull the code and deploy as usual — nothing to configure on Supabase or
+> Cloudflare for this release.
+
+---
 
 ## ✨ Update 0.11.36 — Map gray tone + auto-login on signup
 
 > **No DB migration. No deploy-pipeline change.** Two small visible changes:
 >
-> 1. The Creator Map (`/map`) basemap now has a real **gray** tone instead of
->    the bright white that 0.11.35 left it with. Pure CSS change in
->    `globals.css` — the tile filter is now `grayscale(1) brightness(0.88)
->    contrast(0.96)` and the placeholder bg dropped from `#EAECF2` to
->    `#CDD1D8`. The CartoDB tileset URL itself is unchanged (still `light_all`).
+> (Followed up by 0.11.37 which replaced the gray map with a coherent dark
+> slate — see the top of this guide. The auto-login change below still
+> applies and the one Supabase toggle is still relevant.)
+>
+> 1. The Creator Map (`/map`) basemap had a gray tone in 0.11.36; 0.11.37
+>    replaced that with the dark slate described above.
 > 2. **Signup auto-login** — A new registration now puts the user straight
 >    into an authenticated first session, without a separate sign-in step.
 >    `AuthModal.tsx` was destructuring only `error` from `supabase.auth.signUp`
@@ -32,8 +63,6 @@
 > abuse-prevention reasons), the new code still works correctly — registrations
 > just continue to require the email-link confirmation as before, and the
 > modal will say "check your email".
->
-> Simply pull the code and deploy as usual.
 
 ---
 
@@ -857,6 +886,6 @@ If a user appears in `auth.users` but not in `profiles` — the trigger did not 
 
 ---
 
-**Version:** 0.11.36
+**Version:** 0.11.37
 **Last Updated:** 2026-05-30
 **Maintainer:** Gather Songs Team
