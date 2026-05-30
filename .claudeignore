@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+package-lock.json
+
+# build output
+.next/
+out/
+build/
+.open-next/
+.wrangler/
+
+# testing / coverage
+coverage/
+
+# env files (secrets)
+.env
+.env.local
+.env*.local
+
+# generated type files
+next-env.d.ts
+cloudflare-env.d.ts
+*.tsbuildinfo
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# misc / OS
+.DS_Store
+Thumbs.db
+*.pem
+.vercel
