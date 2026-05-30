@@ -1,480 +1,488 @@
-# מדריך התקנה והפעלה — Gather Songs v0.11.35
+# Installation and Setup Guide — Gather Songs v0.11.35
 
-## ✨ עדכון 0.11.35 — מפת יוצרים: רקע בהיר + סמן "אני" ייחודי
+## ✨ Update 0.11.35 — Creator Map: Light Background + Unique "Me" Marker
 
-> **גרסה זו היא שינוי ויזואלי בלבד בצד הלקוח. אין מיגרציות DB, אין שינוי
-> בקונפיגורציית ה-deploy, ואין שום פעולה ידנית נדרשת.**
+> **This version is a client-side visual change only. No DB migrations, no
+> changes to the deploy configuration, and no manual action required.**
 >
-> מה השתנה במפת היוצרים (`/map`):
-> 1. מפת הרקע (tiles) הוחלפה מסגנון כהה (CartoDB `dark_all`) לסגנון **בהיר**
->    (`light_all`) — רחובות וערים בישראל קריאים הרבה יותר.
-> 2. הסמן של **המיקום שלך** עכשיו שונה ויזואלית מכל שאר היוצרים — גם אם
->    ליוצר אחר יש בדיוק אותן תגיות/מומחיות: סמן גדול יותר עם הילה פועמת,
->    טבעת לבנה, גרדיאנט מותג קבוע ותווית "אני". הוא גם נשאר תמיד גלוי
->    (מחוץ ל-cluster). נוספה גם שורת מקרא "המיקום שלי".
+> What changed in the Creator Map (`/map`):
+> 1. The basemap tiles were switched from dark style (CartoDB `dark_all`) to
+>    **light** style (`light_all`) — streets and cities in Israel are much
+>    more readable.
+> 2. **Your own location marker** is now visually distinct from all other
+>    creators — even if another creator has identical tags/expertise: a larger
+>    marker with a pulsing glow, white ring, fixed brand gradient, and "Me"
+>    label. It also stays always visible (outside any cluster). A "My Location"
+>    legend chip was added.
 >
-> פשוט משכו את הקוד ופרסו כרגיל — אין מה להגדיר.
+> Simply pull the code and deploy as usual — nothing to configure.
 
 ---
 
-## 🚨 הוטפיקס 0.11.34 — תיקון Build command ב-Cloudflare Workers Builds
+## 🚨 Hotfix 0.11.34 — Fix Build Command in Cloudflare Workers Builds
 
-> **אם פרסת את 0.11.33 וקיבלת שגיאה ב-deploy:**
+> **If you deployed 0.11.33 and received a deploy error:**
 > ```
 > OpenNext project detected, calling `opennextjs-cloudflare deploy`
 > ERROR Could not find compiled Open Next config, did you run the build command?
 > ```
-> זה לא באג בקוד — זה הוראת dashboard שלא הייתה מספיק ברורה ב-0.11.33.
+> This is not a code bug — it's a dashboard instruction that wasn't clear enough in 0.11.33.
 >
-> **פעולה ידנית חובה (10 שניות):**
+> **Required manual action (10 seconds):**
 > 1. dash.cloudflare.com → Workers & Pages → **gather-songs** → **Settings → Build**
-> 2. בשדה **Build command** למחוק `npm run build` ולהזין:
+> 2. In the **Build command** field, delete `npm run build` and enter:
 >    ```
 >    npx opennextjs-cloudflare build
 >    ```
->    (חלופה זהה: `npm run build:cloudflare` — סקריפט חדש שנוסף ב-package.json)
-> 3. **Deploy command** נשאר ברירת מחדל: `npx wrangler deploy`
-> 4. Save → Trigger a new deploy (Push commit חדש, או "Retry deployment" על הכושל)
+>    (Equivalent alternative: `npm run build:cloudflare` — a new script added in package.json)
+> 3. **Deploy command** stays at default: `npx wrangler deploy`
+> 4. Save → Trigger a new deploy (push a new commit, or "Retry deployment" on the failed one)
 >
-> **למה זה קרה:** Workers Builds מריץ build ו-deploy בשני שלבים נפרדים.
-> בעוד `next build` יוצר `.next/`, פקודת ה-deploy (`wrangler deploy`)
-> מצפה ל-`.open-next/` — תוצר של `opennextjs-cloudflare build`. בלי
-> שמשתמשים בפקודה המורחבת, השלב הראשון לא מייצר את מה שהשלב השני
-> מחפש. הוראת ה-INSTALL_GUIDE של 0.11.33 הניחה את שיטת GitHub Actions
-> (שם הפקודה כתובה ב-yml ומבוצעת נכון); ההזהרה הזו מתקנת את המסלול
-> של Workers Builds.
+> **Why this happened:** Workers Builds runs build and deploy as two separate steps.
+> While `next build` produces `.next/`, the deploy command (`wrangler deploy`)
+> expects `.open-next/` — the output of `opennextjs-cloudflare build`. Without
+> using the extended command, the first step doesn't produce what the second
+> step is looking for. The INSTALL_GUIDE for 0.11.33 assumed the GitHub Actions
+> path (where the command is written in the yml and runs correctly); this warning
+> fixes the Workers Builds path.
 
 ---
 
-## 🚨 פעולה ידנית חובה בגרסה הזו — מעבר ל-Cloudflare
+## 🚨 Required Manual Action in This Version — Migration to Cloudflare
 
-> **גרסה 0.11.33 משנה את פלטפורמת ה-deploy מ-Netlify ל-Cloudflare Workers**
-> דרך `@opennextjs/cloudflare`. **אין מיגרציות סכמה חדשות** ב-DB —
-> Supabase נשאר זהה.
+> **Version 0.11.33 changes the deploy platform from Netlify to Cloudflare Workers**
+> via `@opennextjs/cloudflare`. **No new DB schema migrations** —
+> Supabase stays identical.
 >
-> אם אתה משדרג מ-0.11.32: מה שצריך זה רק הקטע הזה (Cloudflare).
-> אם אתה משדרג מ-0.11.31 או ישן יותר: יש גם מיגרציות m007/m008 ל-Supabase
-> (פירוט בהמשך).
+> If upgrading from 0.11.32: all you need is this section (Cloudflare).
+> If upgrading from 0.11.31 or older: there are also m007/m008 migrations for Supabase
+> (detailed below).
 
-לאחר הקריאה של הפרויקט, יש שני בלוקים של עבודה:
-- **בלוק A** — הגדרות Cloudflare + GitHub Secrets (חובה רק אם זו פעם ראשונה
-  ב-Cloudflare; אם כבר היה לך Pages project — תצטרך לפתוח Workers project חדש)
-- **בלוק B** — מיגרציות Supabase (רק אם משדרג מ-0.11.31 ומטה)
+After reading the project, there are two work blocks:
+- **Block A** — Cloudflare + GitHub Secrets setup (required only if this is your first
+  time on Cloudflare; if you already had a Pages project — you'll need to open a new Workers project)
+- **Block B** — Supabase migrations (only if upgrading from 0.11.31 or older)
 
 ---
 
-## 🌩️ בלוק A — Cloudflare Workers (הגדרה ראשונית)
+## 🌩️ Block A — Cloudflare Workers (Initial Setup)
 
-### A.1 — מחק (או התעלם) את ה-Pages project הישן
+### A.1 — Delete (or Ignore) the Old Pages Project
 
-אם יצרת בעבר Cloudflare Pages project — הוא לא יתאים יותר ל-adapter החדש.
-שתי אפשרויות:
+If you previously created a Cloudflare Pages project — it will no longer work with the new adapter.
+Two options:
 
-- **למחוק**: dash.cloudflare.com → Workers & Pages → לבחור את הפרויקט →
-  Settings → גלילה לתחתית → **Delete project**
-- **להשאיר**: לא יזיק אם נשאר ריק, אבל יבלבל אותך בעתיד
+- **Delete**: dash.cloudflare.com → Workers & Pages → select the project →
+  Settings → scroll to bottom → **Delete project**
+- **Leave it**: won't cause damage if left empty, but will confuse you in the future
 
-### A.2 — צור Worker חדש
+### A.2 — Create a New Worker
 
 1. dash.cloudflare.com → **Workers & Pages → Create**
-2. בחר **Workers** (לא Pages! לא Hello World!)
-3. שם: `gather-songs`
-4. לחץ Deploy על הקוד הדיפולטי שלהם (Hello World) — נחליף אותו במיד
-   ב-deploy האמיתי שלנו
+2. Choose **Workers** (not Pages! not Hello World!)
+3. Name: `gather-songs`
+4. Click Deploy on their default (Hello World) code — we'll replace it immediately
+   with our actual deploy
 
-### A.3 — הוסף משתני סביבה ב-Worker
+### A.3 — Add Environment Variables to the Worker
 
-ב-Worker שיצרת זה עתה:
+In the Worker you just created:
 
-**Settings → Variables and Secrets → Add variable** (לכל אחד):
+**Settings → Variables and Secrets → Add variable** (once for each):
 
-| Name | Type | Value | מאיפה |
+| Name | Type | Value | Source |
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | **Plaintext** | `https://xxxx.supabase.co` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **Plaintext** | `eyJhbGci...` | Supabase → Settings → API → "anon public" |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** (אופציונלי) | `eyJhbGci...` | Supabase → Settings → API → "service_role" |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** (optional) | `eyJhbGci...` | Supabase → Settings → API → "service_role" |
 
-**שים לב:** ה-anon key נטעם "Plaintext" כי הוא ממילא מגיע ללקוח הדפדפן —
-אין סיבה להסתיר אותו. ה-service role key — **חייב להיות Secret** ולעולם
-לא יחשף ללקוח.
+**Note:** The anon key is "Plaintext" because it reaches the browser anyway —
+no reason to hide it. The service role key — **must be a Secret** and must never
+be exposed to the client.
 
-### A.4 — צור Cloudflare API Token (פעם אחת בלבד)
+### A.4 — Create a Cloudflare API Token (One-Time)
 
 1. https://dash.cloudflare.com/profile/api-tokens → **Create Token**
 2. Template: **"Edit Cloudflare Workers"**
-3. תחת Account Resources: בחר את החשבון שלך
-4. תחת Zone Resources: בחר "All zones" (או רק את ה-zone של הדומיין שלך)
-5. **Continue → Create Token** — העתק את הערך **מיד** (Cloudflare לא תראה
-   אותו שוב)
+3. Under Account Resources: select your account
+4. Under Zone Resources: select "All zones" (or just the zone for your domain)
+5. **Continue → Create Token** — copy the value **immediately** (Cloudflare won't show it again)
 
-### A.5 — מצא את ה-Account ID
+### A.5 — Find Your Account ID
 
-dash.cloudflare.com → **Workers & Pages** → סיידבר ימני → **Account ID**
-(string באורך 32 תווים). העתק.
+dash.cloudflare.com → **Workers & Pages** → right sidebar → **Account ID**
+(a 32-character string). Copy it.
 
-### A.6 — הוסף 4 secrets ל-GitHub
+### A.6 — Add 4 Secrets to GitHub
 
-GitHub.com → repo שלך → **Settings → Secrets and variables → Actions → New repository secret** (חזור 4 פעמים):
+GitHub.com → your repo → **Settings → Secrets and variables → Actions → New repository secret** (repeat 4 times):
 
 | Name | Value |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | מה-A.4 |
-| `CLOUDFLARE_ACCOUNT_ID` | מה-A.5 |
-| `NEXT_PUBLIC_SUPABASE_URL` | אותו ערך כמו A.3 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | אותו ערך כמו A.3 |
+| `CLOUDFLARE_API_TOKEN` | From A.4 |
+| `CLOUDFLARE_ACCOUNT_ID` | From A.5 |
+| `NEXT_PUBLIC_SUPABASE_URL` | Same value as A.3 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Same value as A.3 |
 
-**חשוב:** ה-NEXT_PUBLIC_* חייבים להיות **גם** ב-GitHub Actions (build time)
-**וגם** ב-Cloudflare Worker (runtime). אם תוסיף רק במקום אחד — ה-build יצליח
-וה-deploy יתפוצץ, או הפוך.
+**Important:** The NEXT_PUBLIC_* values must be **both** in GitHub Actions (build time)
+**and** in the Cloudflare Worker (runtime). Adding them in only one place — the build
+will succeed and the deploy will fail, or vice versa.
 
-### A.7 — Deploy: בחר אחד משני המסלולים
+### A.7 — Deploy: Choose One of Two Paths
 
-**יש שני מסלולי deploy ל-Cloudflare. בחר אחד — לא שניהם:**
+**There are two deploy paths for Cloudflare. Choose one — not both:**
 
-#### 🅰️ מסלול 1: Workers Builds (אינטגרציית Git מהדשבורד)
+#### 🅰️ Path 1: Workers Builds (Dashboard Git Integration)
 
-אם הגדרת אינטגרציית Git ב-Cloudflare dashboard ("Connect to Git"):
+If you configured Git integration in the Cloudflare dashboard ("Connect to Git"):
 
 1. dash.cloudflare.com → Workers & Pages → **gather-songs** → **Settings → Build**
 2. **Build command:**
    ```
    npx opennextjs-cloudflare build
    ```
-   ⚠️ **לא** `npm run build` — Cloudflare מציע את זה כברירת מחדל, אבל
-   זה מריץ רק `next build` ולא מייצר את `.open-next/` שה-deploy צריך.
-   הפקודה הנכונה למעלה מריצה את שניהם.
-3. **Deploy command:** ברירת מחדל — `npx wrangler deploy`
-4. Save → דחוף ל-main, או "Retry deployment" אם יש פריסה כושלת תלויה.
+   ⚠️ **Not** `npm run build` — Cloudflare offers this as default, but it only
+   runs `next build` and does not produce the `.open-next/` that the deploy needs.
+   The correct command above runs both.
+3. **Deploy command:** default — `npx wrangler deploy`
+4. Save → push to main, or "Retry deployment" if there is a pending failed deploy.
 
-> חלופה: בקובץ `package.json` יש את הסקריפט `build:cloudflare` שעושה
-> בדיוק את הפקודה הזו. אפשר להזין `npm run build:cloudflare` במקום.
+> Alternative: in `package.json` there is a `build:cloudflare` script that does
+> exactly this command. You can enter `npm run build:cloudflare` instead.
 
-#### 🅱️ מסלול 2: GitHub Actions (הקובץ `.github/workflows/deploy-cloudflare.yml`)
+#### 🅱️ Path 2: GitHub Actions (the `.github/workflows/deploy-cloudflare.yml` file)
 
-אם **לא** הגדרת אינטגרציית Git ב-Cloudflare dashboard:
+If you did **not** set up Git integration in the Cloudflare dashboard:
 
-הקובץ ירוץ אוטומטית בכל push ל-main בלי קונפיגורציה נוספת ב-dashboard.
-בלשונית **Actions** של ה-repo תראה את ה-workflow מתחיל.
+The file will run automatically on every push to main with no additional dashboard configuration.
+In the **Actions** tab of the repo you will see the workflow start.
 
-הקובץ מריץ פנימית את הפקודה הנכונה (`npx opennextjs-cloudflare build`).
-אין כאן את הבעיה של מסלול 1.
+The file internally runs the correct command (`npx opennextjs-cloudflare build`).
+Path 1's problem does not apply here.
 
-> אם הפעלת **גם** Workers Builds וגם GitHub Actions — תקבל פריסות
-> כפולות (וריצוז על מי האחרון מנצח). בחר אחד. אם בחרת GitHub Actions,
-> כבה את "Connect to Git" בdashboard.
+> If you enabled **both** Workers Builds and GitHub Actions — you will get
+> duplicate deploys (and a race on who wins last). Choose one. If you chose
+> GitHub Actions, disable "Connect to Git" in the dashboard.
 
 ---
 
-אחרי deploy מוצלח תקבל URL:
+After a successful deploy you will receive a URL:
 ```
 https://gather-songs.<your-account-subdomain>.workers.dev
 ```
 
-ה-URL מופיע ב-output של ה-Action/Build, ובכל מקרה זמין בdashboard.
+The URL appears in the Action/Build output, and is always available in the dashboard.
 
-### A.8 — חבר דומיין מותאם (אופציונלי, מומלץ)
+### A.8 — Connect Custom Domain (Optional, Recommended)
 
 Workers → gather-songs → **Settings → Domains & Routes → Add Custom Domain**
 
-הקלד `gather-songs.com` או הסאב-דומיין שלך.
+Enter `gather-songs.com` or your subdomain.
 
-- אם הדומיין כבר ב-Cloudflare: SSL וניתוב יוגדרו אוטומטית
-- אם הדומיין אצל ספק אחר: Cloudflare ייתן רשומת CNAME להוסיף, או ימליץ
-  להעביר את הדומיין כולו ל-Cloudflare (הוא חינמי)
+- If the domain is already on Cloudflare: SSL and routing are configured automatically
+- If the domain is with another provider: Cloudflare will provide a CNAME record to add,
+  or will recommend transferring the domain to Cloudflare (it's free)
 
-### A.9 — עדכן את Supabase שיודע על ה-URL החדש
+### A.9 — Update Supabase With the New URL
 
 Supabase → Authentication → **URL Configuration**:
 
-- **Site URL:** `https://gather-songs.com` (או ה-`.workers.dev` URL זמנית)
-- **Redirect URLs:** הוסף את כל ה-URLs:
+- **Site URL:** `https://gather-songs.com` (or the `.workers.dev` URL temporarily)
+- **Redirect URLs:** add all URLs:
   ```
   https://gather-songs.com/auth/callback
+  https://gather-songs.com/**
   https://gather-songs.<your-account>.workers.dev/auth/callback
+  https://gather-songs.<your-account>.workers.dev/**
   http://localhost:3000/auth/callback
+  http://localhost:3000/**
   ```
 
-### A.10 — Deploy ידני מהמחשב (חלופה ל-GitHub Actions)
+  ⚠️ **Important:** The code sends `redirectTo: ${window.location.origin}/auth/callback`. If this domain is not whitelisted in Supabase — Supabase will reject the login.
 
-אם תרצה לדלג על GitHub Actions ולהפעיל מהמחשב:
+### A.10 — Manual Deploy from Your Machine (Alternative to GitHub Actions)
+
+If you want to skip GitHub Actions and deploy from your machine:
 
 ```bash
-# פעם אחת:
+# One-time:
 npx wrangler login
 
-# בכל deploy:
+# On each deploy:
 npm run deploy
 ```
 
-הסקריפט עושה בילד מלא + deploy + העלאה ל-Cloudflare. עדיין צריך שה-Worker
-יהיה קיים (מ-A.2) ו-vars יהיו מוגדרים (A.3).
+The script does a full build + deploy + upload to Cloudflare. You still need the Worker
+to exist (from A.2) and vars to be set (A.3).
 
 ---
 
-## 📂 בלוק B — מיגרציות Supabase (רק אם משדרג מ-0.11.31 או ישן יותר)
+## 📂 Block B — Supabase Migrations (Only if Upgrading from 0.11.31 or Older)
 
-אם השדרוג שלך הוא מ-0.11.32 → 0.11.33: **אין צורך** במיגרציות. דלג לבדיקה.
+If your upgrade is from 0.11.32 → 0.11.33: **no migrations needed**. Skip to Testing.
 
-### ⭐ גרסה 0.11.32 — אזור התראות, תיקון מפה, חיווי הודעות בנברה
+### ⭐ Version 0.11.32 — Notification System, Map Fix, Navbar Message Badge
 
-#### שלב 1 — `m007_message_notification_trigger.sql`
+#### Step 1 — `m007_message_notification_trigger.sql`
 
-1. כנסי ל-Supabase Dashboard ← הפרויקט שלך
+1. Go to Supabase Dashboard → your project
 2. **SQL Editor → New query**
-3. פתחי את `db/m007_message_notification_trigger.sql` במחשב, העתיקי הכל והדביקי
-4. לחצי **Run**
-5. בדוק: שלח/י הודעת בדיקה לחשבון אחר → ב-Table Editor → טבלת `notifications`
-   צריכה להיות שורה חדשה עם `type=new_message`.
+3. Open `db/m007_message_notification_trigger.sql` on your machine, copy everything, paste
+4. Click **Run**
+5. Verify: send a test message to another account → in Table Editor → `notifications`
+   table should have a new row with `type=new_message`.
 
-#### שלב 2 — `m008_notifications_realtime.sql`
+#### Step 2 — `m008_notifications_realtime.sql`
 
 1. **SQL Editor → New query**
-2. פתחי את `db/m008_notifications_realtime.sql`, העתיקי הכל והדביקי
-3. לחצי **Run**
-4. בתחתית מסך התוצאות יופיעו שתי שורות verification:
-   - `schemaname=public, tablename=notifications` — הטבלה צורפה ל-`supabase_realtime`
-   - `relreplident=f` — REPLICA IDENTITY FULL הוגדר
+2. Open `db/m008_notifications_realtime.sql`, copy everything, paste
+3. Click **Run**
+4. At the bottom of the results screen two verification rows will appear:
+   - `schemaname=public, tablename=notifications` — table joined `supabase_realtime`
+   - `relreplident=f` — REPLICA IDENTITY FULL was set
 
-שני הקבצים idempotent — בטוח להריץ אותם פעמיים.
+Both files are idempotent — safe to run twice.
 
-**מה קורה בלי המיגרציות:**
-- בלי m007 — הודעות יישלחו, אבל לא תיווצר התראה ולא יופיע חיווי בנברה. האזור
-  האישי יציג רק את ההודעות עצמן (בלי "ההתראות שלי").
-- בלי m008 — ההתראות ייווצרו ויופיעו ברענון, אבל לא יקפצו "חי" אצל מי
-  שיושב על הדף הראשי או באזור אישי באותו רגע.
+**What happens without the migrations:**
+- Without m007 — messages will send, but no notification will be created and no badge
+  will appear in the navbar. The personal area will show messages only (no "My Notifications" section).
+- Without m008 — notifications will be created and appear on refresh, but won't pop up
+  "live" for someone sitting on the home page or personal area at that moment.
 
-### ⭐ גרסה 0.11.31 — Realtime להודעות (אם עוד לא הורץ)
+### ⭐ Version 0.11.31 — Realtime for Messages (If Not Yet Run)
 
-אם אתה משדרג מ-0.11.30 או ישן יותר, הרץ קודם:
+If upgrading from 0.11.30 or older, first run:
 
-1. **`db/m006_messages_realtime.sql`** — מצרף את `public.messages` ל-publication
-   של Realtime + REPLICA IDENTITY FULL. idempotent.
+1. **`db/m006_messages_realtime.sql`** — attaches `public.messages` to the Realtime
+   publication + REPLICA IDENTITY FULL. Idempotent.
 
-בלי הקובץ הזה: שליחה תעבוד, הודעות נכנסות יופיעו רק אחרי refresh.
+Without this file: sending works, but incoming messages will only appear after refresh.
 
-### ⭐ גרסה 0.11.30 — מילות שיר + קבצים בתגובות (היסטורי)
+### ⭐ Version 0.11.30 — Song Lyrics + Files in Suggestions (Historical)
 
-אם אתה במעבר מ-0.11.29 או ישן יותר, הרץ קודם:
+If upgrading from 0.11.29 or older, first run:
 
-1. **`db/m004_song_lyrics.sql`** — עמודת `lyrics`. כולל `BEGIN/COMMIT`.
-2. **`db/m005_suggestion_file_enum.sql`** — ערך `'file'` ב-enum.
-   ⚠️ **הרץ קובץ זה לבדו, בלי לעטוף בטרנזקציה** — `ALTER TYPE ADD VALUE`
-   לא יכול לרוץ בתוך `BEGIN/COMMIT`. הקובץ כבר כתוב כך.
+1. **`db/m004_song_lyrics.sql`** — the `lyrics` column. Includes `BEGIN/COMMIT`.
+2. **`db/m005_suggestion_file_enum.sql`** — the `'file'` value in the enum.
+   ⚠️ **Run this file alone, without wrapping in a transaction** — `ALTER TYPE ADD VALUE`
+   cannot run inside `BEGIN/COMMIT`. The file is already written this way.
 
-שתי המיגרציות idempotent.
+Both migrations are idempotent.
 
-> אם זו סביבה חדשה לגמרי שמריצה את `db/schema.sql` מאפס — הוא כבר כולל את
-> `lyrics` ואת הערך `'file'`, כך שאפשר לדלג על m004/m005.
+> If this is a completely fresh environment running `db/schema.sql` from scratch — it
+> already includes `lyrics` and the `'file'` value, so you can skip m004/m005.
 
-### ⭐ גרסה 0.11.28 — תיקון הרשמה עם Google (אם עוד לא הורץ)
+### ⭐ Version 0.11.28 — Fix Registration with Google (If Not Yet Run)
 
-אם לא הרצת את התיקון מגרסה קודמת, הרץ קודם את `db/m003_fix_handle_new_user.sql`.
+If you haven't run the fix from an earlier version, first run `db/m003_fix_handle_new_user.sql`.
 
-### הרצת migration `m002` ב-Supabase (התקנות ישנות)
+### Running Migration `m002` in Supabase (Old Installations)
 
-1. כנסי ל-Supabase Dashboard ← הפרויקט שלך
-2. **SQL Editor** ← **New query**
-3. פתחי את הקובץ `db/m002_public_song_files_select.sql` במחשב שלך, העתיקי את כל התוכן והדביקי ב-SQL Editor
-4. לחצי **Run**
-5. וודאי שלא היו שגיאות — אם הצליח, תוצאת ה-query תהיה ריקה
+1. Go to Supabase Dashboard → your project
+2. **SQL Editor** → **New query**
+3. Open `db/m002_public_song_files_select.sql` on your machine, copy all content and paste in SQL Editor
+4. Click **Run**
+5. Verify there were no errors — if successful, the query result will be empty
 
-הקובץ idempotent — אם הריצי אותו פעמיים, אין נזק.
+The file is idempotent — running it twice causes no damage.
 
-**בלי השלב הזה:** ה-build יעבור, האפליקציה תעלה, אבל אורחים ינסו להאזין לשיר ויקבלו נגן ריק (האודיו לא ייטען). משתמשים רשומים לא יושפעו.
+**Without this step:** The build will pass, the app will load, but guests will try to listen
+to a song and get a blank player (audio won't load). Registered users are unaffected.
 
 ---
 
-## 🎯 מה חדש בגרסה 0.11.33
+## 🎯 What's New in Version 0.11.33
 
-### 🌩️ מעבר מ-Netlify ל-Cloudflare Workers
+### 🌩️ Migration from Netlify to Cloudflare Workers
 
-- ה-adapter שמשמש אותנו עכשיו הוא **`@opennextjs/cloudflare`** (GA פברואר 2026,
-  מומלץ רשמית של Cloudflare).
-- **ה-Pages adapter הישן (`@cloudflare/next-on-pages`) הוא deprecated ב-npm**
-  ולא נכנס לפרויקט.
-- **הקוד עצמו לא השתנה.** כל הקבצים ב-`src/` זהים ל-0.11.32. רק שכבת ה-build
-  + הגדרות ה-deploy.
-- אין `runtime = 'edge'` בשום מקום. OpenNext עובד עם Node.js runtime ב-Workers
-  ולא תומך ב-directive של edge.
-- `next/image` עם `unoptimized: true` — Workers לא מריצים את שירות
-  אופטימיזציית התמונות של Next.
+- The adapter we now use is **`@opennextjs/cloudflare`** (GA February 2026,
+  officially recommended by Cloudflare).
+- **The old Pages adapter (`@cloudflare/next-on-pages`) is deprecated on npm**
+  and is not included in the project.
+- **The application code itself did not change.** All files in `src/` are identical to 0.11.32.
+  Only the build layer + deploy settings.
+- There is no `runtime = 'edge'` anywhere. OpenNext works with Node.js runtime in Workers
+  and does not support the edge directive.
+- `next/image` with `unoptimized: true` — Workers do not run Next's image optimization service.
 
-### קבצים חדשים בגרסה זו
+### New Files in This Version
 
-| קובץ | תפקיד |
+| File | Purpose |
 |---|---|
-| `wrangler.jsonc` | קונפיגורציית Worker (main, compatibility flags, assets binding) |
-| `open-next.config.ts` | קונפיגורציית OpenNext (default — אין ISR, אין צורך ב-KV) |
-| `.github/workflows/deploy-cloudflare.yml` | Build + deploy אוטומטי ב-push ל-main |
+| `wrangler.jsonc` | Worker configuration (main, compatibility flags, assets binding) |
+| `open-next.config.ts` | OpenNext configuration (default — no ISR, no KV needed) |
+| `.github/workflows/deploy-cloudflare.yml` | Automatic build + deploy on push to main |
 
-### קבצים שנמחקו
+### Deleted Files
 
-- `netlify.toml` — לא רלוונטי יותר. אם אתה עדיין מפעיל את Netlify (במקביל
-  לבדיקות), תצטרך לשמור עותק שלו מקומית — Netlify לא יחסר אותו לאחר ה-push.
+- `netlify.toml` — no longer relevant. If you are still running Netlify (for parallel testing),
+  you'll need to keep a local copy — Netlify won't miss it after the push.
 
-### עוד שדרוגים מ-0.11.32 (אם דילגת)
+### Additional Upgrades from 0.11.32 (If You Skipped)
 
-(הסעיף הבא מתאר את 0.11.32 — אם כבר ראית אותו בעבר, דלג ל"בדיקה" בסוף.)
+(The next section describes 0.11.32 — if you've already seen it, skip to "Testing" at the end.)
 
 ---
 
-### ✅ רגרסיות שתוקנו
+### ✅ Regressions Fixed
 
-**1. המפה לא הציגה משתמשים כלל אחרי 0.11.31, וחיפוש העיר לא התמקד.**  
-שורש הבעיה: התוסף `leaflet.markercluster` שהוספנו בגרסה הקודמת מצפה ל-`L`
-כמשתנה גלובלי (`window.L`), אבל ה-import הדינמי ב-Next.js לא קושר אותו
-לחלון. כתוצאה, ה-`init` של המפה זרק חריגה אחרי שהרקע (tiles) כבר נטען —
-ה-refs לא נקבעו, `mapReady` נשאר false, גם הסמנים וגם החיפוש (flyTo) קרסו.
-**תיקון:** קביעת `window.L = L` *לפני* `await import('leaflet.markercluster')`,
-plus unwrap נכון של ה-default export, plus fallback ל-`L.layerGroup()` אם
-מסיבה כלשהי הקלאסטר לא נטען (כדי שהסמנים יופיעו גם אז).
+**1. Map showed no users at all after 0.11.31, and city search didn't focus.**
+Root cause: the `leaflet.markercluster` plugin we added in the previous version expects `L`
+as a global variable (`window.L`), but the dynamic import in Next.js doesn't bind it
+to the window. As a result, map `init` threw an exception after the background (tiles) had
+already loaded — refs were never set, `mapReady` stayed false, both markers and search (flyTo)
+crashed.
+**Fix:** setting `window.L = L` *before* `await import('leaflet.markercluster')`,
+plus correct unwrap of the default export, plus a fallback to `L.layerGroup()` if the
+cluster plugin fails to load for any reason (so markers appear anyway).
 
-**2. שליחת הודעה עבדה — אבל הצד המקבל לא ידע שקיבל הודעה ומאת מי.**  
-לא היה שום חיווי במערכת מחוץ לדף ה-inbox עצמו. **תיקון:** הוספת חיווי בנברה
-על מספר הודעות לא-נקראות + נקודה זוהרת על אווטר המשתמש; הוספת מערכת
-התראות שלמה (ראה למטה) שהופכת כל הודעה נכנסת להתראה במערכת.
+**2. Sending a message worked — but the recipient had no idea a message had arrived.**
+There was no indicator in the system outside the inbox page itself.
+**Fix:** added navbar badge showing unread message count + a glowing dot on the user avatar;
+added a full notifications system (see below) that turns every incoming message into a
+system notification.
 
-### 🆕 פיצ'רים חדשים — מערכת התראות
+### 🆕 New Features — Notifications System
 
-- **טאב "ההתראות שלי" באזור האישי (`/dash`)**:
-  - מציג את 15 ההתראות האחרונות עם אייקון לפי סוג (`new_message`,
+- **"My Notifications" tab in the personal area (`/dash`)**:
+  - Shows the 15 most recent notifications with an icon by type (`new_message`,
     `new_suggestion`, `new_rating`, `song_saved`, `new_follower`).
-  - לחיצה על התראה מסמנת אותה כנקראה ומנווטת ליעד הרלוונטי (לשיחה,
-    לשיר, לפרופיל).
-  - כפתור "סמן הכול כנקראו".
-  - התראות חדשות מופיעות "חי" בלי refresh (דרך Realtime ב-m008).
-- **פאנל "ההודעות האחרונות" באזור האישי**:
-  - 8 ההודעות האחרונות (גם נכנסות וגם יוצאות) עם חצים שמראים כיוון.
-  - לחיצה פותחת את השיחה הרלוונטית ב-`/inbox?to=<id>`.
-- **חיווי בנברה (Navbar)**:
-  - מספר ליד "הודעות" — סך ההודעות הלא-נקראות שקיבלת.
-  - מספר ליד "אזור אישי" — סך ההתראות הלא-נקראות שלך.
-  - נקודה ציאן זוהרת על האווטר במצב דסקטופ ועל ההמבורגר במובייל.
-  - מתעדכן חי דרך channel `navbar:<uid>` עם שני subscriptions
+  - Clicking a notification marks it as read and navigates to the relevant destination
+    (to the conversation, the song, the profile).
+  - "Mark all as read" button.
+  - New notifications appear "live" without refresh (via Realtime in m008).
+- **"Recent Messages" panel in the personal area**:
+  - The 8 most recent messages (both incoming and outgoing) with directional arrows.
+  - Clicking opens the relevant conversation in `/inbox?to=<id>`.
+- **Navbar badge**:
+  - Number next to "Messages" — total unread messages received.
+  - Number next to "Personal Area" — total unread notifications.
+  - Cyan glowing dot on the avatar in desktop mode and on the hamburger on mobile.
+  - Updates live via channel `navbar:<uid>` with two subscriptions
     (`messages` + `notifications`).
-- **טריגר אוטומטי ב-DB**: כל INSERT לטבלת `messages` יוצר שורה תואמת
-  ב-`notifications` עם `type='new_message'`, הכותרת = שם השולח (display_name
-  או username), והתוכן = 100 התווים הראשונים של ההודעה. הטריגר הוא
-  `SECURITY DEFINER` ומקבל הרשאת INSERT לטבלת ההתראות, כך שלקוחות לא
-  יוצרים התראות בעצמם — רק המערכת.
+- **Automatic DB trigger**: every INSERT to the `messages` table creates a matching row
+  in `notifications` with `type='new_message'`, the title = sender's name (display_name
+  or username), and content = the first 100 characters of the message. The trigger is
+  `SECURITY DEFINER` and has INSERT permission on the notifications table, so clients
+  don't create notifications themselves — only the system does.
 
-### 🔧 שינויי תלות
+### 🔧 Dependency Changes
 
-- **אין** תלות חדשה ב-0.11.32. ה-`package.json` עלה רק במספר הגרסה.
-- ה-deploy הבא יריץ `npm ci` ללא שינוי בעץ ה-dependencies.
+- **No** new dependencies in 0.11.32. `package.json` only bumped the version number.
+- The next deploy will run `npm ci` with no change to the dependency tree.
 
 ---
 
-### 📋 הרשאות לפי סוג משתמש
+### 📋 Permissions by User Type
 
-| פעולה | אורח | משתמש רשום |
+| Action | Guest | Registered User |
 |---|---|---|
-| צפייה בכל התוכן הפומבי | ✅ | ✅ |
-| **האזנה לשירים (כולל קבצים)** | ✅ | ✅ |
-| צפייה במפה ובפרופילים | ✅ | ✅ |
-| דירוג שיר | ❌ אזהרה | ✅ |
-| הוספת תגובה/הצעה | ❌ אזהרה | ✅ |
-| **הורדת קובץ** | ❌ אזהרה | ✅ |
-| שמירה למשמורים | ❌ אזהרה | ✅ |
-| שליחת הודעה | ❌ אזהרה | ✅ |
-| הופעה על המפה | ❌ אזהרה | ✅ |
-| העלאת שיר | ❌ redirect | ✅ |
+| View all public content | ✅ | ✅ |
+| **Listen to songs (including files)** | ✅ | ✅ |
+| View map and profiles | ✅ | ✅ |
+| Rate a song | ❌ warning | ✅ |
+| Add a suggestion/reaction | ❌ warning | ✅ |
+| **Download a file** | ❌ warning | ✅ |
+| Save to favorites | ❌ warning | ✅ |
+| Send a message | ❌ warning | ✅ |
+| Appear on the map | ❌ warning | ✅ |
+| Upload a song | ❌ redirect | ✅ |
 
 ---
 
-## 🩹 תיקונים מגרסאות קודמות (כלולים גם בגרסה זו)
+## 🩹 Fixes from Previous Versions (Included in This Version Too)
 
-### 🐛 תוקן (0.11.26): שגיאת type ב-`SetLocationModal.tsx`
-הוספת `as never` לפיילוד של `.update()`, בעקבות תבנית הפרויקט הקיימת. כל 13 הקריאות לכתיבה בפרויקט עכשיו עקביות.
+### 🐛 Fixed (0.11.26): Type error in `SetLocationModal.tsx`
+Added `as never` to the `.update()` payload, following the existing project pattern. All 13 write calls in the project are now consistent.
 
-### 🐛 תוקן (0.11.25): שגיאת `useRef` ב-`MapSearch.tsx`
-שונה ל-`useRef<NodeJS.Timeout | null>(null)` עבור תאימות עם `@types/react@19`.
+### 🐛 Fixed (0.11.25): `useRef` error in `MapSearch.tsx`
+Changed to `useRef<NodeJS.Timeout | null>(null)` for compatibility with `@types/react@19`.
 
-### ⚠️ בעיית תצורה ידועה: התחברות Google
-התחברות עם Google עובדת רק עבור בעל הפרויקט. **זו אינה בעיה בקוד** — זו בעיית תצורה ב-Google Cloud Console + Supabase Auth. ראה סעיף "פתרון בעיית Google OAuth" בסוף המדריך הזה.
-
----
-
-## 🎉 פיצ'רים מגרסה 0.11.24
-
-### מפת יוצרים משופרת
-- ✅ סינון מתקדם לפי תגיות מומחיות ו"מחפש/ת"
-- ✅ חיפוש ערים וכתובות ישראליות
-- ✅ קביעת מיקום עם click על המפה
-- ✅ markers צבעוניים לפי קטגוריית מומחיות
-- ✅ popups משופרים עם כל הפרטים
-- ✅ הגבלת יצירת קשר למשתמשים מחוברים בלבד
+### ⚠️ Known Configuration Issue: Google Login
+Google sign-in only works for the project owner. **This is not a code issue** — it's a configuration issue in Google Cloud Console + Supabase Auth. See the "Fixing the Google OAuth Issue" section at the end of this guide.
 
 ---
 
-## 📦 התקנה
+## 🎉 Features from Version 0.11.24
 
-### דרישות מקדימות
-- Node.js 18+ 
-- npm או yarn
-- חשבון Supabase (ראה הוראות למטה)
+### Enhanced Creator Map
+- ✅ Advanced filtering by expertise and "looking for" tags
+- ✅ Israeli city and address search
+- ✅ Set location by clicking the map
+- ✅ Colored markers by expertise category
+- ✅ Improved popups with full details
+- ✅ Messaging restricted to logged-in users only
 
-### שלב 1: שכפול הפרויקט
+---
+
+## 📦 Installation
+
+### Prerequisites
+- Node.js 18+
+- npm or yarn
+- Supabase account (see instructions below)
+
+### Step 1: Clone the Project
 ```bash
-# אם זה פרויקט חדש
+# If this is a new project
 git clone <repository-url>
 cd gather-songs-v0.11.24
 
-# או: אם אתה מעדכן מגרסה קודמת
-# פשוט תחליף את התיקייה הקיימת בתוכן של v0.11.24
+# Or: if updating from a previous version
+# Just replace the existing directory with the contents of v0.11.24
 ```
 
-### שלב 2: התקנת תלויות
+### Step 2: Install Dependencies
 ```bash
 npm install
 ```
 
-### שלב 3: הגדרת משתני סביבה
+### Step 3: Configure Environment Variables
 
-צור קובץ `.env.local` בשורש הפרויקט:
+Create a `.env.local` file in the project root:
 
 ```bash
 # Supabase Configuration
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
-# (Optional) Service Role Key - רק לשימוש server-side
+# (Optional) Service Role Key - server-side use only
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-**איך למצוא את הערכים:**
-1. היכנס ל-Supabase Dashboard שלך
-2. בחר את הפרויקט
-3. לך ל-Settings → API
-4. העתק:
+**How to find the values:**
+1. Log in to your Supabase Dashboard
+2. Select your project
+3. Go to Settings → API
+4. Copy:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role` → `SUPABASE_SERVICE_ROLE_KEY` (אופציונלי)
+   - `service_role` → `SUPABASE_SERVICE_ROLE_KEY` (optional)
 
-⚠️ **אזהרה:** אל תשתף את ה-service_role key בקוד client-side!
+⚠️ **Warning:** Never share the service_role key in client-side code!
 
-### שלב 4: הגדרת Database
+### Step 4: Set Up the Database
 
-אם זו התקנה ראשונה, הרץ את סקריפטי ה-SQL הבאים ב-Supabase SQL Editor:
+For a fresh installation, run the following SQL scripts in Supabase SQL Editor:
 
 ```bash
-db/schema.sql      # טבלאות, enums, RLS policies, טריגר handle_new_user (כבר מתוקן)
-db/m001.sql        # שינויי עמודות בטבלת songs
-db/m002_public_song_files_select.sql   # האזנה לאורחים
-db/m003_fix_handle_new_user.sql        # תיקון/חיזוק טריגר ההרשמה + backfill
+db/schema.sql      # Tables, enums, RLS policies, handle_new_user trigger (already fixed)
+db/m001.sql        # Column changes in songs table
+db/m002_public_song_files_select.sql   # Listening for guests
+db/m003_fix_handle_new_user.sql        # Fix/reinforce the registration trigger + backfill
 db/pol.sql         # Storage bucket policies
 ```
 
-**סדר הרצה:**
-1. `schema.sql` — יוצר את כל הטבלאות (כולל הגרסה המתוקנת של `handle_new_user`)
-2. `m001.sql` — עדכוני עמודות
-3. `m002_…` — מאפשר האזנה לאורחים
-4. `m003_…` — בטוח להריץ גם בהתקנה חדשה (idempotent); ה-backfill פשוט לא ימצא מה למלא
-5. `pol.sql` — מגדיר storage policies
+**Run order:**
+1. `schema.sql` — creates all tables (including the fixed version of `handle_new_user`)
+2. `m001.sql` — column updates
+3. `m002_…` — enables listening for guests
+4. `m003_…` — safe to run on a fresh install too (idempotent); the backfill will just find nothing to fill
+5. `pol.sql` — configures storage policies
 
-### שלב 5: יצירת Storage Buckets
+### Step 5: Create Storage Buckets
 
-צור 4 buckets ב-Supabase Storage:
+Create 4 buckets in Supabase Storage:
 
 | Bucket Name | Public/Private |
 |-------------|----------------|
@@ -483,80 +491,80 @@ db/pol.sql         # Storage bucket policies
 | `song-files` | Private |
 | `suggestion-files` | Private |
 
-**איך ליצור bucket:**
+**How to create a bucket:**
 1. Supabase Dashboard → Storage
-2. לחץ "New bucket"
-3. הזן את השם
-4. בחר Public/Private
-5. לחץ "Create bucket"
+2. Click "New bucket"
+3. Enter the name
+4. Choose Public/Private
+5. Click "Create bucket"
 
-### שלב 6: הרצת הפרויקט
+### Step 6: Run the Project
 
 ```bash
 # Development mode
 npm run dev
 
-# פתח דפדפן ב
+# Open browser at
 http://localhost:3000
 ```
 
 ---
 
-## 🗺️ שימוש במפת היוצרים
+## 🗺️ Using the Creator Map
 
-### כמשתמש רגיל (Guest)
-1. גלוש ל-`/map`
-2. צפה במפה עם כל היוצרים
-3. לחץ על "סינון יוצרים" כדי לסנן לפי תגיות
-4. השתמש בתיבת החיפוש כדי למצוא עיר ספציפית
-5. לחץ על marker כדי לראות פרטי יוצר
-6. **הגבלה:** לא ניתן לשלוח הודעות ללא התחברות
+### As a Regular User (Guest)
+1. Browse to `/map`
+2. View the map with all creators
+3. Click "Filter Creators" to filter by tags
+4. Use the search box to find a specific city
+5. Click a marker to see creator details
+6. **Restriction:** Cannot send messages without logging in
 
-### כמשתמש מחובר
-1. כל הפיצ'רים של Guest
-2. **שלח הודעה:** לחץ על "שלח הודעה" בpopup
-3. **קבע מיקום:** לחץ בכל מקום על המפה
-   - נפתח modal לאישור
-   - המערכת מציגה כתובת משוערת
-   - ערוך את התיאור אם רצונך
-   - לחץ "שמור מיקום"
-4. **הופע במפה:** אחרי קביעת מיקום, אתה מופיע אוטומטית
+### As a Logged-In User
+1. All Guest features
+2. **Send message:** click "Send Message" in the popup
+3. **Set location:** click anywhere on the map
+   - A modal opens for confirmation
+   - The system displays an approximate address
+   - Edit the description if you want
+   - Click "Save Location"
+4. **Appear on map:** after setting a location, you appear automatically
 
 ---
 
-## 🔧 פתרון בעיות נפוצות
+## 🔧 Common Troubleshooting
 
-### המפה לא נטענת
+### Map Doesn't Load
 ```bash
-# בדוק שהתקנת את leaflet
+# Check leaflet is installed
 npm list leaflet
-# אם לא מותקן:
+# If not installed:
 npm install leaflet @types/leaflet
 ```
 
-### שגיאת "Cannot read property 'lat' of undefined"
-- וודא ש-`map_lat` ו-`map_lng` לא null בפרופיל
-- בדוק ש-query במפה כולל `.not('map_lat', 'is', null)`
+### Error "Cannot read property 'lat' of undefined"
+- Verify `map_lat` and `map_lng` are not null in the profile
+- Check the map query includes `.not('map_lat', 'is', null)`
 
-### Markers לא מופיעים
-1. בדוק שיש יוצרים עם:
-   - `map_lat` ו-`map_lng` לא null
+### Markers Not Appearing
+1. Check that creators exist with:
+   - `map_lat` and `map_lng` not null
    - `show_on_map = true`
-2. פתח Developer Console (F12) לשגיאות
+2. Open Developer Console (F12) for errors
 
-### חיפוש מיקום לא עובד
-- וודא חיבור לאינטרנט (Nominatim API חיצוני)
-- בדוק שאין חסימה של CORS
-- נסה לחפש "תל אביב" או "ירושלים" כבדיקה
+### Location Search Not Working
+- Verify internet connection (external Nominatim API)
+- Check for CORS blocking
+- Try searching "Tel Aviv" or "Jerusalem" as a test
 
-### לא ניתן לשמור מיקום
-1. וודא שאתה מחובר
-2. בדוק RLS policies על טבלת `profiles`:
+### Cannot Save Location
+1. Verify you are logged in
+2. Check RLS policies on `profiles` table:
 ```sql
--- הרץ ב-SQL Editor
+-- Run in SQL Editor
 SELECT * FROM pg_policies WHERE tablename = 'profiles';
 ```
-3. וודא שיש לך policy לUPDATE:
+3. Verify there is an UPDATE policy:
 ```sql
 CREATE POLICY "profiles_update_own"
   ON profiles FOR UPDATE
@@ -565,122 +573,122 @@ CREATE POLICY "profiles_update_own"
 
 ---
 
-## 🎨 התאמה אישית
+## 🎨 Customization
 
-### שינוי צבעי Markers
-ערוך את הפונקציה `getMarkerColor` ב-`src/c/map/CreatorMap.tsx`:
+### Changing Marker Colors
+Edit the `getMarkerColor` function in `src/c/map/CreatorMap.tsx`:
 
 ```typescript
 function getMarkerColor(tags: string[]): string {
-  // הוסף קטגוריות משלך
+  // Add your own categories
   const categories = {
-    myCategory: ['תגית1', 'תגית2'],
+    myCategory: ['tag1', 'tag2'],
   }
   
   if (tags.some((t) => categories.myCategory.some((c) => t.includes(c))))
-    return 'linear-gradient(135deg, #FF0000, #00FF00)' // הצבע שלך
+    return 'linear-gradient(135deg, #FF0000, #00FF00)' // your color
   
   // ...
 }
 ```
 
-### שינוי תוכן Popup
-ערוך את `popupContent` ב-`CreatorMap.tsx`:
+### Changing Popup Content
+Edit `popupContent` in `CreatorMap.tsx`:
 
 ```typescript
 const popupContent = `
   <div>
-    // הוסף תוכן משלך כאן
+    // Add your content here
   </div>
 `
 ```
 
-### שינוי מיקום ברירת המחדל
-ערוך ב-`CreatorMap.tsx`:
+### Changing the Default Location
+Edit in `CreatorMap.tsx`:
 
 ```typescript
 const map = L.map(mapRef.current!, {
-  center: [32.0853, 34.7818], // תל אביב
-  zoom: 12, // zoom יותר קרוב
+  center: [32.0853, 34.7818], // Tel Aviv
+  zoom: 12, // closer zoom
 })
 ```
 
 ---
 
-## 📊 APIs בשימוש
+## 📊 APIs in Use
 
 ### Nominatim (OpenStreetMap)
 - **Search:** `https://nominatim.openstreetmap.org/search`
 - **Reverse:** `https://nominatim.openstreetmap.org/reverse`
-- **Rate Limit:** 1 request/second (debounced ב-300ms)
-- **חינמי:** אין צורך ב-API key
+- **Rate Limit:** 1 request/second (debounced at 300ms)
+- **Free:** no API key required
 
 **Usage Policy:**
-- מוקד ישראל: `countrycodes=il`
-- תוצאות בעברית: `Accept-Language: he`
-- נימוס: Debouncing למניעת spam
+- Israel focus: `countrycodes=il`
+- Hebrew results: `Accept-Language: he`
+- Polite debouncing to prevent spam
 
 ---
 
-## 🚀 Deploy ל-Production
+## 🚀 Deploy to Production
 
-### Cloudflare Workers (הדרך הנוכחית — OpenNext)
+### Cloudflare Workers (Current Method — OpenNext)
 ```bash
-# התקנה חד-פעמית של wrangler (כלי ה-CLI של Cloudflare)
+# One-time installation of wrangler (Cloudflare CLI)
 npx wrangler login
 
-# build + deploy בפקודה אחת
+# Build + deploy in one command
 npm run deploy
 
-# preview מקומי של ה-Worker (עוזר לבדוק רגרסיות לפני deploy)
+# Local preview of the Worker (helps test for regressions before deploy)
 npm run preview
 
-# העלאת גרסה בלי לפרסם אותה אוטומטית (gradual rollout)
+# Upload a version without publishing it automatically (gradual rollout)
 npm run upload
 ```
 
-הגדרת משתני סביבה — **שני מקומות**:
+Environment variable setup — **two places**:
 
 1. **Cloudflare Dashboard** → Workers & Pages → gather-songs → Settings →
-   Variables and Secrets — להוסיף את ה-NEXT_PUBLIC_* (Plaintext)
-   ואת SUPABASE_SERVICE_ROLE_KEY (Secret) אם בשימוש.
-2. **GitHub Secrets** (אם משתמש ב-Actions workflow) — אותם ערכים, כדי
-   שה-build בענן יוכל לקבל אותם בזמן `next build`.
+   Variables and Secrets — add NEXT_PUBLIC_* (Plaintext)
+   and SUPABASE_SERVICE_ROLE_KEY (Secret) if in use.
+2. **GitHub Secrets** (if using Actions workflow) — same values, so the
+   cloud build can receive them at `next build` time.
 
-### Vercel (חלופה — אם רוצים לעזוב Cloudflare)
+### Vercel (Alternative — if you want to leave Cloudflare)
 ```bash
 npm install -g vercel
 vercel login
 vercel
 
-# הגדר Environment Variables ב-Vercel Dashboard:
+# Set Environment Variables in the Vercel Dashboard:
 # Settings → Environment Variables
-# הוסף: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
+# Add: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
 ```
 
-ב-Vercel נדרש למחוק את `wrangler.jsonc` ו-`open-next.config.ts` מהפרויקט
-(אחרת `next build` של Vercel עלול להתבלבל).
+On Vercel you'll need to delete `wrangler.jsonc` and `open-next.config.ts` from the project
+(otherwise Vercel's `next build` may get confused).
 
 ---
 
-## 📞 תמיכה
+## 📞 Support
 
-### בעיות ידועות
-ראה `CHANGELOG.md` לרשימה מלאה של תיקונים והבעיות הידועות.
+### Known Issues
+See `CHANGELOG.md` for a full list of fixes and known issues.
 
-### דיווח על באג
-1. פתח Developer Console (F12)
-2. העתק את הודעת השגיאה
-3. צור Issue ב-GitHub עם:
-   - תיאור הבעיה
-   - צעדים לשחזור
-   - הודעת שגיאה מה-console
-   - דפדפן ו-OS
+### Reporting a Bug
+1. Open Developer Console (F12)
+2. Copy the error message
+3. Create an Issue on GitHub with:
+   - Description of the problem
+   - Steps to reproduce
+   - Error message from the console
+   - Browser and OS
 
-### תכונות חדשות
-רעיונות לעתיד:
-- Clustering של markers
-- Heat map לפי תגיות
+### New Features
+Ideas for the future:
+- Marker clustering
+- Heat map by tags
 - Custom marker icons
 - GPS location sharing
 - Search by radius
@@ -688,40 +696,40 @@ vercel
 
 ---
 
-## 🔐 פתרון בעיית Google OAuth — "עובד רק לי, לא לאחרים"
+## 🔐 Fixing the Google OAuth Issue — "Works Only for Me, Not for Others"
 
-אם התחברות עם Google עובדת רק עבור משתמש אחד (בדרך כלל בעל הפרויקט) ונכשלת עבור משתמשים אחרים — זו **לא בעיה בקוד**. זו בעיית תצורה בשלושה מקומות שצריך לסדר:
+If Google sign-in works only for one user (usually the project owner) and fails for other users — this is **not a code issue**. It's a configuration issue in three places that need to be fixed:
 
-### שלב 1 — Google Cloud Console → OAuth Consent Screen
+### Step 1 — Google Cloud Console → OAuth Consent Screen
 
-הסיבה הסבירה ביותר: ה-OAuth Consent Screen נמצא במצב **"Testing"**, ובמצב הזה רק משתמשים מאושרים יכולים להתחבר.
+The most likely reason: the OAuth Consent Screen is in **"Testing"** mode, and in this mode only approved users can sign in.
 
-1. כנסי ל-https://console.cloud.google.com/
-2. בחרי את הפרויקט הרלוונטי
+1. Go to https://console.cloud.google.com/
+2. Select the relevant project
 3. **APIs & Services → OAuth consent screen**
-4. בדקי את **Publishing status**:
-   - **"Testing"** → הבעיה כאן
-   - **"In Production"** → הבעיה במקום אחר (עברי לשלב 2)
+4. Check the **Publishing status**:
+   - **"Testing"** → the problem is here
+   - **"In Production"** → the problem is elsewhere (go to Step 2)
 
-#### אופציה א' — פתרון מהיר (עד 100 משתמשים)
-- גללי ל-**Test users**
-- לחצי **+ ADD USERS** והוסיפי כתובות אימייל
+#### Option A — Quick Fix (up to 100 users)
+- Scroll to **Test users**
+- Click **+ ADD USERS** and add email addresses
 
-#### אופציה ב' — פרסום ה-App (מומלץ לפרודקשן)
-- לחצי **PUBLISH APP**
-- כיוון שה-scopes שלך הם רק `email`, `profile`, `openid` (לא רגישים), הפרסום **מיידי וללא Google Verification**
-- מאותו רגע — כל משתמש Google בעולם יכול להתחבר
+#### Option B — Publish the App (Recommended for Production)
+- Click **PUBLISH APP**
+- Since your scopes are only `email`, `profile`, `openid` (not sensitive), publishing is **immediate and without Google Verification**
+- From that moment — any Google user in the world can sign in
 
-5. ודאי שמולאו השדות:
-   - **Application home page**: הדומיין שלך (`https://gather-songs.com` או דומיין `.workers.dev` של Cloudflare)
-   - **Authorized domains**: הוסיפי את הדומיינים שלך
+5. Verify these fields are filled:
+   - **Application home page**: your domain (`https://gather-songs.com` or your Cloudflare `.workers.dev` domain)
+   - **Authorized domains**: add your domains
 
-### שלב 2 — Google Cloud Console → Credentials
+### Step 2 — Google Cloud Console → Credentials
 
 1. **APIs & Services → Credentials**
-2. לחצי על ה-**OAuth 2.0 Client ID** של ה-Web Application
+2. Click on the **OAuth 2.0 Client ID** of the Web Application
 
-3. תחת **Authorized JavaScript origins** — חובה שיהיו:
+3. Under **Authorized JavaScript origins** — must contain:
    ```
    https://<supabase-project-ref>.supabase.co
    https://gather-songs.com
@@ -729,24 +737,24 @@ vercel
    http://localhost:3000
    ```
 
-4. תחת **Authorized redirect URIs** — חובה שיהיה:
+4. Under **Authorized redirect URIs** — must contain:
    ```
    https://<supabase-project-ref>.supabase.co/auth/v1/callback
    ```
-   ⚠️ זהו ה-callback של Supabase, **לא** של האתר שלך. ה-callback ב-Google חייב להצביע על Supabase.
+   ⚠️ This is Supabase's callback, **not** your site's. The callback in Google must point to Supabase.
 
-### שלב 3 — Supabase Dashboard → Authentication → URL Configuration
+### Step 3 — Supabase Dashboard → Authentication → URL Configuration
 
-1. **Supabase Dashboard** → הפרויקט שלך
+1. **Supabase Dashboard** → your project
 2. **Authentication → URL Configuration**
 
-3. **Site URL** — חייב להיות הדומיין הסופי של ה-production:
+3. **Site URL** — must be the final production domain:
    ```
    https://gather-songs.com
    ```
-   (לא localhost, לא URL זמני)
+   (not localhost, not a temporary URL)
 
-4. **Redirect URLs** — חייבים להיות כל הדומיינים שמהם מתבצעת התחברות:
+4. **Redirect URLs** — must include all domains from which login occurs:
    ```
    https://gather-songs.com/auth/callback
    https://gather-songs.com/**
@@ -756,30 +764,30 @@ vercel
    http://localhost:3000/**
    ```
 
-   ⚠️ **חשוב במיוחד:** הקוד שולח `redirectTo: ${window.location.origin}/auth/callback`. אם הדומיין הזה לא ב-whitelist של Supabase — Supabase ידחה את ההתחברות.
+   ⚠️ **Especially important:** The code sends `redirectTo: ${window.location.origin}/auth/callback`. If this domain is not in Supabase's whitelist — Supabase will reject the login.
 
-### שלב 4 — Supabase Dashboard → Authentication → Providers → Google
+### Step 4 — Supabase Dashboard → Authentication → Providers → Google
 
-1. ודאי ש-Google **מופעל** (toggle ירוק)
-2. **Client ID** ו-**Client Secret** ממולאים מ-Google Cloud Console
-3. ה-**Callback URL** המוצג כאן — זה ה-URL שצריך להופיע ב-Google Cloud Console תחת "Authorized redirect URIs"
+1. Verify Google is **enabled** (green toggle)
+2. **Client ID** and **Client Secret** are filled in from Google Cloud Console
+3. The **Callback URL** shown here — this is the URL that must appear in Google Cloud Console under "Authorized redirect URIs"
 
-### בדיקה — איך לאבחן את השגיאה המדויקת
+### Testing — How to Diagnose the Exact Error
 
-אם משתמש אחר נתקל בבעיה, בקשי ממנו צילום מסך של השגיאה. כל שגיאה מצביעה על בעיה אחרת:
+If another user encounters the issue, ask them for a screenshot of the error. Each error points to a different problem:
 
-| הודעת השגיאה | המקור | מה לתקן |
+| Error Message | Source | What to Fix |
 |---|---|---|
-| "Access blocked: ... has not completed the Google verification" | Google | OAuth Consent במצב Testing — עברי לשלב 1 |
-| "Error 400: redirect_uri_mismatch" | Google | חסר redirect URI — עברי לשלב 2 |
-| "redirected too many times" | Supabase | Redirect URLs לא מוגדרים — עברי לשלב 3 |
-| מפנה ל-localhost במקום ל-production | Supabase | Site URL מוגדר ל-localhost — עברי לשלב 3 |
-| "Invalid login URL" | Supabase | Site URL ריק או שגוי — עברי לשלב 3 |
-| התחברות מצליחה אך לא חוזרת לאתר | Code/Supabase | בדקי שטבלת profiles נוצרת (ראה DEBUG_GUIDE_HE.md) |
+| "Access blocked: ... has not completed the Google verification" | Google | OAuth Consent in Testing mode — go to Step 1 |
+| "Error 400: redirect_uri_mismatch" | Google | Missing redirect URI — go to Step 2 |
+| "redirected too many times" | Supabase | Redirect URLs not configured — go to Step 3 |
+| Redirects to localhost instead of production | Supabase | Site URL set to localhost — go to Step 3 |
+| "Invalid login URL" | Supabase | Site URL empty or wrong — go to Step 3 |
+| Login succeeds but doesn't return to site | Code/Supabase | Check that profiles table is being created (see DEBUG_GUIDE.md) |
 
-### בדיקת ה-Trigger ב-Supabase
+### Checking the Trigger in Supabase
 
-לאחר תיקון התצורה, כדאי לוודא שה-trigger `handle_new_user` שיוצר את ה-profile עובד גם עבור משתמשי Google. ב-Supabase Dashboard → SQL Editor הריצי:
+After fixing the configuration, it's worth verifying that the `handle_new_user` trigger that creates the profile works for Google users too. In Supabase Dashboard → SQL Editor run:
 
 ```sql
 SELECT id, email, raw_user_meta_data
@@ -788,7 +796,7 @@ ORDER BY created_at DESC
 LIMIT 5;
 ```
 
-לאחר מכן:
+Then:
 
 ```sql
 SELECT p.id, p.username, p.display_name, u.email
@@ -798,19 +806,19 @@ ORDER BY p.created_at DESC
 LIMIT 5;
 ```
 
-אם משתמש מופיע ב-`auth.users` אבל לא ב-`profiles` — ה-trigger לא רץ, וזה מצביע על בעיה ב-SQL. ראה `db/schema.sql` לבדיקת ה-trigger `handle_new_user`.
+If a user appears in `auth.users` but not in `profiles` — the trigger did not run, pointing to an SQL issue. See `db/schema.sql` to check the `handle_new_user` trigger.
 
 ---
 
-## 📚 מסמכים נוספים
+## 📚 Additional Documents
 
-- `CHANGELOG.md` — היסטוריית שינויים
-- `.ai-context.md` — זיכרון פרויקט למערכות AI
-- `DEBUG_GUIDE_HE.md` — מדריך אבחון מפורט
-- `db/schema.sql` — מבנה מסד הנתונים
+- `CHANGELOG.md` — Change history
+- `.ai-context.md` — Project memory for AI systems
+- `DEBUG_GUIDE.md` — Detailed diagnostic guide
+- `db/schema.sql` — Database structure
 
 ---
 
-**גרסה:** 0.11.35  
-**תאריך עדכון:** 2026-05-30  
-**מתחזק:** Gather Songs Team
+**Version:** 0.11.35
+**Last Updated:** 2026-05-30
+**Maintainer:** Gather Songs Team

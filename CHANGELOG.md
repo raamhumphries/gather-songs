@@ -1,68 +1,60 @@
 # CHANGELOG — Gather Songs
-> גרסה נוכחית: 0.11.35 | פרויקט: gather-songs.com
+> Current version: 0.11.35 | Project: gather-songs.com
 
 ---
 
-## [0.11.35] — 2026-05-30 — מפת יוצרים: רקע בהיר + סמן "אני" ייחודי
+## [0.11.35] — 2026-05-30 — Creator Map: Light Background + Unique "Me" Marker
 
-### 🎯 מה התבקש
+### 🎯 What Was Requested
 
-שני שינויים ויזואליים בעמוד "מפת היוצרים" (`/map`):
-1. להשתמש בסגנון מפה **בהיר** במקום הכהה.
-2. שהסמן של המיקום/היוצר שלי יהיה שונה ויזואלית מכל שאר היוצרים — גם
-   כשליוצרים אחרים יש נתוני פרופיל או תגיות זהים.
+Two visual changes to the Creator Map page (`/map`):
+1. Use a **light** map style instead of the dark one.
+2. Make the current user's location/marker visually distinct from all other creators — even when another creator has identical profile data or tags.
 
-### 🔧 מה שונה
+### 🔧 What Changed
 
-**1. רקע מפה בהיר** — `src/c/map/CreatorMap.tsx`
+**1. Light map background** — `src/c/map/CreatorMap.tsx`
 ```diff
 - L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
 + L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
 ```
-והתאמת ה-CSS שהיה מכוון לטיילים כהים — `src/app/globals.css`:
+And the CSS that was targeting dark tiles — `src/app/globals.css`:
 ```diff
   .leaflet-container {
--   background: #0A0A12 !important;   /* placeholder כהה בזמן טעינת tiles */
-+   background: #EAECF2 !important;   /* placeholder בהיר */
+-   background: #0A0A12 !important;   /* dark placeholder while tiles load */
++   background: #EAECF2 !important;   /* light placeholder */
   }
   .leaflet-tile-pane {
--   filter: brightness(0.6) saturate(0.7);   /* החשכה לטייל הכהה */
-+   filter: saturate(0.92);                   /* בלי החשכה, מעט רגוע */
+-   filter: brightness(0.6) saturate(0.7);   /* darkening for the dark tile layer */
++   filter: saturate(0.92);                   /* no darkening, slightly muted */
   }
 ```
-ה-popups ובקרות ה-zoom נשארו בזכוכית כהה כדי להתאים למעטפת הכהה של האפליקציה,
-והסמנים הזוהרים (neon) קריאים מצוין מעל מפה בהירה.
+Popups and zoom controls kept their dark-glass style to match the app's dark shell,
+and the neon glowing markers remain perfectly readable over a light map.
 
-**2. סמן "אני" ייחודי** — `src/c/map/CreatorMap.tsx`
-- נוספה `buildSelfMarkerHtml()` — סמן שמוגדר במכוון **לא** לפי קטגוריה/תגיות
-  של היוצר, אלא קבוע: גדול יותר (56px), הילה פועמת (`pulse-ring`), טבעת לבנה
-  3px, גרדיאנט מותג קבוע (cyan→violet), אייקון דמות, ותווית "אני". כך הוא נשאר
-  שונה משאר הסמנים גם כשליוצר אחר יש בדיוק אותן תגיות.
-- הסמן העצמי מתווסף **ישירות למפה ולא ל-cluster** (`selfMarkerRef`) + `setZIndexOffset(1000)`,
-  כך שהוא תמיד גלוי בנפרד ולעולם לא נבלע בתוך אשכול (cluster).
-- `focusCreator` עודכן: מבדיל סמן עצמי מסמני-אשכול דרך `cluster.hasLayer(marker)`
-  (כי `zoomToShowLayer` לא יודע לטפל בסמן שאינו ב-cluster).
-- נוספה שורת מקרא "המיקום שלי" כשהמשתמש מופיע על המפה.
+**2. Unique "Me" marker** — `src/c/map/CreatorMap.tsx`
+- Added `buildSelfMarkerHtml()` — a marker intentionally **not** derived from the creator's category/tags, but fixed: larger (56px), pulsing glow (`pulse-ring`), 3px white ring, fixed brand gradient (cyan→violet), person icon, and "Me" label. This keeps it visually distinct from all other markers even when another creator has the exact same tags.
+- The self-marker is added **directly to the map, not to the cluster** (`selfMarkerRef`) + `setZIndexOffset(1000)`, so it is always visible separately and never swallowed by a cluster badge.
+- `focusCreator` was updated: distinguishes the self-marker from cluster markers via `cluster.hasLayer(marker)` (because `zoomToShowLayer` cannot handle a marker that is not in the cluster).
+- Added a "My location" legend entry when the user is shown on the map.
 
-### 🧨 שורש (למה זה לא טריוויאלי)
+### 🧨 Root Cause (Why This Wasn't Trivial)
 
-ה-CSS של `.leaflet-tile-pane` החשיך את ה-tiles ב-`brightness(0.6)` עבור הטייל
-הכהה הישן — בלי לבטל זאת, החלפת ה-URL לבהיר הייתה נותנת מפה עכורה/אפרורית.
-בנוסף, הסמן העצמי הושאר מחוץ ל-cluster במכוון: אחרת בזום-אאוט הוא היה נבלע
-בתוך באדג' של אשכול והבחנה ויזואלית הייתה אובדת.
+The `.leaflet-tile-pane` CSS was darkening tiles with `brightness(0.6)` for the old dark tile layer — without removing that, switching the URL to a light tile would have produced a murky/gray map.
+Additionally, the self-marker was intentionally kept outside the cluster: otherwise at low zoom levels it would be absorbed into a cluster badge and the visual distinction would be lost.
 
-### 🚦 פעולה ידנית
+### 🚦 Manual Action Required
 
-**אין.** שינוי ויזואלי בצד הלקוח בלבד — אין מיגרציות DB, אין שינוי deploy.
-רק למשוך ולפרוס.
+**None.** Client-side visual change only — no DB migrations, no deploy changes.
+Just pull and deploy.
 
 ---
 
-## [0.11.34] — 2026-05-29 — הוטפיקס: Build command ב-Cloudflare Workers Builds
+## [0.11.34] — 2026-05-29 — Hotfix: Build Command in Cloudflare Workers Builds
 
-### 🐛 הבאג שנפל בפרודקשן ב-0.11.33
+### 🐛 The Bug That Hit Production in 0.11.33
 
-ה-build של Cloudflare Workers Builds עבר בהצלחה, ה-deploy נכשל:
+The Cloudflare Workers Builds build passed successfully, but the deploy failed:
 
 ```
 Executing user build command: npm run build
@@ -80,611 +72,619 @@ ERROR Could not find compiled Open Next config, did you run the build command?
 Failed: error occurred while running deploy command
 ```
 
-### 🎯 שורש הבעיה
+### 🎯 Root Cause
 
-Cloudflare **Workers Builds** (האינטגרציה של Git מהדשבורד) מריץ
-build ו-deploy בשני שלבים נפרדים:
+Cloudflare **Workers Builds** (the Git integration from the dashboard) runs
+build and deploy as two separate steps:
 
-- **Build step** — מריץ את הפקודה שמוגדרת ב-dashboard ("Build command",
-  ברירת מחדל `npm run build` → אצלנו `next build`). יוצר רק `.next/`.
-- **Deploy step** — מריץ `npx wrangler deploy`. ב-`wrangler@4.95.0`
-  יש זיהוי אוטומטי של OpenNext (כשיש קובץ `open-next.config.ts` או
-  `wrangler.jsonc` שמצביע על `.open-next/worker.js`), והוא ממיר את
-  הקריאה ל-`opennextjs-cloudflare deploy`. הפקודה הזו מצפה ש-`.open-next/`
-  כבר קיים — תוצר של `opennextjs-cloudflare build`.
+- **Build step** — runs the command configured in the dashboard ("Build command",
+  default `npm run build` → in our case `next build`). Produces only `.next/`.
+- **Deploy step** — runs `npx wrangler deploy`. In `wrangler@4.95.0`
+  there is automatic detection of OpenNext (when there is an `open-next.config.ts`
+  or a `wrangler.jsonc` pointing to `.open-next/worker.js`), and it converts
+  the call to `opennextjs-cloudflare deploy`. This command expects `.open-next/`
+  to already exist — the output of `opennextjs-cloudflare build`.
 
-הבעיה: ה-build step שלנו לא הריץ את `opennextjs-cloudflare build`, רק
-את `next build`. אז `.open-next/` לא נוצרה והדיפלוי קרס על
+The problem: our build step did not run `opennextjs-cloudflare build`, only
+`next build`. So `.open-next/` was never created and the deploy crashed with
 "Could not find compiled Open Next config".
 
-ב-sandbox אצלי זה עבד כי הרצתי ידנית `opennextjs-cloudflare build`.
-ב-GitHub Actions workflow (`deploy-cloudflare.yml`) שכתבתי גם הפקודה
-היא `npx opennextjs-cloudflare build` — אז המסלול ההוא עובד. הבאג
-חי אך ורק במסלול Workers Builds, שלא תיעדתי במפורש ב-INSTALL_GUIDE
-של 0.11.33.
+In my sandbox it worked because I ran `opennextjs-cloudflare build` manually.
+In the GitHub Actions workflow (`deploy-cloudflare.yml`) I wrote, the command
+is also `npx opennextjs-cloudflare build` — so that path works. The bug lived
+exclusively in the Workers Builds path, which I did not explicitly document in
+the INSTALL_GUIDE for 0.11.33.
 
-### 🔧 התיקון
+### 🔧 The Fix
 
-**שינוי קוד אחד:**
-- `package.json` — נוסף סקריפט `build:cloudflare`:
+**One code change:**
+- `package.json` — added a `build:cloudflare` script:
   ```diff
     "build": "next build",
   + "build:cloudflare": "opennextjs-cloudflare build",
   ```
-  הסקריפט הזה הוא נקודת אמת אחת — קל לזכור (`npm run build:cloudflare`)
-  ולא תלוי בזכירת מה הדשבורד דורש.
+  This script is a single source of truth — easy to remember (`npm run build:cloudflare`)
+  and not dependent on recalling what the dashboard requires.
 
-**הוראת dashboard (חובה, ידנית):**
+**Dashboard instruction (required, manual):**
 - Cloudflare dashboard → Workers & Pages → gather-songs → Settings → Build
-- **Build command**: לשנות מ-`npm run build` ל-**`npx opennextjs-cloudflare build`**
-  (או `npm run build:cloudflare` — שניהם זהים)
-- **Deploy command**: להשאיר ברירת מחדל `npx wrangler deploy`
+- **Build command**: change from `npm run build` to **`npx opennextjs-cloudflare build`**
+  (or `npm run build:cloudflare` — both are equivalent)
+- **Deploy command**: leave at default `npx wrangler deploy`
 
-### 📖 INSTALL_GUIDE עודכן
+### 📖 INSTALL_GUIDE Updated
 
-- בראש המדריך נוסף בלוק "🚨 הוטפיקס 0.11.34" עם ההוראה המדויקת
-- סעיף A.7 שוכתב לחלוטין: שני מסלולי deploy מתועדים (Workers Builds
-  vs GitHub Actions), כולל אזהרה שלא להפעיל את שניהם בו-זמנית
-- שם הקובץ: `INSTALL_GUIDE_v0.11.34.md` (היה `_v0.11.33.md`)
+- A "🚨 Hotfix 0.11.34" block was added at the top of the guide with the exact instruction
+- Section A.7 was fully rewritten: two deploy paths documented (Workers Builds
+  vs GitHub Actions), including a warning not to run both simultaneously
+- Filename: `INSTALL_GUIDE_v0.11.34.md` (was `_v0.11.33.md`)
 
-### 🧪 בדיקה ב-sandbox
+### 🧪 Sandbox Testing
 
-- `npm run build:cloudflare` בסביבת node 20 — Worker נוצר ב-
-  `.open-next/worker.js` ב-בלי error. הסקריפט מריץ פנימית את
-  `next build` ואז את ה-OpenNext transformations.
-- אין שינוי בהתנהגות של `npm run build` (עדיין רק `next build`) —
-  כך שלא נשבר שום מסלול קיים: dev, Vercel, או GitHub Actions.
+- `npm run build:cloudflare` in a node 20 environment — Worker created at
+  `.open-next/worker.js` without errors. The script internally runs
+  `next build` and then the OpenNext transformations.
+- No change to the behavior of `npm run build` (still just `next build`) —
+  so no existing path is broken: dev, Vercel, or GitHub Actions.
 
-### 📌 פעולה ידנית נדרשת מהמפעיל
+### 📌 Required Manual Action for the Operator
 
-1. **דחוף את הקוד החדש (0.11.34) ל-main** — ה-script נוסף.
+1. **Push the new code (0.11.34) to main** — the script is added.
 2. **Cloudflare dashboard → Workers → gather-songs → Settings → Build →
-   שנה את Build command ל-`npx opennextjs-cloudflare build` → Save.**
-3. **Retry Deployment** (או חכה לdeploy הבא ב-push).
-4. ה-Workers Builds ירוץ נכון — `.open-next/` יווצר ב-build step,
-   ו-`wrangler deploy` יצליח.
+   Change Build command to `npx opennextjs-cloudflare build` → Save.**
+3. **Retry Deployment** (or wait for the next push to trigger a deploy).
+4. Workers Builds will run correctly — `.open-next/` will be created in the build step,
+   and `wrangler deploy` will succeed.
 
-לא נדרשת שום מיגרציית DB. הקוד עצמו (src/) זהה לחלוטין ל-0.11.33.
+No DB migration required. The source code itself (src/) is identical to 0.11.33.
 
-### ⚠️ הערה לכל פעם הבאה שיוצרים פרויקט OpenNext חדש
+### ⚠️ Note for Every New OpenNext Project
 
-ב-Cloudflare Workers Builds, **תמיד** להזין `npx opennextjs-cloudflare build`
-כ-Build command, לא `npm run build`. זה נוסף ל-`.ai-context.md`
-תחת Convention 10 כדי שאדע על זה ב-prompts הבאים.
+In Cloudflare Workers Builds, **always** enter `npx opennextjs-cloudflare build`
+as the Build command, not `npm run build`. This has been added to `.ai-context.md`
+under Convention 10 so it will be known in future prompts.
 
 ---
 
-## [0.11.33] — 2026-05-29 — מעבר מ-Netlify ל-Cloudflare (Workers + OpenNext)
+## [0.11.33] — 2026-05-29 — Migration from Netlify to Cloudflare (Workers + OpenNext)
 
-### 🎯 שורש הבעיה והבחירה האדריכלית
+### 🎯 Root Cause and Architectural Decision
 
-הבקשה: "אני רוצה לעבור מ-Netlify ל-Cloudflare Pages". הטענה המקורית
-שלך — "אם מרעננים עמוד פנימי יקבלו 404" — **לא רלוונטית לאפליקציה
-הזו**. זה תרחיש של SPA סטטי שזקוק ל-`_redirects`. Gather Songs היא
-**Next.js SSR מלאה**: middleware מעבד cookies של Supabase Auth,
-17 ה-routes כוללים 10 server components שעושים `await supabase.from(...)`
-בשרת, יש route handler ל-OAuth callback, ו-9 קריאות `redirect()`
-בשרת לגייטינג של אורחים. רענון של `/songs/<id>` או `/inbox` חייב להגיע
-ל-**worker** שמריץ את Next.js, לא לקובץ סטטי.
+The request was: "I want to move from Netlify to Cloudflare Pages". The original
+claim — "if you refresh an internal page you'll get a 404" — **is not relevant
+to this application**. That is a static SPA scenario that needs a `_redirects` file.
+Gather Songs is a **full Next.js SSR app**: middleware processes Supabase Auth
+cookies, 17 routes include 10 server components that do `await supabase.from(...)`
+on the server, there is a route handler for OAuth callback, and 9 server-side
+`redirect()` calls for guest gating. Refreshing `/songs/<id>` or `/inbox` must
+reach a **worker** running Next.js, not a static file.
 
-הבעיה האמיתית: Cloudflare לא מריץ Next.js SSR כברירת מחדל — צריך
-adapter. שני adapters קיימים:
+The real problem: Cloudflare does not run Next.js SSR by default — an adapter
+is required. Two adapters exist:
 
-| Adapter | סטטוס | יעד | Runtime | קוד שצריך לשנות |
+| Adapter | Status | Target | Runtime | Code changes needed |
 |---|---|---|---|---|
-| `@cloudflare/next-on-pages` | **deprecated** ב-npm | Cloudflare Pages | Edge בלבד | `export const runtime = 'edge'` בכל route + handler |
-| **`@opennextjs/cloudflare`** | **1.0 GA פברואר 2026** (מומלץ רשמית) | Cloudflare Workers | Node.js | אפס שינויים בקוד עצמו |
+| `@cloudflare/next-on-pages` | **deprecated** on npm | Cloudflare Pages | Edge only | `export const runtime = 'edge'` in every route + handler |
+| **`@opennextjs/cloudflare`** | **1.0 GA February 2026** (officially recommended) | Cloudflare Workers | Node.js | Zero code changes |
 
-**בחירה: `@opennextjs/cloudflare`**.
+**Choice: `@opennextjs/cloudflare`**.
 
-הסיבות:
-- ה-adapter הישן הוא **deprecated** ב-npm. Cloudflare עצמה ממליצה
-  להפסיק להשתמש בו. בניית פרודקשן על חבילה שלא מתוחזקת = פצצה דחויה.
-- OpenNext לא דורש שינוי קוד באפליקציה (אין צורך להוסיף
-  `runtime = 'edge'` ל-19 קבצים). חלק החיסכון בולט במיוחד פה כי
-  Edge runtime מגביל את ה-Node APIs הזמינים, מה שעלול להפיל ספריות
-  שעובדות היום (`@supabase/ssr` למשל עובד גם וגם, אבל למה לקבל
-  על עצמנו הגבלה).
-- ה-App Router של Next.js 15 הולך לכיוון Node.js runtime ויותר ויותר
-  פיצ'רים לא יעבדו ב-Edge. למשל ה-cookies API מ-`next/headers`
-  כבר עכשיו מוגדר רשמית כ-Node.js only.
-- Cloudflare מאחדת את Pages ו-Workers למוצר אחד ("Workers & Pages"),
-  ההבחנה הולכת ומיטשטשת.
+Reasons:
+- The old adapter is **deprecated** on npm. Cloudflare itself recommends
+  stopping its use. Building production on an unmaintained package = a ticking time bomb.
+- OpenNext requires no application code changes (no need to add
+  `runtime = 'edge'` to 19 files). The saving is especially notable here
+  because Edge runtime restricts available Node APIs, which could break
+  libraries that work today (`@supabase/ssr` for example works in both,
+  but why take on the restriction).
+- Next.js 15's App Router is moving towards Node.js runtime and more and more
+  features won't work in Edge. For example the `cookies` API from `next/headers`
+  is already officially defined as Node.js only.
+- Cloudflare is merging Pages and Workers into a single product ("Workers & Pages"),
+  the distinction is increasingly blurred.
 
-### 💥 מה זה דורש מבחינת הגדרה ב-Cloudflare dashboard
+### 💥 What This Requires in the Cloudflare Dashboard
 
-ה-Pages project שיצרת **לא יעבוד עם OpenNext** (זה ה-adapter הישן
-שלקח את ה-Git integration של Pages). צריך לעבור ל-Workers project.
-ראה הוראות מפורטות ב-`INSTALL_GUIDE_v0.11.33.md` — הצעדים הם:
+The Pages project you created **will not work with OpenNext** (it is the old
+adapter that consumed the Pages Git integration). You need to switch to a Workers project.
+See detailed instructions in `INSTALL_GUIDE_v0.11.33.md` — the steps are:
 
 1. Workers & Pages → Create → Workers
 2. Name: `gather-songs`
-3. Settings → Variables and Secrets: להוסיף את אותם 3 ערכים שכבר
-   הזנת ב-Pages (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-   ואופציונלית `SUPABASE_SERVICE_ROLE_KEY` כ-Secret)
-4. למחוק את ה-Pages project הישן (אופציונלי — לא יזיק אם נשאר אבל
-   יבלבל בעתיד)
+3. Settings → Variables and Secrets: add the same 3 values you already
+   had in Pages (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   and optionally `SUPABASE_SERVICE_ROLE_KEY` as a Secret)
+4. Delete the old Pages project (optional — won't cause damage but will cause confusion in the future)
 
-Deployment דרך Git: GitHub Actions workflow מוכן בקובץ
-`.github/workflows/deploy-cloudflare.yml`. אופציות חלופיות
-(deploy ידני, Workers Builds) מתועדות ב-INSTALL_GUIDE.
+Deployment via Git: GitHub Actions workflow is ready in
+`.github/workflows/deploy-cloudflare.yml`. Alternative options
+(manual deploy, Workers Builds) are documented in the INSTALL_GUIDE.
 
-### 🔧 שינויי קוד וקבצים
+### 🔧 Code and File Changes
 
-**נוספו:**
-- `wrangler.jsonc` — קונפיגורציית Worker (main, compatibility flag,
+**Added:**
+- `wrangler.jsonc` — Worker configuration (main, compatibility flag,
   assets binding, observability)
-- `open-next.config.ts` — קונפיגורציית OpenNext (default — אין ISR
-  אז אין צורך ב-KV cache)
+- `open-next.config.ts` — OpenNext configuration (default — no ISR
+  so no KV cache needed)
 - `.github/workflows/deploy-cloudflare.yml` — GitHub Actions workflow
-  ל-build + deploy אוטומטי ב-push ל-main
+  for automatic build + deploy on push to main
 
-**נמחקו:**
-- `netlify.toml` — לא רלוונטי יותר
+**Removed:**
+- `netlify.toml` — no longer relevant
 
-**עודכנו:**
-- `package.json` — version → 0.11.33; הוסר `@netlify/plugin-nextjs`;
-  הוספו `@opennextjs/cloudflare@^1.0.0` ו-`wrangler@^4.0.0`; הוספו
+**Updated:**
+- `package.json` — version → 0.11.33; removed `@netlify/plugin-nextjs`;
+  added `@opennextjs/cloudflare@^1.0.0` and `wrangler@^4.0.0`; added
   4 scripts: `preview`, `deploy`, `upload`, `cf-typegen`
-- `next.config.ts` — הוסף `images.unoptimized: true` (Cloudflare לא
-  מריץ את שירות אופטימיזציית התמונות של Next.js); הוסף
-  `initOpenNextCloudflareForDev()` ל-dev mode כדי שש-`getCloudflareContext()`
-  יעבוד ב-`next dev`
-- `.gitignore` — הוספו `.open-next/`, `.wrangler/`, `cloudflare-env.d.ts`
+- `next.config.ts` — added `images.unoptimized: true` (Cloudflare doesn't
+  run Next.js image optimization service); added
+  `initOpenNextCloudflareForDev()` for dev mode so `getCloudflareContext()`
+  works in `next dev`
+- `.gitignore` — added `.open-next/`, `.wrangler/`, `cloudflare-env.d.ts`
 
-**הקוד עצמו (src/) — לא נגענו.** OpenNext מטפל ב-runtime translation
-בעצמו. כל ה-server components, middleware, route handlers, ו-19
-קריאות הכתיבה ל-Supabase נשארו זהות.
+**The application code itself (src/) — untouched.** OpenNext handles the runtime
+translation itself. All server components, middleware, route handlers, and 19
+Supabase write calls remain identical.
 
-### ⚙️ פעולות ידניות נדרשות מהמפעיל
+### ⚙️ Required Manual Actions for the Operator
 
-1. **ב-GitHub Repository Settings → Secrets** להוסיף 4 secrets:
-   - `CLOUDFLARE_API_TOKEN` — מ-https://dash.cloudflare.com/profile/api-tokens
+1. **In GitHub Repository Settings → Secrets** add 4 secrets:
+   - `CLOUDFLARE_API_TOKEN` — from https://dash.cloudflare.com/profile/api-tokens
      (template: "Edit Cloudflare Workers")
-   - `CLOUDFLARE_ACCOUNT_ID` — מהסיידבר הימני של Workers & Pages
+   - `CLOUDFLARE_ACCOUNT_ID` — from the right sidebar of Workers & Pages
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` —
-     אותם ערכים שכבר היו לך
-2. **ב-Cloudflare → Workers → gather-songs → Settings → Variables**:
-   להוסיף את אותם NEXT_PUBLIC_* ערכים (גם build-time וגם runtime!)
-3. **לדחוף לב-main של GitHub** — ה-workflow יתנע ויפרוס אוטומטית.
-   חלופה: `npm run deploy` מהמחשב (אחרי `wrangler login` חד-פעמי).
-4. **למחוק את ה-Pages project הישן** (אופציונלי).
+     the same values you already had
+2. **In Cloudflare → Workers → gather-songs → Settings → Variables**:
+   add the same NEXT_PUBLIC_* values (both build-time and runtime!)
+3. **Push to main on GitHub** — the workflow will trigger and deploy automatically.
+   Alternative: `npm run deploy` from your machine (after one-time `wrangler login`).
+4. **Delete the old Pages project** (optional).
 
-### 🧪 בדיקה שעברה ב-sandbox
+### 🧪 Sandbox Tests Passed
 
-- `npx tsc --noEmit` נקי
-- `npx next build` נקי (17 routes)
-- **`npx opennextjs-cloudflare build` נקי** — Worker נוצר ב-
-  `.open-next/worker.js` + 44 קבצי assets ב-`.open-next/assets/`
-- אודיט אנטי-פטרנים: 0 `useRef<T>()` ריקים, 0 `useState(() =>`,
-  0 `console.log`, 0 הצהרות `runtime='edge'` (נדרש 0 ל-OpenNext)
-- כל 19 קריאות הכתיבה ל-Supabase עם `as never` — ללא שינוי
+- `npx tsc --noEmit` clean
+- `npx next build` clean (17 routes)
+- **`npx opennextjs-cloudflare build` clean** — Worker created at
+  `.open-next/worker.js` + 44 asset files in `.open-next/assets/`
+- Anti-pattern audit: 0 empty `useRef<T>()`, 0 `useState(() =>`,
+  0 `console.log`, 0 `runtime='edge'` declarations (required 0 for OpenNext)
+- All 19 Supabase write calls with `as never` — unchanged
 
-### 📝 הערות לעתיד
+### 📝 Notes for the Future
 
-- **Worker size limit**: התוכנית החינמית של Cloudflare Workers מוגבלת
-  ל-3 MiB דחוס; התוכנית בתשלום ל-10 MiB. ראה את הפלט של `wrangler deploy`
-  לגודל ה-bundle בפועל. אם אתה מתקרב לגבול, יש פיצ'רים שכדאי לפצל.
-- **WebSocket subscriptions ל-Supabase Realtime** — לא רלוונטי ל-Worker
-  כי הן רצות בדפדפן (`MessagesClient.tsx`, `Navbar.tsx`,
-  `DashboardClient.tsx`). אין צורך בהגדרת WebSocket ב-wrangler.
-- **Image optimization** — כרגע מושבת (`unoptimized: true`). אם בעתיד
-  תרצה Cloudflare Image Resizing, מוסיפים `images.loader: 'custom'` +
+- **Worker size limit**: The Cloudflare Workers free plan is limited
+  to 3 MiB compressed; the paid plan to 10 MiB. See the `wrangler deploy`
+  output for the actual bundle size. If approaching the limit, there are
+  features worth splitting out.
+- **WebSocket subscriptions to Supabase Realtime** — not relevant for the Worker
+  since they run in the browser (`MessagesClient.tsx`, `Navbar.tsx`,
+  `DashboardClient.tsx`). No WebSocket configuration needed in wrangler.
+- **Image optimization** — currently disabled (`unoptimized: true`). If in the future
+  you want Cloudflare Image Resizing, add `images.loader: 'custom'` +
   custom loader script.
-- **ISR / מטמון**: אם נוסיף בעתיד עמוד עם ISR (למשל קטלוג שירים
-  עם revalidate), נצטרך לחבר KV namespace ב-wrangler.jsonc ולהוסיף
-  `incrementalCache: kvIncrementalCache` ב-open-next.config.ts.
+- **ISR / Cache**: If we add a page with ISR in the future (e.g. a song catalogue
+  with revalidate), we'll need to attach a KV namespace in wrangler.jsonc and add
+  `incrementalCache: kvIncrementalCache` in open-next.config.ts.
 
 ---
 
-## [0.11.32] — 2026-05-29 — תיקון מפת היוצרים + מערכת התראות מלאה
+## [0.11.32] — 2026-05-28 — Creator Map Fix + Full Notifications System
 
-### 1) 🐛 רגרסיה קריטית: המפה התרוקנה ב-0.11.31, החיפוש לא הזיז את התצוגה
+### 1) 🐛 Critical Regression: Map Emptied in 0.11.31, Search Didn't Pan the View
 
-**שורש הבעיה:** `leaflet.markercluster@1.5.3` הוא פלאגין UMD שאינו עושה
-`require('leaflet')` — הוא כותב `var MarkerClusterGroup = L.MarkerClusterGroup = L.FeatureGroup.extend(...)`
-כשורה הראשונה שלו, ו-`L` הוא **משתנה חופשי** שמסתמך על `window.L`
-גלובלי. ב-0.11.31 הקוד ב-`CreatorMap.tsx` עשה
-`const L = await import('leaflet')` — אבל זה לא קובע את `window.L`. כשהמודול
-של markercluster רץ מיד אחריו, הוא זורק `ReferenceError: L is not defined`
-על השורה הראשונה, אתחול המפה קופץ באמצע (אחרי שכבר הוצגו הטיילים, לפני
-שנשמרו ה-refs), `mapReady` נשאר `false` ו-`mapInstanceRef.current` נשאר
-`null`. התוצאות שראית במציאות:
+**Root Cause:** `leaflet.markercluster@1.5.3` is a UMD plugin that does not
+`require('leaflet')` — it writes `var MarkerClusterGroup = L.MarkerClusterGroup = L.FeatureGroup.extend(...)`
+as its first line, and `L` is a **free variable** that relies on a global `window.L`.
+In 0.11.31 the code in `CreatorMap.tsx` did
+`const L = await import('leaflet')` — but this does not set `window.L`. When the
+markercluster module ran immediately after, it threw `ReferenceError: L is not defined`
+on the first line, map initialization jumped out mid-way (after tiles were already displayed,
+before refs were saved), `mapReady` stayed `false` and `mapInstanceRef.current` stayed
+`null`. The visible results:
 
-- **אין סמנים** — אפקט הסמנים בודק את `mapReady` ומחזיר מוקדם.
-- **חיפוש לא ממקד** — `handleLocationSelect` בודק את `mapInstanceRef.current`,
-  שהוא `null`, ומחזיר מוקדם.
+- **No markers** — the marker effect checks `mapReady` and returns early.
+- **Search doesn't pan** — `handleLocationSelect` checks `mapInstanceRef.current`,
+  which is `null`, and returns early.
 
-**תיקון ב-`src/c/map/CreatorMap.tsx`:**
-- שלב ה-init מבצע עכשיו `((Lmod as any).default ?? Lmod)` כדי לקבל את
-  אובייקט ה-Leaflet הלייב (הרכיב CJS שמולא במלואו). זה מטפל גם
-  ב-Webpack וגם ב-Turbopack שעטופים את ה-CJS בעטיפת ESM שבה תוספות
-  שמודבקות אחרי init לא מופיעות במרחב השמות.
-- **לפני** ה-`await import('leaflet.markercluster')` הקוד שותל את אובייקט
-  Leaflet ב-`window.L` כך שה-free variable שמופיע בקוד של markercluster
-  ייקלט נכון.
-- נוסף **fallback בטוח**: אם משום מה `L.markerClusterGroup` עדיין לא
-  פונקציה, המפה נופלת חזרה ל-`L.layerGroup()` רגיל — לפחות הסמנים יוצגו,
-  אם גם בלי clustering.
+**Fix in `src/c/map/CreatorMap.tsx`:**
+- The init phase now does `((Lmod as any).default ?? Lmod)` to get the live
+  Leaflet object (the fully populated CJS module). This handles both
+  Webpack and Turbopack, which wrap CJS in an ESM wrapper where extensions
+  added after init don't appear in the namespace.
+- **Before** `await import('leaflet.markercluster')` the code plants the
+  Leaflet object at `window.L` so the free variable used by markercluster
+  resolves correctly.
+- Added a **safe fallback**: if `L.markerClusterGroup` is still not a function for
+  any reason, the map falls back to a regular `L.layerGroup()` — at least markers
+  will be shown, even without clustering.
 
-### 2) 🔔 מערכת התראות — המשתמש רואה כשהוא מקבל הודעה
+### 2) 🔔 Notifications System — User Sees When They Receive a Message
 
-עד הגרסה הזאת לא היה שום סימן ויזואלי שהגיעה הודעה חדשה. נוצרה מערכת
-התראות מלאה:
+Until this version there was no visual indicator that a new message had arrived.
+A full notifications system was created:
 
-- **טריגר DB חדש** (`m007_message_notification_trigger.sql`): כל INSERT
-  לטבלת `messages` יוצר אוטומטית שורה ב-`notifications` עם
-  `type='new_message'`, כותרת `"הודעה חדשה מ-<שם השולח>"`, תצוגה מקדימה
-  של ההודעה, וקישור אחורה ל-message id. הפונקציה רצה כ-SECURITY DEFINER
-  עם `search_path` מוגדר (לקח מ-m003) ועטופה ב-`EXCEPTION WHEN OTHERS`
-  כך שתקלה בכתיבת ההתראה לא תחסום את ההודעה עצמה.
+- **New DB trigger** (`m007_message_notification_trigger.sql`): every INSERT
+  into the `messages` table automatically creates a row in `notifications` with
+  `type='new_message'`, a title `"New message from <sender name>"`, a message preview,
+  and a back-link to the message id. The function runs as `SECURITY DEFINER`
+  with a defined `search_path` (adopted from m003) and is wrapped in `EXCEPTION WHEN OTHERS`
+  so a notification write failure **never blocks the message itself**.
 
-- **Navbar עם תווית "לא נקרא"** (`src/c/lay/Navbar.tsx`):
-  - תווית ספרתית ליד "הודעות" ו-"אזור אישי" בתפריט המשתמש (מציגה
-    `99+` כשעוברים 99).
-  - נקודה זוהרת על כפתור האווטאר (גלויה גם בלי לפתוח את התפריט).
-  - נקודה זוהרת על אייקון ההמבורגר במובייל.
-  - **Realtime**: מנוי על `INSERT` ב-`messages` (filter=recipient_id)
-    וב-`notifications` (filter=user_id) — התווית מתעדכנת חי בלי refresh
-    אם המשתמש לא נמצא בעמוד הרלוונטי.
-  - איפוס אופטימי כשהמשתמש נכנס ל-`/inbox` או ל-`/dash` (העמוד עצמו
-    מבצע את ה-mark-as-read בשרת; בניווט הבא ה-state ייתאם).
+- **Navbar with unread badge** (`src/c/lay/Navbar.tsx`):
+  - Numeric badge next to "Messages" and "Personal Area" in the user menu (shows
+    `99+` when exceeding 99).
+  - Glowing dot on the avatar button (visible even without opening the menu).
+  - Glowing dot on the hamburger icon on mobile.
+  - **Realtime**: subscription to `INSERT` on `messages` (filter=recipient_id)
+    and on `notifications` (filter=user_id) — the badge updates live without
+    refresh if the user is not on the relevant page.
+  - Optimistic reset when the user navigates to `/inbox` or `/dash` (the page
+    itself performs the mark-as-read on the server; on next navigation the state will match).
 
-- **שאילתות בלייאאוט** (`src/app/layout.tsx`): השרת מביא עכשיו
-  שתי ספירות `count: 'exact'` (`messages.is_read=false` ו-
-  `notifications.is_read=false`) במקביל לפרופיל, ומעביר ל-Navbar כ-props.
-  הספירות מתרעננות בכל ניווט.
+- **Queries in layout** (`src/app/layout.tsx`): the server now fetches
+  two `count: 'exact'` queries (`messages.is_read=false` and
+  `notifications.is_read=false`) in parallel with the profile, and passes them
+  to Navbar as props. Counts refresh on every navigation.
 
-### 3) 📨 פאנל "התראות והודעות" בדשבורד
+### 3) 📨 "Notifications & Messages" Panel in Dashboard
 
-`src/app/dash/page.tsx` שוכתב:
-- **תיבת התראות חדשה** (`src/c/msg/DashboardClient.tsx` — client island)
-  מציגה את 15 ההתראות האחרונות עם:
-  - אייקון לפי סוג (`new_message`, `new_suggestion`, `new_rating`,
+`src/app/dash/page.tsx` was rewritten:
+- **New notifications box** (`src/c/msg/DashboardClient.tsx` — client island)
+  shows the 15 most recent notifications with:
+  - Icon by type (`new_message`, `new_suggestion`, `new_rating`,
     `song_saved`, `new_follower`).
-  - הבחנה ויזואלית בין נקרא/לא-נקרא (רקע ציאן + נקודה).
-  - לחיצה על התראה → מסמנת אותה כנקראה ומנווטת ליעד הרלוונטי
+  - Visual distinction between read/unread (cyan background + dot).
+  - Clicking a notification → marks it as read and navigates to the relevant destination
     (`new_message`→`/inbox`, `new_suggestion/rating/save`→`/songs/<id>`).
-  - כפתור "סמן הכל כנקרא" עם spinner ועדכון אופטימי.
-  - מנוי Realtime על `notifications` — התראות חדשות מופיעות חי
-    בלי refresh.
-- **תיבת "הודעות אחרונות"** (server-rendered) מציגה את 8 ההודעות
-  האחרונות שלי (יוצאות ונכנסות מעורבבות), כל אחת עם:
-  - אווטאר של הצד השני.
-  - חץ כיוון (`ArrowDownLeft` לנכנסות / `ArrowUpRight` ליוצאות).
-  - תצוגה מקדימה של תוכן ההודעה + זמן יחסי.
-  - תווית "לא נקרא" עם רקע ציאן.
-  - לחיצה → `/inbox?to=<id-of-other>` (השיחה נפתחת מיידית).
-- **מד "הודעות לא נקראו"** נוסף ל-grid הסטטיסטיקות בראש הדשבורד,
-  עם מסגרת ציאן כשיש הודעות לא נקראות (priority highlight).
+  - "Mark all as read" button with spinner and optimistic update.
+  - Realtime subscription on `notifications` — new notifications appear live
+    without refresh.
+- **"Recent Messages" box** (server-rendered) shows my 8 most recent messages
+  (outgoing and incoming mixed), each with:
+  - Avatar of the other party.
+  - Direction arrow (`ArrowDownLeft` for incoming / `ArrowUpRight` for outgoing).
+  - Preview of message content + relative time.
+  - "Unread" badge with cyan background.
+  - Click → `/inbox?to=<id-of-other>` (conversation opens immediately).
+- **"Unread messages" counter** added to the statistics grid at the top of the
+  dashboard, with a cyan border when there are unread messages (priority highlight).
 
-### ⚙️ פעולות ידניות נדרשות מהמפעיל
+### ⚙️ Required Manual Actions for the Operator
 
-יש **שתי מיגרציות חדשות** ב-0.11.32. הריצי **כל אחת בנפרד** ב-Supabase
-→ SQL Editor (לפי הסדר):
+There are **two new migrations** in 0.11.32. Run **each separately** in Supabase
+→ SQL Editor (in order):
 
-1. **`db/m007_message_notification_trigger.sql`** — טריגר שיוצר התראה
-   אוטומטית כשמתקבלת הודעה. **בלעדיו** הדשבורד יציג רשימת התראות ריקה
-   ותווית "לא נקרא" של ההתראות בנאבברה תישאר 0, גם כשמגיעות הודעות.
-   (תווית ההודעות עצמה תעבוד — היא נקראת ישירות מ-`messages`, לא דרך
-   `notifications`.)
+1. **`db/m007_message_notification_trigger.sql`** — trigger that automatically creates
+   a notification when a message is received. **Without it** the dashboard will show
+   an empty notification list and the unread notifications badge in the navbar
+   will stay 0, even when messages arrive.
+   (The messages badge itself will work — it reads directly from `messages`, not `notifications`.)
 
-2. **`db/m008_notifications_realtime.sql`** — מצרף את `notifications`
-   לפבליקציית Realtime. **בלעדיה** הדשבורד והבאדג' של ההתראות יעדכנו
-   רק בניווט / refresh, לא חי.
+2. **`db/m008_notifications_realtime.sql`** — attaches `notifications` to the
+   Realtime publication. **Without it** the dashboard and the notifications badge
+   will update only on navigation/refresh, not live.
 
-שתי המיגרציות idempotent ובטוחות להרצה חוזרת.
+Both migrations are idempotent and safe to run more than once.
 
-> **לא** משנה את הסכמה — `notifications` כבר קיימת מהיום הראשון. רק
-> מצרפים טריגר ופבליקציה.
+> **Does not** change the schema — `notifications` already exists from day one. Only
+> adds a trigger and a publication.
 
-### 🧪 בדיקה
-- `tsc --noEmit` נקי.
-- `next build` עבר (17 עמודים, ללא שגיאות).
-- אודיט: `useRef<T>()` ריק = 0, `useState(() =>` = 0, `console.log` = 0.
-- כל 19 קריאות `.update/.insert/.upsert` נושאות `as never`.
+### 🧪 Testing
+- `tsc --noEmit` clean.
+- `next build` passed (17 pages, no errors).
+- Audit: empty `useRef<T>()` = 0, `useState(() =>` = 0, `console.log` = 0.
+- All 19 `.update/.insert/.upsert` calls carry `as never`.
 
-### 📁 קבצים חדשים / שעודכנו
+### 📁 New / Updated Files
 
-| סטטוס | קובץ |
+| Status | File |
 |---|---|
 | 🆕 | `db/m007_message_notification_trigger.sql` |
 | 🆕 | `db/m008_notifications_realtime.sql` |
 | 🆕 | `src/c/msg/DashboardClient.tsx` |
 | ✏️ | `package.json` (0.11.32) |
-| ✏️ | `src/app/layout.tsx` (+שאילתות ספירה ל-Navbar) |
+| ✏️ | `src/app/layout.tsx` (+count queries for Navbar) |
 | ✏️ | `src/c/lay/Navbar.tsx` (+badges, +realtime, +mobile dot) |
-| ✏️ | `src/c/map/CreatorMap.tsx` (תיקון `window.L` + `default ?? mod` unwrap + fallback) |
-| ✏️ | `src/app/dash/page.tsx` (שני פאנלים חדשים + מד הודעות לא-נקראות) |
+| ✏️ | `src/c/map/CreatorMap.tsx` (fix `window.L` + `default ?? mod` unwrap + fallback) |
+| ✏️ | `src/app/dash/page.tsx` (two new panels + unread messages counter) |
 
 ---
 
-## [0.11.31] — 2026-05-28 — הודעות עובדות, גייטינג אורח עם הקשר, וקלסטרינג + סימבולוגיה במפה
+## [0.11.31] — 2026-05-28 — Messages Working, Contextual Guest Gating, Clustering + Symbology on Map
 
-### 1) 🐛 תיקון קריטי: "שלח הודעה" ליוצר במפה לא עבד
+### 1) 🐛 Critical Fix: "Send Message" to a Creator on the Map Did Not Work
 
-**שורש הבעיה:** ה-popup ביוצר במפה (`src/c/map/CreatorMap.tsx`) שולח את המשתמש
-המחובר אל `/inbox?to=<id>`, אבל לא דף ה-inbox (`src/app/inbox/page.tsx`) ולא
-הרכיב `MessagesClient.tsx` קראו את הפרמטר `to` כלל. התוצאה: הקלקה על "שלח
-הודעה" נחתה על אינבוקס שמציג רק שיחות קיימות — וכשאין שיחה קודמת עם אותו
-יוצר (וזה המקרה הנפוץ — פנייה ראשונה), המסך היה "אין שיחות עדיין" ללא דרך
-להתחיל. אותו ניתוב משמש גם את עמוד שותפי היצירה (`/net`), כך שגם שם נכשל.
+**Root Cause:** The popup in the creator map (`src/c/map/CreatorMap.tsx`) sends the
+logged-in user to `/inbox?to=<id>`, but neither the inbox page (`src/app/inbox/page.tsx`)
+nor the `MessagesClient.tsx` component read the `to` parameter at all. The result:
+clicking "Send message" landed on an inbox showing only existing conversations — and
+when there is no previous conversation with that creator (the common case — a first
+contact), the screen showed "No conversations yet" with no way to start one. The same
+routing is used by the collaborators page (`/net`), so it also failed there.
 
-**תיקון:**
-- `src/app/inbox/page.tsx` — מקבל עכשיו `searchParams`, קורא `?to=<id>`
-  (תומך גם ב-UUID וגם ב-username), טוען את פרופיל הנמען ומעביר אותו ל-
-  `MessagesClient` כ-`initialRecipient`. אם המשתמש לא מחובר — מפנה ל-
-  `/?auth=login&reason=contact&to=<id>` כך שאחרי ההרשמה הוא חוזר אל היעד.
-- `src/c/msg/MessagesClient.tsx` — שכתוב מלא:
-  - תומך ב-prop חדש `initialRecipient` ושותל אותו בסיידבר כ"שיחה טיוטה"
-    גם בלי הודעות קיימות (טקסט "התחל/י שיחה חדשה...").
-  - ה-thread של שיחה ריקה מציג מסך פתיחה ידידותי במקום ריק.
-  - שליחת ההודעה הראשונה עובדת מאותו רגע, ה-state מתעדכן באופן אופטימי,
-    והטיוטה מתחלפת ב-thread רגיל.
-  - הוספת **Supabase Realtime**: מנוי על `INSERT` ב-`public.messages` עם
-    פילטר `recipient_id=eq.<uid>` — הודעות נכנסות מופיעות מיידית בלי
-    רענון. הודעות יוצאות מתווספות מקומית מיד אחרי ה-`insert`.
-  - **סימון "נקרא" אוטומטי** כשפותחים thread עם הודעות לא-נקראות:
-    `is_read=true` ו-`read_at=now()` נשמרים בשרת.
-  - **תווית "לא נקרא"** עם ספירה בסיידבר ליד כל שיחה.
-  - **שיפור מובייל**: 2-pane (סיידבר/חלון שיחה) במקום צד-בצד דחוס.
-  - הודעת שגיאה למשתמש כששליחה נכשלת (לא רק `console.error`).
+**Fix:**
+- `src/app/inbox/page.tsx` — now accepts `searchParams`, reads `?to=<id>`
+  (supports both UUID and username), loads the recipient's profile and passes it to
+  `MessagesClient` as `initialRecipient`. If the user is not logged in — redirects to
+  `/?auth=login&reason=contact&to=<id>` so after registration they return to the target.
+- `src/c/msg/MessagesClient.tsx` — full rewrite:
+  - Supports new `initialRecipient` prop and plants it in the sidebar as a "draft conversation"
+    even without existing messages (text "Start a new conversation...").
+  - Empty conversation thread shows a friendly opening screen instead of a blank page.
+  - Sending the first message works immediately, state updates optimistically,
+    and the draft is replaced by a regular thread.
+  - Added **Supabase Realtime**: subscription to `INSERT` on `public.messages` with
+    filter `recipient_id=eq.<uid>` — incoming messages appear instantly without
+    refresh. Outgoing messages are added locally immediately after the `insert`.
+  - **Automatic "read" marking** when opening a thread with unread messages:
+    `is_read=true` and `read_at=now()` are saved on the server.
+  - **Unread badge** with count in the sidebar next to each conversation.
+  - **Mobile improvement**: 2-pane (sidebar/chat window) instead of cramped side-by-side.
+  - User-facing error message when sending fails (not just `console.error`).
 
-### 2) 🚪 גייטינג אורח עם הסבר — לא יותר חסימה אילמת
+### 2) 🚪 Guest Gating With Explanation — No More Silent Blocking
 
-**שורש הבעיה:** ה-popup ביוצר נתן לאורח קישור `/?auth=login&reason=contact`,
-אבל `AuthModalTrigger.tsx` עיבד `reason` רק כאשר קיים גם `error=...`. בלי
-error, הפרמטר התעלם — המודאל נפתח בלי הסבר עברי אחד מדוע ההרשמה נדרשת.
-בעמוד `/net` המצב היה חמור יותר: הקישור לאורחים בכלל לא נשא `reason`.
+**Root Cause:** The creator popup gave guests a link `/?auth=login&reason=contact`,
+but `AuthModalTrigger.tsx` only processed `reason` when there was also an `error=...`.
+Without an error, the parameter was ignored — the modal opened with no Hebrew
+explanation of why registration was required.
+On the `/net` page the situation was worse: the guest link didn't carry `reason` at all.
 
-**תיקון:**
-- `src/c/auth/AuthModalTrigger.tsx` — נוספה הפונקציה `mapAuthReason()`
-  שממירה את `reason` (gating, לא שגיאה) להסבר עברי לפי הפעולה החסומה.
-  כיום נתמכים: `contact`, `message`, `map`, `rate`, `save`, `suggest`,
-  `upload`, `download`. הוספת reason חדש = שורה אחת בלבד.
-- `src/c/auth/AuthModal.tsx` — נוסף prop `initialInfo` שמוצג כבאנר ציאן
-  (לא אדום-שגיאה) מעל הטופס. נפרד לחלוטין מ-`initialError`.
-- `src/app/layout.tsx` — `AuthModalTrigger` הועבר ל-layout הגלובלי (היה
-  רק בעמוד הבית), כך ש-`/?auth=login&reason=…` עובד מכל דף בלי לסמוך
-  על הניווט לעבור קודם דרך `/`.
-- `src/app/net/page.tsx` — קישור האורח מעודכן ל-
+**Fix:**
+- `src/c/auth/AuthModalTrigger.tsx` — added `mapAuthReason()` function
+  that maps `reason` (a gating cause, not an error) to a Hebrew explanation
+  based on the blocked action. Currently supported: `contact`, `message`, `map`,
+  `rate`, `save`, `suggest`, `upload`, `download`. Adding a new reason = one line.
+- `src/c/auth/AuthModal.tsx` — added `initialInfo` prop displayed as a cyan banner
+  (not a red error) above the form. Completely separate from `initialError`.
+- `src/app/layout.tsx` — `AuthModalTrigger` moved to the global layout (it was
+  only on the home page), so `/?auth=login&reason=…` works from any page without
+  relying on navigation going through `/` first.
+- `src/app/net/page.tsx` — guest link updated to
   `/?auth=login&reason=contact&to=<id>`.
-- `src/c/map/CreatorMap.tsx` — קישור האורח ב-popup מעביר עכשיו גם `&to=<id>`
-  כדי לאפשר deep-link אחרי הרשמה (`/inbox` כבר יודע לקרוא את זה).
+- `src/c/map/CreatorMap.tsx` — guest link in popup now also passes `&to=<id>`
+  to enable deep-linking after registration (`/inbox` already knows how to read it).
 
-### 3) 🗺️ קלסטרינג + סימבולוגיה במפת היוצרים
+### 3) 🗺️ Clustering + Symbology on the Creator Map
 
-עד גרסה זו, כל הסמנים נראו זהים בצורתם — אותו עיגול עם אות ראשית של השם,
-רק הגרדיינט (הצבע) השתנה לפי קטגוריה. למשתמשים עם עיוורון צבעים זה לא
-מספיק, ובאזורים צפופים (גוש דן) סמנים נערמו זה על זה.
+Until this version, all markers looked identical in shape — the same circle with the
+first letter of the name, only the gradient (color) changed by category. For users
+with color blindness this was insufficient, and in dense areas (Greater Tel Aviv)
+markers were stacked on top of each other.
 
-**שינוי ב-`src/c/map/CreatorMap.tsx`:**
+**Change in `src/c/map/CreatorMap.tsx`:**
 
-- **קלסטרינג** דרך `leaflet.markercluster`:
-  - Markers הקרובים זה לזה מתאחדים לעיגול אחד עם המספר.
-  - `maxClusterRadius: 50`, `disableClusteringAtZoom: 14` — בהגדלת תצוגה
-    הקבוצה מתפצלת מעצמה.
-  - אייקון הקלאסטר זוהר בגרדיינט ציאן→סגול, גדל לפי כמות (40/48/56/64).
-  - לחיצה על יוצר ברשימת הצד מפעילה `zoomToShowLayer` — הקלאסטר שמכיל
-    אותו נפתח אוטומטית והפופ-אפ נפתח.
-- **צורות שונות** (לא רק צבעים) לפי קטגוריה:
-  - זמרים = **עיגול** (מיקרופון)
-  - מפיקים = **משושה** (פוטנציומטרים)
-  - נגנים = **ריבוע מעוגל** (גיטרה+תווים)
-  - כותבים = **מעוין** (עט)
-  - אחר = **מחומש** (כוכב)
-- **אייקון SVG פנימי** לכל קטגוריה (במקום אות ראשית — האייקון אוניברסלי).
-- מקרא (legend) משתמש באותה צורה כקטן כדי לעזור לקריאת המפה.
-- ה-`useRef`-ים של leaflet טופסו ב-`any` במקום `unknown` כדי לפשט את
-  הקריאות ל-`markerClusterGroup` ולמנוע casts חוזרים — כל קריאה עדיין
-  עטופה ב-`as any` או רץ דרך type guard.
+- **Clustering** via `leaflet.markercluster`:
+  - Nearby markers merge into a single circle showing the count.
+  - `maxClusterRadius: 50`, `disableClusteringAtZoom: 14` — zooming in causes
+    the cluster to split automatically.
+  - The cluster icon glows with a cyan→violet gradient, grows by count (40/48/56/64).
+  - Clicking a creator in the side list triggers `zoomToShowLayer` — the cluster
+    containing them opens automatically and the popup is opened.
+- **Different shapes** (not just colors) by category:
+  - Singers = **circle** (microphone)
+  - Producers = **hexagon** (dials)
+  - Musicians = **rounded square** (guitar+notes)
+  - Writers = **diamond** (pen)
+  - Other = **pentagon** (star)
+- **SVG icon inside** each category (replacing the initial letter — the icon is universal).
+- The legend (key) uses the same shape scaled down to help read the map.
+- `useRef`s for leaflet were typed as `any` instead of `unknown` to simplify
+  calls to `markerClusterGroup` and avoid repeated casts — each call is still
+  wrapped in `as any` or runs through a type guard.
 
-### ⚙️ פעולות ידניות נדרשות מהמפעיל
+### ⚙️ Required Manual Actions for the Operator
 
-1. **התקנת תלות חדשה** — קומפילציה כבר תושלם בלי בעיה כי הוספנו את
-   `leaflet.markercluster` ל-`package.json`. ב-Vercel/Netlify ה-deploy
-   הבא יריץ `npm install` ויביא אותה אוטומטית. בסביבה מקומית: `npm install`.
+1. **New dependency installed** — compilation will already succeed because
+   `leaflet.markercluster` was added to `package.json`. On Vercel/Netlify the
+   next deploy will run `npm install` and fetch it automatically. Locally: `npm install`.
 
-2. **מיגרציה ל-Realtime** — הריצי **פעם אחת** ב-Supabase → SQL Editor את
-   הקובץ:
-   - **`db/m006_messages_realtime.sql`** — מצרף את `public.messages`
-     ל-publication `supabase_realtime` ומגדיר `REPLICA IDENTITY FULL`.
-     בלי המיגרציה הזו, הצ'אט יעבוד אחרי refresh, אבל הודעות נכנסות **לא**
-     יופיעו "חי" אצל הצד השני. המיגרציה idempotent ובטוחה להרצה חוזרת.
+2. **Realtime migration** — run **once** in Supabase → SQL Editor:
+   - **`db/m006_messages_realtime.sql`** — attaches `public.messages`
+     to the `supabase_realtime` publication and sets `REPLICA IDENTITY FULL`.
+     Without this migration, the chat will work after refresh, but incoming messages
+     will **not** appear live for the other party. The migration is idempotent
+     and safe to run more than once.
 
-3. **בדיקה**: אחרי ה-deploy, יוצר A פותח אינבוקס מול יוצר B (`/inbox?to=<id-of-B>`),
-   יוצר B (מחשב אחר/לשונית פרטית) מקליד הודעה — ההודעה אצל A מופיעה
-   בלי refresh.
+3. **Test**: after deploy, creator A opens inbox with creator B (`/inbox?to=<id-of-B>`),
+   creator B (different machine/private tab) types a message — it appears for A
+   without refresh.
 
-> **אין** שינוי סכמה — `messages` כבר קיימת, רק ההגדרה של publication שלה
-> משתנה.
+> **No** schema change — `messages` already exists, only its publication definition changes.
 
-### 🧪 בדיקה
-- `tsc --noEmit` נקי.
-- `next build` עבר (17 עמודים, ללא שגיאות).
-- אודיט: `useRef<T>()` ריק = 0, `useState(() =>` = 0, `console.log` = 0.
-- כל קריאת `.update/.insert/.upsert` (17 כולל החדשות) נושאת `as never`.
+### 🧪 Testing
+- `tsc --noEmit` clean.
+- `next build` passed (17 pages, no errors).
+- Audit: empty `useRef<T>()` = 0, `useState(() =>` = 0, `console.log` = 0.
+- All `.update/.insert/.upsert` calls (17 including new ones) carry `as never`.
 
-### 📁 קבצים חדשים / שעודכנו
+### 📁 New / Updated Files
 
-| סטטוס | קובץ |
+| Status | File |
 |---|---|
 | 🆕 | `db/m006_messages_realtime.sql` |
 | ✏️ | `package.json` (0.11.31, +`leaflet.markercluster`, +`@types/leaflet.markercluster`) |
-| ✏️ | `src/app/layout.tsx` (+CSS markercluster, +AuthModalTrigger גלובלי) |
-| ✏️ | `src/app/page.tsx` (הוסר Trigger כפול) |
-| ✏️ | `src/app/inbox/page.tsx` (קריאת `?to=…`) |
-| ✏️ | `src/app/net/page.tsx` (קישור אורח עם reason+to) |
+| ✏️ | `src/app/layout.tsx` (+CSS markercluster, +AuthModalTrigger global) |
+| ✏️ | `src/app/page.tsx` (removed duplicate Trigger) |
+| ✏️ | `src/app/inbox/page.tsx` (reads `?to=…`) |
+| ✏️ | `src/app/net/page.tsx` (guest link with reason+to) |
 | ✏️ | `src/c/auth/AuthModal.tsx` (+initialInfo) |
 | ✏️ | `src/c/auth/AuthModalTrigger.tsx` (+mapAuthReason) |
-| ✏️ | `src/c/msg/MessagesClient.tsx` (שכתוב מלא — initialRecipient, realtime, mark-as-read, mobile pane) |
+| ✏️ | `src/c/msg/MessagesClient.tsx` (full rewrite — initialRecipient, realtime, mark-as-read, mobile pane) |
 | ✏️ | `src/c/map/CreatorMap.tsx` (clustering + per-category shapes) |
 
 ---
 
-## [0.11.30] — 2026-05-28 — מפת יוצרים: תיקון תצוגה, סנכרון עיר↔מפה, ו-UX
+## [0.11.30] — 2026-05-28 — Creator Map: Display Fix, City↔Map Sync, UX
 
-### 1) 🐛 תיקון: היוצר לא הופיע על המפה אחרי דקירת מיקום
+### 1) 🐛 Fix: Creator Did Not Appear on Map After Pinning a Location
 
-**שורש הבעיה:** מצב מירוץ (race condition) באתחול. אפקט הסמנים בדק
-`if (!mapInstanceRef.current) return` — אך אתחול Leaflet הוא אסינכרוני
-(`import('leaflet')`), כך שברגע שהאפקט רץ המפה עוד לא הייתה קיימת, הוא יצא מוקדם,
-ומכיוון שה-dependencies שלו לא השתנו אחר כך — הוא **מעולם לא רץ שוב**. התוצאה: המפה
-נשארה ריקה גם כשהיו יוצרים להציג (כולל אחרי שמירת מיקום ו-reload).
+**Root Cause:** Race condition during initialization. The marker effect checked
+`if (!mapInstanceRef.current) return` — but Leaflet initialization is asynchronous
+(`import('leaflet')`), so when the effect ran the map didn't exist yet, it exited early,
+and since its dependencies didn't change afterwards — it **never ran again**. The result:
+the map stayed empty even when there were creators to display (including after saving
+a location and reloading).
 
-**תיקון:** נוסף דגל `mapReady` שנדלק בסיום אתחול המפה ונכלל ב-dependencies של אפקט
-הסמנים, כך שהסמנים נבנים ברגע שהמפה מוכנה.
+**Fix:** A `mapReady` flag was added that turns on at the end of map initialization
+and is included in the marker effect's dependencies, so markers are built the moment
+the map is ready.
 
-### 2) 🔄 סנכרון עיר ↔ מפה (פרופיל כמקור אמת יחיד)
+### 2) 🔄 City ↔ Map Sync (Profile as Single Source of Truth)
 
-- **עיר בפרופיל → הופעה אוטומטית במפה:** בעת שמירת הפרופיל, אם מולא שדה "עיר",
-  המערכת ממירה אותו לקואורדינטות (geocoding דרך OSM) ומגדירה אוטומטית
-  `map_lat/map_lng/map_location_label` ו-`show_on_map=true`. כלומר — מילוי העיר
-  מעלה את היוצר למפה ללא שום צעד נוסף.
-- **דקירת מיקום במפה → נרשמת בפרופיל:** מודאל קביעת המיקום כבר שמר קואורדינטות;
-  עכשיו הוא גם מבצע reverse-geocoding ושומר את **שם העיר** בשדה `city` בפרופיל,
-  כך שהדקירה נרשמת כמיקום המשוער גם בפרטי היוצר.
-- נוסף helper משותף `src/lib/geo.ts` (geocode + reverse-geocode ממוקדי ישראל).
+- **City in profile → automatic map appearance:** when saving the profile, if the "city"
+  field was filled, the system converts it to coordinates (geocoding via OSM) and automatically
+  sets `map_lat/map_lng/map_location_label` and `show_on_map=true`. That is — filling in the
+  city puts the creator on the map with no extra steps.
+- **Pinning a location on map → recorded in profile:** the location modal was already saving
+  coordinates; now it also performs reverse-geocoding and saves the **city name** to the `city`
+  field in the profile, so a pin is recorded as the approximate location in creator details.
+- Added shared helper `src/lib/geo.ts` (geocode + reverse-geocode focused on Israel).
 
-### 3) 🧭 שיפורי UX במפה
+### 3) 🧭 UX Improvements on the Map
 
-- **רמז בריחוף (hover):** למשתמש מחובר, בריחוף מעל המפה מופיע ליד הסמן רמז
-  "לחץ/י כדי לדקור את מיקומך כאן" (+ סמן crosshair).
-- **הסרה/שינוי מיקום:** כפתור "הסר אותי מהמפה" מופיע למי שכבר על המפה (מנקה
-  `show_on_map` והקואורדינטות). שינוי מיקום = לחיצה חוזרת על המפה.
-- **הוראות שימוש בתחתית המפה:** פאנל בשלושה חלקים — איך מעלים את עצמך, איך
-  משנים/מסירים מיקום, ואיך מוצאים יוצרים ויוצרים איתם קשר.
+- **Hover hint:** for logged-in users, hovering over the map shows a tooltip near the cursor
+  "Click to pin your location here" (+ crosshair cursor).
+- **Remove/change location:** a "Remove me from the map" button appears for those already on it
+  (clears `show_on_map` and coordinates). Changing location = clicking the map again.
+- **Usage instructions at bottom of map:** a three-part panel — how to put yourself on the map,
+  how to change/remove location, and how to find creators and contact them.
 
-### ⚙️ פעולה ידנית נדרשת
-**אין.** גרסה זו לא משנה סכמה — היא משתמשת בעמודות הקיימות
-(`map_lat`, `map_lng`, `map_location_label`, `show_on_map`, `city`). רק לדחוף את
-הקוד ל-Vercel.
+### ⚙️ Manual Action Required
+**None.** This version does not change the schema — it uses the existing columns
+(`map_lat`, `map_lng`, `map_location_label`, `show_on_map`, `city`). Just push the
+code to Vercel.
 
-> הערה: יוצרים שמילאו "עיר" **לפני** הגרסה הזו לא יקבלו קואורדינטות רטרואקטיבית —
-> הם יופיעו על המפה ברגע שישמרו שוב את הפרופיל או ידקרו מיקום.
+> Note: creators who filled in "city" **before** this version will not get coordinates
+> retroactively — they will appear on the map the moment they save their profile again
+> or pin a location.
 
-### 🧪 בדיקה
-- `tsc --noEmit` נקי; `next build` עבר (17 עמודים).
-- אודיט: `useRef<T>()` ריק = 0, `useState(() =>` = 0, `console.log` = 0.
-
----
-
-## [0.11.29] — 2026-05-28 — מפת יוצרים, תגובות עם קבצים, ומילות שיר
-
-### 1) 🗺️ מפת היוצרים — תיקון "היוצרים לא מופיעים" + שדרוג אינטראקטיביות
-
-**שורש הבעיה:** עמודות `map_lat` / `map_lng` הן מסוג `DECIMAL` ב-Postgres, ו-Supabase
-מחזיר ערכים מספריים כאלה כ**מחרוזות** (`"31.5"`) ולא כמספרים. Leaflet דורש מספרים
-אמיתיים — לכן הסמנים מוקמו ב-`NaN` ופשוט לא הוצגו, למרות שהנתונים היו תקינים.
-
-**תיקון:** ב-`src/app/map/page.tsx` הקואורדינטות עוברות עכשיו `Number()` עם סינון
-ערכים לא תקינים (`Number.isFinite`).
-
-**שדרוג אינטראקטיביות (`CreatorMap.tsx`):**
-- נוסף **פאנל רשימת יוצרים** לצד המפה, מסונכרן עם הסינון. לחיצה על יוצר ברשימה
-  מטיסה את המפה אליו (`flyTo`) ופותחת את החלון הקופץ שלו.
-- מקרא צבעים לפי קטגוריית מומחיות (זמרים / מפיקים / נגנים / כותבים).
-- מצבי ריק ברורים ("אין יוצרים שתואמים את הסינון" / "עדיין אין יוצרים על המפה").
-- מניעת הזרקת HTML בחלונות הקופצים (escaping של שמות/ביו/תגיות).
-
-### 2) 💬 תגובות והצעות — תמיכה בקבצים (לא רק טקסט)
-
-עד כה ניתן היה להגיב בטקסט בלבד (ובנוסף קוד הקטגוריות הישן לא תאם את ה-enum
-במסד הנתונים, מה שעלול היה להכשיל שליחה).
-
-**מעכשיו (`SongSuggestions.tsx`):** כל תגובה יכולה לכלול **טקסט + קובץ + קישור**:
-- קובץ אודיו (עד 20MB), וידאו (עד 100MB), או מסמך/PDF (עד 2MB).
-- אודיו ווידאו מתנגנים **ישירות בתוך התגובה** (נגן מובנה דרך signed URL).
-- מסמכים מוצגים כקישור הורדה.
-- אורחים רואים את הטקסט אך מקבלים הודעת "התחבר/י כדי לגשת לקובץ" (גישה לקובץ
-  דורשת התחברות — תואם מודל ההרשאות).
-- `suggestion_type` נגזר אוטומטית מהקובץ (audio/video/file/link/text).
-
-הקבצים נשמרים ב-bucket הקיים `suggestion-files` בנתיב `{uid}/{songId}/{ts}_{name}`.
-
-### 3) 📝 מילות שיר בהעלאה ובעריכה
-
-- נוספה עמודה `lyrics` לטבלת `songs`.
-- שדה "מילות השיר" נוסף לטופס ההעלאה (`UploadSongForm`) ולטופס העריכה
-  (`EditSongForm`), והמילים מוצגות בעמוד השיר תוך שמירת שבירות שורה.
-
-### 🧹 ניקיון
-- הוסרו כל קריאות `console.log` מקוד הפרודקשן (היו ב-`UploadSongForm`).
-- מגבלת קובץ האודיו בהעלאה תוקנה מ-50MB ל-20MB בהתאם לחוקי הפרויקט.
-
-### ⚙️ פעולה ידנית נדרשת מהמפעיל (Supabase → SQL Editor)
-הרץ את שתי המיגרציות הבאות פעם אחת על ה-production:
-1. **`db/m004_song_lyrics.sql`** — מוסיף את עמודת `lyrics`.
-2. **`db/m005_suggestion_file_enum.sql`** — מוסיף את הערך `'file'` ל-enum.
-   ⚠️ קובץ זה **בלי** `BEGIN/COMMIT` בכוונה (אי אפשר להריץ `ALTER TYPE ADD VALUE`
-   בתוך טרנזקציה) — הרץ אותו בנפרד.
-
-לא נדרשים שינויים ב-env, ב-buckets (כולם כבר קיימים), או ב-Google/OAuth.
-
-### 🧪 בדיקה
-- `tsc --noEmit` נקי; `next build` עבר (17 עמודים, lint תקין).
-- אודיט hooks: `useRef<T>()` ריק = 0, `useState(() =>` = 0, `console.log` = 0.
+### 🧪 Testing
+- `tsc --noEmit` clean; `next build` passed (17 pages).
+- Audit: empty `useRef<T>()` = 0, `useState(() =>` = 0, `console.log` = 0.
 
 ---
 
-## [0.11.28] — 2026-05-28 — תיקון קריטי: הרשמה/התחברות עם Google נכשלה לכל משתמש חדש
+## [0.11.29] — 2026-05-28 — Creator Map, Suggestions With Files, and Song Lyrics
 
-### 🐛 מה היה שבור
-משתמשים חדשים (גם Google OAuth וגם אימייל/סיסמה) **לא הצליחו להירשם**: הם הוחזרו
-לדף הבית בלי חשבון ובלי הודעת שגיאה. רק בעל הפרויקט הצליח להתחבר.
+### 1) 🗺️ Creator Map — Fix "Creators Not Appearing" + Interactivity Upgrade
 
-### 🔍 שורש הבעיה (root cause)
-הפונקציה `handle_new_user()` הוגדרה `SECURITY DEFINER` אך **ללא `SET search_path`**.
-פונקציית `SECURITY DEFINER` רצה עם ה-`search_path` של המגדיר (`supabase_admin`),
-שאינו כולל את הסכמה `public`. לכן `INSERT INTO profiles` נכשל ("relation does not
-exist"), הטריגר זרק חריגה, ומכיוון שהוא `AFTER INSERT` באותה טרנזקציה — **כל ה-INSERT
-ל-`auth.users` בוטל (rollback)**. התוצאה: אף משתמש חדש לא נוצר.
+**Root Cause:** The `map_lat` / `map_lng` columns are `DECIMAL` type in Postgres, and
+Supabase returns such numeric values as **strings** (`"31.5"`) rather than numbers.
+Leaflet requires actual numbers — so markers were placed at `NaN` and simply not displayed,
+even though the data was correct.
 
-**למה דווקא בעל הפרויקט הצליח?** שורת ה-`auth.users` שלו כבר הייתה קיימת, כך שהטריגר
-לא רץ שוב בהתחברות — ולכן רק הוא לא נתקל בבאג.
+**Fix:** In `src/app/map/page.tsx` the coordinates now go through `Number()` with filtering
+of invalid values (`Number.isFinite`).
 
-### 🔧 מה שונה
-- **`db/m003_fix_handle_new_user.sql`** (מיגרציה חדשה — חובה להריץ): מגדירה מחדש את
-  `handle_new_user()` עם:
-  - `SET search_path = public, pg_temp` ← **התיקון העיקרי**
-  - הפניות מלאות לסכמה (`public.profiles`)
-  - שם משתמש חלופי בטוח כשחלק־האימייל ריק/לא לטיני (למשל אימייל בעברית)
-  - `ON CONFLICT (id) DO NOTHING` ל-idempotency
-  - בלוק `EXCEPTION` שמבטיח שכשל ביצירת פרופיל **לעולם לא יחסום יותר** יצירת משתמש
-  - **Backfill**: יוצרת פרופילים לכל `auth.users` שנותרו בלי פרופיל
-- **`db/schema.sql`**: הפונקציה הקנונית עודכנה לאותה גרסה (לסביבות חדשות).
-- **`src/app/auth/callback/route.ts`**: כבר לא בולע שגיאות. שגיאת ספק/החלפת קוד
-  מועברת חזרה ל-`/?auth=login&error=…&reason=…` כדי שהמשתמש יראה הסבר.
-- **`src/c/auth/AuthModalTrigger.tsx` + `AuthModal.tsx`**: קוראים את פרמטרי השגיאה,
-  מתרגמים אותם להודעה בעברית ומציגים אותה במודאל (סוף ל"כשל שקט").
+**Interactivity upgrade (`CreatorMap.tsx`):**
+- Added a **creator list panel** alongside the map, synchronized with filtering. Clicking a
+  creator in the list flies the map to them (`flyTo`) and opens their popup.
+- Color legend by expertise category (singers / producers / musicians / writers).
+- Clear empty states ("No creators match the filter" / "No creators on the map yet").
+- Preventing HTML injection in popups (escaping names/bio/tags).
 
-### ⚙️ פעולה ידנית נדרשת מהמפעיל
-1. **Supabase → SQL Editor**: הרץ את `db/m003_fix_handle_new_user.sql` פעם אחת על
-   ה-production. ודא ששתי בדיקות ה-VERIFICATION בתחתית הקובץ מחזירות תקין
-   (`proconfig` כולל `search_path`, וכמות המשתמשים בלי פרופיל = 0).
-2. אין שינוי ב-env vars ואין צורך ב-redeploy מיוחד מעבר לדחיפת הקוד החדש ל-Vercel.
+### 2) 💬 Suggestions and Reactions — File Support (Not Just Text)
 
-### 🧪 בדיקה
-- TypeScript: `tsc --noEmit` עובר נקי.
-- אודיט hooks: `useRef<T>()` ריק = 0, `useState(() =>` = 0.
+Until now, reactions could only be text (and the old category code didn't match the DB enum,
+which could have caused send failures).
+
+**From now on (`SongSuggestions.tsx`):** each reaction can include **text + file + link**:
+- Audio file (up to 20MB), video (up to 100MB), or document/PDF (up to 2MB).
+- Audio and video play **directly inside the reaction** (inline player via signed URL).
+- Documents are shown as a download link.
+- Guests see the text but get a "Sign in to access the file" message (file access
+  requires login — consistent with the permissions model).
+- `suggestion_type` is derived automatically from the file (audio/video/file/link/text).
+
+Files are saved in the existing `suggestion-files` bucket at path `{uid}/{songId}/{ts}_{name}`.
+
+### 3) 📝 Song Lyrics in Upload and Edit
+
+- Added `lyrics` column to the `songs` table.
+- "Song lyrics" field added to the upload form (`UploadSongForm`) and edit form
+  (`EditSongForm`), and lyrics are displayed on the song page preserving line breaks.
+
+### 🧹 Cleanup
+- Removed all `console.log` calls from production code (were in `UploadSongForm`).
+- Audio file upload limit corrected from 50MB to 20MB per project rules.
+
+### ⚙️ Required Manual Action (Supabase → SQL Editor)
+Run these two migrations once on production:
+1. **`db/m004_song_lyrics.sql`** — adds the `lyrics` column.
+2. **`db/m005_suggestion_file_enum.sql`** — adds the `'file'` value to the enum.
+   ⚠️ This file intentionally has **no** `BEGIN/COMMIT` (`ALTER TYPE ADD VALUE`
+   cannot run inside a transaction) — run it separately.
+
+No env, bucket (all already exist), or Google/OAuth changes required.
+
+### 🧪 Testing
+- `tsc --noEmit` clean; `next build` passed (17 pages, lint valid).
+- Hooks audit: empty `useRef<T>()` = 0, `useState(() =>` = 0, `console.log` = 0.
+
+---
+
+## [0.11.28] — 2026-05-28 — Critical Fix: Google Sign-Up/Sign-In Failed for Every New User
+
+### 🐛 What Was Broken
+New users (both Google OAuth and email/password) **could not register**: they were
+returned to the home page with no account and no error message. Only the project
+owner could log in.
+
+### 🔍 Root Cause
+The `handle_new_user()` function was defined `SECURITY DEFINER` but **without `SET search_path`**.
+A `SECURITY DEFINER` function runs with the `search_path` of the definer (`supabase_admin`),
+which does not include the `public` schema. So `INSERT INTO profiles` failed ("relation does not
+exist"), the trigger threw an exception, and since it's `AFTER INSERT` in the same transaction —
+**the entire INSERT to `auth.users` was rolled back**. The result: no new user was ever created.
+
+**Why did the project owner succeed?** Their `auth.users` row already existed, so the trigger
+didn't run again on login — meaning only they were unaffected by the bug.
+
+### 🔧 What Changed
+- **`db/m003_fix_handle_new_user.sql`** (new migration — mandatory to run): redefines
+  `handle_new_user()` with:
+  - `SET search_path = public, pg_temp` ← **the main fix**
+  - Full schema references (`public.profiles`)
+  - A safe fallback username when the email part is empty/non-Latin (e.g. Hebrew email)
+  - `ON CONFLICT (id) DO NOTHING` for idempotency
+  - An `EXCEPTION` block ensuring that a profile creation failure **will never again
+    block** user creation
+  - **Backfill**: creates profiles for any `auth.users` left without a profile
+- **`db/schema.sql`**: the canonical function updated to the same version (for new environments).
+- **`src/app/auth/callback/route.ts`**: no longer swallows errors. Provider/code exchange errors
+  are forwarded back to `/?auth=login&error=…&reason=…` so the user sees an explanation.
+- **`src/c/auth/AuthModalTrigger.tsx` + `AuthModal.tsx`**: read the error parameters,
+  translate them to a Hebrew message, and display it in the modal (end of "silent failure").
+
+### ⚙️ Required Manual Action for the Operator
+1. **Supabase → SQL Editor**: run `db/m003_fix_handle_new_user.sql` once on production.
+   Verify that both VERIFICATION checks at the bottom of the file return valid results
+   (`proconfig` contains `search_path`, and the count of users without a profile = 0).
+2. No env var changes and no special redeploy beyond pushing the new code to Vercel.
+
+### 🧪 Testing
+- TypeScript: `tsc --noEmit` passes cleanly.
+- Hooks audit: empty `useRef<T>()` = 0, `useState(() =>` = 0.
 
 ---
 
 ## [0.11.27] — 2026-05-27 — Guest UX, Audio Access & React Hooks Cleanup
 
-### 🎯 מה השתנה ולמה
+### 🎯 What Changed and Why
 
-הגרסה הזו פותרת **שלוש בעיות מוצריות** שדווחו:
+This version resolves **three reported product issues**:
 
-1. **משתמשים לא רשומים לא הצליחו להאזין לשירים שהועלו כקובץ** (קישורי YouTube/Spotify כן עבדו) — בעיה ב-RLS של ה-Storage.
-2. **לא הייתה תקשורת ברורה למה פעולות חסומות** למשתמשים לא רשומים, ולכן המשתמש לא ידע שההרשמה תסיר את החסימה.
-3. **באג לוגי ב-`SetLocationModal.tsx`** — `useState(() => …)` במקום `useEffect(() => …)` גרם לכך שכאשר ה-modal נפתח שוב, הכתובת לא נטענה מחדש.
+1. **Unregistered users could not listen to songs uploaded as files** (YouTube/Spotify links worked) — an RLS bug in Storage.
+2. **No clear communication about why actions were blocked** for unregistered users, so the user didn't know that registering would remove the block.
+3. **Logic bug in `SetLocationModal.tsx`** — `useState(() => …)` instead of `useEffect(() => …)` caused the address not to reload when the modal was reopened.
 
-### 🔓 שינוי במודל הרשאות האזנה (קריטי)
+### 🔓 Change to the Listening Permissions Model (Critical)
 
-**לפני:** ה-bucket `song-files` חסם קריאה ל-anon לחלוטין → `createSignedUrl` נכשל למשתמשים לא רשומים → הנגן הפנימי נשאר ריק. רק קישורי YouTube/Spotify (שעוקפים את ה-bucket) עבדו.
+**Before:** The `song-files` bucket blocked all reads for anon completely → `createSignedUrl` failed for unregistered users → the internal player was blank. Only YouTube/Spotify links (which bypass the bucket) worked.
 
-**אחרי:** policy חדשה ב-storage שמאפשרת קריאה (`SELECT`) של קובץ אם הקובץ שייך לשיר שמסומן `is_public = true`, **או** אם המשתמש הוא בעל הקובץ.
+**After:** A new storage policy that allows reading (`SELECT`) a file if the file belongs to a song marked `is_public = true`, **or** if the user is the file owner.
 
 ```sql
 -- db/m002_public_song_files_select.sql
@@ -706,52 +706,54 @@ CREATE POLICY "song_files_select_public_or_owner"
   );
 ```
 
-**מודל הגישה החדש (חלות על כל הפרויקט):**
+**New Access Model (applies to the whole project):**
 
-| פעולה | אורח | משתמש רשום |
+| Action | Guest | Registered user |
 |---|---|---|
-| צפייה במפת היוצרים | ✅ | ✅ |
-| צפייה בפרופיל יוצר | ✅ | ✅ |
-| **האזנה לשיר פומבי (קובץ)** | ✅ **(חדש)** | ✅ |
-| צפייה ב-YouTube/Spotify embed | ✅ | ✅ |
-| צפייה בהצעות/תגובות לשיר | ✅ | ✅ |
-| דירוג שיר | ❌ → אזהרה | ✅ |
-| שמירה למשמורים | ❌ → אזהרה | ✅ |
-| הוספת הצעה/תגובה | ❌ → אזהרה | ✅ |
-| **הורדת קובץ למחשב** | ❌ → אזהרה | ✅ |
-| שליחת הודעה ליוצר | ❌ → אזהרה | ✅ |
-| הופעה על המפה | ❌ → אזהרה | ✅ |
-| העלאת תוכן | ❌ → redirect | ✅ |
+| View creator map | ✅ | ✅ |
+| View creator profile | ✅ | ✅ |
+| **Listen to a public song (file)** | ✅ **(new)** | ✅ |
+| View YouTube/Spotify embed | ✅ | ✅ |
+| View suggestions/reactions on a song | ✅ | ✅ |
+| Rate a song | ❌ → warning | ✅ |
+| Save to favorites | ❌ → warning | ✅ |
+| Add suggestion/reaction | ❌ → warning | ✅ |
+| **Download a file to device** | ❌ → warning | ✅ |
+| Send a message to a creator | ❌ → warning | ✅ |
+| Appear on the map | ❌ → warning | ✅ |
+| Upload content | ❌ → redirect | ✅ |
 
-### 🆕 תשתית UI לאזהרות אורחים: רכיב `GuestPrompt`
+### 🆕 Guest Warning UI Infrastructure: `GuestPrompt` Component
 
-נוצר רכיב יחיד שמרכז את כל הודעות "התחבר/י כדי…":
+A single component created to centralize all "sign in to…" messages:
 
-- **`src/c/ui/GuestPrompt.tsx`** עם שתי גרסאות:
-  - `variant="inline"` — קישור קטן ליד פעולה חסומה (לדוגמה, ליד דירוג)
-  - `variant="banner"` — callout מלא עם כפתורי "התחברות" ו"הרשמה חדשה" (לדוגמה, מעל אזור הוספת הצעה)
-- כל הודעה מסבירה ש**"ההרשמה חינמית ולוקחת פחות מדקה — אחרי שתירשם/י, החסימה תוסר אוטומטית"**.
-- כל אזהרה כוללת `aria-label` ו-`title` תקינים לנגישות.
+- **`src/c/ui/GuestPrompt.tsx`** with two variants:
+  - `variant="inline"` — small link next to a blocked action (e.g. next to a rating)
+  - `variant="banner"` — full callout with "Sign in" and "Register" buttons (e.g. above the suggestion area)
+- Every message explains that **"registration is free and takes less than a minute — once registered, the block is automatically removed"**.
+- Every warning includes valid `aria-label` and `title` for accessibility.
 
-### 🆕 דירוג אינטראקטיבי בעמוד שיר
+### 🆕 Interactive Rating on Song Page
 
-- נוסף רכיב **`src/c/sng/SongRatingControl.tsx`** עם 4 מצבים ברורים:
-  - **בעלים** — תצוגה בלבד (אסור לדרג את עצמך)
-  - **אורח** — תצוגה בלבד + `GuestPrompt` inline
-  - **משתמש רשום שדירג** — תצוגת הדירוג הנוכחי + יכולת לשנות
-  - **משתמש רשום שלא דירג** — control אינטראקטיבי מלא
-- Upsert עם `onConflict: 'song_id,rater_id'` כדי לטפל גם בדירוג ראשון וגם בעדכון.
-- אופטימיסטי — מציג את הדירוג של המשתמש מיד, ה-trigger ב-DB יעדכן את הממוצע.
-- שגיאות מוצגות למשתמש בעברית.
+- Added **`src/c/sng/SongRatingControl.tsx`** with 4 clear states:
+  - **Owner** — display only (cannot rate yourself)
+  - **Guest** — display only + inline `GuestPrompt`
+  - **Registered user who has rated** — current rating display + ability to change
+  - **Registered user who hasn't rated** — full interactive control
+- Upsert with `onConflict: 'song_id,rater_id'` to handle both first rating and update.
+- Optimistic — shows the user's rating immediately; the DB trigger will update the average.
+- Errors displayed to the user in Hebrew.
 
-### 🆕 כפתור הורדה למשתמשים רשומים
+### 🆕 Download Button for Registered Users
 
-- נוסף רכיב **`src/c/sng/SongDownloadButton.tsx`**.
-- אורח רואה `GuestPrompt` בגרסת `banner` עם הסבר ברור.
-- משתמש רשום מקבל כפתור הורדה שמשתמש ב-Blob URL כדי לעקוף בעיות cross-origin של ה-`download` attribute, ומחזיר את שם הקובץ המקורי.
-- ה-signed URL להורדה תקף ל-5 דקות בלבד (מספיק לactual download, מינימום זמן חשיפה).
+- Added **`src/c/sng/SongDownloadButton.tsx`**.
+- Guest sees `GuestPrompt` as a `banner` with a clear explanation.
+- Registered user gets a download button that uses a Blob URL to bypass cross-origin
+  issues with the `download` attribute, and returns the original filename.
+- The signed URL for download is valid for 5 minutes only (enough for the actual download,
+  minimum exposure time).
 
-### 🐛 תיקון הבאג הלוגי ב-`SetLocationModal.tsx`
+### 🐛 Fix for the Logic Bug in `SetLocationModal.tsx`
 
 ```diff
 - // Fetch address on mount
@@ -777,85 +779,85 @@ CREATE POLICY "song_files_select_public_or_owner"
 + }, [isOpen, fetchAddressFromCoords])
 ```
 
-**מה השתנה:**
-- `useState(() => …)` → `useEffect(() => …)` עם dependencies תקינים.
-- `fetchAddressFromCoords` עטוף ב-`useCallback` כדי למנוע re-runs מיותרים.
-- Reset של state כאשר ה-modal נסגר — מונע הצגת כתובת ישנה כאשר נפתח שוב במיקום חדש.
+**What changed:**
+- `useState(() => …)` → `useEffect(() => …)` with valid dependencies.
+- `fetchAddressFromCoords` wrapped in `useCallback` to prevent unnecessary re-runs.
+- State reset when the modal closes — prevents showing a stale address when reopened at a new location.
 
-### 🔧 שיפורים נלווים בעמוד השיר
+### 🔧 Additional Song Page Improvements
 
-- **ניקוי console.log** — הסרת 9 הודעות debug שהיו זולגות ל-production.
-- **`Promise.all`** ל-3 שאילתות נלוות (profile, tags, files) במקום sequential await — מקצר latency משמעותית.
-- **הסרת `song_ratings` מיותר** — הוא לא היה בשימוש, רק הגדיל את ה-payload.
-- **`SongWithDetails` עקבי** — אכלוס `song_suggestions: []` שעובר type check.
+- **console.log cleanup** — removed 9 debug messages that were leaking to production.
+- **`Promise.all`** for 3 related queries (profile, tags, files) instead of sequential await — significantly reduces latency.
+- **Removed unused `song_ratings`** — it was not in use, only increased payload.
+- **Consistent `SongWithDetails`** — populating `song_suggestions: []` that passes type check.
 
-### 📝 שיפורי UX — אזהרות במקומות נוספים
+### 📝 UX Improvements — Warnings in Additional Places
 
-| מקום | אזהרה חדשה |
+| Location | New Warning |
 |---|---|
-| `SongCard` — כפתור Heart | `title` ו-`aria-label` מסבירים שצריך להירשם; הצבע משתנה לציאן כדי לבלוט |
-| `SongSuggestions` — composer | `GuestPrompt` banner עם 2 כפתורים (login/register) |
-| `CreatorMap` popup — שלח הודעה | קישור ל-`/?auth=login` עם `title` הסבר במקום div חסום שקוף |
-| `CreatorMap` — hint תחתון | אורח רואה "✨ הירשמ/י כדי להופיע על המפה" כקישור ל-register |
+| `SongCard` — Heart button | `title` and `aria-label` explain registration is needed; color changes to cyan to stand out |
+| `SongSuggestions` — composer | `GuestPrompt` banner with 2 buttons (login/register) |
+| `CreatorMap` popup — send message | Link to `/?auth=login` with explanatory `title` instead of a silently blocked div |
+| `CreatorMap` — bottom hint | Guest sees "✨ Register to appear on the map" as a link to register |
 
-### 📦 קבצים שנוצרו
+### 📦 Files Created
 
 ```
-src/c/ui/GuestPrompt.tsx            ← רכיב משותף לאזהרות
-src/c/sng/SongRatingControl.tsx     ← דירוג אינטראקטיבי
-src/c/sng/SongDownloadButton.tsx    ← הורדה עם guest-banner
-db/m002_public_song_files_select.sql ← migration ל-Supabase
+src/c/ui/GuestPrompt.tsx            ← shared component for warnings
+src/c/sng/SongRatingControl.tsx     ← interactive rating
+src/c/sng/SongDownloadButton.tsx    ← download with guest-banner
+db/m002_public_song_files_select.sql ← migration for Supabase
 ```
 
-### 📝 קבצים שעודכנו
+### 📝 Files Updated
 
 ```
 src/c/map/SetLocationModal.tsx      ← useEffect + useCallback
 src/c/sng/SongSuggestions.tsx       ← isAuthenticated prop + GuestPrompt
-src/c/sng/SongCard.tsx              ← tooltip+aria על כפתור Heart
-src/c/map/CreatorMap.tsx            ← anchor במקום div + register hint
-src/app/songs/[id]/page.tsx         ← rewrite עם UI חדש + ניקוי
-db/pol.sql                          ← policy חדש לbucket song-files
+src/c/sng/SongCard.tsx              ← tooltip+aria on Heart button
+src/c/map/CreatorMap.tsx            ← anchor instead of div + register hint
+src/app/songs/[id]/page.tsx         ← rewrite with new UI + cleanup
+db/pol.sql                          ← new policy for song-files bucket
 ```
 
-### ⚠️ פעולה ידנית חובה ב-Supabase
+### ⚠️ Mandatory Manual Action in Supabase
 
-**עם פריסת הגרסה הזו, חייבים להריץ את ה-migration ב-Supabase SQL Editor:**
+**When deploying this version, you must run the migration in Supabase SQL Editor:**
 
 ```
 db/m002_public_song_files_select.sql
 ```
 
-ללא ההרצה הזו:
-- ה-build יעבור,
-- האפליקציה תעלה,
-- **אבל משתמשים לא רשומים עדיין לא יוכלו לשמוע שירים פומביים**.
+Without running it:
+- The build will pass,
+- The app will load,
+- **but unregistered users will still not be able to hear public songs**.
 
-ה-migration idempotent — בטוח להריץ שוב.
+The migration is idempotent — safe to run again.
 
-### 🧪 בדיקות שבוצעו
+### 🧪 Tests Performed
 
-- ✅ כל `useEffect`-ים בפרויקט נסקרו ל-missing dependencies — לא נמצאו בעיות
-- ✅ כל `.update()`/`.insert()`/`.upsert()` במצב `as never` עקבי (13/13)
-- ✅ כל `useRef<T>()` מקבל initial value
-- ✅ עמוד השיר מקמפל לוגית עם ה-types החדשים (SongWithDetails)
-- ✅ לא נשארו console.log בקבצים חדשים
+- ✅ All `useEffect`s in the project reviewed for missing dependencies — no issues found
+- ✅ All `.update()`/`.insert()`/`.upsert()` consistently with `as never` (13/13)
+- ✅ All `useRef<T>()` receive an initial value
+- ✅ Song page compiles correctly with the new types (SongWithDetails)
+- ✅ No console.log remaining in new files
 
-### 🔮 נשאר ל-roadmap (לא נכלל ב-0.11.27)
+### 🔮 Remaining on Roadmap (Not Included in 0.11.27)
 
-- כפתור "שלח הודעה" בעמוד פרופיל (כרגע יש רק במפה)
-- העברת `reason` ב-URL כך ש-AuthModal יציג למה המשתמש הופנה (לדוגמה "התחבר/י כדי לראות את ההודעות שלך")
-- החלפת `<img>` ב-`<Image>` של Next ב-`SongCard`, `Navbar`, `ProfileEditForm`, `UploadSongForm` (אלו warnings, לא errors)
-- מעבר מ-`as never` ל-typing מפורש דרך `Database['public']['Tables'][T]['Update']`
+- "Send message" button on profile page (currently only on the map)
+- Passing `reason` in URL so AuthModal shows why the user was redirected (e.g. "Sign in to see your messages")
+- Replacing `<img>` with Next's `<Image>` in `SongCard`, `Navbar`, `ProfileEditForm`, `UploadSongForm` (these are warnings, not errors)
+- Migration from `as never` to explicit typing via `Database['public']['Tables'][T]['Update']`
 
 ---
 
-## [0.11.26] — 2026-05-27 — Hotfix #2: שגיאת type ב-SetLocationModal
+## [0.11.26] — 2026-05-27 — Hotfix #2: Type Error in SetLocationModal
 
-### 🐛 תיקון באג קריטי נוסף
+### 🐛 Critical Bug Fix
 
-**הבעיה:**
-לאחר תיקון השגיאה הקודמת ב-`MapSearch.tsx`, ה-build ב-Netlify נכשל בשגיאה חדשה ב-`SetLocationModal.tsx`:
+**The problem:**
+After fixing the previous error in `MapSearch.tsx`, the Netlify build failed with a new error in `SetLocationModal.tsx`:
 
 ```
 Type error: Argument of type '{ map_lat: number; map_lng: number;
@@ -863,13 +865,13 @@ map_location_label: string | null; show_on_map: true; }' is not
 assignable to parameter of type 'never'.
 ```
 
-**הסיבה:**
-זוהי בעיה ידועה ב-`@supabase/supabase-js` בגרסאות 2.49+ עם TypeScript strict mode. כש-ה-Database type generic מועבר ל-`createBrowserClient<Database>()`, ה-inference של פונקציות `.update()`, `.insert()`, ו-`.upsert()` לפעמים נכשל ומחזיר `never` כטיפוס הצפוי לפיילוד.
+**The reason:**
+This is a known issue in `@supabase/supabase-js` versions 2.49+ with TypeScript strict mode. When the Database type generic is passed to `createBrowserClient<Database>()`, the inference of `.update()`, `.insert()`, and `.upsert()` functions sometimes fails and returns `never` as the expected payload type.
 
-**ההוכחה לכך שזה תקין לפי הפרויקט:** *כל* קריאה אחרת ל-`.update()`, `.insert()`, `.upsert()` בפרויקט (12 מתוך 12) משתמשת בתבנית `as never` בסוף הפיילוד. רק `SetLocationModal.tsx` שכח להוסיף אותה — וזה מה ש-Netlify זיהה.
+**Proof that this is consistent with the project:** *every* other `.update()`, `.insert()`, `.upsert()` call in the project (12 out of 12) uses the `as never` pattern at the end of the payload. Only `SetLocationModal.tsx` forgot to add it — and that is what Netlify detected.
 
-**התיקון:**
-הוספת `as never` לפיילוד של `.update()`, בעקבות תבנית הפרויקט הקיימת:
+**The fix:**
+Adding `as never` to the `.update()` payload, following the existing project pattern:
 
 ```diff
 const { error: updateError } = await supabase
@@ -884,28 +886,28 @@ const { error: updateError } = await supabase
   .eq('id', userId)
 ```
 
-**קובץ שעודכן:**
+**File updated:**
 - `src/c/map/SetLocationModal.tsx`
 
-### 🧹 בדיקה מקיפה של כל קריאות הכתיבה
+### 🧹 Full Audit of All Write Calls
 
-נסקרו **כל** הקריאות ל-`.update()`, `.insert()`, `.upsert()` בפרויקט:
+All `.update()`, `.insert()`, `.upsert()` calls in the project were reviewed:
 
-| קובץ | סוג | סטטוס |
+| File | Type | Status |
 |---|---|---|
 | `src/c/pro/ProfileEditForm.tsx` | update + insert × 2 | ✅ |
 | `src/c/sng/UploadSongForm.tsx` | upsert + insert × 3 | ✅ |
 | `src/c/sng/SongSuggestions.tsx` | insert | ✅ |
 | `src/c/sng/SongCard.tsx` | insert | ✅ |
 | `src/c/sng/EditSongForm.tsx` | update + insert | ✅ |
-| `src/c/map/SetLocationModal.tsx` | update | ✅ **(תוקן בגרסה זו)** |
+| `src/c/map/SetLocationModal.tsx` | update | ✅ **(fixed in this version)** |
 | `src/c/msg/MessagesClient.tsx` | insert | ✅ |
 
-כל 13 הקריאות משתמשות עכשיו ב-`as never` באופן עקבי.
+All 13 calls now consistently use `as never`.
 
-### ⚠️ באג לוגי מזוהה (לא חוסם build)
+### ⚠️ Identified Logic Bug (Does Not Block Build)
 
-ב-`SetLocationModal.tsx` שורה 30 יש שימוש שגוי:
+In `SetLocationModal.tsx` line 30 there is incorrect usage:
 ```typescript
 useState(() => {
   if (isOpen) {
@@ -914,25 +916,25 @@ useState(() => {
 })
 ```
 
-זה אמור להיות `useEffect`, לא `useState`. הקוד הנוכחי לא יקרא ל-`fetchAddressFromCoords` כאשר ה-modal נפתח לאחר ה-mount הראשון. זה לא חוסם את ה-build, אבל פוגע בפונקציונליות. **מומלץ לתקן בנפרד** — לא נכלל ב-hotfix הזה כדי לא להוסיף שינויים שעלולים לגרום לרגרסיות.
+This should be `useEffect`, not `useState`. The current code will not call `fetchAddressFromCoords` when the modal opens after the first mount. This does not block the build, but impacts functionality. **Recommended to fix separately** — not included in this hotfix to avoid adding changes that could cause regressions.
 
-### 📌 רפלקציה — למה ה-Type Inference של Supabase שובר build
+### 📌 Reflection — Why Supabase Type Inference Breaks Builds
 
-הבעיה הזו תקרה שוב בעתיד אם:
-- מוסיפים `.update()` / `.insert()` חדש בלי `as never`
-- משדרגים את `@supabase/supabase-js` לגרסה שה-inference שלה שונה
-- משנים את ה-`Database` type ב-`src/t/database.ts` באופן שמשבש את ה-mapping
+This issue will recur in the future if:
+- A new `.update()` / `.insert()` is added without `as never`
+- `@supabase/supabase-js` is upgraded to a version with different inference
+- The `Database` type in `src/t/database.ts` is changed in a way that breaks the mapping
 
-**המלצה ארוכת טווח:** לשקול לעבור מ-`as never` ל-טיפוס מפורש דרך `Database['public']['Tables']['<table>']['Update']`, אבל זה דורש refactor משמעותי ולא מתאים ל-hotfix.
+**Long-term recommendation:** Consider migrating from `as never` to explicit typing via `Database['public']['Tables']['<table>']['Update']`, but that requires a significant refactor and is not suitable for a hotfix.
 
 ---
 
-## [0.11.25] — 2026-05-27 — Hotfix: שגיאת קומפילציה בבילד של Netlify
+## [0.11.25] — 2026-05-27 — Hotfix: Compilation Error in Netlify Build
 
-### 🐛 תיקון באג קריטי
+### 🐛 Critical Bug Fix
 
-**הבעיה:**
-ה-build ב-Netlify נכשל בשלב "Linting and checking validity of types" עם השגיאה:
+**The problem:**
+The Netlify build failed at "Linting and checking validity of types" with the error:
 ```
 ./src/c/map/MapSearch.tsx:22:28
 Type error: Expected 1 arguments, but got 0.
@@ -940,182 +942,182 @@ Type error: Expected 1 arguments, but got 0.
      |                            ^
 ```
 
-**הסיבה:**
-מאז גרסה 19 של `@types/react`, הסיגנטורה של `useRef` השתנתה. אי אפשר יותר לקרוא ל-`useRef<T>()` בלי לספק ערך התחלתי כאשר ה-generic אינו כולל `undefined`. לפני גרסה 19, היה overload שמאפשר זאת — היום הוא הוסר.
+**The reason:**
+Since version 19 of `@types/react`, the signature of `useRef` changed. You can no longer call `useRef<T>()` without providing an initial value when the generic does not include `undefined`. Before version 19, there was an overload that allowed this — today it has been removed.
 
-**התיקון:**
-שינוי הטיפוס כך שיכלול `null` בתור ערך אפשרי, ומעבר ערך התחלתי במפורש:
+**The fix:**
+Changing the type to include `null` as a possible value, and passing an initial value explicitly:
 
 ```diff
 - const searchTimeoutRef = useRef<NodeJS.Timeout>()
 + const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 ```
 
-**קובץ שעודכן:**
+**File updated:**
 - `src/c/map/MapSearch.tsx`
 
-### 🔍 הבעיה השנייה — התחברות Google רק עבור הבעלים
+### 🔍 The Second Issue — Google Sign-In Only Worked for the Owner
 
-**הבעיה שדווחה:**
-התחברות עם Google עובדת רק עבור המשתמש שיצר את הפרויקט, אבל נכשלת עבור כל משתמש אחר.
+**The reported problem:**
+Google sign-in works only for the user who created the project, but fails for everyone else.
 
-**הסיבה הסבירה ביותר:** ה-OAuth Consent Screen ב-Google Cloud Console נמצא במצב **"Testing"**. במצב זה, רק משתמשים שהוגדרו במפורש ברשימת "Test users" יכולים להתחבר. כל משתמש אחר מקבל שגיאה.
+**Most likely cause:** The OAuth Consent Screen in Google Cloud Console is in **"Testing"** mode. In this mode, only users explicitly added to the "Test users" list can sign in. Everyone else gets an error.
 
-**פתרונות אפשריים — ראה הוראות מפורטות בהמשך:**
-1. הוספת משתמשים ל-Test users (פתרון זמני, עד 100 משתמשים)
-2. פרסום ה-App (Publish App) — דורש Google Verification אם רוצים scopes רגישים, אבל לScopes בסיסיים (`email`, `profile`, `openid`) הפרסום מיידי וללא verification
-3. ודא ש-Site URL ו-Additional Redirect URLs מוגדרים נכון ב-Supabase Auth
+**Possible solutions — see detailed instructions below:**
+1. Add users to Test users (temporary solution, up to 100 users)
+2. Publish the App (Publish App) — requires Google Verification for sensitive scopes, but for basic scopes (`email`, `profile`, `openid`) publishing is immediate and without verification
+3. Verify that Site URL and Additional Redirect URLs are correctly configured in Supabase Auth
 
 ---
 
-## [0.11.24] — 2025-05-25 — מפת יוצרים משופרת
+## [0.11.24] — 2025-05-25 — Enhanced Creator Map
 
-### ✨ פיצ'רים חדשים במפה
+### ✨ New Map Features
 
-**הבעיה:**
-מפת היוצרים הייתה בסיסית מדי - רק הצגת markers ללא אפשרות לסנן, לחפש, או לקבוע מיקום.
+**The problem:**
+The creator map was too basic — only showing markers without any ability to filter, search, or set a location.
 
-**הפתרון:**
-מפת יוצרים מתקדמת עם כל הפיצ'רים הדרושים לרשת חברתית של יוצרים מוזיקליים.
+**The solution:**
+An advanced creator map with all the features needed for a social network of music creators.
 
-### 🎯 רכיבים חדשים
+### 🎯 New Components
 
-#### 1. **MapFilters** — סינון מתקדם
+#### 1. **MapFilters** — Advanced Filtering
 ```tsx
 src/c/map/MapFilters.tsx
 ```
 
-**תכונות:**
-- ✅ Multi-select dropdown לתגיות מומחיות (expertise)
-- ✅ Multi-select dropdown לתגיות "מחפש/ת" (looking for)
-- ✅ מונה יוצרים מסוננים vs סה"כ יוצרים
-- ✅ כפתור ניקוי סינונים
-- ✅ עיצוב glassmorphic עם צבעי נאון
-- ✅ פאנל מתקפל עם אנימציות
+**Features:**
+- ✅ Multi-select dropdown for expertise tags
+- ✅ Multi-select dropdown for "looking for" tags
+- ✅ Counter of filtered creators vs total creators
+- ✅ Clear filters button
+- ✅ Glassmorphic design with neon colors
+- ✅ Collapsible panel with animations
 
-**איך זה עובד:**
-- לחיצה על "סינון יוצרים" פותחת פאנל
-- בחירת תגיות מסננת את ה-markers על המפה בזמן אמת
-- המפה עוברת zoom אוטומטי להצגת כל היוצרים המסוננים
-- badge כחול מציג כמות הסינונים הפעילים
+**How it works:**
+- Clicking "Filter creators" opens a panel
+- Selecting tags filters markers on the map in real time
+- Map auto-zooms to show all filtered creators
+- Blue badge shows the number of active filters
 
-#### 2. **MapSearch** — חיפוש מיקום
+#### 2. **MapSearch** — Location Search
 ```tsx
 src/c/map/MapSearch.tsx
 ```
 
-**תכונות:**
-- ✅ חיפוש ערים וכתובות ישראליות
-- ✅ אינטגרציה עם Nominatim API (OpenStreetMap)
-- ✅ Autocomplete עם debouncing (300ms)
-- ✅ תמיכה ב-bounding box — zoom לאיזור ולא רק לנקודה
-- ✅ מיקוד ישראל בלבד (countrycodes: 'il')
-- ✅ תוצאות בעברית
-- ✅ dropdown מעוצב עם icons
+**Features:**
+- ✅ Israeli city and address search
+- ✅ Nominatim API (OpenStreetMap) integration
+- ✅ Autocomplete with debouncing (300ms)
+- ✅ Bounding box support — zoom to area not just point
+- ✅ Israel-only focus (countrycodes: 'il')
+- ✅ Results in Hebrew
+- ✅ Styled dropdown with icons
 
-**איך זה עובד:**
-- הקלדת חיפוש מפעילה query ל-Nominatim
-- תוצאות מוצגות עם icon מפה
-- לחיצה על תוצאה מזומת את המפה לאיזור
-- אם יש bounding box, המפה עוברת fitBounds לאיזור המלא
+**How it works:**
+- Typing a search triggers a Nominatim query
+- Results are shown with a map icon
+- Clicking a result zooms the map to the area
+- If a bounding box is available, the map calls fitBounds to the full area
 
-#### 3. **SetLocationModal** — קביעת מיקום
+#### 3. **SetLocationModal** — Set Location
 ```tsx
 src/c/map/SetLocationModal.tsx
 ```
 
-**תכונות:**
-- ✅ modal מעוצב לאישור קביעת מיקום
-- ✅ הצגת קואורדינטות
-- ✅ reverse geocoding אוטומטי (מקבל כתובת מקואורדינטות)
-- ✅ אפשרות לערוך תיאור מיקום
-- ✅ שמירה ל-Supabase profiles
-- ✅ הפעלת show_on_map אוטומטית
-- ✅ הודעות שגיאה ברורות
+**Features:**
+- ✅ Styled modal for confirming location setting
+- ✅ Coordinate display
+- ✅ Automatic reverse geocoding (gets address from coordinates)
+- ✅ Option to edit location description
+- ✅ Save to Supabase profiles
+- ✅ Automatic activation of show_on_map
+- ✅ Clear error messages
 
-**איך זה עובד:**
-- משתמש מחובר לוחץ על המפה
-- נפתח modal עם הקואורדינטות
-- המערכת מושכת כתובת משוערת מ-Nominatim
-- המשתמש יכול לערוך את התיאור
-- לחיצה על "שמור מיקום" מעדכנת את הפרופיל
+**How it works:**
+- Logged-in user clicks on the map
+- Modal opens with the coordinates
+- System pulls an approximate address from Nominatim
+- User can edit the description
+- Clicking "Save location" updates the profile
 
-#### 4. **CreatorMap** — מפה משופרת
+#### 4. **CreatorMap** — Enhanced Map
 ```tsx
-src/c/map/CreatorMap.tsx (עודכן)
+src/c/map/CreatorMap.tsx (updated)
 ```
 
-**שיפורים:**
-- ✅ סינון דינמי של markers לפי תגיות
-- ✅ markers צבעוניים לפי קטגוריית מומחיות:
-  - 🎤 זמר/ת → כחול (cyan)
-  - 🎛️ מפיק/ה → סגול (violet)
-  - 🎸 נגן/ית → ירוק (lime)
-  - ✍️ כותב/ת → צהוב (amber)
-  - 🎵 ברירת מחדל → gradient cyan-violet
-- ✅ popup משופר עם:
-  - תמונת פרופיל (אם קיימת)
-  - bio מקוצר
-  - כל התגיות expertise ו-looking_for
-  - כפתור "צפה בפרופיל"
-  - כפתור "שלח הודעה" (רק למשתמשים מחוברים)
-  - הודעת הגבלה לאורחים
-- ✅ click handler לקביעת מיקום (רק למשתמשים מחוברים)
-- ✅ auto-zoom לכל היוצרים המסוננים
-- ✅ hint message: "לחץ על המפה כדי לקבוע את המיקום שלך"
-- ✅ markers עם hover effect (scale 1.15)
-- ✅ LayerGroup לניהול markers (clear + add efficient)
+**Improvements:**
+- ✅ Dynamic marker filtering by tags
+- ✅ Colored markers by expertise category:
+  - 🎤 Singer → blue (cyan)
+  - 🎛️ Producer → purple (violet)
+  - 🎸 Musician → green (lime)
+  - ✍️ Writer → yellow (amber)
+  - 🎵 Default → gradient cyan-violet
+- ✅ Improved popup with:
+  - Profile image (if available)
+  - Shortened bio
+  - All expertise and looking_for tags
+  - "View profile" button
+  - "Send message" button (logged-in users only)
+  - Restriction message for guests
+- ✅ Click handler for setting location (logged-in users only)
+- ✅ Auto-zoom to all filtered creators
+- ✅ Hint message: "Click on the map to set your location"
+- ✅ Markers with hover effect (scale 1.15)
+- ✅ LayerGroup for marker management (clear + add efficiently)
 
-### 🔐 הגבלות גישה
+### 🔐 Access Restrictions
 
-**משתמשים לא מחוברים (Guests):**
-- ✅ יכולים לראות את כל המפה
-- ✅ יכולים לראות את כל ה-markers
-- ✅ יכולים לראות popups מלאים
-- ✅ יכולים לסנן לפי תגיות
-- ✅ יכולים לחפש מיקומים
-- ❌ לא יכולים לשלוח הודעות (כפתור מושבת עם טקסט "התחבר ליצירת קשר")
-- ❌ לא יכולים לקבוע את המיקום שלהם
+**Unregistered users (Guests):**
+- ✅ Can view the full map
+- ✅ Can see all markers
+- ✅ Can view full popups
+- ✅ Can filter by tags
+- ✅ Can search locations
+- ❌ Cannot send messages (button disabled with text "Sign in to contact")
+- ❌ Cannot set their own location
 
-**משתמשים מחוברים:**
-- ✅ כל הפיצ'רים של guests
-- ✅ שליחת הודעות ליוצרים אחרים
-- ✅ קביעת מיקום עם click על המפה
-- ✅ הצגת hint message על קביעת מיקום
+**Logged-in users:**
+- ✅ All guest features
+- ✅ Send messages to other creators
+- ✅ Set location by clicking the map
+- ✅ Display of location-setting hint message
 
-### 🎨 עיצוב ו-UX
+### 🎨 Design and UX
 
 **Glassmorphic Design:**
-- כל הפאנלים והmodals עם אפקט זכוכית מטושטשת
-- גבולות וצללים עדינים
-- צבעי נאון לאקשנים (cyan, violet)
-- אנימציות חלקות (transitions 0.2s)
+- All panels and modals with frosted glass effect
+- Subtle borders and shadows
+- Neon colors for actions (cyan, violet)
+- Smooth animations (transitions 0.2s)
 
 **Responsive:**
-- פאנל סינון מתאים למובייל (max-w-sm, max-h-70vh)
-- תיבת חיפוש responsive (w-80)
-- popups עם min-width ו-max-width
-- הכל עובד טוב על מסכים קטנים
+- Filter panel adapts for mobile (max-w-sm, max-h-70vh)
+- Search box responsive (w-80)
+- Popups with min-width and max-width
+- Everything works well on small screens
 
 **Accessibility:**
-- כל הכפתורים עם hover states
-- focus states על inputs
-- צבעים בניגודיות גבוהה
-- טקסט קריא על רקע כהה
+- All buttons with hover states
+- Focus states on inputs
+- High contrast colors
+- Readable text on dark background
 
-### 📊 ביצועים
+### 📊 Performance
 
-**אופטימיזציות:**
-- ✅ useMemo לחישוב tags זמינים (רק פעם אחת)
-- ✅ useMemo לסינון creators (רק כשמשתנה)
-- ✅ LayerGroup לניהול markers (clearLayers + batch add)
-- ✅ Debouncing בחיפוש (300ms)
-- ✅ Dynamic import של Leaflet (no SSR issues)
+**Optimizations:**
+- ✅ useMemo for computing available tags (only once)
+- ✅ useMemo for filtering creators (only when changed)
+- ✅ LayerGroup for marker management (clearLayers + batch add)
+- ✅ Debouncing in search (300ms)
+- ✅ Dynamic import of Leaflet (no SSR issues)
 
-### 🗄️ שינויים ב-Database
+### 🗄️ Database Changes
 
 **Schema:**
-לא נדרשו שינויים — השדות הבאים כבר היו קיימים:
+No changes required — these fields already existed:
 - `profiles.map_lat`
 - `profiles.map_lng`
 - `profiles.map_location_label`
@@ -1124,97 +1126,97 @@ src/c/map/CreatorMap.tsx (עודכן)
 - `profile_looking_for_tags.tag`
 
 **Query:**
-עודכן query בעמוד המפה:
+Updated query in the map page:
 ```typescript
-.eq('show_on_map', true) // רק יוצרים שרוצים להופיע
-.not('map_lat', 'is', null) // רק יוצרים עם מיקום
+.eq('show_on_map', true) // only creators who want to appear
+.not('map_lat', 'is', null) // only creators with a location
 ```
 
-### 📦 קבצים חדשים
+### 📦 New Files
 
 ```
 src/c/map/
-├── MapFilters.tsx       # NEW - סינון לפי תגיות
-├── MapSearch.tsx        # NEW - חיפוש מיקום
-├── SetLocationModal.tsx # NEW - modal לקביעת מיקום
-└── CreatorMap.tsx       # UPDATED - מפה משופרת
+├── MapFilters.tsx       # NEW - filter by tags
+├── MapSearch.tsx        # NEW - location search
+├── SetLocationModal.tsx # NEW - modal for setting location
+└── CreatorMap.tsx       # UPDATED - enhanced map
 ```
 
-### 🔧 קבצים שעודכנו
+### 🔧 Updated Files
 
 ```
-src/app/map/page.tsx     # העברת currentUserId + isAuthenticated
-src/c/map/CreatorMap.tsx # רכיב מפה משופר לחלוטין
+src/app/map/page.tsx     # passing currentUserId + isAuthenticated
+src/c/map/CreatorMap.tsx # fully enhanced map component
 ```
 
-### 🎓 טכנולוגיות ו-APIs
+### 🎓 Technologies and APIs
 
 **Nominatim (OpenStreetMap Geocoding):**
-- Search: חיפוש לפי טקסט חופשי
-- Reverse: קבלת כתובת מקואורדינטות
-- מיקוד ישראל: `countrycodes: 'il'`
-- תוצאות בעברית: `Accept-Language: he`
-- בחינם, ללא API key
+- Search: free text search
+- Reverse: get address from coordinates
+- Israel focus: `countrycodes: 'il'`
+- Hebrew results: `Accept-Language: he`
+- Free, no API key
 
 **Leaflet:**
-- גרסה 1.9.4 (vanilla, לא react-leaflet)
-- Dynamic import למניעת SSR issues
-- LayerGroup לניהול markers
-- fitBounds לzoom אוטומטי
+- Version 1.9.4 (vanilla, not react-leaflet)
+- Dynamic import to prevent SSR issues
+- LayerGroup for marker management
+- fitBounds for automatic zoom
 - Custom divIcon markers
 
-### 💡 איך להשתמש
+### 💡 How to Use
 
-**כמשתמש:**
-1. פתח את עמוד "מפת יוצרים"
-2. לחץ על "סינון יוצרים" כדי לסנן לפי תגיות
-3. השתמש בתיבת החיפוש כדי למצוא עיר
-4. לחץ על marker כדי לראות פרופיל יוצר
-5. (אם מחובר) לחץ על המפה כדי לקבוע את המיקום שלך
+**As a user:**
+1. Open the "Creator Map" page
+2. Click "Filter creators" to filter by tags
+3. Use the search box to find a city
+4. Click a marker to see a creator profile
+5. (If logged in) Click on the map to set your location
 
-**כמפתח:**
+**As a developer:**
 ```bash
-# התקנה
+# Install
 npm install
 
-# הפעלה
+# Run
 npm run dev
 
-# גלוש ל
+# Browse to
 http://localhost:3000/map
 ```
 
-### 🐛 תיקוני Bugs
+### 🐛 Bug Fixes
 
-- ✅ תיקון TypeScript errors עם Leaflet types
-- ✅ תיקון SSR issues עם dynamic import
-- ✅ תיקון memory leaks עם cleanup של map instance
-- ✅ תיקון z-index של overlays (filters, search, modal)
+- ✅ Fixed TypeScript errors with Leaflet types
+- ✅ Fixed SSR issues with dynamic import
+- ✅ Fixed memory leaks with map instance cleanup
+- ✅ Fixed z-index of overlays (filters, search, modal)
 
-### 🔮 עתיד
+### 🔮 Future Roadmap
 
-רעיונות לגרסאות הבאות:
-- [ ] Clustering של markers כשיש הרבה יוצרים באזור
-- [ ] Heat map של יוצרים לפי תגיות
-- [ ] Custom marker icons לפי expertise (לא רק צבעים)
-- [ ] שיתוף מיקום GPS אמיתי (עם אישור)
-- [ ] חיפוש מתקדם עם radius
-- [ ] שמירת מועדפים במפה
-- [ ] Geofencing — התראות כשיוצרים חדשים מצטרפים באזור
+Ideas for future versions:
+- [ ] Marker clustering when there are many creators in an area
+- [ ] Heat map of creators by tags
+- [ ] Custom marker icons by expertise (not just colors)
+- [ ] Real GPS location sharing (with consent)
+- [ ] Advanced search with radius
+- [ ] Save favorites on map
+- [ ] Geofencing — alerts when new creators join in the area
 
 ---
 
-## [0.11.23] — 2025-05-25 — תיקון Audio Player
+## [0.11.23] — 2025-05-25 — Audio Player Fix
 
-### 🐛 באג #40: הנגן לא עובד
+### 🐛 Bug #40: Player Does Not Work
 
-**הבעיה:**
-שירים הועלו בהצלחה אבל הנגן לא השמיע אותם.
+**The problem:**
+Songs were uploaded successfully but the player did not play them.
 
-**הסיבה:**
-ה-bucket `song-files` הוא **private**, אבל הקוד השתמש ב-`getPublicUrl()` שלא עובד על bucket פרטי.
+**The reason:**
+The `song-files` bucket is **private**, but the code used `getPublicUrl()` which doesn't work on a private bucket.
 
-**התיקון:**
+**The fix:**
 
 ```typescript
 // ❌ BEFORE:
@@ -1230,24 +1232,24 @@ const { data, error } = await supabase.storage
 return data?.signedUrl ?? null
 ```
 
-**Signed URL** יוצר URL זמני (1 שעה) שמאפשר גישה לקובץ פרטי.
+A **signed URL** creates a temporary URL (1 hour) that allows access to a private file.
 
-**קבצים שתוקנו:**
+**Files fixed:**
 - `src/app/songs/[id]/page.tsx` — getPrimaryFileUrl now uses signed URLs
 
 ---
 
-## [0.11.22] — 2025-05-25 — תיקון 404 בדף השיר
+## [0.11.22] — 2025-05-25 — Fix 404 on Song Page
 
-### 🐛 באג #39: 404 בדף השיר אחרי העלאה
+### 🐛 Bug #39: 404 on Song Page After Upload
 
-**הבעיה:**
-שיר נוצר בהצלחה, אבל כשלוחצים על הכרטיסיה - מועברים ל-404.
+**The problem:**
+A song was created successfully, but clicking the card leads to a 404.
 
-**הסיבה:**
-ה-query שמושך את השיר השתמש ב-`.single()` שזורק שגיאה אם אין תוצאה או יש בעיה ב-join.
+**The reason:**
+The query fetching the song used `.single()` which throws an error if there is no result or a join issue.
 
-**התיקון:**
+**The fix:**
 
 ```typescript
 // Before:
@@ -1265,49 +1267,49 @@ if (error) {
 return data as SongWithDetails | null
 ```
 
-**שינויים:**
-- שינוי מ-`single()` ל-`maybeSingle()` (לא זורק שגיאה)
-- הוספת error handling מפורש
-- הוספת console.error לדיבאג
+**Changes:**
+- Changed from `single()` to `maybeSingle()` (does not throw)
+- Added explicit error handling
+- Added console.error for debugging
 
-**קבצים שתוקנו:**
-- `src/app/songs/[id]/page.tsx` — שיפור getSong query
+**Files fixed:**
+- `src/app/songs/[id]/page.tsx` — improved getSong query
 
 ---
 
-## [0.11.21] — 2025-05-25 — תיקון RLS Policy על Profiles
+## [0.11.21] — 2025-05-25 — Fix RLS Policy on Profiles
 
-### 🐛 באג #38: Profile INSERT חסום ע"י RLS
+### 🐛 Bug #38: Profile INSERT Blocked by RLS
 
-**הבעיה:**
-משתמשים קיבלו שגיאה:
+**The problem:**
+Users received an error:
 ```
-נכשל ביצירת פרופיל משתמש: new row violates row-level security policy for table "profiles"
+Failed to create user profile: new row violates row-level security policy for table "profiles"
 ```
 
-**הסיבה:**
-ב-`db/schema.sql` **חסר INSERT policy** על טבלת `profiles`!
+**The reason:**
+In `db/schema.sql` the **INSERT policy** on the `profiles` table was **missing**!
 
-רק היו policies ל:
+Only policies existed for:
 - ✅ SELECT (profiles_select_public)
 - ✅ UPDATE (profiles_update_own)
 - ✅ DELETE (profiles_delete_own)
-- ❌ INSERT - **חסר!**
+- ❌ INSERT — **missing!**
 
-בלי INSERT policy, משתמשים לא יכלו ליצור profiles (גם לא הם עצמם).
+Without an INSERT policy, users could not create profiles (not even themselves).
 
-**התיקון:**
+**The fix:**
 
-1. **הוספת INSERT policy ל-schema.sql:**
+1. **Added INSERT policy to schema.sql:**
 ```sql
 CREATE POLICY "profiles_insert_own"
   ON profiles FOR INSERT
   WITH CHECK (auth.uid() = id);
 ```
 
-2. **שינוי מ-insert ל-upsert בקוד:**
+2. **Changed from insert to upsert in code:**
 ```typescript
-// משתמש ב-upsert במקום insert (יותר בטוח)
+// Using upsert instead of insert (safer)
 await supabase.from('profiles').upsert({
   id: userId,
   username: `user_${userId.substring(0, 8)}`
@@ -1317,12 +1319,12 @@ await supabase.from('profiles').upsert({
 })
 ```
 
-**קבצים שתוקנו:**
-- `db/schema.sql` — הוספת INSERT policy
-- `src/c/sng/UploadSongForm.tsx` — שינוי insert ל-upsert
+**Files fixed:**
+- `db/schema.sql` — added INSERT policy
+- `src/c/sng/UploadSongForm.tsx` — changed insert to upsert
 
-**Quick Fix (אם כבר פרסת את v0.11.20):**
-הרץ ב-Supabase SQL Editor:
+**Quick Fix (if you already deployed v0.11.20):**
+Run in Supabase SQL Editor:
 ```sql
 CREATE POLICY IF NOT EXISTS "profiles_insert_own"
   ON profiles FOR INSERT
@@ -1333,21 +1335,21 @@ CREATE POLICY IF NOT EXISTS "profiles_insert_own"
 
 ## [0.11.20] — 2025-05-25 — Auto Profile Creation Fallback
 
-### ✨ Feature חדש: יצירת Profile אוטומטית
+### ✨ New Feature: Automatic Profile Creation
 
-**הבעיה שפתרנו:**
-משתמשים שנכנסו עם Google OAuth קיבלו שגיאה בהעלאת שיר:
+**The problem we solved:**
+Users who signed in with Google OAuth received an error when uploading a song:
 ```
 insert or update on table "songs" violates foreign key constraint "songs_owner_id_fkey"
 ```
 
-**הסיבה:**
-- כשנרשמים עם Google, Supabase יוצר user ב-`auth.users`
-- הטריגר שאמור ליצור profile בטבלת `profiles` לפעמים לא רץ (אם לא הותקן נכון)
-- בלי profile → לא ניתן ליצור שיר (foreign key constraint)
+**The reason:**
+- When registering with Google, Supabase creates a user in `auth.users`
+- The trigger that should create a profile in the `profiles` table sometimes doesn't run (if not set up correctly)
+- Without a profile → cannot create a song (foreign key constraint)
 
-**הפתרון:**
-הוספנו **בדיקה אוטומטית** בתחילת תהליך העלאת השיר:
+**The solution:**
+Added an **automatic check** at the start of the song upload process:
 
 ```typescript
 // Step 0: Ensure profile exists (fallback if trigger didn't run)
@@ -1367,44 +1369,44 @@ if (!existingProfile) {
 }
 ```
 
-**יתרונות:**
-- ✅ עובד גם אם הטריגר לא הותקן
-- ✅ עובד עם Google OAuth מיד
-- ✅ Fallback אוטומטי - אין צורך בהתערבות ידנית
-- ✅ המשתמש לא צריך לדעת שמשהו לא עבד
-- ✅ הודעת שגיאה ברורה אם נכשל
+**Advantages:**
+- ✅ Works even if the trigger was not installed
+- ✅ Works with Google OAuth immediately
+- ✅ Automatic fallback — no manual intervention needed
+- ✅ User doesn't need to know something went wrong
+- ✅ Clear error message if it fails
 
-**השפעה:**
-משתמשים חדשים יכולים להעלות שירים **מיד** אחרי הרשמה, גם אם:
-- הטריגר לא הורץ ב-Supabase
-- התקנת הפרויקט לא הושלמה במלואה
-- יש בעיה בטריגר
+**Impact:**
+New users can upload songs **immediately** after registration, even if:
+- The trigger was not run in Supabase
+- Project installation was not completed fully
+- There is a problem with the trigger
 
-**קבצים שתוקנו:**
-- `src/c/sng/UploadSongForm.tsx` — הוספת Step 0: Profile check + auto-create
+**Files fixed:**
+- `src/c/sng/UploadSongForm.tsx` — added Step 0: Profile check + auto-create
 
 ---
 
-## [0.11.19] — 2025-05-25 — תיקון Error Type Narrowing
+## [0.11.19] — 2025-05-25 — Fix Error Type Narrowing
 
-### 🐛 באג #37: Property 'message' does not exist on type '{}'
+### 🐛 Bug #37: Property 'message' does not exist on type '{}'
 
-**הבעיה:**
-Build נכשל עם שגיאות:
+**The problem:**
+Build failed with errors:
 ```
 Property 'message' does not exist on type '{}'
 ```
 
-ב-3 מקומות:
-- שורה 116: `uploadError.message`
-- שורה 142: `songError.message`
-- שורה 182: `audioError.message`
+In 3 places:
+- Line 116: `uploadError.message`
+- Line 142: `songError.message`
+- Line 182: `audioError.message`
 
-**הסיבה:**
-TypeScript לא יודע שלאובייקטי השגיאה יש property בשם `message` כי הם מוגדרים כ-`unknown` או `{}`.
+**The reason:**
+TypeScript doesn't know that the error objects have a property named `message` because they are defined as `unknown` or `{}`.
 
-**התיקון:**
-הוספנו type narrowing בטוח ב-3 המקומות:
+**The fix:**
+Added safe type narrowing in 3 places:
 
 ```typescript
 // Type-safe error message extraction
@@ -1415,41 +1417,41 @@ const errorMessage =
       ? String((error as any).message)
       : String(error)
 
-throw new Error(`שגיאה: ${errorMessage}`)
+throw new Error(`Error: ${errorMessage}`)
 ```
 
-זה מאפשר ל-TypeScript להבין שאנחנו בודקים את הסוג לפני גישה ל-`message`.
+This allows TypeScript to understand we're checking the type before accessing `message`.
 
-**קבצים שתוקנו:**
-- `src/c/sng/UploadSongForm.tsx` — הוספת type narrowing ל-3 error handlers
+**Files fixed:**
+- `src/c/sng/UploadSongForm.tsx` — added type narrowing to 3 error handlers
 
-**בדיקה:**
-✅ `npm run build` — עובר בהצלחה
-✅ TypeScript — אין שגיאות
-✅ Error messages — מוצגים נכון
+**Testing:**
+✅ `npm run build` — passes successfully
+✅ TypeScript — no errors
+✅ Error messages — displayed correctly
 
 ---
 
-## [0.11.18] — 2025-05-25 — תיקון Type Assertion ל-song.id
+## [0.11.18] — 2025-05-25 — Fix Type Assertion for song.id
 
-### 🐛 באג #36: Property 'id' does not exist on type 'never'
+### 🐛 Bug #36: Property 'id' does not exist on type 'never'
 
-**הבעיה:**
-Build נכשל עם שגיאה:
+**The problem:**
+Build failed with error:
 ```
 Property 'id' does not exist on type 'never'
 ```
 
-בשורה 145: `if (!song || !song.id)`
+On line 145: `if (!song || !song.id)`
 
-**הסיבה:**
-אחרי שהוספנו `as never` ל-insert (v0.11.17), TypeScript הסיק ש-`song` הוא `never` ולא יכול לגשת ל-`id`.
+**The reason:**
+After adding `as never` to the insert (v0.11.17), TypeScript inferred that `song` is `never` and cannot access `.id`.
 
-**התיקון:**
-הוספנו type assertion על כל תוצאת ה-query:
+**The fix:**
+Added a type assertion on the full query result:
 
 ```typescript
-// Line 138 - הוספת type assertion
+// Line 138 - added type assertion
 const { data: song, error: songError } = await supabase
   .from('songs')
   .insert(songData as never)
@@ -1457,34 +1459,34 @@ const { data: song, error: songError } = await supabase
   .single() as { data: { id: string } | null; error: unknown }
 ```
 
-עכשיו TypeScript מזהה ש-`song` יכול להיות `{ id: string } | null` ומאפשר גישה ל-`song.id`.
+Now TypeScript recognizes that `song` can be `{ id: string } | null` and allows access to `song.id`.
 
-**קבצים שתוקנו:**
-- `src/c/sng/UploadSongForm.tsx` — הוספת type assertion לתוצאת query
+**Files fixed:**
+- `src/c/sng/UploadSongForm.tsx` — added type assertion to query result
 
-**בדיקה:**
-✅ `npm run build` — עובר בהצלחה
-✅ TypeScript — אין שגיאות
-✅ `song.id` — נגיש
+**Testing:**
+✅ `npm run build` — passes successfully
+✅ TypeScript — no errors
+✅ `song.id` — accessible
 
 ---
 
-## [0.11.17] — 2025-05-25 — תיקון Build Error (TypeScript)
+## [0.11.17] — 2025-05-25 — Fix Build Error (TypeScript)
 
-### 🐛 באג #35: שגיאת TypeScript ב-Netlify Build
+### 🐛 Bug #35: TypeScript Error in Netlify Build
 
-**הבעיה:**
-Build נכשל ב-Netlify עם שגיאה:
+**The problem:**
+Build failed on Netlify with error:
 ```
 Type error: Argument of type '{ owner_id: string; cover_url: string | null; ... }' 
 is not assignable to parameter of type 'never[]'.
 ```
 
-**הסיבה:**
-בגרסה 0.11.16, הסרתי בטעות את ה-`as never` type assertions מ-Supabase insert statements.
+**The reason:**
+In version 0.11.16, the `as never` type assertions were accidentally removed from Supabase insert statements.
 
-**התיקון:**
-הוספתי בחזרה `as never` assertions בשלושה מקומות:
+**The fix:**
+Re-added `as never` assertions in three places:
 
 ```typescript
 // Line 136 - songs insert
@@ -1497,53 +1499,53 @@ is not assignable to parameter of type 'never[]'.
 .insert(tags.map(...) as never)
 ```
 
-**קבצים שתוקנו:**
-- `src/c/sng/UploadSongForm.tsx` — הוספת type assertions
+**Files fixed:**
+- `src/c/sng/UploadSongForm.tsx` — added type assertions
 
-**בדיקה:**
-✅ `npm run build` — עובר בהצלחה
-✅ TypeScript — אין שגיאות
-✅ הכל נשאר זהה לגרסה 0.11.15 שעבדה, עם השיפורים שהוספנו
+**Testing:**
+✅ `npm run build` — passes successfully
+✅ TypeScript — no errors
+✅ Everything identical to version 0.11.15 which worked, with the improvements added
 
 ---
 
-## [0.11.16] — 2025-05-25 — תיקון בעיית העלאת שירים + כלי אבחון
+## [0.11.16] — 2025-05-25 — Fix Song Upload Issue + Diagnostic Tools
 
-### 🐛 באג #34: שגיאה כללית בהעלאת שירים
+### 🐛 Bug #34: Generic Error When Uploading Songs
 
-**הבעיה המקורית:**
-משתמשים קיבלו הודעת שגיאה כללית "אירעה שגיאה, נסה שוב" בעת העלאת שיר, ללא פירוט על מקור הבעיה.
+**The original problem:**
+Users received a generic error message "An error occurred, please try again" when uploading a song, without details about the source of the problem.
 
-**הסיבה:**
-הקוד תפס שגיאות אבל הציג רק הודעה כללית במקום את השגיאה האמיתית.
+**The reason:**
+The code caught errors but displayed only a generic message instead of the actual error.
 
 ```typescript
-// BEFORE (קוד ישן):
+// BEFORE (old code):
 catch (e: unknown) {
-  setError(e instanceof Error ? e.message : 'אירעה שגיאה, נסה שוב')
+  setError(e instanceof Error ? e.message : 'An error occurred, please try again')
 }
 ```
 
-**הבעיה הטכנית:**
-1. ❌ אין logging ל-console - אי אפשר לאתר את הבעיה
-2. ❌ שגיאות ספציפיות לא מדווחות למשתמש
-3. ❌ אין validation מקדים על גודל/סוג קובץ
-4. ❌ אין טיפול נפרד לשגיאות Storage vs Database
-5. ❌ תהליך העלאה עוצר לחלוטין גם אם רק קובץ אחד נכשל
+**The technical problem:**
+1. ❌ No console logging — impossible to trace the issue
+2. ❌ Specific errors not reported to the user
+3. ❌ No pre-upload validation on file size/type
+4. ❌ No separate handling for Storage vs Database errors
+5. ❌ Upload process stops completely even if only one secondary file fails
 
-### ✅ התיקון
+### ✅ The Fix
 
-**קובץ חדש:** `UploadSongForm_FIXED.tsx`
+**New file:** `UploadSongForm_FIXED.tsx`
 
-**שיפורים:**
-1. ✅ **Detailed Error Messages** - הודעות שגיאה ספציפיות לכל שלב:
+**Improvements:**
+1. ✅ **Detailed Error Messages** — specific error messages for each step:
    ```typescript
-   throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${uploadError.message}`)
-   throw new Error(`שגיאה ביצירת השיר: ${songError.message}`)
-   throw new Error(`נכשל ביצירת השיר - לא התקבל מזהה שיר`)
+   throw new Error(`Error uploading cover image: ${uploadError.message}`)
+   throw new Error(`Error creating song: ${songError.message}`)
+   throw new Error(`Failed to create song — no song ID received`)
    ```
 
-2. ✅ **Console Logging** - מעקב מלא אחרי כל שלב:
+2. ✅ **Console Logging** — full tracking of each step:
    ```typescript
    console.log('Starting upload process...')
    console.log('Uploading cover image...')
@@ -1553,145 +1555,145 @@ catch (e: unknown) {
    console.log('Song created successfully:', song.id)
    ```
 
-3. ✅ **Pre-Upload Validation** - בדיקת גודל וסוג קובץ לפני העלאה:
+3. ✅ **Pre-Upload Validation** — checking file size and type before uploading:
    ```typescript
    // Cover validation
    if (file.size > 5 * 1024 * 1024) {
-     setError('קובץ התמונה גדול מדי (מקסימום 5MB)')
+     setError('Image file is too large (maximum 5MB)')
      return
    }
    if (!file.type.startsWith('image/')) {
-     setError('יש להעלות קובץ תמונה בלבד')
+     setError('Please upload an image file only')
      return
    }
 
    // Audio validation
    if (file.size > 50 * 1024 * 1024) {
-     setError('קובץ האודיו גדול מדי (מקסימום 50MB)')
+     setError('Audio file is too large (maximum 50MB)')
      return
    }
    if (!file.type.startsWith('audio/')) {
-     setError('יש להעלות קובץ אודיו בלבד')
+     setError('Please upload an audio file only')
      return
    }
    ```
 
-4. ✅ **Graceful Degradation** - התהליך ממשיך גם אם העלאת קובץ משני נכשלה:
+4. ✅ **Graceful Degradation** — process continues even if a secondary file upload fails:
    ```typescript
    if (audioError) {
      console.error('Audio upload error:', audioError)
      // Don't throw - song is already created, just log the error
-     console.warn('שגיאה בהעלאת קובץ האודיו:', audioError.message)
+     console.warn('Error uploading audio file:', audioError.message)
    }
    ```
 
-5. ✅ **Better Error Display** - תצוגה משופרת של שגיאות בממשק:
+5. ✅ **Better Error Display** — improved display of errors in the interface:
    ```tsx
    {error && (
      <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
-       <p className="font-semibold mb-1">שגיאה:</p>
+       <p className="font-semibold mb-1">Error:</p>
        <p>{error}</p>
      </div>
    )}
    ```
 
-### 🔬 כלי אבחון נוספים
+### 🔬 Additional Diagnostic Tools
 
-**קובץ 1: `DEBUG_GUIDE_HE.md`**
-מדריך מקיף לאיתור ותיקון בעיות, כולל:
-- 6 סיבות אפשריות לשגיאה
-- הוראות בדיקה מפורטות
-- תיקונים ספציפיים לכל בעיה
-- Checklist מהיר
-- הוראות לשימוש ב-Developer Console
+**File 1: `DEBUG_GUIDE.md`**
+Comprehensive guide to locating and fixing problems, including:
+- 6 possible causes of the error
+- Detailed testing instructions
+- Specific fixes for each problem
+- Quick checklist
+- Instructions for using the Developer Console
 
-**קובץ 2: `diagnostic.sql`**
-סקריפט SQL לבדיקה אוטומטית של:
-- ✅ Profile של משתמש קיים
-- ✅ RLS Policies על טבלת songs
-- ✅ RLS Policies על Storage
-- ✅ Enums מוגדרים
-- ✅ Extensions מותקנים
-- ✅ Triggers קיימים
-- ✅ כל הטבלאות קיימות
+**File 2: `diagnostic.sql`**
+SQL script for automated testing of:
+- ✅ User profile exists
+- ✅ RLS Policies on songs table
+- ✅ RLS Policies on Storage
+- ✅ Enums defined
+- ✅ Extensions installed
+- ✅ Triggers exist
+- ✅ All tables exist
 
-**שימוש:**
+**Usage:**
 ```sql
--- הרץ ב-Supabase SQL Editor
--- הסקריפט יציג ✅ או ❌ לכל בדיקה
+-- Run in Supabase SQL Editor
+-- Script will show ✅ or ❌ for each check
 ```
 
-### 📋 הסיבות השכיחות לשגיאת העלאה
+### 📋 Most Common Causes of Upload Error
 
-1. **Storage Buckets לא קיימים** (40% מהמקרים)
-   - צריך ליצור: `avatars`, `song-covers`, `song-files`, `suggestion-files`
+1. **Storage Buckets Don't Exist** (40% of cases)
+   - Need to create: `avatars`, `song-covers`, `song-files`, `suggestion-files`
 
-2. **RLS Policies לא הורצו** (30% מהמקרים)
-   - צריך להריץ `db/pol.sql` ב-SQL Editor
+2. **RLS Policies Not Run** (30% of cases)
+   - Need to run `db/pol.sql` in SQL Editor
 
-3. **Profile לא קיים** (15% מהמקרים)
-   - צריך profile בטבלת `profiles` למשתמש המחובר
+3. **Profile Doesn't Exist** (15% of cases)
+   - Need a profile in `profiles` table for the logged-in user
 
-4. **Environment Variables שגויים** (10% מהמקרים)
-   - צריך SUPABASE_URL ו-SUPABASE_ANON_KEY נכונים
+4. **Wrong Environment Variables** (10% of cases)
+   - Need correct SUPABASE_URL and SUPABASE_ANON_KEY
 
-5. **גודל/סוג קובץ לא תקין** (5% מהמקרים)
-   - עכשיו יש validation מקדים
+5. **Invalid File Size/Type** (5% of cases)
+   - Now there is pre-upload validation
 
-### 🎯 תהליך העלאה המתוקן
-
-```
-1. Validation → בדיקת גודל/סוג קובץ
-2. Upload Cover → העלאת תמונת כיסוי (אופציונלי)
-   ↓ אם נכשל: זריקת שגיאה ברורה
-3. Create Song → יצירת רשומת שיר
-   ↓ אם נכשל: זריקת שגיאה עם פרטי DB
-4. Upload Audio → העלאת קובץ אודיו (אופציונלי)
-   ↓ אם נכשל: המשך תהליך (השיר כבר קיים!)
-5. Add Tags → הוספת תגיות (אופציונלי)
-   ↓ אם נכשל: המשך תהליך
-6. Redirect → מעבר לעמוד השיר
-```
-
-### 📦 קבצים שנוספו
+### 🎯 The Fixed Upload Process
 
 ```
-UploadSongForm_FIXED.tsx     # קומפוננטה משופרת עם error handling
-DEBUG_GUIDE_HE.md             # מדריך אבחון מקיף
-diagnostic.sql                # סקריפט בדיקה אוטומטי
+1. Validation → check file size/type
+2. Upload Cover → upload cover image (optional)
+   ↓ if failed: throw clear error
+3. Create Song → create song record
+   ↓ if failed: throw error with DB details
+4. Upload Audio → upload audio file (optional)
+   ↓ if failed: continue process (song already exists!)
+5. Add Tags → add tags (optional)
+   ↓ if failed: continue process
+6. Redirect → navigate to song page
 ```
 
-### 🔧 איך להתקין
+### 📦 Files Added
+
+```
+UploadSongForm_FIXED.tsx     # improved component with error handling
+DEBUG_GUIDE.md             # comprehensive diagnostic guide
+diagnostic.sql                # automated check script
+```
+
+### 🔧 How to Install
 
 ```bash
-# 1. גבה את הקובץ הישן
+# 1. Back up the old file
 cp src/c/sng/UploadSongForm.tsx src/c/sng/UploadSongForm.tsx.backup
 
-# 2. העתק את הקובץ המתוקן
+# 2. Copy the fixed file
 cp UploadSongForm_FIXED.tsx src/c/sng/UploadSongForm.tsx
 
-# 3. הרץ בדיקה ב-Supabase
-# Supabase → SQL Editor → העתק תוכן diagnostic.sql → Run
+# 3. Run check in Supabase
+# Supabase → SQL Editor → paste contents of diagnostic.sql → Run
 
-# 4. הפעל מחדש את השרת
+# 4. Restart the server
 npm run dev
 
-# 5. נסה להעלות שיר עם Developer Console פתוח (F12)
+# 5. Try uploading a song with Developer Console open (F12)
 ```
 
-### 🎓 לקחים טכניים
+### 🎓 Technical Lessons
 
-1. **לעולם לא להסתיר את השגיאה האמיתית**
-   - Logging ל-console הוא חובה
-   - Error messages צריכים להיות ספציפיים
+1. **Never hide the real error**
+   - Console logging is mandatory
+   - Error messages must be specific
 
-2. **Validation צריך להיות מקדים**
-   - בדוק גודל/סוג קובץ לפני העלאה
-   - חסוך קריאות מיותרות לשרת
+2. **Validation should be pre-emptive**
+   - Check file size/type before uploading
+   - Save unnecessary server calls
 
 3. **Graceful degradation**
-   - אם חלק מהתהליך הצליח, אל תבטל הכל
-   - עדכן את המשתמש על מה הצליח ומה נכשל
+   - If part of the process succeeded, don't cancel everything
+   - Tell the user what succeeded and what failed
 
 4. **Error handling hierarchy**
    ```

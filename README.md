@@ -1,56 +1,56 @@
-# 🎵 Gather Songs — מדריך התקנה מלא
-גרסה 0.11.35 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+# 🎵 Gather Songs — Full Setup Guide
+Version 0.11.35 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
-> ✨ **עדכון 0.11.35:** מפת היוצרים (`/map`) קיבלה רקע **בהיר** (במקום הכהה), והסמן של המיקום שלך נעשה ייחודי ויזואלית מכל שאר היוצרים (סמן גדול עם הילה פועמת, טבעת לבנה ותווית "אני", תמיד גלוי מחוץ ל-cluster). שינוי ויזואלי בצד הלקוח בלבד — **אין מיגרציות ואין פעולה ידנית**.
-> 🚨 **הוטפיקס 0.11.34:** אם פרסת את 0.11.33 וקיבלת `ERROR Could not find compiled Open Next config` ב-deploy — זה לא באג בקוד, זו הוראת dashboard חסרה. ב-Cloudflare Workers Builds (האינטגרציה של Git מהדשבורד), צריך לשנות את **Build command** מ-`npm run build` ל-**`npx opennextjs-cloudflare build`**. הסבר מלא עם screenshots מילוליים ב-`INSTALL_GUIDE_v0.11.35.md` בראש המסמך. הקובץ `package.json` עכשיו מכיל גם `npm run build:cloudflare` כקיצור דרך.
-> ✨ **רקע (0.11.33):** הפלטפורמה עברה מ-Netlify ל-Cloudflare Workers דרך `@opennextjs/cloudflare` (ה-adapter הרשמי המומלץ של Cloudflare ל-Next.js, GA פברואר 2026). הקוד עצמו לא השתנה — רק קונפיגורציית ה-deploy.
-> 📖 קרא את `DEBUG_GUIDE_HE.md` אם אתה נתקל בבעיות העלאה.
+> ✨ **Update 0.11.35:** The Creator Map (`/map`) now uses a **light** basemap (instead of dark), and your own location marker is visually distinct from all other creators (larger marker with a pulsing glow, white ring, and "Me" label — always visible outside any cluster). Client-side visual change only — **no migrations and no manual action required**.
+> 🚨 **Hotfix 0.11.34:** If you deployed 0.11.33 and received `ERROR Could not find compiled Open Next config` on deploy — this is not a code bug, it's a missing dashboard instruction. In Cloudflare Workers Builds (the dashboard's Git integration), change the **Build command** from `npm run build` to **`npx opennextjs-cloudflare build`**. Full explanation in `INSTALL_GUIDE_v0.11.35.md` at the top of the document. `package.json` now also contains `npm run build:cloudflare` as a shortcut.
+> ✨ **Background (0.11.33):** The platform migrated from Netlify to Cloudflare Workers via `@opennextjs/cloudflare` (Cloudflare's officially recommended Next.js adapter, GA February 2026). The application code itself did not change — only the deploy configuration.
+> 📖 Read `DEBUG_GUIDE.md` if you encounter upload issues.
 
 ---
 
-## שלב 1 — Supabase (בסיס הנתונים והאימות)
+## Step 1 — Supabase (Database and Auth)
 
-### 1.1 צור פרויקט
+### 1.1 Create a Project
 1. [supabase.com](https://supabase.com) → **New Project**
-2. שם: `gather-songs` | Region: **West EU (Ireland)**
-3. המתן ~2 דקות
+2. Name: `gather-songs` | Region: **West EU (Ireland)**
+3. Wait ~2 minutes
 
-### 1.2 הרץ את הסכמה
-**SQL Editor → New query** → פתח `db/schema.sql` → העתק הכל → **Run**
+### 1.2 Run the Schema
+**SQL Editor → New query** → open `db/schema.sql` → copy all → **Run**
 
-### 1.3 הרץ מיגרציות
-לאחר הסכמה, הריצי **בנפרד** את כל קבצי `db/m*.sql` לפי הסדר (התקנה חדשה לחלוטין: רק `m003`+`m006`+`m007`+`m008`; שדרוג מ-0.11.31: רק `m007`+`m008`):
+### 1.3 Run Migrations
+After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`; upgrading from 0.11.31: only `m007`+`m008`):
 
-| קובץ | מטרה |
+| File | Purpose |
 |---|---|
-| `m001.sql` | טריגר `handle_new_user` (פרופיל אוטומטי) |
-| `m002_public_song_files_select.sql` | אורחים יכולים להאזין לשירים ציבוריים |
-| `m003_fix_handle_new_user.sql` | תיקון `search_path` קריטי לטריגר |
-| `m004_song_lyrics.sql` | עמודת `lyrics` בטבלת שירים |
-| `m005_suggestion_file_enum.sql` | ערך `file` ב-enum תגובות |
-| `m006_messages_realtime.sql` | Realtime לטבלת הודעות (0.11.31) |
-| **`m007_message_notification_trigger.sql`** | **חדש 0.11.32** — יוצר התראה אוטומטית בכל הודעה |
-| **`m008_notifications_realtime.sql`** | **חדש 0.11.32** — Realtime לטבלת התראות |
+| `m001.sql` | `handle_new_user` trigger (auto profile creation) |
+| `m002_public_song_files_select.sql` | Guests can listen to public songs |
+| `m003_fix_handle_new_user.sql` | Critical `search_path` fix for trigger |
+| `m004_song_lyrics.sql` | `lyrics` column in songs table |
+| `m005_suggestion_file_enum.sql` | `file` value in suggestion enum |
+| `m006_messages_realtime.sql` | Realtime for messages table (0.11.31) |
+| **`m007_message_notification_trigger.sql`** | **New in 0.11.32** — auto-creates a notification for each incoming message |
+| **`m008_notifications_realtime.sql`** | **New in 0.11.32** — Realtime for notifications table |
 
-> כל המיגרציות idempotent — בטוח להריץ אותן שוב בסביבה קיימת.
+> All migrations are idempotent — safe to run again in an existing environment.
 
-### 1.4 צור Storage Buckets
-**Storage → New bucket** — צור 4 buckets:
+### 1.4 Create Storage Buckets
+**Storage → New bucket** — create 4 buckets:
 
-| שם | Public |
+| Name | Public |
 |---|---|
-| `avatars` | ✅ כן |
-| `song-covers` | ✅ כן |
-| `song-files` | ❌ לא |
-| `suggestion-files` | ❌ לא |
+| `avatars` | ✅ Yes |
+| `song-covers` | ✅ Yes |
+| `song-files` | ❌ No |
+| `suggestion-files` | ❌ No |
 
-### 1.5 הרץ Storage Policies
-**SQL Editor → New query** → פתח `db/pol.sql` → **Run**
+### 1.5 Run Storage Policies
+**SQL Editor → New query** → open `db/pol.sql` → **Run**
 
-### 1.6 הפעל Google OAuth
+### 1.6 Enable Google OAuth
 **Authentication → Providers → Google → Enable**
 
-ליצור credentials:
+To create credentials:
 1. [console.cloud.google.com](https://console.cloud.google.com) → New Project → `gather-songs`
 2. **APIs & Services → OAuth consent screen → External → Create**
 3. **Credentials → Create Credentials → OAuth Client ID → Web Application**
@@ -59,32 +59,32 @@
    https://[PROJECT-REF].supabase.co/auth/v1/callback
    ```
    (PROJECT-REF = Supabase → Settings → General → Project ID)
-5. שמור → העתק **Client ID** + **Client Secret** → חזור ל-Supabase → Google Provider → הכנס → **Save**
+5. Save → copy **Client ID** + **Client Secret** → return to Supabase → Google Provider → paste → **Save**
 
 ### 1.7 Redirect URLs
 **Authentication → URL Configuration:**
 - **Site URL:** `https://gather-songs.com`
-- **Redirect URLs** (הוסף את שניהם):
+- **Redirect URLs** (add both):
   ```
   https://gather-songs.com/auth/callback
   http://localhost:3000/auth/callback
   ```
 
-### 1.8 שמור את מפתחות ה-API
+### 1.8 Save your API Keys
 **Settings → API:**
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 - **anon public** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- **service_role** → `SUPABASE_SERVICE_ROLE_KEY` ⚠️ סודי
+- **service_role** → `SUPABASE_SERVICE_ROLE_KEY` ⚠️ Secret
 
 ---
 
-## שלב 2 — GitHub
+## Step 2 — GitHub
 
-### 2.1 צור Repository
-[github.com/new](https://github.com/new) → שם: `gather-songs` → **Private** → **Create**
+### 2.1 Create Repository
+[github.com/new](https://github.com/new) → Name: `gather-songs` → **Private** → **Create**
 
-### 2.2 העלה את הקוד
-פתח Terminal בתיקיית הפרויקט:
+### 2.2 Push the Code
+Open Terminal in the project directory:
 ```bash
 git init
 git add .
@@ -96,74 +96,74 @@ git push -u origin main
 
 ---
 
-## שלב 3 — Cloudflare Workers (Deploy)
+## Step 3 — Cloudflare Workers (Deploy)
 
-> סעיף זה הוא **תקציר**. ההוראות המלאות, מסך-מסך, נמצאות ב-`INSTALL_GUIDE_v0.11.35.md`.
+> This section is a **summary**. Full screen-by-screen instructions are in `INSTALL_GUIDE_v0.11.35.md`.
 
-### 3.1 צור Worker
-[dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (לא Pages!) → Name: `gather-songs`**
+### 3.1 Create Worker
+[dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (not Pages!) → Name: `gather-songs`**
 
-### 3.2 הוסף משתני סביבה ב-Worker
+### 3.2 Add Environment Variables to the Worker
 **Settings → Variables and Secrets → Add:**
 
 | Key | Type | Value |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Variable | `https://xxxx.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | `eyJhbGci...` (anon key) |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | `eyJhbGci...` (service role, אופציונלי) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | `eyJhbGci...` (service role, optional) |
 
-### 3.3 הוסף 4 secrets ב-GitHub
+### 3.3 Add 4 Secrets to GitHub
 **GitHub repo → Settings → Secrets and variables → Actions:**
 
-| Secret | מאיפה |
+| Secret | Source |
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com/profile/api-tokens → "Edit Cloudflare Workers" |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → סיידבר ימני |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → right sidebar |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Settings → API |
 
 ### 3.4 Deploy
 
-**אם הגדרת אינטגרציית Git ב-Cloudflare dashboard ("Workers Builds")** — שנה את **Build command** ל-`npx opennextjs-cloudflare build` (לא `npm run build`). זה הכי חשוב — בלי זה ה-deploy יתפוצץ עם `ERROR Could not find compiled Open Next config`. הסבר מלא ב-INSTALL_GUIDE.
+**If you set up Git integration in the Cloudflare dashboard ("Workers Builds")** — change the **Build command** to `npx opennextjs-cloudflare build` (not `npm run build`). This is critical — without it the deploy will fail with `ERROR Could not find compiled Open Next config`. Full explanation in INSTALL_GUIDE.
 
-**אם משתמש ב-GitHub Actions בלבד** — דחיפה ל-`main` מפעילה אוטומטית את ה-workflow `.github/workflows/deploy-cloudflare.yml` שעושה הכל נכון. אין הגדרות לשנות.
+**If using GitHub Actions only** — pushing to `main` automatically triggers the workflow `.github/workflows/deploy-cloudflare.yml` which handles everything correctly. No settings to change.
 
-אחרי 2-3 דקות תקבל URL:
+After 2–3 minutes you will receive a URL:
 
 ```
 https://gather-songs.<your-account>.workers.dev
 ```
 
-חלופה ל-deploy ידני מהמחשב: `wrangler login` חד-פעמי, ואז `npm run deploy` בכל פעם.
+Alternative for manual deploy from your machine: one-time `wrangler login`, then `npm run deploy` each time.
 
-### 3.5 עדכן Redirect URL ב-Supabase
-Supabase → Authentication → URL Configuration → הוסף את כתובת ה-Worker:
+### 3.5 Update Redirect URL in Supabase
+Supabase → Authentication → URL Configuration → add your Worker URL:
 ```
 https://gather-songs.<your-account>.workers.dev/auth/callback
 ```
 
-### 3.6 חבר דומיין מותאם
+### 3.6 Connect Custom Domain
 **Workers → gather-songs → Settings → Domains & Routes → Add Custom Domain → `gather-songs.com`**
 
-Cloudflare יטפל אוטומטית ב-DNS אם הדומיין כבר ב-Cloudflare. אחרת:
+Cloudflare will handle DNS automatically if the domain is already on Cloudflare. Otherwise:
 ```
 CNAME @   gather-songs.<your-account>.workers.dev
 ```
 
-SSL אוטומטי.
+SSL is automatic.
 
-### 3.7 עדכן Site URL
+### 3.7 Update Site URL
 Supabase → Authentication → URL Configuration:
 - **Site URL:** `https://gather-songs.com`
 
 ---
 
-## שלב 4 — בדיקה מקומית (אופציונלי)
+## Step 4 — Local Development (Optional)
 
 ```bash
-# צור .env.local
+# Create .env.local
 cp .env.local.example .env.local
-# מלא את הערכים
+# Fill in the values
 
 npm install
 npm run dev
@@ -172,35 +172,35 @@ npm run dev
 
 ---
 
-## Deploy אוטומטי (אחרי setup)
+## Automatic Deploy (After Setup)
 
-כל push ל-GitHub מפעיל deploy אוטומטי:
+Every push to GitHub triggers an automatic deploy:
 ```bash
 git add .
-git commit -m "תיאור השינוי"
+git commit -m "Description of change"
 git push
 ```
 
 ---
 
-## מפת הדפים
+## Page Map
 
-| URL | תיאור | דרוש כניסה |
+| URL | Description | Requires Login |
 |---|---|---|
-| `/` | דף בית + שירים אחרונים | ❌ |
-| `/songs` | גלה שירים עם פילטרים | ❌ |
-| `/songs/[id]` | שיר + נגן + הצעות | ❌ |
-| `/songs/new` | העלאת שיר | ✅ |
-| `/songs/[id]/edit` | עריכת שיר | ✅ בעלים |
-| `/net` | חיפוש שותפי יצירה | ❌ |
-| `/map` | מפת יוצרים | ❌ |
-| `/write` | עורך טיוטות | ✅ |
-| `/dash` | דשבורד אישי | ✅ |
-| `/mine` | השירים שלי | ✅ |
-| `/favs` | שמורים | ✅ |
-| `/inbox` | הודעות | ✅ |
-| `/deals` | מדריך חוזים A-E | ❌ |
-| `/pro/[username]` | פרופיל יוצר | ❌ |
-| `/pro/[username]/edit` | עריכת פרופיל | ✅ |
-| `/about` | אודות | ❌ |
-| `/tos` | תנאי שימוש | ❌ |
+| `/` | Home + recent songs | ❌ |
+| `/songs` | Discover songs with filters | ❌ |
+| `/songs/[id]` | Song + player + suggestions | ❌ |
+| `/songs/new` | Upload a song | ✅ |
+| `/songs/[id]/edit` | Edit a song | ✅ Owner |
+| `/net` | Find collaborators | ❌ |
+| `/map` | Creator map | ❌ |
+| `/write` | Draft editor | ✅ |
+| `/dash` | Personal dashboard | ✅ |
+| `/mine` | My songs | ✅ |
+| `/favs` | Saved songs | ✅ |
+| `/inbox` | Messages | ✅ |
+| `/deals` | Contracts guide A-E | ❌ |
+| `/pro/[username]` | Creator profile | ❌ |
+| `/pro/[username]/edit` | Edit profile | ✅ |
+| `/about` | About | ❌ |
+| `/tos` | Terms of use | ❌ |
