@@ -1,4 +1,43 @@
-# Installation and Setup Guide — Gather Songs v0.11.39
+# Installation and Setup Guide — Gather Songs v0.11.40
+
+## ✨ Update 0.11.40 — Song upload-date integrity + map distance filter + zoom-button overlap fix
+
+> **One new DB migration (`m009`). No env changes. No deploy-pipeline change.**
+> Three coordinated product items:
+>
+> 1. **Song upload-date integrity.** Every song page now shows a clear,
+>    absolute Hebrew upload date ("הועלה בתאריך 30/05/2026") next to the
+>    existing relative form, with a `title` tooltip that spells the
+>    full timestamp AND explains the date is system-generated and not
+>    editable. AND the DB now ENFORCES that: new migration
+>    `db/m009_lock_song_immutable_fields.sql` adds a BEFORE UPDATE
+>    trigger that silently restores `songs.created_at` and
+>    `songs.owner_id` from the OLD row before the update lands. So
+>    neither the typed write path, the `as never`-cast path, nor a
+>    direct PostgREST PATCH can rewrite the upload date or transfer
+>    ownership of a song. The trigger is non-failing (silent revert
+>    + a diagnostic `RAISE NOTICE`) so existing legitimate full-row
+>    UPDATE calls from `EditSongForm` keep working — only the
+>    protected columns refuse to move.
+> 2. **Distance filter on the creator map.** The "סינון יוצרים" panel
+>    has a new "סינון לפי מרחק" section: pick a reference point (the
+>    map location saved on your profile, or any point you click on the
+>    map), drag a 1–50 km radius slider, and the map markers + creator
+>    list narrow to only those inside the circle. The radius is drawn
+>    on the map as a translucent dashed circle with a crosshair marker
+>    at the center; cyan tint when the reference is your profile,
+>    violet when it's a point you picked.
+> 3. **Filter-pill overlap fix.** The "סינון יוצרים" pill was sitting
+>    on top of Leaflet's default +/- zoom buttons in the top-left
+>    corner of the map. Moved the pill to `top-20 left-4` so it stacks
+>    BELOW the zoom buttons in the same column.
+>
+> **One manual op required** before deploying: in the Supabase SQL
+> Editor, run `db/m009_lock_song_immutable_fields.sql` for every
+> existing environment (production + any staging). It's idempotent —
+> safe to re-run. Then pull the code and deploy as usual.
+
+---
 
 ## ✨ Update 0.11.39 — Real support email + visible BETA status
 
@@ -340,7 +379,41 @@ to exist (from A.2) and vars to be set (A.3).
 
 ## 📂 Block B — Supabase Migrations (Only if Upgrading from 0.11.31 or Older)
 
-If your upgrade is from 0.11.32 → 0.11.33: **no migrations needed**. Skip to Testing.
+If your upgrade is from 0.11.32 → 0.11.39: only run `m009` (below). Skip the older sections.
+If your upgrade is from 0.11.33+ to 0.11.40: only run `m009` (below).
+
+### ⭐ Version 0.11.40 — Lock songs.created_at + owner_id (REQUIRED for this release)
+
+#### Step 1 — `m009_lock_song_immutable_fields.sql`
+
+1. Go to Supabase Dashboard → your project
+2. **SQL Editor → New query**
+3. Open `db/m009_lock_song_immutable_fields.sql` on your machine, copy everything, paste
+4. Click **Run**
+5. Verify (paste into a new query):
+   ```sql
+   SELECT tgname FROM pg_trigger
+   WHERE tgrelid = 'public.songs'::regclass
+     AND tgname = 'trg_songs_lock_immutable';
+   ```
+   You should see one row returned.
+6. Functional test — pick any song you own:
+   ```sql
+   SELECT id, created_at FROM songs LIMIT 1;
+   -- Note the timestamp, then try to overwrite it:
+   UPDATE songs SET created_at = '2000-01-01T00:00:00Z' WHERE id = '<that uuid>';
+   SELECT id, created_at FROM songs WHERE id = '<that uuid>';
+   ```
+   The second SELECT should show the ORIGINAL timestamp (unchanged).
+   In the SQL Editor's "Messages" tab you should see a NOTICE confirming
+   the silent revert.
+
+The file is idempotent — safe to run twice.
+
+**What happens without the migration:** the UI date display still works
+(it just reads `created_at` from the table), but a buggy or malicious
+client could PATCH `created_at` directly via PostgREST and rewrite the
+upload date. The DB trigger is the only durable guarantee.
 
 ### ⭐ Version 0.11.32 — Notification System, Map Fix, Navbar Message Badge
 

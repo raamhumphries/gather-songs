@@ -14,7 +14,7 @@ import {
   CONTRACT_LABELS,
   CONTRACT_COLORS,
 } from '@/lib/constants'
-import { formatRelativeDate } from '@/lib/utils'
+import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL } from '@/lib/utils'
 import type { SongWithDetails } from '@/t/database'
 
 interface PageProps {
@@ -238,9 +238,38 @@ export default async function SongDetailPage({ params }: PageProps) {
               isOwner={isOwner}
             />
 
-            <div className="flex items-center gap-1 text-xs text-white/30">
-              <Calendar className="w-3 h-3" />
-              {formatRelativeDate(song.created_at)}
+            {/*
+              Upload date — visible on every song page.
+
+              Product requirement: the upload date must be displayed,
+              system-generated, and NEVER editable by any user. The
+              absolute date is the primary form (so the user always sees
+              the actual date the song was uploaded — part of the
+              copyright-proof record); the relative "לפני N ימים" form is
+              shown as supporting context. The full timestamp is in the
+              `title` tooltip for users who hover/long-press.
+
+              Immutability is enforced at the DB level by the
+              `trg_songs_lock_immutable` trigger (see
+              db/m009_lock_song_immutable_fields.sql). The trigger
+              silently reverts any UPDATE that tries to change
+              `created_at`, so neither the typed write path, the
+              `as never`-cast write path, nor a direct PostgREST PATCH
+              can rewrite this date.
+            */}
+            <div
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/40 pt-1"
+              title={`תאריך העלאה אוטומטי, נוצר ע"י המערכת ולא ניתן לעריכה — ${formatAbsoluteDateTimeIL(song.created_at)}`}
+            >
+              <Calendar className="w-3.5 h-3.5 text-cyan-400/70" />
+              <span className="text-white/60">
+                הועלה בתאריך{' '}
+                <span className="font-semibold text-white/85">
+                  {formatAbsoluteDateIL(song.created_at)}
+                </span>
+              </span>
+              <span className="text-white/20">·</span>
+              <span className="text-white/40">{formatRelativeDate(song.created_at)}</span>
             </div>
           </div>
 

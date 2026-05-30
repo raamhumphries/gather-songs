@@ -36,6 +36,42 @@ export function formatRelativeDate(dateString: string): string {
   return `לפני ${Math.floor(diffDays / 365)} שנים`
 }
 
+// ──────────────────────────────────────────────────────────────
+// Absolute date helpers (Israeli convention: DD/MM/YYYY)
+//
+// Used for the visible, system-generated UPLOAD DATE on song pages —
+// the relative "לפני 3 ימים" form is friendly but ambiguous about
+// the actual day, and the upload date is part of the song's
+// copyright-proof record so it deserves a precise rendering too.
+// Both helpers use `he-IL` locale + the Asia/Jerusalem timezone so
+// the date a user sees matches the date in the Israeli civil sense
+// regardless of where the browser is.
+// ──────────────────────────────────────────────────────────────
+
+export function formatAbsoluteDateIL(dateString: string): string {
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('he-IL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Jerusalem',
+  }).format(date)
+}
+
+export function formatAbsoluteDateTimeIL(dateString: string): string {
+  const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('he-IL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jerusalem',
+  }).format(date)
+}
+
 export function getYouTubeEmbedUrl(url: string): string | null {
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,

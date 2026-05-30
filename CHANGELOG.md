@@ -1,5 +1,224 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.39 | Project: gather-songs.com
+> Current version: 0.11.40 | Project: gather-songs.com
+
+---
+
+## [0.11.40] — 2026-05-30 — Song upload-date integrity + map distance filter + zoom-button overlap fix
+
+### 🎯 What Was Requested
+
+1. **Song metadata integrity** — display a visible upload date on every
+   song page, AND make sure that date is system-generated and cannot be
+   edited/changed by any user. Today's UI showed only a relative
+   "לפני N ימים" string, and the DB had no guard against a malicious or
+   buggy client PATCH-ing `created_at` via the `as never`-cast write path
+   (the RLS `songs_update_own` policy allows full-row UPDATE on the
+   owner's own row, and the project convention bypasses field-level
+   compile-time checks).
+2. **Distance-based filtering on the creator map** — given a reference
+   point (either the user's saved profile location OR a point they pick
+   on the map), show only creators within a chosen radius (e.g. 5 km).
+3. **Fix overlap of "סינון יוצרים" with Leaflet's +/- zoom buttons** —
+   the filter pill was sitting on top of the zoom controls in the
+   top-left corner of the map.
+
+### 🔧 What Changed (root causes + fix)
+
+**1. Upload-date integrity — UI + DB lock**
+
+*Root cause (DB side):* `songs.created_at` has `DEFAULT NOW()` on INSERT
+(good), and the TypeScript `Update` type omits `created_at` (good for
+the typed write path). BUT the project-wide `as never` cast convention
+(see SUPABASE WRITE-CALL CONVENTION in the project rules) opts out of
+compile-time field-level checks for every write call, and the
+`songs_update_own` RLS policy lets the owner UPDATE any column on their
+own song. A buggy or malicious client could PATCH `created_at` and
+rewrite the upload date. The same exposure existed for `owner_id`:
+ownership of a song must never be silently transferred via UPDATE.
+
+*Fix (DB side):* new migration `db/m009_lock_song_immutable_fields.sql`
+adds a BEFORE UPDATE trigger that **silently** restores `created_at`
+and `owner_id` from the OLD row before the row lands. The trigger is
+non-failing (`NEW.created_at := OLD.created_at` rather than RAISE
+EXCEPTION) so generic full-row updates from the app keep working —
+only the protected columns refuse to move. A diagnostic NOTICE is
+logged when a change attempt is reverted. The same trigger logic is
+also added to `db/schema.sql` so fresh installs include it.
+
+```sql
+-- db/m009_lock_song_immutable_fields.sql
+CREATE OR REPLACE FUNCTION public.lock_song_immutable_fields()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE NOTICE '...'; NEW.created_at := OLD.created_at;
+  END IF;
+  IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE NOTICE '...'; NEW.owner_id := OLD.owner_id;
+  END IF;
+  RETURN NEW;
+END; $$;
+CREATE TRIGGER trg_songs_lock_immutable
+  BEFORE UPDATE ON public.songs
+  FOR EACH ROW EXECUTE FUNCTION public.lock_song_immutable_fields();
+```
+
+*Fix (UI side):* `src/app/songs/[id]/page.tsx` now shows the upload date
+as a clear absolute Hebrew date (DD/MM/YYYY) — "הועלה בתאריך 30/05/2026"
+— alongside the existing relative label, with a tooltip that spells out
+the full timestamp AND clarifies it's system-generated:
+
+```diff
+- <div className="flex items-center gap-1 text-xs text-white/30">
+-   <Calendar className="w-3 h-3" />
+-   {formatRelativeDate(song.created_at)}
+- </div>
++ <div title={`תאריך העלאה אוטומטי, נוצר ע"י המערכת ולא ניתן לעריכה — ${formatAbsoluteDateTimeIL(...)}`}
++      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/40 pt-1">
++   <Calendar className="w-3.5 h-3.5 text-cyan-400/70" />
++   <span className="text-white/60">הועלה בתאריך{' '}
++     <span className="font-semibold text-white/85">{formatAbsoluteDateIL(song.created_at)}</span>
++   </span>
++   <span className="text-white/20">·</span>
++   <span className="text-white/40">{formatRelativeDate(song.created_at)}</span>
++ </div>
+```
+
+Two new helpers in `src/lib/utils.ts`: `formatAbsoluteDateIL(s)`
+(DD/MM/YYYY) and `formatAbsoluteDateTimeIL(s)` (DD/MM/YYYY HH:MM), both
+in `he-IL` locale and forced to `Asia/Jerusalem` timezone so the date
+the user reads is the date in the Israeli civil sense regardless of
+where their browser is.
+
+**2. Distance-based filtering on the creator map**
+
+New UI section inside the existing filter panel ("סינון לפי מרחק"):
+- Source selector with three options:
+  - "ללא סינון לפי מרחק" (default — disables the distance filter entirely)
+  - "מהמיקום שלי בפרופיל" — uses the user's own saved `map_lat`/`map_lng`
+    as the reference. Disabled (with an explanatory subtext) when the
+    user isn't on the map yet.
+  - "בחר/י נקודה על המפה" — enters "pick mode": the next map click sets
+    the reference point (any user, including guests, can use this).
+- Radius slider 1–50 km (default 5 km), only shown once a source is
+  selected.
+- The map draws a translucent dashed circle for the radius, plus a
+  crosshair-style marker for the reference point. Cyan tint for the
+  profile-source case; violet tint for the picked case (matches the
+  buttons in the filter panel so the two halves of the control read as
+  one).
+
+The Haversine helper `haversineDistanceKm(aLat, aLng, bLat, bLng)`
+lives in `src/lib/geo.ts`; the filter runs entirely client-side after
+the existing tag filters and is `O(n)` per creator, which is fine at
+the dataset size the platform targets.
+
+Pick-mode mechanics: the existing click handler used to run only when
+`canPlace` was true (the "drop my own pin" affordance for signed-in
+users). It's now registered unconditionally and dispatches based on a
+ref-backed flag — `isPickingDistanceCenterRef.current`. When the ref is
+true, a click sets the distance reference and exits pick mode; when
+false, it falls through to the old "open SetLocationModal" path for
+authenticated users (and does nothing for guests). The ref pattern
+keeps the click handler stable across re-renders so toggling pick mode
+never tears down the Leaflet map / cluster group.
+
+The hover hint and the cursor crosshair now key on
+`isPickingDistanceCenter || canPlace` so the affordance shows up for
+guests in pick mode too. A persistent "click on the map to place
+reference point" banner sits at bottom-center while pick mode is
+active, with a cancel button — so the state is discoverable even when
+the filter panel is closed.
+
+The "clear all filters" button now also resets the distance source
+and radius — a single click turns off every active narrowing.
+
+The how-to grid at the bottom of the page got a fourth card explaining
+the distance filter, and the grid CSS bumped from `md:grid-cols-3` to
+`md:grid-cols-2 lg:grid-cols-4` so four cards lay out cleanly.
+
+`src/app/map/page.tsx` now fetches the current user's own
+`map_lat`/`map_lng`/`map_location_label` in parallel with the public
+creators query and passes them as `currentUserMapLocation` to
+`<CreatorMap />`.
+
+**3. Filter-pill overlap with zoom buttons — fixed positioning**
+
+*Root cause:* `MapFilters` was positioned at `absolute top-4 left-4`
+(top: 16px, left: 16px). Leaflet's default zoom controls also live in
+the top-left corner — at `top: 10px, left: 10px`, each button 30×30,
+total 30×60. The filter pill rendered ON TOP of the zoom buttons,
+hiding the +/- and making them unclickable.
+
+*Fix:* `src/c/map/MapFilters.tsx` outer container changed from
+`top-4 left-4` to `top-20 left-4`. The pill now sits in the same column
+**below** the zoom controls (80px vertical offset clears the 60px-tall
+zoom stack with breathing room). When the user opens the filter panel,
+it expands downward from the pill, away from the zoom buttons. Every
+other corner is already occupied (MapSearch top-right, Legend
+bottom-left, self-controls bottom-right), so this is the only
+collision-free placement.
+
+### 🧪 How to verify
+
+1. **Upload-date display (UI)** — open any song page. Below the title,
+   tags, and rating you should see:
+   `📅 הועלה בתאריך 30/05/2026 · לפני N דקות/ימים/...`
+   Hover the line: the tooltip should show the exact timestamp PLUS the
+   sentence "תאריך העלאה אוטומטי, נוצר ע"י המערכת ולא ניתן לעריכה".
+2. **Upload-date immutability (DB)** — after running migration `m009`:
+   ```sql
+   -- Pick any song you own:
+   SELECT id, title, created_at FROM songs LIMIT 1;
+   -- Try to rewrite the timestamp:
+   UPDATE songs SET created_at = '2000-01-01T00:00:00Z' WHERE id = '<that uuid>';
+   -- Query the row again — created_at should be UNCHANGED.
+   ```
+   A `NOTICE` appears in the SQL editor's "Messages" tab confirming the
+   change was reverted. Same test works for `owner_id`.
+3. **Map distance filter** — visit `/map`. Click "סינון יוצרים" → the
+   panel now has a "סינון לפי מרחק" section at the bottom.
+   - Click "בחר/י נקודה על המפה" → the panel button enters a violet
+     animate-pulse state, a banner appears at the bottom of the map, and
+     the cursor turns into a crosshair when hovering the map.
+   - Click somewhere on the map → a translucent violet dashed circle
+     appears, with a crosshair marker at the center. The creators list
+     and markers shrink to only those inside the circle.
+   - Drag the radius slider — the circle resizes live and the filter
+     re-applies on every change.
+   - If you're signed in AND on the map, the "מהמיקום שלי בפרופיל"
+     option is enabled; selecting it draws a CYAN circle around your own
+     pin.
+4. **Zoom-button overlap** — open `/map`. The Leaflet +/- buttons in
+   the top-left corner are fully visible and clickable; the "סינון
+   יוצרים" pill sits directly below them with a small gap. Toggle the
+   panel — it expands downward without ever touching the zoom buttons.
+
+### 📁 Files touched
+
+```
+db/m009_lock_song_immutable_fields.sql   # NEW — DB trigger to lock songs.created_at + owner_id
+db/schema.sql                            # Added the same lock trigger for fresh installs
+src/lib/utils.ts                         # NEW helpers: formatAbsoluteDateIL + formatAbsoluteDateTimeIL
+src/lib/geo.ts                           # NEW helper: haversineDistanceKm
+src/app/songs/[id]/page.tsx              # Show absolute upload date + tooltip explaining immutability
+src/c/map/MapFilters.tsx                 # Rewrote — new distance section + repositioned to top-20 left-4
+src/c/map/CreatorMap.tsx                 # Distance state, overlay effect, click-dispatch, hint/banner
+src/app/map/page.tsx                     # Fetch + pass currentUserMapLocation to <CreatorMap />
+package.json                             # 0.11.39 → 0.11.40
+CHANGELOG.md                             # this entry
+.ai-context.md                           # version header + quick-index row + storage matrix unchanged
+README.md                                # version + update banner + m009 in migration table
+INSTALL_GUIDE_v0.11.40.md                # renamed from v0.11.39, banner updated
+```
+
+### 🧷 Manual ops the operator must perform
+
+- **Run `db/m009_lock_song_immutable_fields.sql`** in the Supabase SQL
+  Editor for every existing environment (prod + any staging) BEFORE
+  deploying v0.11.40. Fresh installs pick the trigger up from
+  `db/schema.sql` directly.
+- No storage / env / build-pipeline changes in this release.
 
 ---
 

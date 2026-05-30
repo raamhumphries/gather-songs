@@ -1,6 +1,7 @@
 # 🎵 Gather Songs — Full Setup Guide
-Version 0.11.39 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+Version 0.11.40 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
+> ✨ **Update 0.11.40:** Three product items in one release. (1) **Song upload-date integrity** — every song page now shows a visible Hebrew upload date ("הועלה בתאריך 30/05/2026") alongside the relative form, AND the `created_at` / `owner_id` columns on `songs` are now LOCKED at the DB level (new migration `m009`) so no client write path can rewrite them. (2) **Distance filter on the creator map** — pick a reference point (your profile location, or a point you click on the map) and a 1–50 km radius; the markers and creator list narrow to only those inside the circle. (3) **Fixed:** the "סינון יוצרים" pill no longer sits on top of Leaflet's +/- zoom buttons. **Manual op required**: run `db/m009_lock_song_immutable_fields.sql` once for every existing environment before deploying — see the migration table below.
 > ✨ **Update 0.11.39:** Support email moved from the placeholder `contact@gather-songs.com` to **`raamhumphries@gmail.com`** (the maintainer's actual inbox), updated in `/contact` and `/tos`. Also: visible **BETA** status — a compact gradient pill next to the brand wordmark in the navbar AND footer, plus a Hebrew explanation line in the footer ("האתר בגרסת BETA — פיצ'רים, ממשק ותהליכים עשויים להשתנות..."). Pure client-side; no DB / env / build changes.
 > 🚨 **Hotfix 0.11.38:** 0.11.37 deployed with an invalid raster tile URL (`/dark_matter/` is a vector-only path on CARTO; only `dark_all` works for raster PNGs) — `/map` rendered pitch black. Reverted to `/dark_all/` (the slate-lift CSS filter is unchanged and now works correctly). Also: new dedicated **`/contact`** page — the footer's "צרו קשר" link previously bounced users to `/about` by mistake. Pure client-side fix; no DB / env / build changes.
 > ✨ **Update 0.11.37:** The Creator Map (`/map`) basemap is now a coherent **dark slate** — the 0.11.35/0.11.36 light & gray experiments were fighting every dark-glass panel on the page (filters, search, legend, popups). And the **focus zoom** (clicking a creator) now zooms to street-level (zoom 16, with a don't-zoom-out guard) instead of the old "town overview" zoom 13. Pure client-side fix; no DB / env / build changes.
@@ -23,7 +24,7 @@ Version 0.11.39 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 **SQL Editor → New query** → open `db/schema.sql` → copy all → **Run**
 
 ### 1.3 Run Migrations
-After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`; upgrading from 0.11.31: only `m007`+`m008`):
+After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`+`m009`; upgrading from 0.11.39: only `m009`):
 
 | File | Purpose |
 |---|---|
@@ -33,8 +34,9 @@ After the schema, run **each** `db/m*.sql` file **separately** in order (fresh i
 | `m004_song_lyrics.sql` | `lyrics` column in songs table |
 | `m005_suggestion_file_enum.sql` | `file` value in suggestion enum |
 | `m006_messages_realtime.sql` | Realtime for messages table (0.11.31) |
-| **`m007_message_notification_trigger.sql`** | **New in 0.11.32** — auto-creates a notification for each incoming message |
-| **`m008_notifications_realtime.sql`** | **New in 0.11.32** — Realtime for notifications table |
+| `m007_message_notification_trigger.sql` | Auto-creates a notification for each incoming message (0.11.32) |
+| `m008_notifications_realtime.sql` | Realtime for notifications table (0.11.32) |
+| **`m009_lock_song_immutable_fields.sql`** | **New in 0.11.40** — BEFORE UPDATE trigger that silently restores `songs.created_at` and `songs.owner_id` from the OLD row, so no client write path can rewrite the upload date or transfer ownership. |
 
 > All migrations are idempotent — safe to run again in an existing environment.
 

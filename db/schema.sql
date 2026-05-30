@@ -326,6 +326,41 @@ CREATE TRIGGER trg_song_suggestions_updated_at
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ============================================================
+-- Lock immutable fields on songs (created_at, owner_id)
+-- ============================================================
+-- The upload date and ownership of a song are part of the
+-- copyright-proof record and MUST NEVER change after creation.
+-- The owner-only RLS update policy allows the row to be UPDATE-d,
+-- and the project's `as never` cast convention skips compile-time
+-- field-level checks — so a buggy or malicious client could PATCH
+-- `created_at` or `owner_id` without this DB-level guard.
+--
+-- This trigger silently restores the original values rather than
+-- raising — so generic full-row updates from the app keep working;
+-- only the protected columns refuse to move. A diagnostic NOTICE
+-- is logged when an attempted change is reverted.
+-- See db/m009_lock_song_immutable_fields.sql for the standalone
+-- migration that retrofits this onto an existing environment.
+CREATE OR REPLACE FUNCTION lock_song_immutable_fields()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE NOTICE 'songs.created_at is immutable; ignoring change attempt for song %', OLD.id;
+    NEW.created_at := OLD.created_at;
+  END IF;
+  IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE NOTICE 'songs.owner_id is immutable; ignoring change attempt for song %', OLD.id;
+    NEW.owner_id := OLD.owner_id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_songs_lock_immutable
+  BEFORE UPDATE ON songs
+  FOR EACH ROW EXECUTE FUNCTION lock_song_immutable_fields();
+
+-- ============================================================
 -- Auto-create profile when a new user registers
 -- ============================================================
 -- NOTE: SECURITY DEFINER functions MUST set search_path explicitly.

@@ -22,16 +22,27 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import type { MapCreator } from '@/t/database'
-import { MapFilters } from './MapFilters'
+import {
+  MapFilters,
+  type DistanceFilterState,
+  type DistanceCenterSource,
+  DISTANCE_RADIUS_DEFAULT_KM,
+} from './MapFilters'
 import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
 import { createClient } from '@/lib/sb/client'
-import { MapPin, User, Search, MessageCircle, MousePointerClick, Trash2 } from 'lucide-react'
+import { haversineDistanceKm } from '@/lib/geo'
+import { MapPin, User, Search, MessageCircle, MousePointerClick, Trash2, Crosshair } from 'lucide-react'
 
 interface CreatorMapProps {
   creators: MapCreator[]
   currentUserId?: string | null
   isAuthenticated?: boolean
+  // The current signed-in user's own map location (if they've placed a
+  // pin on the map). Passed through to MapFilters so the "סינון לפי
+  // מרחק → מהמיקום שלי בפרופיל" option is only enabled when there's
+  // actually a saved location to use as the reference point.
+  currentUserMapLocation?: { lat: number; lng: number; label: string | null } | null
 }
 
 type MarkerCategory = 'singer' | 'producer' | 'musician' | 'writer' | 'other'
@@ -260,7 +271,7 @@ function buildClusterHtml(count: number): string {
     ">${count}</div>`
 }
 
-export function CreatorMap({ creators, currentUserId, isAuthenticated }: CreatorMapProps) {
+export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation }: CreatorMapProps) {
   const mapRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapInstanceRef = useRef<any>(null)
@@ -273,6 +284,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   // into a cluster badge. Tracked separately so we can remove it on rebuild.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const selfMarkerRef = useRef<any>(null)
+  // Distance filter overlay layers — kept in refs so we can remove + redraw
+  // them without rebuilding the whole marker layer when the radius / center
+  // changes. The circle is the radius visualisation; the marker is the
+  // crosshair pin sitting at the reference point.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const distanceCircleRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const distanceCenterMarkerRef = useRef<any>(null)
 
   // Becomes true once the (async) Leaflet map + markercluster plugin are fully
   // initialized. Without this gate the markers effect runs before the cluster
@@ -287,6 +306,27 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
   const [isSetLocationModalOpen, setIsSetLocationModalOpen] = useState(false)
   const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null)
+
+  // ─── Distance filter state (0.11.40) ───
+  // The whole filter is a self-contained, off-by-default control. Toggling
+  // it on doesn't reposition / re-zoom the map — it only filters which
+  // creators show up in the markers + list. Visual feedback is the
+  // translucent circle and crosshair marker drawn over the map.
+  const [distance, setDistance] = useState<DistanceFilterState>({
+    source: 'none',
+    center: null,
+    radiusKm: DISTANCE_RADIUS_DEFAULT_KM,
+  })
+  // "Pick mode" — when true, the NEXT map click sets the distance
+  // reference point instead of opening the SetLocationModal. Kept in a
+  // ref alongside the state so the click handler (registered once in the
+  // init effect) can read the current value without forcing a full
+  // map re-init each time the user toggles the mode.
+  const [isPickingDistanceCenter, setIsPickingDistanceCenter] = useState(false)
+  const isPickingDistanceCenterRef = useRef(false)
+  useEffect(() => {
+    isPickingDistanceCenterRef.current = isPickingDistanceCenter
+  }, [isPickingDistanceCenter])
 
   const canPlace = !!(isAuthenticated && currentUserId)
   const isOnMap = !!currentUserId && creators.some((c) => c.id === currentUserId)
@@ -305,7 +345,20 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   }, [creators])
 
   const filteredCreators = useMemo(() => {
-    if (selectedExpertise.length === 0 && selectedLookingFor.length === 0) return creators
+    // Pre-compute distance filter readiness once so we don't redo the
+    // ternary for every creator. The distance filter only applies when
+    // a source is selected AND a center exists — without those, every
+    // creator passes the distance test.
+    const distanceActive =
+      distance.source !== 'none' &&
+      distance.center !== null &&
+      Number.isFinite(distance.center.lat) &&
+      Number.isFinite(distance.center.lng)
+
+    const noTagFilters =
+      selectedExpertise.length === 0 && selectedLookingFor.length === 0
+    if (noTagFilters && !distanceActive) return creators
+
     return creators.filter((creator) => {
       const matchesExpertise =
         selectedExpertise.length === 0 ||
@@ -313,9 +366,20 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       const matchesLookingFor =
         selectedLookingFor.length === 0 ||
         selectedLookingFor.some((tag) => creator.looking_for_tags?.includes(tag))
-      return matchesExpertise && matchesLookingFor
+      if (!matchesExpertise || !matchesLookingFor) return false
+
+      if (distanceActive) {
+        const km = haversineDistanceKm(
+          distance.center!.lat,
+          distance.center!.lng,
+          creator.map_lat,
+          creator.map_lng,
+        )
+        if (!(km <= distance.radiusKm)) return false
+      }
+      return true
     })
-  }, [creators, selectedExpertise, selectedLookingFor])
+  }, [creators, selectedExpertise, selectedLookingFor, distance])
 
   // ─── Initialize map + markercluster plugin once ─────────────────
   useEffect(() => {
@@ -376,19 +440,46 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         maxZoom: 19,
       }).addTo(map)
 
-      if (canPlace) {
-        map.on('click', (e: unknown) => {
-          const event = e as { latlng: { lat: number; lng: number } }
+      // Click handler — registered UNCONDITIONALLY (0.11.40). Two modes now
+      // share the click event:
+      //   1. Distance-filter pick mode: when the user picked "בחר/י נקודה
+      //      על המפה" in the filter panel, the next click should set the
+      //      distance reference point (works for guests + auth users alike).
+      //   2. Drop-my-pin mode: an authenticated user clicking anywhere on
+      //      the map (when NOT in distance-pick mode) opens SetLocationModal
+      //      to place / move their own pin on the map.
+      // The flag is read from a ref so toggling pick mode never forces the
+      // whole map to re-init (which would also drop the cluster group and
+      // every marker). `canPlace` is captured at init time and decides
+      // whether the auth-only fallback fires.
+      map.on('click', (e: unknown) => {
+        const event = e as { latlng: { lat: number; lng: number } }
+        if (isPickingDistanceCenterRef.current) {
+          // Set the distance reference point; clear pick mode.
+          setDistance((prev) => ({
+            ...prev,
+            // Source is already 'picked' (the panel button enters pick mode
+            // only after switching source) — but we set it explicitly so a
+            // click in pick mode is always self-consistent.
+            source: 'picked',
+            center: { lat: event.latlng.lat, lng: event.latlng.lng },
+          }))
+          setIsPickingDistanceCenter(false)
+          return
+        }
+        if (canPlace) {
           setPendingLocation({ lat: event.latlng.lat, lng: event.latlng.lng })
           setIsSetLocationModalOpen(true)
-        })
-        // Hover hint: tell the user a click will drop their pin.
-        map.on('mousemove', (e: unknown) => {
-          const event = e as { containerPoint: { x: number; y: number } }
-          setHoverPoint({ x: event.containerPoint.x, y: event.containerPoint.y })
-        })
-        map.on('mouseout', () => setHoverPoint(null))
-      }
+        }
+      })
+
+      // Hover hint — also unconditional (0.11.40). The hint text is chosen
+      // at render time based on the current pick-mode / canPlace state.
+      map.on('mousemove', (e: unknown) => {
+        const event = e as { containerPoint: { x: number; y: number } }
+        setHoverPoint({ x: event.containerPoint.x, y: event.containerPoint.y })
+      })
+      map.on('mouseout', () => setHoverPoint(null))
 
       // Defensive guard — if for any reason markercluster failed to attach
       // (rare, but a future bundler change could break it), fall back to a
@@ -430,6 +521,10 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         clusterGroupRef.current = null
         markersByIdRef.current = {}
         selfMarkerRef.current = null
+        // 0.11.40 — also clear the distance overlay refs; they hang off the
+        // same Leaflet map instance and would dangle to a destroyed map.
+        distanceCircleRef.current = null
+        distanceCenterMarkerRef.current = null
       }
       setMapReady(false)
     }
@@ -496,6 +591,103 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       cancelled = true
     }
   }, [mapReady, filteredCreators, isAuthenticated, currentUserId])
+
+  // ─── Distance overlay: radius circle + reference marker (0.11.40) ─────
+  // Keeps the visual representation of the distance filter in sync with
+  // `distance`. We add/remove a single L.circle (the radius) and a single
+  // L.marker (a crosshair at the center) so the user can SEE which area
+  // is being filtered. The overlays are stored in refs so we can remove
+  // them between renders without rebuilding the whole map.
+  useEffect(() => {
+    if (!mapReady || !mapInstanceRef.current) return
+    const map = mapInstanceRef.current
+
+    let cancelled = false
+    ;(async () => {
+      const Lmod = await import('leaflet')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const L = ((Lmod as any).default ?? Lmod) as typeof import('leaflet')
+      if (cancelled) return
+
+      // Remove previous overlays first — simpler than diffing.
+      if (distanceCircleRef.current) {
+        map.removeLayer(distanceCircleRef.current)
+        distanceCircleRef.current = null
+      }
+      if (distanceCenterMarkerRef.current) {
+        map.removeLayer(distanceCenterMarkerRef.current)
+        distanceCenterMarkerRef.current = null
+      }
+
+      if (distance.source === 'none' || !distance.center) return
+      const { lat, lng } = distance.center
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+
+      // Circle color hint: cyan for the user's own location, violet for
+      // a manually picked point. Matches the buttons in MapFilters so the
+      // two halves of the UI read as a single control.
+      const isProfile = distance.source === 'profile'
+      const stroke = isProfile ? '#00E5FF' : '#A855F7'
+      const fill = isProfile ? '#00E5FF' : '#A855F7'
+
+      const circle = L.circle([lat, lng], {
+        radius: distance.radiusKm * 1000, // Leaflet expects metres
+        color: stroke,
+        weight: 2,
+        opacity: 0.85,
+        dashArray: '6 6',
+        fillColor: fill,
+        fillOpacity: 0.08,
+        // Clicks should pass through to the map (so the user can keep
+        // clicking to re-pick / drop their pin even when the cursor is
+        // over the circle). Leaflet's interactive: false achieves this.
+        interactive: false,
+      }).addTo(map)
+      distanceCircleRef.current = circle
+
+      const refIcon = L.divIcon({
+        html: `
+          <div style="
+            position:relative;width:32px;height:32px;
+            display:flex;align-items:center;justify-content:center;
+          ">
+            <div style="
+              position:absolute;inset:0;border-radius:50%;
+              background:${isProfile ? 'rgba(0,229,255,0.16)' : 'rgba(168,85,247,0.18)'};
+              border:2px solid ${stroke};
+              box-shadow:0 0 12px ${isProfile ? 'rgba(0,229,255,0.55)' : 'rgba(168,85,247,0.55)'};
+              box-sizing:border-box;
+            "></div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"
+              stroke-linejoin="round" style="position:relative;z-index:1">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="22" y1="12" x2="18" y2="12"/>
+              <line x1="6" y1="12" x2="2" y2="12"/>
+              <line x1="12" y1="6" x2="12" y2="2"/>
+              <line x1="12" y1="22" x2="12" y2="18"/>
+            </svg>
+          </div>`,
+        className: 'creator-distance-center',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      })
+      const refMarker = L.marker([lat, lng], {
+        icon: refIcon,
+        // Make sure the reference marker sits above creator markers but
+        // doesn't intercept clicks (so re-picking and pin-dropping still
+        // work right where the marker is).
+        interactive: false,
+        keyboard: false,
+        zIndexOffset: 1500,
+      }).addTo(map)
+      distanceCenterMarkerRef.current = refMarker
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [mapReady, distance])
 
   const focusCreator = useCallback((creator: MapCreator) => {
     const map = mapInstanceRef.current
@@ -564,7 +756,51 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   const handleClearFilters = () => {
     setSelectedExpertise([])
     setSelectedLookingFor([])
+    // 0.11.40 — "clear all filters" also resets the distance filter, so the
+    // user gets a single button that turns off every active narrowing.
+    setDistance({ source: 'none', center: null, radiusKm: DISTANCE_RADIUS_DEFAULT_KM })
+    setIsPickingDistanceCenter(false)
   }
+
+  // ─── Distance handlers passed down to <MapFilters /> ─────────────────
+  // Wrapped in useCallback so MapFilters' button-click identity stays
+  // stable across re-renders (cheap correctness; not strictly required).
+  const handleDistanceSourceChange = useCallback(
+    (source: DistanceCenterSource) => {
+      setIsPickingDistanceCenter(false) // any source change cancels pick mode
+      if (source === 'none') {
+        setDistance((prev) => ({ ...prev, source: 'none', center: null }))
+        return
+      }
+      if (source === 'profile') {
+        if (!currentUserMapLocation) {
+          // Guard — the button should already be disabled in this case,
+          // but defend against stale prop state anyway.
+          return
+        }
+        setDistance((prev) => ({
+          ...prev,
+          source: 'profile',
+          center: {
+            lat: currentUserMapLocation.lat,
+            lng: currentUserMapLocation.lng,
+          },
+        }))
+        return
+      }
+      // 'picked' — clear any previous center; the map click will set it.
+      setDistance((prev) => ({ ...prev, source: 'picked', center: null }))
+    },
+    [currentUserMapLocation],
+  )
+
+  const handleDistanceRadiusChange = useCallback((km: number) => {
+    setDistance((prev) => ({ ...prev, radiusKm: km }))
+  }, [])
+
+  const handleStartPickingCenter = useCallback(() => {
+    setIsPickingDistanceCenter(true)
+  }, [])
 
   const handleLocationSaved = () => window.location.reload()
 
@@ -615,22 +851,62 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         <div className="lg:col-span-2 relative">
           <div
             ref={mapRef}
-            className={`w-full rounded-2xl overflow-hidden ${canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : ''}`}
+            // Cursor state (0.11.40): crosshair while ANY clickable mode
+            // is active — that's either "drop my pin" (auth user) OR the
+            // distance "pick reference point" mode (any user).
+            className={`w-full rounded-2xl overflow-hidden ${
+              isPickingDistanceCenter || canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : ''
+            }`}
             style={{ height: '70vh', minHeight: 460 }}
           />
 
-          {/* Hover hint — follows the cursor for authenticated users */}
-          {canPlace && hoverPoint && (
+          {/*
+            Cursor hint — text depends on the active click mode (0.11.40):
+              • pick-distance-center mode: "click to place reference point"
+              • else, authenticated user: "click to drop your pin"
+              • guest with no active mode: no hint (a click does nothing)
+          */}
+          {hoverPoint && (isPickingDistanceCenter || canPlace) && (
             <div
-              className="pointer-events-none absolute z-[1100] glass rounded-lg px-2.5 py-1.5 text-[11px] text-cyan-200 flex items-center gap-1.5 whitespace-nowrap"
+              className={`pointer-events-none absolute z-[1100] glass rounded-lg px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 whitespace-nowrap ${
+                isPickingDistanceCenter ? 'text-violet-200' : 'text-cyan-200'
+              }`}
               style={{
                 left: hoverPoint.x,
                 top: hoverPoint.y,
                 transform: 'translate(-110%, -130%)',
               }}
             >
-              <MousePointerClick className="w-3.5 h-3.5" />
-              לחץ/י כדי לדקור את מיקומך כאן
+              {isPickingDistanceCenter ? (
+                <>
+                  <Crosshair className="w-3.5 h-3.5" />
+                  לחצ/י כדי לקבוע נקודת ייחוס למרחק
+                </>
+              ) : (
+                <>
+                  <MousePointerClick className="w-3.5 h-3.5" />
+                  לחץ/י כדי לדקור את מיקומך כאן
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Persistent pick-mode banner — surfaces the active state even
+              when the cursor is OFF the map (e.g. while the user moves to
+              the filter panel). Placed at bottom-center to avoid the four
+              overlay corners (search top-right, filter+zoom top-left,
+              legend bottom-left, self-controls bottom-right). */}
+          {isPickingDistanceCenter && (
+            <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1050] glass-lg rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-violet-200 shadow-lg pointer-events-auto whitespace-nowrap">
+              <Crosshair className="w-3.5 h-3.5" />
+              <span>לחצ/י על המפה כדי לקבוע נקודת ייחוס למרחק</span>
+              <button
+                onClick={() => setIsPickingDistanceCenter(false)}
+                className="rounded-md px-2 py-0.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="ביטול בחירת נקודה"
+              >
+                ביטול
+              </button>
             </div>
           )}
 
@@ -644,6 +920,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
             onClearFilters={handleClearFilters}
             filteredCount={filteredCreators.length}
             totalCount={creators.length}
+            currentUserMapLocation={currentUserMapLocation ?? null}
+            distance={distance}
+            onDistanceSourceChange={handleDistanceSourceChange}
+            onDistanceRadiusChange={handleDistanceRadiusChange}
+            onStartPickingCenter={handleStartPickingCenter}
+            isPickingCenter={isPickingDistanceCenter}
           />
 
           <MapSearch onLocationSelect={handleLocationSelect} />
@@ -816,7 +1098,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
           <MapPin className="w-4 h-4 text-cyan-400" />
           איך משתמשים במפת היוצרים?
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-cyan-300 font-medium">
               <MousePointerClick className="w-4 h-4" />
@@ -847,6 +1129,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
               סננ/י לפי מומחיות או "מחפש/ת", או חפש/י עיר בתיבת החיפוש. צבירת סמנים
               מרובה (cluster) מתפצלת אוטומטית בהגדלת התצוגה. לחיצה על סמן או על שורה
               ברשימה תפתח כרטיס עם פרטי היוצר — ומשם "שלח הודעה" (דורש התחברות).
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-cyan-300 font-medium">
+              <Crosshair className="w-4 h-4" />
+              סינון לפי מרחק
+            </div>
+            <p className="text-white/55 leading-relaxed">
+              פתח/י את "סינון יוצרים" ובחר/י נקודת ייחוס — או המיקום השמור בפרופיל
+              שלך, או נקודה שתסמנ/י על המפה. הזיז/י את הסליידר לרדיוס הרצוי
+              (1–50 ק&quot;מ) — המפה והרשימה יציגו רק יוצרים בתוך העיגול.
             </p>
           </div>
         </div>
