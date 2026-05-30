@@ -71,7 +71,17 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
         if (!displayName.trim()) {
           throw new Error('שם תצוגה הוא שדה חובה')
         }
-        const { error } = await supabase.auth.signUp({
+        // NOTE: when Supabase's "Confirm email" provider setting is OFF
+        // (Authentication → Providers → Email → "Confirm email" unchecked),
+        // `signUp` returns a live `session` immediately and the supabase-js
+        // SDK persists it to cookies/localStorage on this client. In that
+        // case we treat the registration like a successful login: no
+        // separate sign-in step is required for the first session.
+        //
+        // When "Confirm email" is ON, `data.session` is null until the user
+        // clicks the confirmation link; we fall back to showing the existing
+        // "check your email" message.
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -80,7 +90,18 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
           },
         })
         if (error) throw error
-        setSuccess('שלחנו לך אימייל לאישור. בדוק את תיבת הדואר שלך ולחץ על הקישור.')
+
+        if (data.session) {
+          // Auto-confirm path: user is now logged in for their first session.
+          // Refresh the server tree so server components re-render as
+          // authenticated, then close the modal.
+          router.refresh()
+          onClose()
+        } else {
+          // Email-confirmation path: SDK has no session yet — user must
+          // verify via the email link before the first session can start.
+          setSuccess('שלחנו לך אימייל לאישור. בדוק את תיבת הדואר שלך ולחץ על הקישור.')
+        }
 
       } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {

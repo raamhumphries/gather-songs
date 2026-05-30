@@ -1,5 +1,111 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.35 | Project: gather-songs.com
+> Current version: 0.11.36 | Project: gather-songs.com
+
+---
+
+## [0.11.36] — 2026-05-30 — Map gets a real gray tone + auto-login on signup
+
+### 🎯 What Was Requested
+
+1. **Map tone** — On `/map` (the Creator Map), the recent dark→light switch left the basemap *too* bright. Requested: a real gray tone instead of near-white.
+2. **Signup & initial session bug** — After registering, users had to log in *again* for their first session. Requested: a new registration should immediately put the user in an authenticated state for that first session, with no separate sign-in step.
+
+### 🔧 What Changed
+
+**1. Map gray tone — `src/app/globals.css`**
+
+We kept CartoDB's `light_all` tileset (the URL in `CreatorMap.tsx` is unchanged — no point swapping providers when a filter does the job), and adjusted the CSS that's applied on top:
+
+```diff
+  .leaflet-container {
+-   background: #EAECF2 !important;   /* bright placeholder */
++   background: #CDD1D8 !important;   /* mid-light gray placeholder */
+    font-family: 'Heebo', sans-serif !important;
+  }
+  .leaflet-tile-pane {
+-   filter: saturate(0.92);                                /* very mild */
++   filter: grayscale(1) brightness(0.88) contrast(0.96);  /* clearly gray */
+  }
+```
+
+Why each filter:
+- `grayscale(1)` strips the muted greens/blues from `light_all` so the basemap becomes a flat neutral gray.
+- `brightness(0.88)` brings the near-white background down to a clearly gray tone (≈ `#E0E0E0` equivalent on pure white) without going dark.
+- `contrast(0.96)` softens label edges that would otherwise feel slightly harsh after the brightness drop — streets/labels stay comfortable.
+
+The placeholder bg was also nudged to `#CDD1D8` so the loading flash matches the post-filter tile tone (was the bright `#EAECF2` from the prior step, which flashed white before tiles arrived).
+
+Popups, zoom controls and the glowing neon markers were already designed against a dark glass shell — they read **better** over the gray tone than they did over white (less contrast competition with the neon glow).
+
+**2. Auto-login after signup — `src/c/auth/AuthModal.tsx`**
+
+Root cause: `supabase.auth.signUp(...)` was being called with the result destructure `const { error } = ...`, so the returned `data.session` was thrown away. Even if the project had `Confirm email` disabled (in which case Supabase returns a live session immediately), the modal still showed the "check your email" message and the user thought they had to log in separately.
+
+```diff
+- const { error } = await supabase.auth.signUp({ email, password, options: {...} })
+- if (error) throw error
+- setSuccess('שלחנו לך אימייל לאישור...')
++ const { data, error } = await supabase.auth.signUp({ email, password, options: {...} })
++ if (error) throw error
++
++ if (data.session) {
++   // Auto-confirm path — Supabase returned a live session; SDK already
++   // persisted it. Refresh the server tree and close the modal.
++   router.refresh()
++   onClose()
++ } else {
++   // Email-confirmation path — no session until the user clicks the link.
++   setSuccess('שלחנו לך אימייל לאישור. בדוק את תיבת הדואר שלך ולחץ על הקישור.')
++ }
+```
+
+Both branches are now handled:
+- If the Supabase project has **"Confirm email" OFF** (Authentication → Providers → Email), `signUp` returns a live session and the user is logged in immediately for their first session — no separate login.
+- If the Supabase project has **"Confirm email" ON**, `data.session` is `null` and the existing "check your email" message is shown (as before).
+
+The `handle_new_user()` trigger (see `db/m003_fix_handle_new_user.sql`) still auto-creates the matching `profiles` row in both branches.
+
+### 🛠️ Manual Action Required (one-time)
+
+To get the actual auto-login behavior — i.e. the user no longer needing a separate login step for their first session — disable email confirmation in Supabase:
+
+1. Open Supabase Dashboard → your project.
+2. Sidebar → **Authentication** → **Providers** (or **Sign in / Providers** depending on dashboard build).
+3. Click **Email**.
+4. Toggle **"Confirm email"** OFF. (In some dashboard builds this is called **"Enable email confirmations"** — same setting.)
+5. Save.
+
+After this, every new registration produces an immediately-active session. If you leave the toggle ON, the new code still works correctly — registrations just continue to require email confirmation as before (the modal will say "check your email").
+
+> **No DB migration. No env changes. No build pipeline changes.**
+
+### 🧪 How to verify
+
+**Map tone**:
+1. Deploy. Open `/map`.
+2. The cartography (streets, parcels, landmarks) should look clearly **gray** — not white, not dark. Israeli city labels should still be easily readable.
+3. The neon markers (cyan singer, violet producer, lime musician, amber writer) should pop more than they did on the bright version.
+
+**Auto-login**:
+1. In Supabase, toggle **Confirm email** OFF (see above).
+2. Open the app in an Incognito window. Open the auth modal → Register tab.
+3. Fill in display name + email + password → click Register.
+4. The modal should close itself, the navbar should switch to the avatar/logged-in state, and `/dash` should be reachable without going through Login.
+5. Re-enable **Confirm email** in Supabase if your environment policy requires it; the modal will then fall back to the "check your email" message and you can confirm the email-link path still works.
+
+### 📁 Files touched
+
+```
+src/app/globals.css           # map filter + placeholder bg
+src/c/auth/AuthModal.tsx      # capture data.session, auto-login when present
+package.json                  # 0.11.35 → 0.11.36
+CHANGELOG.md                  # this entry
+.ai-context.md                # version header + quick-index row
+README.md                     # version + update banner
+INSTALL_GUIDE_v0.11.36.md     # renamed from v0.11.35, banner updated
+```
+
+### 🧷 No DB / storage / RLS changes in this release.
 
 ---
 

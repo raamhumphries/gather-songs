@@ -264,14 +264,18 @@ body {
 }
 
 /* ============================================================
-   LEAFLET MAP — light basemap + dark glass UI chrome
-   The cartography (tiles) is light (CartoDB `light_all`); the popups and
-   zoom controls stay dark-glass to match the app shell, and the glowing
-   neon markers read clearly on the light map.
+   LEAFLET MAP — GRAY basemap + dark glass UI chrome
+   We use the light CartoDB tileset (`light_all`) but apply a grayscale +
+   slight-darken CSS filter to the tile pane (.leaflet-tile-pane below).
+   The result is a neutral, muted gray cartography — not the bright white
+   it was before. Popups and zoom controls stay dark-glass to match the
+   app shell, and the glowing neon markers read clearly over gray.
    ============================================================ */
 .leaflet-container {
-  /* light placeholder behind tiles while they load (was dark #0A0A12) */
-  background: #EAECF2 !important;
+  /* mid-light gray placeholder behind tiles while they load. Matches the
+     post-filter tile tone so the loading flash isn't jarring (was the
+     bright #EAECF2 of the prior light version). */
+  background: #CDD1D8 !important;
   font-family: 'Heebo', sans-serif !important;
 }
 .leaflet-popup-content-wrapper {
@@ -298,10 +302,17 @@ body {
   color: #F0F4FF !important;
 }
 .leaflet-tile-pane {
-  /* Light map: no darkening. A touch of desaturation keeps the cartography
-     calm so the neon markers stay the focal point (was brightness(0.6) for
-     the old dark tileset). */
-  filter: saturate(0.92);
+  /* Gray map: full desaturation + slight brightness reduction.
+     - grayscale(1) strips the muted greens/blues from CartoDB's light_all
+       so the basemap becomes a flat neutral gray.
+     - brightness(0.88) brings the near-white background down to a clearly
+       gray tone (~#E0E0E0 equivalent on pure white) without going dark.
+     - contrast(0.96) softens label edges that would otherwise feel slightly
+       harsh after the brightness drop, keeping streets/labels comfortable.
+     Was `saturate(0.92)` only — which left the cartography bright/light.
+     Was `brightness(0.6) saturate(0.7)` before that — for the old dark
+     tileset; both are documented here so map-tone iterations have history. */
+  filter: grayscale(1) brightness(0.88) contrast(0.96);
 }
 
 /* ============================================================

@@ -1,8 +1,45 @@
-# Installation and Setup Guide — Gather Songs v0.11.35
+# Installation and Setup Guide — Gather Songs v0.11.36
+
+## ✨ Update 0.11.36 — Map gray tone + auto-login on signup
+
+> **No DB migration. No deploy-pipeline change.** Two small visible changes:
+>
+> 1. The Creator Map (`/map`) basemap now has a real **gray** tone instead of
+>    the bright white that 0.11.35 left it with. Pure CSS change in
+>    `globals.css` — the tile filter is now `grayscale(1) brightness(0.88)
+>    contrast(0.96)` and the placeholder bg dropped from `#EAECF2` to
+>    `#CDD1D8`. The CartoDB tileset URL itself is unchanged (still `light_all`).
+> 2. **Signup auto-login** — A new registration now puts the user straight
+>    into an authenticated first session, without a separate sign-in step.
+>    `AuthModal.tsx` was destructuring only `error` from `supabase.auth.signUp`
+>    and was throwing away the `data.session` Supabase returns when "Confirm
+>    email" is off. Now it captures the session: present → `router.refresh()` +
+>    close modal, absent → falls back to the existing "check your email" flow.
+>
+> ### ⚠️ One manual op (one-time) for the auto-login to actually take effect
+>
+> Open the Supabase dashboard for your project, then:
+>
+> 1. Sidebar → **Authentication** → **Providers** (some dashboards call this
+>    "Sign in / Providers").
+> 2. Click **Email**.
+> 3. Toggle **Confirm email** OFF (also labelled **Enable email confirmations**
+>    in some dashboard builds — same setting).
+> 4. Save.
+>
+> After that, every new registration produces an immediately-active session
+> for that first visit. If you prefer to keep email confirmation ON (e.g. for
+> abuse-prevention reasons), the new code still works correctly — registrations
+> just continue to require the email-link confirmation as before, and the
+> modal will say "check your email".
+>
+> Simply pull the code and deploy as usual.
+
+---
 
 ## ✨ Update 0.11.35 — Creator Map: Light Background + Unique "Me" Marker
 
-> **This version is a client-side visual change only. No DB migrations, no
+> **This version was a client-side visual change only. No DB migrations, no
 > changes to the deploy configuration, and no manual action required.**
 >
 > What changed in the Creator Map (`/map`):
@@ -15,7 +52,8 @@
 >    label. It also stays always visible (outside any cluster). A "My Location"
 >    legend chip was added.
 >
-> Simply pull the code and deploy as usual — nothing to configure.
+> (0.11.36 followed up by giving the tile pane a gray tone — see the top of
+> this guide.) Simply pull the code and deploy as usual.
 
 ---
 
@@ -819,6 +857,6 @@ If a user appears in `auth.users` but not in `profiles` — the trigger did not 
 
 ---
 
-**Version:** 0.11.35
+**Version:** 0.11.36
 **Last Updated:** 2026-05-30
 **Maintainer:** Gather Songs Team
