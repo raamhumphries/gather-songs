@@ -12,13 +12,13 @@ import { Mail, MessageCircle, FileText, ArrowLeft, HelpCircle, Shield } from 'lu
  * iteration — the project has no server-side email pipeline yet (no
  * Resend / Postmark / SES integration), and a form that drops messages
  * on the floor is worse than no form. Instead, we surface the same
- * `contact@gather-songs.com` address that's already referenced in the
+ * `raamhumphries@gmail.com` address that's also referenced in the
  * Terms of Use page, and route users to the right destination for each
  * type of request (account/account-deletion → email, app issues →
  * Inbox / Map, legal/billing → email).
  */
 
-const CONTACT_EMAIL = 'contact@gather-songs.com'
+const CONTACT_EMAIL = 'raamhumphries@gmail.com'
 
 export default function ContactPage() {
   return (

@@ -1,5 +1,90 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.38 | Project: gather-songs.com
+> Current version: 0.11.39 | Project: gather-songs.com
+
+---
+
+## [0.11.39] — 2026-05-30 — Contact email + visible BETA status
+
+### 🎯 What Was Requested
+
+1. Change the support contact email from `contact@gather-songs.com` (a
+   placeholder on the unowned project domain) to `raamhumphries@gmail.com`
+   (the maintainer's actual inbox), so emails sent from the site reach a
+   real mailbox.
+2. Make it clear to visitors that the site is in **BETA** — features, UI
+   and flows may change.
+
+### 🔧 What Changed
+
+**1. Support email — `src/app/contact/page.tsx` + `src/app/tos/page.tsx`**
+
+```diff
+- const CONTACT_EMAIL = 'contact@gather-songs.com'
++ const CONTACT_EMAIL = 'raamhumphries@gmail.com'
+```
+
+Both surfaces that show the address are updated:
+- The Contact page's primary `mailto:` button + display label.
+- The Terms of Use page's "לשאלות ופניות:" line at the bottom.
+
+The Contact page's introductory file comment was also re-anchored on the
+new address. No FORM was added — for the same reason as in 0.11.38, the
+project has no server-side email pipeline yet (no Resend / Postmark / SES),
+and a non-delivering form is worse than a clean `mailto:` to a real inbox.
+A Gmail address is in fact the most reliable target until that pipeline is
+wired up.
+
+**2. Visible BETA status — `src/c/lay/Navbar.tsx` + `src/c/lay/Footer.tsx`**
+
+Two coordinated additions, same visual language so the BETA status is
+consistent wherever the brand mark appears:
+
+- **Navbar**: a compact `BETA` pill sits inside the brand `<Link>` right
+  next to the "Gather Songs" wordmark. Cyan→violet gradient with cyan
+  border (matches the brand pill style used elsewhere), tracked letters,
+  9px font — sized so it never crowds the wordmark on mobile but is
+  always visible. Has `aria-label="גרסת בטא"` and a `title` tooltip
+  ("האתר בגרסת BETA — פיצ'רים ועיצוב עשויים להשתנות") for screen readers
+  and hover.
+- **Footer**: the same pill mirrors next to the wordmark in the footer's
+  brand block, PLUS a longer Hebrew explanation line directly below the
+  tagline:
+  > "האתר בגרסת BETA — פיצ'רים, ממשק ותהליכים עשויים להשתנות. תודה על
+  > הסבלנות וההשתתפות."
+
+The pill is inside the navbar's brand `<Link>` so it travels with the
+logo on every route (home, dashboard, songs, map, contracts, etc.).
+
+### 🧪 How to verify
+
+1. **Email**: open `/contact`. The cyan button should read
+   `raamhumphries@gmail.com`. Click it → your OS mail client should open
+   composing to that address.
+2. Also: open `/tos`, scroll to the bottom. The "לשאלות ופניות:" line
+   should show `raamhumphries@gmail.com`.
+3. **BETA in Navbar**: load any page. Next to the "Gather Songs" wordmark
+   in the top bar, a small cyan-gradient `BETA` pill should be visible.
+   Hover → tooltip in Hebrew. Tab to it with keyboard → screen readers
+   announce "גרסת בטא".
+4. **BETA in Footer**: scroll to the footer. The same pill should sit
+   next to the wordmark, and a longer Hebrew explanation line should be
+   directly below the tagline.
+
+### 📁 Files touched
+
+```
+src/app/contact/page.tsx       # CONTACT_EMAIL constant + file comment
+src/app/tos/page.tsx           # "לשאלות ופניות:" line
+src/c/lay/Navbar.tsx           # BETA pill inside the brand Link
+src/c/lay/Footer.tsx           # BETA pill + Hebrew explanation line
+package.json                   # 0.11.38 → 0.11.39
+CHANGELOG.md                   # this entry
+.ai-context.md                 # version header + quick-index row
+README.md                      # version + update banner
+INSTALL_GUIDE_v0.11.39.md      # renamed from v0.11.38, banner updated
+```
+
+### 🧷 No DB / storage / RLS / env / build-pipeline changes in this release.
 
 ---
 

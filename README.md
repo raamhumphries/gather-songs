@@ -1,6 +1,7 @@
 # 🎵 Gather Songs — Full Setup Guide
-Version 0.11.38 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+Version 0.11.39 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
+> ✨ **Update 0.11.39:** Support email moved from the placeholder `contact@gather-songs.com` to **`raamhumphries@gmail.com`** (the maintainer's actual inbox), updated in `/contact` and `/tos`. Also: visible **BETA** status — a compact gradient pill next to the brand wordmark in the navbar AND footer, plus a Hebrew explanation line in the footer ("האתר בגרסת BETA — פיצ'רים, ממשק ותהליכים עשויים להשתנות..."). Pure client-side; no DB / env / build changes.
 > 🚨 **Hotfix 0.11.38:** 0.11.37 deployed with an invalid raster tile URL (`/dark_matter/` is a vector-only path on CARTO; only `dark_all` works for raster PNGs) — `/map` rendered pitch black. Reverted to `/dark_all/` (the slate-lift CSS filter is unchanged and now works correctly). Also: new dedicated **`/contact`** page — the footer's "צרו קשר" link previously bounced users to `/about` by mistake. Pure client-side fix; no DB / env / build changes.
 > ✨ **Update 0.11.37:** The Creator Map (`/map`) basemap is now a coherent **dark slate** — the 0.11.35/0.11.36 light & gray experiments were fighting every dark-glass panel on the page (filters, search, legend, popups). And the **focus zoom** (clicking a creator) now zooms to street-level (zoom 16, with a don't-zoom-out guard) instead of the old "town overview" zoom 13. Pure client-side fix; no DB / env / build changes.
 > ✨ **Update 0.11.36:** The Creator Map (`/map`) basemap is now a real **gray** tone (was too bright in 0.11.35). And the **Signup flow** auto-logs the user in for their first session — provided you toggle **Authentication → Providers → Email → "Confirm email" OFF** in the Supabase Dashboard. Pure code change; no DB migration. See `INSTALL_GUIDE_v0.11.37.md` for the one Supabase toggle.
@@ -101,7 +102,7 @@ git push -u origin main
 
 ## Step 3 — Cloudflare Workers (Deploy)
 
-> This section is a **summary**. Full screen-by-screen instructions are in `INSTALL_GUIDE_v0.11.38.md`.
+> This section is a **summary**. Full screen-by-screen instructions are in `INSTALL_GUIDE_v0.11.39.md`.
 
 ### 3.1 Create Worker
 [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (not Pages!) → Name: `gather-songs`**

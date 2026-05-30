@@ -20,9 +20,25 @@ export function Footer() {
               <span className="font-bold text-lg">
                 Gather <span style={{ color: 'var(--cyan)' }}>Songs</span>
               </span>
+              {/* BETA pill mirrors the navbar — same styling so the status is
+                  consistent wherever the brand appears. */}
+              <span
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold leading-none"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(0,229,255,0.18), rgba(168,85,247,0.18))',
+                  border: '1px solid rgba(0,229,255,0.35)',
+                  color: 'var(--cyan)',
+                  letterSpacing: '0.12em',
+                }}
+              >
+                BETA
+              </span>
             </div>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               פלטפורמת יוצרי המוזיקה הישראלית. שתפו שירים, מצאו שותפים, בנו קריירה.
+            </p>
+            <p className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              האתר בגרסת BETA — פיצ&apos;רים, ממשק ותהליכים עשויים להשתנות. תודה על הסבלנות וההשתתפות.
             </p>
           </div>
 

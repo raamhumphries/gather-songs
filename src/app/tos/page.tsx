@@ -49,7 +49,7 @@ export default function TermsPage() {
       </div>
 
       <div className="mt-8 glass rounded-2xl p-4 text-center text-white/40 text-sm">
-        לשאלות ופניות: contact@gather-songs.com
+        לשאלות ופניות: raamhumphries@gmail.com
       </div>
     </div>
   )

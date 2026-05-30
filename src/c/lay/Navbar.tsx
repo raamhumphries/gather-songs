@@ -157,6 +157,23 @@ export function Navbar({
               <span className="font-bold text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
                 Gather <span style={{ color: 'var(--cyan)' }}>Songs</span>
               </span>
+              {/* BETA status pill — signals to users that the platform is in early
+                  access and details may change. Kept compact so it doesn't crowd
+                  the wordmark on mobile, but always visible (sits inside the
+                  brand Link so it travels with the logo everywhere). */}
+              <span
+                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-widest leading-none"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(0,229,255,0.18), rgba(168,85,247,0.18))',
+                  border: '1px solid rgba(0,229,255,0.35)',
+                  color: 'var(--cyan)',
+                  letterSpacing: '0.12em',
+                }}
+                aria-label="גרסת בטא"
+                title="האתר בגרסת BETA — פיצ'רים ועיצוב עשויים להשתנות"
+              >
+                BETA
+              </span>
             </Link>
 
             {/* Desktop Nav Links */}

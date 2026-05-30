@@ -1,9 +1,38 @@
-# Installation and Setup Guide — Gather Songs v0.11.38
+# Installation and Setup Guide — Gather Songs v0.11.39
+
+## ✨ Update 0.11.39 — Real support email + visible BETA status
+
+> **No DB migration. No env changes. No deploy-pipeline change.** Two
+> small UX/copy adjustments:
+>
+> 1. **Support email**. The previous address `contact@gather-songs.com`
+>    was a placeholder on the unowned project domain — mail sent there
+>    would have bounced. Replaced with **`raamhumphries@gmail.com`**
+>    (maintainer's actual inbox) in both the `/contact` page and the
+>    "לשאלות ופניות:" line at the bottom of `/tos`. No contact FORM was
+>    added — the project still has no server-side email pipeline; a
+>    Gmail target is the most reliable destination until that's wired up.
+> 2. **Visible BETA status**. Added a compact cyan→violet gradient `BETA`
+>    pill in two places: inside the brand `<Link>` in the Navbar (sits
+>    next to the "Gather Songs" wordmark, travels with it on every
+>    route) and in the Footer's brand block. The Footer also now shows
+>    a longer Hebrew explanation line directly under the tagline:
+>    "האתר בגרסת BETA — פיצ'רים, ממשק ותהליכים עשויים להשתנות. תודה על
+>    הסבלנות וההשתתפות." The pill has `aria-label="גרסת בטא"` + a
+>    Hebrew `title` tooltip for screen readers and hover.
+>
+> Pull the code and deploy as usual — nothing to configure.
+
+---
 
 ## 🚨 Hotfix 0.11.38 — Black map regression + new Contact page
 
 > **No DB migration. No env changes. No deploy-pipeline change.** Two
 > client-side fixes:
+>
+> (0.11.39 later changed the support email displayed on the Contact and
+> TOS pages from `contact@gather-songs.com` to `raamhumphries@gmail.com`
+> — see the banner above. The rest of the 0.11.38 fixes still stand.)
 >
 > 1. **Map went black in 0.11.37.** The tile URL was set to
 >    `https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png` —
@@ -15,16 +44,12 @@
 >    `/dark_all/`; the CSS slate-lift filter introduced in 0.11.37 is
 >    unchanged and still produces the intended slate-charcoal aesthetic.
 > 2. **`/contact` page added.** The footer link "צרו קשר" pointed at
->    `/about` by mistake. A new dedicated `/contact` page now exists with
->    a `mailto:contact@gather-songs.com` button (same email already
->    referenced in `/tos`), four category cards explaining what kinds of
->    things to write about, and a banner reminding users that
->    creator-to-creator messaging happens through the in-app inbox.
->    Footer link updated `/about` → `/contact`. No contact FORM yet —
->    the project has no server-side email pipeline, and a non-delivering
->    form is worse than a clean `mailto:` link.
->
-> Pull the code and deploy as usual — nothing to configure.
+>    `/about` by mistake. A new dedicated `/contact` page now exists
+>    with a `mailto:` button (email address now `raamhumphries@gmail.com`
+>    per 0.11.39), four category cards explaining what kinds of things
+>    to write about, and a banner reminding users that creator-to-creator
+>    messaging happens through the in-app inbox. Footer link updated
+>    `/about` → `/contact`.
 
 ---
 
@@ -915,6 +940,6 @@ If a user appears in `auth.users` but not in `profiles` — the trigger did not 
 
 ---
 
-**Version:** 0.11.38
+**Version:** 0.11.39
 **Last Updated:** 2026-05-30
 **Maintainer:** Gather Songs Team
