@@ -1,7 +1,8 @@
 # 🎵 Gather Songs — מדריך התקנה מלא
-גרסה 0.11.34 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+גרסה 0.11.35 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
-> 🚨 **הוטפיקס 0.11.34:** אם פרסת את 0.11.33 וקיבלת `ERROR Could not find compiled Open Next config` ב-deploy — זה לא באג בקוד, זו הוראת dashboard חסרה. ב-Cloudflare Workers Builds (האינטגרציה של Git מהדשבורד), צריך לשנות את **Build command** מ-`npm run build` ל-**`npx opennextjs-cloudflare build`**. הסבר מלא עם screenshots מילוליים ב-`INSTALL_GUIDE_v0.11.34.md` בראש המסמך. הקובץ `package.json` עכשיו מכיל גם `npm run build:cloudflare` כקיצור דרך.
+> ✨ **עדכון 0.11.35:** מפת היוצרים (`/map`) קיבלה רקע **בהיר** (במקום הכהה), והסמן של המיקום שלך נעשה ייחודי ויזואלית מכל שאר היוצרים (סמן גדול עם הילה פועמת, טבעת לבנה ותווית "אני", תמיד גלוי מחוץ ל-cluster). שינוי ויזואלי בצד הלקוח בלבד — **אין מיגרציות ואין פעולה ידנית**.
+> 🚨 **הוטפיקס 0.11.34:** אם פרסת את 0.11.33 וקיבלת `ERROR Could not find compiled Open Next config` ב-deploy — זה לא באג בקוד, זו הוראת dashboard חסרה. ב-Cloudflare Workers Builds (האינטגרציה של Git מהדשבורד), צריך לשנות את **Build command** מ-`npm run build` ל-**`npx opennextjs-cloudflare build`**. הסבר מלא עם screenshots מילוליים ב-`INSTALL_GUIDE_v0.11.35.md` בראש המסמך. הקובץ `package.json` עכשיו מכיל גם `npm run build:cloudflare` כקיצור דרך.
 > ✨ **רקע (0.11.33):** הפלטפורמה עברה מ-Netlify ל-Cloudflare Workers דרך `@opennextjs/cloudflare` (ה-adapter הרשמי המומלץ של Cloudflare ל-Next.js, GA פברואר 2026). הקוד עצמו לא השתנה — רק קונפיגורציית ה-deploy.
 > 📖 קרא את `DEBUG_GUIDE_HE.md` אם אתה נתקל בבעיות העלאה.
 
@@ -97,7 +98,7 @@ git push -u origin main
 
 ## שלב 3 — Cloudflare Workers (Deploy)
 
-> סעיף זה הוא **תקציר**. ההוראות המלאות, מסך-מסך, נמצאות ב-`INSTALL_GUIDE_v0.11.34.md`.
+> סעיף זה הוא **תקציר**. ההוראות המלאות, מסך-מסך, נמצאות ב-`INSTALL_GUIDE_v0.11.35.md`.
 
 ### 3.1 צור Worker
 [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Workers (לא Pages!) → Name: `gather-songs`**

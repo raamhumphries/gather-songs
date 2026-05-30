@@ -264,10 +264,14 @@ body {
 }
 
 /* ============================================================
-   LEAFLET MAP — dark theme overrides
+   LEAFLET MAP — light basemap + dark glass UI chrome
+   The cartography (tiles) is light (CartoDB `light_all`); the popups and
+   zoom controls stay dark-glass to match the app shell, and the glowing
+   neon markers read clearly on the light map.
    ============================================================ */
 .leaflet-container {
-  background: #0A0A12 !important;
+  /* light placeholder behind tiles while they load (was dark #0A0A12) */
+  background: #EAECF2 !important;
   font-family: 'Heebo', sans-serif !important;
 }
 .leaflet-popup-content-wrapper {
@@ -294,7 +298,10 @@ body {
   color: #F0F4FF !important;
 }
 .leaflet-tile-pane {
-  filter: brightness(0.6) saturate(0.7);
+  /* Light map: no darkening. A touch of desaturation keeps the cartography
+     calm so the neon markers stay the focal point (was brightness(0.6) for
+     the old dark tileset). */
+  filter: saturate(0.92);
 }
 
 /* ============================================================

@@ -147,6 +147,53 @@ function buildMarkerHtml(cat: MarkerCategory): string {
     </div>`
 }
 
+// A filled "person" glyph used ONLY for the current user's own marker.
+const SELF_MARKER_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
+
+/**
+ * Build the inner HTML of the CURRENT USER's OWN marker.
+ *
+ * This is intentionally NOT derived from the creator's category, tags, or any
+ * other profile attribute — so it stays unmistakably distinct from every other
+ * marker even when another creator shares the same expertise/looking-for tags.
+ * It differs on every axis at once: bigger size, a pulsing halo, a solid white
+ * ring, the fixed brand cyan→violet gradient, a person glyph, and an "אני"
+ * (me) label pill. The self-marker is also rendered OUTSIDE the cluster group
+ * (see the markers effect) so it never collapses into a cluster badge.
+ */
+function buildSelfMarkerHtml(): string {
+  return `
+    <div style="
+      position:relative;
+      width:56px;height:56px;
+      display:flex;align-items:center;justify-content:center;
+    ">
+      <div style="
+        position:absolute;top:7px;left:7px;width:42px;height:42px;border-radius:50%;
+        background:rgba(0,229,255,0.45);
+        animation:pulse-ring 2s ease-out infinite;
+      "></div>
+      <div style="
+        position:relative;width:40px;height:40px;border-radius:50%;
+        background:linear-gradient(135deg, #00E5FF, #A855F7);
+        border:3px solid #ffffff;
+        box-shadow:0 0 14px rgba(0,229,255,0.9), 0 0 26px rgba(168,85,247,0.6), 0 2px 6px rgba(0,0,0,0.35);
+        display:flex;align-items:center;justify-content:center;
+        box-sizing:border-box;
+      ">
+        ${SELF_MARKER_ICON}
+      </div>
+      <div style="
+        position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);
+        background:#ffffff;color:#0A0A12;
+        font-family:Heebo,sans-serif;font-weight:800;font-size:9px;line-height:1;
+        padding:2px 8px;border-radius:999px;
+        box-shadow:0 1px 4px rgba(0,0,0,0.45);
+        white-space:nowrap;
+      ">אני</div>
+    </div>`
+}
+
 function buildPopupHtml(
   creator: MapCreator,
   isAuthenticated: boolean,
@@ -221,6 +268,11 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
   const clusterGroupRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markersByIdRef = useRef<Record<string, any>>({})
+  // The current user's own marker is kept OUTSIDE the cluster group (added
+  // straight to the map) so it's always individually visible and never merged
+  // into a cluster badge. Tracked separately so we can remove it on rebuild.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const selfMarkerRef = useRef<any>(null)
 
   // Becomes true once the (async) Leaflet map + markercluster plugin are fully
   // initialized. Without this gate the markers effect runs before the cluster
@@ -309,7 +361,11 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       })
 
       const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true })
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      // Light basemap (CartoDB `light_all`) — replaces the previous `dark_all`.
+      // The glowing neon markers + dark glass popups read clearly on top of a
+      // clean light cartography, and Israeli streets/labels are far easier to
+      // read at city zoom than on the dark tileset.
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
         attribution: '©OpenStreetMap ©CartoDB',
         maxZoom: 19,
       }).addTo(map)
@@ -367,6 +423,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
         mapInstanceRef.current = null
         clusterGroupRef.current = null
         markersByIdRef.current = {}
+        selfMarkerRef.current = null
       }
       setMapReady(false)
     }
@@ -385,17 +442,22 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
       clusterGroupRef.current.clearLayers()
       markersByIdRef.current = {}
+      if (selfMarkerRef.current) {
+        mapInstanceRef.current.removeLayer(selfMarkerRef.current)
+        selfMarkerRef.current = null
+      }
 
       filteredCreators.forEach((creator) => {
         if (!Number.isFinite(creator.map_lat) || !Number.isFinite(creator.map_lng)) return
 
+        const isSelf = !!currentUserId && creator.id === currentUserId
         const cat = categoryOf(creator.expertise_tags || [])
 
         const icon = L.divIcon({
-          html: buildMarkerHtml(cat),
-          className: 'creator-marker',
-          iconSize: [40, 40],
-          iconAnchor: [20, 20],
+          html: isSelf ? buildSelfMarkerHtml() : buildMarkerHtml(cat),
+          className: isSelf ? 'creator-marker creator-marker-self' : 'creator-marker',
+          iconSize: isSelf ? [56, 56] : [40, 40],
+          iconAnchor: isSelf ? [28, 28] : [20, 20],
         })
 
         const popup = L.popup({ className: 'creator-popup', maxWidth: 300, minWidth: 220 }).setContent(
@@ -404,7 +466,15 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
 
         const marker = L.marker([creator.map_lat, creator.map_lng], { icon }).bindPopup(popup)
         marker.on('click', () => setSelectedCreatorId(creator.id))
-        clusterGroupRef.current.addLayer(marker)
+        if (isSelf) {
+          // Outside the cluster + raised z-index → the user's own pin is always
+          // on top and never hidden inside a collapsed cluster.
+          marker.setZIndexOffset(1000)
+          marker.addTo(mapInstanceRef.current)
+          selfMarkerRef.current = marker
+        } else {
+          clusterGroupRef.current.addLayer(marker)
+        }
         markersByIdRef.current[creator.id] = marker
       })
 
@@ -431,10 +501,13 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
       map.flyTo([creator.map_lat, creator.map_lng], 13, { duration: 0.8 })
       return
     }
+    // The self-marker lives outside the cluster, so `zoomToShowLayer` can't
+    // resolve it — fly to it directly instead. `hasLayer` tells the two apart.
+    const inCluster = cluster && typeof cluster.hasLayer === 'function' && cluster.hasLayer(marker)
     // markercluster: zoom to the cluster that holds this marker, then open.
     // `zoomToShowLayer` opens any spiderfied cluster and pans correctly even
     // when the marker is currently hidden inside a collapsed cluster.
-    if (cluster && typeof cluster.zoomToShowLayer === 'function') {
+    if (inCluster && typeof cluster.zoomToShowLayer === 'function') {
       cluster.zoomToShowLayer(marker, () => {
         setTimeout(() => marker.openPopup(), 100)
       })
@@ -551,8 +624,22 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated }: Creator
           <MapSearch onLocationSelect={handleLocationSelect} />
 
           {/* Legend */}
-          {usedCategories.length > 0 && (
+          {(usedCategories.length > 0 || isOnMap) && (
             <div className="absolute bottom-4 left-4 z-[1000] glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 max-w-[55%]">
+              {isOnMap && (
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                  <span
+                    className="inline-block w-3 h-3 rounded-full"
+                    style={{
+                      background: 'linear-gradient(135deg, #00E5FF, #A855F7)',
+                      border: '2px solid #fff',
+                      boxShadow: '0 0 6px rgba(0,229,255,0.8)',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  המיקום שלי
+                </span>
+              )}
               {usedCategories.map((cat) => (
                 <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/70">
                   {renderLegendShape(cat)}
