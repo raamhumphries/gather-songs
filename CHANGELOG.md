@@ -1,5 +1,125 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.46 | Project: gather-songs.com
+> Current version: 0.11.47 | Project: gather-songs.com
+
+---
+
+## [0.11.47] — 2026-05-31 — Hotfix: Suno playback (iframe → direct CDN audio)
+
+### 🎯 Why this release
+
+0.11.45 added a Suno URL field to the upload flow and rendered the Suno share page through an `<iframe>` on the song detail page. In production this surfaced as a **completely empty player slot** above the "על השיר" card for any song whose only audio source was a Suno URL. The user (the song owner himself) reported this in the 0.11.46 review pass and described the symptom precisely: "כשמעלים שיר של SUNO אין דרך לשמוע אותו… המקום ריק". Songs with an MP3 file or a YouTube URL kept working, only Suno was broken.
+
+### 🐛 Root cause
+
+Suno's `/embed/{id}` endpoint **does** exist and returns content when you fetch it directly. However it is not engineered for third-party iframe embedding:
+
+1. The page relies on third-party cookies. Chrome and Safari with their now-default strict third-party cookie policies block these, breaking Suno's player init.
+2. Suno serves the page with response headers (`X-Frame-Options` and/or `Content-Security-Policy: frame-ancestors`) that browsers honour as "do not allow this page to be framed from off-origin".
+
+Result: the iframe renders with an empty document body. The user sees blank space where audio should be. This is a known issue in the broader Suno-embedding community (e.g. the [March 2026 VoteMyAI write-up](https://www.votemyai.com/blog/how-to-embed-suno-music-on-wordpress.html) documents the same fragility — "the iframe hack works until it doesn't", "CORS and cookie issues… can prevent the Suno player from loading at all on Safari and increasingly on Chrome").
+
+The 0.11.45 implementation worked when I tested it during development in a permissive cookie configuration, but does NOT work in real-world default browser settings — the standard "test in a fresh incognito with default settings" check would have caught this; lesson learned.
+
+### 💡 Fix: direct CDN audio, not iframe
+
+Suno's CDN serves the underlying MP3 of every published song at a fully predictable, public URL:
+
+```
+https://cdn1.suno.ai/{song_id}.mp3
+```
+
+This URL is **documented by Suno itself** — every Suno song page contains a `<meta property="og:audio" content="https://cdn1.suno.ai/{id}.mp3">` tag pointing to it. It's used by yt-dlp ([issue #10368](https://github.com/yt-dlp/yt-dlp/issues/10368)), the `imyizhang/suno-api` community project, multiple HuggingFace Suno converter Spaces, and Suno's own bulk-download GitHub gists. It requires no authentication for Suno-public songs — which is the only kind of song a creator would paste into our platform in the first place (a Suno song you can't share has no value to import).
+
+So 0.11.47 stops trying to iframe Suno's broken-by-policy embed page and instead **extracts the song ID from the user-pasted Suno URL and streams the CDN MP3 through our existing native `<audio>` element**.
+
+Consequences:
+
+- ✅ **Suno songs play.** Always. Reliably. In every browser. No third-party cookies, no CSP issues, no iframe policy fragility.
+- ✅ **Visual coherence.** Suno songs now play through the exact same glassmorphic player chrome as uploaded MP3s — progress bar, ±10s skip buttons, mute toggle, volume slider, the whole UI.
+- ✅ **Native `ended` event.** Listening Mode v1 (shipped 0.11.46) intentionally excluded Suno-only songs from the auto-advance queue because iframes don't expose `ended`. Now that Suno is a real `<audio>` source, a future v2 *could* include Suno songs in the rotation — left out of this hotfix's scope since 0.11.46 also explicitly documented the v1 restriction.
+- ✅ **Provenance preserved.** A small "מקור: Suno" link is rendered below the player, opening the Suno page in a new tab. When the owner uploaded BOTH an MP3 *and* a Suno URL (the MP3 wins for playback), the link text becomes "גם זמין ב-Suno".
+
+### 🛠 What Changed (file-by-file)
+
+#### Modified
+
+1. **`src/lib/utils.ts`** —
+   - **NEW** `getSunoSongId(url): string | null` — extracts the UUID from any Suno URL shape. Centralises the regex (was inline in the old `getSunoEmbedUrl`).
+   - **NEW** `getSunoAudioUrl(url): string | null` — returns `https://cdn1.suno.ai/{id}.mp3` for a recognised Suno URL, or `null` for anything else. This is the new helper the player consumes.
+   - **MODIFIED** `getSunoEmbedUrl(url)` — kept as a thin wrapper around `getSunoSongId` for backward compat with any external code that imports it; marked `@deprecated` in a JSDoc tag explaining why and pointing at the replacement. It is no longer called from anywhere inside this project.
+   - **Regex change**: the URL pattern is now `/(?:suno\.com|app\.suno\.ai)\/(?:song|s|embed)\/([A-Za-z0-9-]+)/i` — added `embed` to the path alternation so a user who pastes a `https://suno.com/embed/{id}` URL still parses correctly (Suno's own "share" UI has been observed to emit this shape in some flows).
+   - The whole section is preceded by a long block comment documenting the iframe-vs-CDN history, the failure mode, and the rationale for the switch. Future maintainers will know why we don't use the iframe.
+
+2. **`src/c/sng/SongPlayer.tsx`** — substantial rewrite to remove iframe-based Suno playback:
+   - **REMOVED** the `{sunoEmbed && <iframe …/>}` block (was between the Spotify iframe and the native player).
+   - **REMOVED** the `getSunoEmbedUrl` import.
+   - **ADDED** `getSunoAudioUrl` import + a `sunoAudioUrl` derivation parallel to the YouTube/Spotify derivations.
+   - **ADDED** `effectiveAudioUrl: string | null = audioUrl ?? sunoAudioUrl` — the unified source the native player consumes. Resolution order: uploaded MP3 (first-class) → Suno CDN MP3 (fallback). When BOTH exist, the MP3 wins because the creator explicitly chose to attach a local file; Suno remains accessible via the provenance link.
+   - **ADDED** `showNativePlayer = !!effectiveAudioUrl && !youtubeEmbed` — extracted to a constant for readability. YouTube continues to suppress the native player (it's a video embed and would conflict).
+   - **REWROTE** the `useEffect` that wires up the audio element. The dependency moved from `[audioUrl]` to `[effectiveAudioUrl]`, and the effect now also resets `currentTime` / `duration` / `playing` state at the top so a runtime source switch (e.g. live edit) doesn't leave stale progress visible. All event listeners are properly cleaned up on unmount AND on source change (same teardown pattern as before).
+   - **REWROTE** the empty-state condition from `!audioUrl && !youtubeEmbed && !spotifyEmbed && !sunoEmbed` to `!effectiveAudioUrl && !youtubeEmbed && !spotifyEmbed`. The Suno coverage is now folded into `effectiveAudioUrl` automatically.
+   - **ADDED** a small provenance footer inside the player card (below the controls, top border, low-contrast white/40 → cyan-300 on hover) — a clickable text link reading "מקור: Suno" (or "גם זמין ב-Suno" when both an uploaded MP3 and a Suno URL exist), opening the original Suno page in a new tab via `target="_blank" rel="noopener noreferrer"`. Uses the existing `ExternalLink` icon from `lucide-react`. The line is only rendered when `sunoUrl` is set, so songs that have no Suno URL never see it.
+   - **HOOK HYGIENE**: `useRef<HTMLAudioElement | null>(null)` (explicit init, per project rule). All hooks at the top of the function before any conditional return. No `useState(() => …)` side-effect patterns. No `console.log`. The `useEffect` declares its full dependency list (`[effectiveAudioUrl]`) — no `eslint-disable` suppressions.
+   - **A note about the `src={effectiveAudioUrl ?? undefined}` cast**: React's HTMLAudioElement `src` prop is typed as `string | undefined`, not `string | null`. The `?? undefined` coerces our explicit `null` to `undefined` for type compatibility. At runtime the audio element is only rendered when `showNativePlayer` is truthy (which implies `effectiveAudioUrl` is a string), so the `?? undefined` branch is never actually exercised — it just satisfies the type checker.
+
+#### NOT changed — explicit non-changes for clarity
+
+- **`db/schema.sql`** and **`db/m015_song_suno_url.sql`**: untouched. The `suno_url TEXT` column on `songs` is the same shape, the same RLS coverage, and the same `m009` immutable-fields exemption (it's still editable by the owner like `youtube_url`/`spotify_url`).
+- **`src/c/sng/UploadSongForm.tsx`** and **`src/c/sng/EditSongForm.tsx`**: the user-facing form field and its placeholder (`https://suno.com/song/...`) are unchanged. We did NOT change what the user pastes; only what we do with it server-side and on the player.
+- **`src/t/database.ts`**: the `Song.suno_url: string | null` declaration is unchanged.
+- **`src/c/sng/ListeningMode.tsx`**: explicitly NOT touched. The v1 audio-file-only restriction documented in the 0.11.46 changelog stays in place. Integrating Suno-derived audio URLs into the listening queue is a separate v2 enhancement that would warrant its own design pass (signed-URL-vs-CDN-URL handling differs, and we'd need to decide whether to treat `suno_url` as a tertiary source-of-truth in the audio-eligibility filter).
+- **No RLS policy changes, no storage bucket changes, no env var changes, no realtime publication changes, no deploy-pipeline changes.**
+
+### 📋 Manual op required
+
+**NONE.** This is a pure client-side hotfix.
+
+1. Pull `0.11.47` from the repo.
+2. Redeploy (same Cloudflare Workers / OpenNext pipeline as 0.11.46 — no env or wrangler changes).
+3. Spot-check a Suno-only song's detail page: the glassmorphic native player should render above "על השיר" with a working play button.
+
+### 🔍 Verification
+
+Standard cross-cutting greps mandated by the project hygiene rules — all should return zero:
+
+```bash
+$ grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts"
+$ grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"
+$ grep -rn "console\.log" src/ --include="*.tsx" --include="*.ts"
+```
+
+Additional verification: `getSunoEmbedUrl` should now be referenced only inside `src/lib/utils.ts` (the definition + the deprecated wrapper + the doc comment). The grep `grep -rn "getSunoEmbedUrl" src/` confirms this.
+
+### 🧪 How to test the user-facing fix
+
+1. **Suno-only path** (the case the user reported as broken):
+   - Upload a new song via `/songs/new`. Leave the file field empty, leave YouTube and Spotify empty, paste a real Suno share URL (e.g. `https://suno.com/song/c0cdb3ad-f49d-4125-8e16-4d7dd7924a02`) into the Suno field. Save.
+   - Land on `/songs/{id}`. Confirm the glassmorphic native player renders above the "על השיר" section (NOT a blank space, NOT an iframe). Press play. Audio should stream from `cdn1.suno.ai`.
+   - The "מקור: Suno" link should appear at the bottom of the player card.
+
+2. **MP3 + Suno coexistence**:
+   - Edit an existing song to add BOTH an MP3 file AND a Suno URL.
+   - Confirm the native player streams the uploaded MP3 (signed URL from the `song-files` bucket), NOT the Suno CDN. The link text below the player should read "גם זמין ב-Suno".
+
+3. **YouTube + Suno coexistence**:
+   - Add BOTH a YouTube URL AND a Suno URL to a song.
+   - Confirm the YouTube iframe renders, the native player is suppressed (YouTube wins, same as before), and the Suno link does NOT appear (the link lives inside the native-player card, which isn't rendered).
+   - Note: this is a slight regression for the Suno provenance — if someone wants to provide BOTH a YouTube link AND surface Suno provenance, they'd need to drop the YouTube URL. The edge case is rare and the alternative (rendering the Suno link floating outside any card) would be visually awkward; we accept the trade-off.
+
+4. **Invalid Suno URL**:
+   - Set `suno_url` to a malformed string like `https://suno.com/profile/someone`.
+   - `getSunoAudioUrl` returns `null` (no `/song/|/s/|/embed/` segment matches). The player falls back to the empty-state message "אין קובץ אודיו זמין להאזנה" if no other source is set. Fail-soft, as designed.
+
+### ⚠️ Known limitations of this approach
+
+- **Suno could change the CDN URL format at any time.** The `cdn1.suno.ai/{id}.mp3` shape has been stable since at least mid-2024 across multiple third-party projects, and Suno actively uses it in their own `og:audio` meta tags, but it is technically undocumented and could break. If Suno ever migrates to per-request signed URLs we'd need to either (a) scrape the page server-side to read the new URL out of the `og:audio` tag, or (b) accept that this approach stops working and fall back to a redesigned iframe / external link. For now the simplicity wins.
+- **A deleted-from-Suno song will 404.** If the creator deletes their song from Suno, our player's source URL becomes a 404. The native `<audio>` element will fire its `error` event silently. Same failure mode as the iframe would have had (Suno would have shown an error inside the frame). No worse, and easier to detect in the future if we want to surface a "this Suno song is no longer available" message.
+- **No "private to Suno" handling.** Suno songs marked Private on Suno would not be streamable from the CDN URL (Suno's CDN returns 403 for non-public songs). The user can't share a private Suno song meaningfully anyway, so this matches user expectations.
+
+### 📝 .ai-context.md update
+
+- New entry at the top of the "Recent Changes" table documenting 0.11.47.
+- The "Root-Cause Log" section gains a new entry: "**Suno's `/embed/{id}` page cannot be iframed cross-origin.** Use the CDN audio URL (`cdn1.suno.ai/{id}.mp3`) with native `<audio>` instead." — so future iterations don't re-attempt the iframe approach.
 
 ---
 

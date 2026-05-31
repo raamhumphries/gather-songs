@@ -1,4 +1,67 @@
-# Installation and Setup Guide — Gather Songs v0.11.46
+# Installation and Setup Guide — Gather Songs v0.11.47
+
+## 🚨 Hotfix 0.11.47 — Suno playback (uploaded-only-URL songs were silent)
+
+> **NO new DB migration. NO env changes. NO deploy-pipeline change. NO new storage buckets. NO new RLS policies.**
+> **Pull the new code, redeploy, done.**
+>
+> ### Symptom
+> Following 0.11.45 we added a Suno URL field to upload-creation. A song uploaded with ONLY a Suno URL (no MP3 attached) rendered with a completely **empty player slot** above the "על השיר" card on the song detail page — the user could not listen to the song at all. Songs uploaded as MP3 files worked fine; songs uploaded as YouTube URLs worked fine; songs uploaded as Suno URLs silently failed.
+>
+> ### Root cause
+> 0.11.45's implementation called `getSunoEmbedUrl()` to build `https://suno.com/embed/{id}` and rendered that URL inside an `<iframe>`. Suno's embed page **does** exist, but it is not engineered for third-party iframe embedding — Suno relies on third-party cookies, and the page is served with response headers (`X-Frame-Options` and/or `Content-Security-Policy: frame-ancestors`) that prevent cross-origin framing in modern browsers (notably Chrome and Safari with strict third-party cookie policies, which is now the default). The browser silently refuses to display the frame's content. Hence: blank slot.
+>
+> This was confirmed by independent third-party reporting on the Suno embed iframe being fragile in practice (e.g. the [March 2026 VoteMyAI write-up](https://www.votemyai.com/blog/how-to-embed-suno-music-on-wordpress.html) explicitly notes the iframe approach "works until it doesn't" and breaks first on Safari and increasingly on Chrome).
+>
+> ### Fix
+> Switched from iframe embedding to **direct CDN audio playback** through the existing native `<audio>` element. Suno's CDN exposes every public song's underlying MP3 at a fully predictable, public URL:
+>
+> ```
+> https://cdn1.suno.ai/{song_id}.mp3
+> ```
+>
+> This URL is documented by Suno itself — every Suno song page includes a `<meta property="og:audio" content="https://cdn1.suno.ai/{id}.mp3">` tag pointing at it, and it's used by `yt-dlp`, the `suno-api` community project, and Suno's bulk-download tooling. It needs no authentication for Suno-public songs (which is the only kind a creator would paste here in the first place).
+>
+> Result:
+>
+> - **Suno-only songs now play.** They flow through the same glassmorphic player chrome as uploaded MP3s — progress bar, ±10s skip, mute, volume slider, the whole thing.
+> - **No more iframe.** No third-party cookies, no CSP/X-Frame issues, no Suno-side policy fragility.
+> - **Visual coherence.** The player UI is now identical across all audio sources (uploaded MP3 vs. Suno CDN).
+> - **A small "מקור: Suno" provenance link** is rendered below the controls, opening the Suno page in a new tab. When the song-owner uploaded both an MP3 AND a Suno URL the link text becomes "גם זמין ב-Suno" instead.
+> - **Future bonus:** the native `ended` event now fires for Suno tracks, which means a future Listening Mode v2 (see 0.11.46) could include Suno-only songs in the radio rotation — left out of v1 specifically because iframes don't expose a reliable `ended` event.
+>
+> ### Files changed
+> - **`src/lib/utils.ts`** — added `getSunoSongId(url)` (extracts the UUID from any Suno URL shape) and `getSunoAudioUrl(url)` (returns `https://cdn1.suno.ai/{id}.mp3`). The regex was extended to also accept `https://suno.com/embed/{id}` in case a user pastes that shape. The old `getSunoEmbedUrl()` is kept and marked `@deprecated` — it now delegates to `getSunoSongId()` so it stays a pure function — but it's no longer called from anywhere inside this project.
+> - **`src/c/sng/SongPlayer.tsx`** — removed the Suno `<iframe>` block. The native `<audio>` element now uses an `effectiveAudioUrl = audioUrl ?? sunoAudioUrl` resolution. A `useEffect` reset clears `currentTime`/`duration`/`playing` whenever the effective source changes (so the previous track's state can't bleed through if the source URL changes at runtime). The empty-state condition was rewritten in terms of `effectiveAudioUrl` for consistency.
+>
+> ### Files explicitly NOT changed
+> - **`db/schema.sql`**, **`db/m015_song_suno_url.sql`**: no schema change, the `suno_url TEXT` column is untouched.
+> - **`src/c/sng/UploadSongForm.tsx`**, **`src/c/sng/EditSongForm.tsx`**: the upload/edit form fields still ask for the same Suno URL in the same way. Nothing about the user-facing input changed.
+> - **`src/t/database.ts`**: `Song.suno_url: string | null` is unchanged.
+> - **`src/c/sng/ListeningMode.tsx`**: the v1 audio-file restriction is intentionally kept. Inclusion of Suno songs in the radio queue is a separate v2 enhancement and is out of scope for this hotfix.
+> - **RLS / storage policies / buckets / env vars** — none of these are touched.
+>
+> ### Manual ops for the operator: NONE
+>
+> 1. Pull the new code.
+> 2. Redeploy (Cloudflare Workers via OpenNext, same pipeline as 0.11.46).
+> 3. Land on `/songs/{id}` for a song that has ONLY `suno_url` populated (no MP3, no YouTube). Confirm the glassmorphic native player renders above "על השיר", press play, confirm audio streams from `cdn1.suno.ai`. The "מקור: Suno" link should appear below the controls and open the original Suno page in a new tab.
+> 4. For a song that has BOTH an MP3 AND a Suno URL: confirm the MP3 (signed URL from `song-files` bucket) wins; the link text below the player should now read "גם זמין ב-Suno".
+> 5. For a song with only a YouTube URL: the YouTube iframe still suppresses the native player (unchanged behaviour).
+>
+> ### Verification greps
+>
+> Run the project's standard cross-cutting greps to confirm hygiene held:
+>
+> ```bash
+> grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts"
+> grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"
+> grep -rn "console\.log" src/ --include="*.tsx" --include="*.ts"
+> ```
+>
+> All three should return zero results.
+
+---
 
 ## ✨ Update 0.11.46 — Listening Mode on the song-discovery page
 

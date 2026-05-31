@@ -90,30 +90,86 @@ export function getSpotifyEmbedUrl(url: string): string | null {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Suno embed (0.11.45)
+// Suno helpers (0.11.45 → revised 0.11.47)
 //
-// Suno share URLs come in two shapes today:
+// Suno share URLs come in several shapes:
 //   - https://suno.com/song/{uuid}         (current frontend)
 //   - https://app.suno.ai/song/{uuid}      (legacy host, still in the wild)
-// Both expose the same song id (a UUID-shaped string with dashes).
-// Suno's embed endpoint is https://suno.com/embed/{id} and renders
-// the song's player UI inside an iframe (height ~160px is enough for
-// the controls; we use 160 in SongPlayer to match Spotify's chrome).
+//   - https://suno.com/s/{uuid}            (short form some Suno UIs emit)
+//   - https://suno.com/embed/{uuid}        (the embed page itself —
+//                                           accepted if a user pastes it)
+// All four expose the same song id (a UUID-shaped string with dashes).
 //
-// The regex stays liberal on the id segment ([A-Za-z0-9-]+) because
-// Suno has shipped variants of the id format historically, and any
-// non-matching string just returns null — the upload form happily
-// stores the URL anyway, the page just won't render an embed for
-// invalid URLs (same fail-soft behaviour as the YouTube + Spotify
-// helpers above).
+// HISTORY — why we changed approach in 0.11.47:
+//   0.11.45 introduced `getSunoEmbedUrl()` returning `https://suno.com/
+//   embed/{id}` and `SongPlayer.tsx` rendered that URL inside an
+//   <iframe>. In practice Suno's embed page is not engineered for
+//   third-party iframe embedding — it relies on third-party cookies
+//   and on response headers that browsers (Chrome / Safari with strict
+//   third-party cookie policies, plus Suno's X-Frame-Options / CSP
+//   frame-ancestors) interpret as "do not allow this page to be framed
+//   off-origin". Symptom for the song-owner: the iframe slot above
+//   "על השיר" was completely blank. There was no way to listen to the
+//   song. Reported as 0.11.46 → 0.11.47 hotfix.
+//
+// CURRENT APPROACH (0.11.47):
+//   Suno's CDN serves the underlying MP3 of every published song at a
+//   fully predictable, public URL:
+//
+//     https://cdn1.suno.ai/{song_id}.mp3
+//
+//   This is documented by Suno's own Open Graph meta tags
+//   (`<meta property="og:audio" content="https://cdn1.suno.ai/{id}.mp3">`),
+//   used by yt-dlp, the suno-api community projects, and the Suno
+//   bulk-download tooling. The URL needs no authentication for
+//   Suno-public songs — exactly the only kind of song a creator
+//   would paste here in the first place.
+//
+//   So instead of iframe-embedding Suno's broken-by-policy player,
+//   we extract the song id and let our own native <audio> element
+//   (inside SongPlayer.tsx) stream the CDN MP3 directly. Side-effects:
+//   (a) Suno-only songs now play with the same glassmorphic chrome as
+//   uploaded MP3s — visually coherent. (b) The native `ended` event
+//   fires for real, so a future ListeningMode v2 could include
+//   Suno-only songs in the auto-advance queue (left out of v1 in
+//   0.11.46 specifically because iframes don't expose `ended`).
+//
+//   The regex stays liberal on the id segment ([A-Za-z0-9-]+) because
+//   Suno has shipped variants of the id format historically, and any
+//   non-matching string just returns null — the upload form happily
+//   stores the URL anyway, the page just falls back to "no audio
+//   available" for invalid URLs (same fail-soft behaviour as the
+//   YouTube + Spotify helpers above).
+//
+//   `getSunoEmbedUrl()` is kept (deprecated) for any caller that
+//   might still want the iframe URL — it's no longer used anywhere in
+//   this project (SongPlayer.tsx switched to `getSunoAudioUrl`), but
+//   leaving the export in place avoids breaking external code in case
+//   anyone forked or vendored the helper.
 // ──────────────────────────────────────────────────────────────
 
-export function getSunoEmbedUrl(url: string): string | null {
+export function getSunoSongId(url: string): string | null {
   const match = url.match(
-    /(?:suno\.com|app\.suno\.ai)\/(?:song|s)\/([A-Za-z0-9-]+)/i,
+    /(?:suno\.com|app\.suno\.ai)\/(?:song|s|embed)\/([A-Za-z0-9-]+)/i,
   )
-  if (match) return `https://suno.com/embed/${match[1]}`
-  return null
+  return match ? match[1] : null
+}
+
+export function getSunoAudioUrl(url: string): string | null {
+  const id = getSunoSongId(url)
+  return id ? `https://cdn1.suno.ai/${id}.mp3` : null
+}
+
+/**
+ * @deprecated since 0.11.47 — Suno's `/embed/{id}` page is not
+ * embeddable as a cross-origin iframe in modern browsers (X-Frame /
+ * third-party cookie restrictions). Use `getSunoAudioUrl()` and feed
+ * the result into a native <audio> element instead. Kept exported so
+ * external code that imports it does not break.
+ */
+export function getSunoEmbedUrl(url: string): string | null {
+  const id = getSunoSongId(url)
+  return id ? `https://suno.com/embed/${id}` : null
 }
 
 export function isExternalUrl(url: string): boolean {
