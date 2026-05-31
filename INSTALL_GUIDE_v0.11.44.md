@@ -1,4 +1,158 @@
-# Installation and Setup Guide — Gather Songs v0.11.42
+# Installation and Setup Guide — Gather Songs v0.11.44
+
+## 🚨 Hotfix 0.11.44 — Verification-block SQL bug in m013 + m014
+
+> **Documentation-only fix.** No code, no schema, no env, no storage, no
+> deploy-pipeline changes. The actual migration logic is unchanged from
+> 0.11.43.
+>
+> **The bug.** `db/m013_creator_reviews.sql` (shipped in 0.11.42) and
+> `db/m014_song_production_checklist.sql` (shipped in 0.11.43) both had
+> the same typo in their post-COMMIT verification queries:
+>
+> ```sql
+> SELECT polname, cmd     -- ← wrong
+> FROM pg_policies
+> WHERE ...
+> ```
+>
+> `polname` is the column name on the **lower-level catalog table**
+> `pg_policy`. The public-facing **view** `pg_policies` (which is what
+> user-space queries should hit) exposes it as `policyname`. Postgres
+> errors with `ERROR: 42703: column "polname" does not exist` and even
+> hints the fix.
+>
+> **Why your DB is still fine.** The Supabase Web SQL Editor runs each
+> statement in autocommit mode unless wrapped in a user-defined BEGIN.
+> The migration's `BEGIN ... COMMIT` block runs as one transaction and
+> COMMITs the schema changes; the verification SELECTs that follow are
+> separate autocommit queries. So if you pasted m014 and saw the
+> `polname` error AT THE BOTTOM, the table, enum, indexes, trigger,
+> RLS and four policies are all already in your database.
+>
+> **One-line confirmation.** Paste this into the SQL Editor and Run:
+>
+> ```sql
+> SELECT policyname, cmd
+> FROM   pg_policies
+> WHERE  schemaname = 'public'
+>   AND  tablename  = 'song_production_checklist'
+> ORDER  BY cmd, policyname;
+> ```
+>
+> Expect 4 rows:
+>
+> | policyname                                | cmd     |
+> |-------------------------------------------|---------|
+> | song_production_checklist_delete_own      | DELETE  |
+> | song_production_checklist_insert_own      | INSERT  |
+> | song_production_checklist_select          | SELECT  |
+> | song_production_checklist_update_own      | UPDATE  |
+>
+> If you see those 4 rows, **you are done** — no schema action needed.
+> Deploy the 0.11.44 source archive so future fresh installs and any
+> future re-runs of m013/m014 don't trip the same error.
+>
+> **If you haven't run m014 yet**: paste the FIXED `db/m014_song_production_checklist.sql`
+> from the 0.11.44 archive — the verification block at the bottom will
+> now succeed end-to-end.
+
+---
+
+## ✨ Update 0.11.43 — Song Production Checklist + Expanded Creator Roles
+
+> **One new DB migration (`m014`). No env changes. No deploy-pipeline change. No new storage buckets.**
+>
+> Two coupled product items:
+>
+> 1. **Song Production Checklist.** Every song page now has a new
+>    owner-managed checklist between Lyrics and Suggestions. The
+>    owner can add named tasks (e.g. "מאסטרינג סופי", "עיצוב קאבר",
+>    "קליפ וידאו", "קמפיין שיווק ברשתות"), with optional fields:
+>    - **תפקיד נדרש** (free-text with autocomplete from a curated
+>      Hebrew suggestions list — see CHECKLIST_ROLE_SUGGESTIONS).
+>    - **שם האחראי/ת** (free-text name) AND/OR a link to a platform
+>      profile (the linked profile renders as a clickable
+>      avatar+name chip; the free-text name is the fallback if no
+>      profile is linked, and it survives ON DELETE SET NULL of
+>      the linked profile).
+>    - **תאריך יעד** (DATE).
+>    - **תיאור משימה** + **הערות פנימיות** (each ≤500 chars).
+>    - **סטטוס**: ממתין → בעבודה → הושלם (click-to-cycle on the
+>      pill).
+>    Up/down chevrons reorder rows (no drag-and-drop — WCAG 2.2 SC
+>    2.5.7 satisfied by absence). Only the song owner sees the
+>    editing controls — non-owners (registered users and guests
+>    alike) see the same checklist read-only; the section is hidden
+>    entirely when no items exist yet for non-owners. RLS gates
+>    every write at the DB level via JOIN to `songs.owner_id`, so
+>    the UI's hide-buttons logic is a UX nicety, not a security
+>    boundary.
+>
+> 2. **Expanded creator roles.** Both `EXPERTISE_TAGS` and
+>    `LOOKING_FOR_TAGS` (the tag lists creators pick from on their
+>    profile) gained 14+ new options covering finishing &
+>    promotion: video editor, music-video director, animator,
+>    graphic designer, cover designer, marketing manager, PR,
+>    social-media manager, sales & licensing, digital distributor,
+>    booking agent, copyright advisor, DJ, remixer, and more. The
+>    lists are now ordered chronologically along the song lifecycle
+>    and the change is purely additive — every previously-stored
+>    profile tag continues to match.
+>
+> **Required action: run the single migration `db/m014_song_production_checklist.sql`** in your Supabase
+> SQL Editor for every existing environment (production + any
+> staging). Idempotent — safe to re-run. See Block B-14 below.
+
+### Block B-14 — Run m014_song_production_checklist.sql
+
+Open **Supabase Dashboard → your project → SQL Editor → New query**,
+paste the contents of `db/m014_song_production_checklist.sql`, and
+press **Run**.
+
+What the migration does (in order):
+1. Creates `checklist_status_enum` ('pending', 'in_progress', 'done')
+   if it doesn't already exist (Postgres has no
+   `CREATE TYPE IF NOT EXISTS`, so the file uses a `DO $$` guard).
+2. Creates the `song_production_checklist` table with all CHECK
+   constraints (title 1–200 chars, description ≤500, role ≤80,
+   assignee_name ≤100, notes ≤500).
+3. Adds three indexes: `(song_id, position)` (primary access pattern,
+   ordered fetch on the song page), partial `(assignee_profile_id)
+   WHERE NOT NULL` (future "tasks assigned to me" dashboard), partial
+   `(song_id, status) WHERE status<>'done'` (future open-task
+   dashboard).
+4. Attaches `trg_song_production_checklist_updated_at` (reuses the
+   shared `update_updated_at_column()` function from the base
+   schema).
+5. Enables RLS on the new table and creates four policies:
+   - **SELECT** — gated through the parent song's visibility.
+     Public songs' checklists are publicly visible; private songs'
+     checklists are owner-only.
+   - **INSERT / UPDATE / DELETE** — strictly the song owner. EXISTS
+     sub-select on `songs WHERE songs.id = song_id AND songs.owner_id =
+     auth.uid()`. Same JOIN-through pattern as `song_tags_*_own`.
+
+After the migration runs, scroll to the bottom of the file — there
+are six verification queries. Run them one by one and check:
+
+- (a) The enum has exactly three values: `pending`, `in_progress`, `done`.
+- (b) `information_schema.columns` returns the 13 columns of the new
+  table.
+- (c) `pg_class.relrowsecurity = true` for the new table.
+- (d) `pg_policies` returns exactly 4 rows — one per command
+  (`SELECT`, `INSERT`, `UPDATE`, `DELETE`).
+- (e) `pg_indexes` returns 4 rows — pkey + the three named indexes.
+- (f) `pg_trigger` returns one row: `trg_song_production_checklist_updated_at`.
+
+If any query returns a different count, re-run the migration; it's
+idempotent.
+
+**Fresh installs** (running `db/schema.sql` for the first time on a
+new Supabase project) don't need m014 — the schema already contains
+the enum, table, indexes, trigger, RLS enable, and the four policies.
+
+---
 
 ## ✨ Update 0.11.42 — Map black-tiles hotfix + Comment/Rating notifications + Creator Reviews
 

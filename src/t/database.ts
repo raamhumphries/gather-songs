@@ -7,6 +7,8 @@ export type SongType = 'complete_song' | 'lyrics_only' | 'melody_only'
 export type ReadinessType = 'draft' | 'in_progress' | 'demo' | 'ready'
 export type ContractType = 'A' | 'B' | 'C' | 'D' | 'E'
 export type SuggestionType = 'text' | 'audio' | 'video' | 'link' | 'file'
+// 0.11.43 — Song production checklist item status.
+export type ChecklistStatus = 'pending' | 'in_progress' | 'done'
 export type NotificationType =
   | 'new_suggestion'
   | 'new_rating'
@@ -267,6 +269,69 @@ export interface CreatorReviewWithReviewer extends CreatorReview {
   reviewer: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>
 }
 
+// ─── Song Production Checklist (0.11.43) ───────────────────
+// Owner-managed list of professionals + production steps required
+// to turn the song into a release-ready, finished product. The
+// checklist covers not only creation (writing/recording/mixing)
+// but also finishing and promotion (video editing, graphic design,
+// marketing, sales, distribution, etc).
+//
+// PERMISSIONS:
+//   - SELECT — inherited from the parent song (public song's
+//     checklist is publicly visible; private song's checklist is
+//     owner-only).
+//   - INSERT / UPDATE / DELETE — strictly the OWNER of the parent
+//     song. Enforced by RLS via JOIN to songs.owner_id.
+// See db/m014_song_production_checklist.sql for the full
+// rationale, RLS policies and verification queries.
+export interface SongProductionChecklistItem {
+  id: string
+  song_id: string
+  title: string
+  description: string | null
+  /** Free-text role; suggestions come from CHECKLIST_ROLE_SUGGESTIONS. */
+  role: string | null
+  status: ChecklistStatus
+  /** Free-text assignee name; survives if assignee_profile_id is later nulled by ON DELETE SET NULL. */
+  assignee_name: string | null
+  /** Optional FK to a platform profile for the assignee. */
+  assignee_profile_id: string | null
+  /** ISO date string (YYYY-MM-DD). */
+  due_date: string | null
+  position: number
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Checklist item enriched with the linked assignee's public profile
+ * fields (display_name + username + avatar_url + city). Used in the
+ * song page client component to render the assignee chip next to the
+ * row without a second roundtrip.
+ *
+ * The shape matches the Supabase nested-select:
+ *   .from('song_production_checklist').select(`
+ *     *,
+ *     assignee:profiles!assignee_profile_id(
+ *       id, username, display_name, avatar_url, city
+ *     )
+ *   `)
+ *
+ * `assignee` is null when assignee_profile_id is null OR when the
+ * referenced profile was deleted (ON DELETE SET NULL).
+ */
+export interface SongProductionChecklistItemWithAssignee
+  extends SongProductionChecklistItem {
+  assignee: {
+    id: string
+    username: string
+    display_name: string | null
+    avatar_url: string | null
+    city: string | null
+  } | null
+}
+
 // ─── Database root type (for Supabase generics) ────────────
 
 export type Database = {
@@ -374,6 +439,44 @@ export type Database = {
         // review to a different target/author".
         Update: Partial<Pick<CreatorReview, 'rating' | 'review_text'>>
       }
+      song_production_checklist: {
+        Row: SongProductionChecklistItem
+        // song_id is required on insert; title is required; everything else
+        // is optional. The DB enforces RLS so only the song owner can
+        // insert (auth.uid() must match a song where this song_id lives).
+        Insert: Omit<
+          SongProductionChecklistItem,
+          'id' | 'created_at' | 'updated_at'
+        > & {
+          id?: string
+          description?: string | null
+          role?: string | null
+          status?: ChecklistStatus
+          assignee_name?: string | null
+          assignee_profile_id?: string | null
+          due_date?: string | null
+          position?: number
+          notes?: string | null
+        }
+        // song_id is effectively immutable by convention (the UI never
+        // edits it; a checklist row belongs to exactly one song). A
+        // future hardening pass could add a BEFORE UPDATE trigger to
+        // silently restore it. Everything else is editable by the owner.
+        Update: Partial<
+          Pick<
+            SongProductionChecklistItem,
+            | 'title'
+            | 'description'
+            | 'role'
+            | 'status'
+            | 'assignee_name'
+            | 'assignee_profile_id'
+            | 'due_date'
+            | 'position'
+            | 'notes'
+          >
+        >
+      }
     }
     Enums: {
       song_type_enum: SongType
@@ -381,6 +484,7 @@ export type Database = {
       contract_type_enum: ContractType
       suggestion_type_enum: SuggestionType
       notification_type_enum: NotificationType
+      checklist_status_enum: ChecklistStatus
     }
   }
 }

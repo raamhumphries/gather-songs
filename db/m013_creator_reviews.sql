@@ -278,7 +278,7 @@ WHERE  tgrelid = 'public.creator_reviews'::regclass
 -- Expect 5 rows (updated_at + 3 stats + notification).
 
 -- (d) RLS policies:
-SELECT polname, cmd FROM pg_policies
+SELECT policyname, cmd FROM pg_policies
 WHERE schemaname='public' AND tablename='creator_reviews';
 -- Expect 4 rows.
 

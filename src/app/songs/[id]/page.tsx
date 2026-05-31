@@ -7,6 +7,7 @@ import { SongPlayer } from '@/c/sng/SongPlayer'
 import { SongSuggestions } from '@/c/sng/SongSuggestions'
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongDownloadButton } from '@/c/sng/SongDownloadButton'
+import { SongProductionChecklist } from '@/c/sng/SongProductionChecklist'
 import {
   SONG_TYPE_LABELS,
   READINESS_COLORS,
@@ -184,6 +185,25 @@ export default async function SongDetailPage({ params }: PageProps) {
               <p className="text-white/70 leading-relaxed whitespace-pre-wrap">{song.lyrics}</p>
             </div>
           )}
+
+          {/*
+            Production Checklist (0.11.43) — owner-managed list of
+            professionals + production steps needed to finish the song.
+            The component itself decides visibility:
+              - Owner sees it always (with empty-state CTA).
+              - Non-owner sees it only if the song has ≥1 checklist
+                row, in read-only mode.
+              - Guests follow the non-owner path (no auth-gated
+                actions live here, so no GuestPrompt is needed).
+            Permissions are enforced at the DB layer via RLS on
+            song_production_checklist — the UI controls just hide
+            buttons; the API also rejects unauthorized writes.
+          */}
+          <SongProductionChecklist
+            songId={song.id}
+            ownerId={song.owner_id}
+            currentUserId={user?.id}
+          />
 
           {/* Suggestions */}
           <div className="glass rounded-2xl p-5">

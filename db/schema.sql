@@ -50,6 +50,14 @@ CREATE TYPE notification_type_enum AS ENUM (
   'new_creator_review'   -- 0.11.42: someone reviewed your creator profile
 );
 
+-- 0.11.43 — Song production checklist item states.
+-- See db/m014_song_production_checklist.sql for full rationale.
+CREATE TYPE checklist_status_enum AS ENUM (
+  'pending',
+  'in_progress',
+  'done'
+);
+
 -- ============================================================
 -- TABLE: profiles
 -- Extends auth.users — one row per registered user
@@ -301,6 +309,40 @@ CREATE TABLE creator_reviews (
 );
 
 -- ============================================================
+-- TABLE: song_production_checklist (0.11.43)
+-- Owner-managed list of professionals + production steps needed
+-- to turn the song into a release-ready, finished product.
+-- Each row carries a title (required, 1–200 chars), an optional
+-- description (≤500), an optional role hint, an optional
+-- free-text assignee name AND/OR a link to a platform profile,
+-- an optional due date, a status (pending/in_progress/done), a
+-- client-controlled position for ordering, and optional notes.
+-- RLS: visible iff parent song is visible; only the SONG owner
+-- can INSERT/UPDATE/DELETE rows. See db/m014_song_production_checklist.sql
+-- for the full rationale and verification queries.
+-- ============================================================
+CREATE TABLE song_production_checklist (
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  song_id               UUID NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  title                 TEXT NOT NULL
+                        CHECK (char_length(title) BETWEEN 1 AND 200),
+  description           TEXT
+                        CHECK (description IS NULL OR char_length(description) <= 500),
+  role                  TEXT
+                        CHECK (role IS NULL OR char_length(role) <= 80),
+  status                checklist_status_enum NOT NULL DEFAULT 'pending',
+  assignee_name         TEXT
+                        CHECK (assignee_name IS NULL OR char_length(assignee_name) <= 100),
+  assignee_profile_id   UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  due_date              DATE,
+  position              INTEGER NOT NULL DEFAULT 0,
+  notes                 TEXT
+                        CHECK (notes IS NULL OR char_length(notes) <= 500),
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
 -- INDEXES (Performance optimization)
 -- ============================================================
 
@@ -364,6 +406,16 @@ CREATE INDEX idx_creator_team_members_creator ON creator_team_members(creator_id
 CREATE INDEX idx_creator_reviews_reviewee  ON creator_reviews(reviewee_id, created_at DESC);
 CREATE INDEX idx_creator_reviews_reviewer  ON creator_reviews(reviewer_id);
 
+-- Song Production Checklist (0.11.43)
+CREATE INDEX idx_song_production_checklist_song_position
+  ON song_production_checklist(song_id, position);
+CREATE INDEX idx_song_production_checklist_assignee
+  ON song_production_checklist(assignee_profile_id)
+  WHERE assignee_profile_id IS NOT NULL;
+CREATE INDEX idx_song_production_checklist_open
+  ON song_production_checklist(song_id, status)
+  WHERE status <> 'done';
+
 -- ============================================================
 -- FUNCTIONS & TRIGGERS
 -- ============================================================
@@ -391,6 +443,11 @@ CREATE TRIGGER trg_song_ratings_updated_at
 
 CREATE TRIGGER trg_song_suggestions_updated_at
   BEFORE UPDATE ON song_suggestions
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- 0.11.43 — song production checklist
+CREATE TRIGGER trg_song_production_checklist_updated_at
+  BEFORE UPDATE ON song_production_checklist
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ============================================================
@@ -627,6 +684,7 @@ ALTER TABLE notifications          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_teams          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_team_members   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_reviews        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE song_production_checklist ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================
 -- RLS POLICIES: profiles
@@ -989,6 +1047,64 @@ CREATE POLICY "creator_reviews_update_own"
 CREATE POLICY "creator_reviews_delete_own"
   ON creator_reviews FOR DELETE
   USING (auth.uid() = reviewer_id);
+
+-- ============================================================
+-- RLS POLICIES: song_production_checklist (0.11.43)
+-- Visible iff the parent song is visible to the current viewer
+-- (public song → anyone, private song → owner only).
+-- Only the SONG owner can INSERT/UPDATE/DELETE rows. JOIN-through
+-- pattern on songs.owner_id is identical to song_tags + creator_
+-- team_members. See db/m014_song_production_checklist.sql for
+-- the full rationale.
+-- ============================================================
+
+CREATE POLICY "song_production_checklist_select"
+  ON song_production_checklist FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs s
+      WHERE s.id = song_production_checklist.song_id
+        AND (s.is_public = true OR s.owner_id = auth.uid())
+    )
+  );
+
+CREATE POLICY "song_production_checklist_insert_own"
+  ON song_production_checklist FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM songs s
+      WHERE s.id = song_production_checklist.song_id
+        AND s.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "song_production_checklist_update_own"
+  ON song_production_checklist FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs s
+      WHERE s.id = song_production_checklist.song_id
+        AND s.owner_id = auth.uid()
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM songs s
+      WHERE s.id = song_production_checklist.song_id
+        AND s.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "song_production_checklist_delete_own"
+  ON song_production_checklist FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1 FROM songs s
+      WHERE s.id = song_production_checklist.song_id
+        AND s.owner_id = auth.uid()
+    )
+  );
 
 -- ============================================================
 -- END OF SCHEMA

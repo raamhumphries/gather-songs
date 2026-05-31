@@ -1,5 +1,379 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.42 | Project: gather-songs.com
+> Current version: 0.11.44 | Project: gather-songs.com
+
+---
+
+## [0.11.44] — 2026-05-31 — Hotfix: verification-block SQL bug in m013 + m014
+
+### 🎯 What Was Reported
+
+When pasting `db/m014_song_production_checklist.sql` into the Supabase
+SQL Editor and clicking Run, the following error appeared at the
+bottom of the editor:
+
+```
+ERROR:  42703: column "polname" does not exist
+LINE 276: SELECT polname, cmd
+HINT:  Perhaps you meant to reference the column "pg_policies.policyname".
+```
+
+The user's natural reaction was to assume the migration had failed.
+
+### 🔧 What Actually Happened (root cause)
+
+The migration **did succeed**. The file's structure is:
+
+```sql
+BEGIN;
+  -- enum, table, indexes, trigger, RLS, 4 policies
+COMMIT;
+
+-- VERIFICATION — six SELECT queries the operator runs to confirm
+-- the schema landed correctly. They live AFTER the COMMIT so the
+-- migration is already persisted by the time they execute.
+SELECT enumlabel  FROM pg_enum ...    -- (a) — passed
+SELECT column_name FROM info_schema...-- (b) — passed
+SELECT relname    FROM pg_class ...   -- (c) — passed
+SELECT polname    FROM pg_policies... -- (d) — FAILED HERE
+```
+
+The bug was in query **(d)**: `polname` is the column name on the
+**lower-level catalog table `pg_policy`**, not on the `pg_policies`
+**view**. The view re-exposes the same data with a different, fuller
+column name: `policyname`. Postgres's own hint message even spelled
+that out (`Perhaps you meant ... policyname`).
+
+The Supabase Web SQL Editor runs each statement in autocommit mode
+(unless you wrap them in your own BEGIN). So the `BEGIN ... COMMIT`
+block ran as one transaction and persisted; the subsequent
+verification SELECTs ran as four independent autocommit queries,
+and one failing did not roll back the prior COMMIT. The user's DB
+is correctly migrated.
+
+**How the bug was inherited.** `db/m013_creator_reviews.sql` (shipped
+in 0.11.42) had the same typo on its verification query (d). When I
+wrote m014 in 0.11.43, I structured its verification block on m013's
+shape and copied the same `polname` mistake. The project's "fix every
+occurrence" rule says: when you find an anti-pattern in one file,
+sweep the whole codebase and fix every instance — single-occurrence
+fixes leave time-bombs.
+
+### 🛠 What Changed
+
+1. **`db/m014_song_production_checklist.sql`** — `polname` →
+   `policyname` (in both the SELECT and the ORDER BY). Lines 276 + 280.
+2. **`db/m013_creator_reviews.sql`** — same fix. Line 281.
+3. **No other files touched.** The migration logic, schema.sql,
+   constants, TypeScript types, and the React component are all
+   unchanged from 0.11.43. This is purely a fix to the post-commit
+   verification queries embedded as documentation in the migration
+   files.
+
+Sweep verification:
+```
+$ grep -rn "polname" db/ src/
+(no results)
+```
+
+### 🛠 Manual Operations Required
+
+**Most users: nothing.** If you already ran m014 from the 0.11.43
+archive and saw the error, your DB is fine — only the post-commit
+verification SELECT (d) failed. To confirm, you can paste this
+single corrected query into the SQL Editor:
+
+```sql
+SELECT policyname, cmd
+FROM   pg_policies
+WHERE  schemaname = 'public'
+  AND  tablename  = 'song_production_checklist'
+ORDER  BY cmd, policyname;
+```
+
+Expect 4 rows:
+- `song_production_checklist_select`   · SELECT
+- `song_production_checklist_insert_own` · INSERT
+- `song_production_checklist_update_own` · UPDATE
+- `song_production_checklist_delete_own` · DELETE
+
+If the 4 rows are there, you're done — no action needed beyond
+deploying the 0.11.44 source archive (so future fresh installs and
+future re-runs of m014 won't trip the same error).
+
+**If you haven't run m014 yet**: paste the fixed `db/m014_*.sql` from
+the 0.11.44 archive into the SQL Editor and Run — the verification
+block at the bottom will now succeed.
+
+**If you already ran m013 (in 0.11.42) and saw the same error there**:
+same answer — m013's main work was inside its own BEGIN/COMMIT and
+already persisted. The 0.11.44 archive contains the corrected
+verification block for future re-runs.
+
+### 🚫 No Code, Schema, or Permission Changes
+
+- No new tables, columns, indexes, triggers, policies, or enums.
+- No new env vars, storage buckets, or deploy-config changes.
+- No frontend changes.
+- No version bump in `db/schema.sql` (the verification queries live
+  only in the per-file migrations, not in schema.sql).
+
+This is a **documentation-only hotfix** — but it still gets a proper
+version bump per the project's release rules.
+
+### 🧪 Files Touched
+
+- **MODIFIED** `db/m013_creator_reviews.sql` (verification block — line 281)
+- **MODIFIED** `db/m014_song_production_checklist.sql` (verification block — lines 276 + 280)
+- **MODIFIED** `package.json` (version 0.11.43 → 0.11.44)
+- **MODIFIED** `CHANGELOG.md` (this entry)
+- **MODIFIED** `.ai-context.md` (current version header + recent-changes row)
+- **MODIFIED** `README.md` (version banner + hotfix note)
+- **RENAMED** `INSTALL_GUIDE_v0.11.43.md` → `INSTALL_GUIDE_v0.11.44.md`
+
+---
+
+## [0.11.43] — 2026-05-31 — Song Production Checklist + Expanded Creator Roles
+
+### 🎯 What Was Requested
+
+> "Add an editable checklist on each song page that includes the
+> professionals involved and the production steps needed to turn the
+> song into a complete, release-ready track, while allowing only the
+> owner of that specific song to add, edit, remove, and manage
+> checklist rows; in the same feature area, expand creator
+> capabilities or user roles to include additional options related not
+> only to creating a song but also to finishing and promoting it, for
+> example video editing, producer, marketing, sales, and other roles
+> involved in turning a song into a complete final product ready for
+> release."
+
+Two coupled product items, ONE new DB migration.
+
+### 🔧 What Changed (root cause + fix)
+
+**1. Song Production Checklist — owner-managed task list per song**
+
+*Product gap:* Until 0.11.42 the song page surfaced metadata, media,
+ratings, suggestions and creator info — but it had NO surface for the
+owner to track the **actual work** required to turn a recording into a
+released single. In the real industry that's a long sequence of named
+specialists (mix engineer, mastering, cover designer, video director,
+video editor, social-media manager, PR, distributor, etc.). Owners
+were resorting to Notion / WhatsApp / shared docs — fragmenting the
+collaboration loop the platform was designed for.
+
+*What was added:*
+
+- **New DB migration `db/m014_song_production_checklist.sql`** —
+  - New enum `checklist_status_enum` (`pending` / `in_progress` /
+    `done`). Wrapped in a `DO $$` guard because Postgres has no
+    `CREATE TYPE IF NOT EXISTS`.
+  - New table `song_production_checklist` (id, song_id, title 1–200
+    chars, description ≤500, role ≤80, status, assignee_name ≤100,
+    assignee_profile_id FK with `ON DELETE SET NULL` so a deleted
+    creator's name survives as a display hint, due_date DATE,
+    position INT, notes ≤500, created_at, updated_at).
+  - Three indexes: `(song_id, position)` (primary access pattern),
+    partial `(assignee_profile_id) WHERE NOT NULL` (future "tasks
+    assigned to me"), partial `(song_id, status) WHERE status <>
+    'done'` (future open-task dashboard).
+  - `trg_song_production_checklist_updated_at` reuses the shared
+    `update_updated_at_column()` from schema.sql.
+  - **Four RLS policies — strict owner-only writes**:
+    - `SELECT` — gated through the parent song. Public song's
+      checklist is publicly visible (intentional transparency
+      signal so other creators can spot open roles and message the
+      owner). Private song's checklist is owner-only.
+    - `INSERT`, `UPDATE`, `DELETE` — all require an EXISTS
+      sub-select on `songs WHERE songs.id = song_id AND
+      songs.owner_id = auth.uid()`. Identical JOIN-through pattern
+      to `song_tags_*_own` and `creator_team_members_*_own`. RLS
+      makes the UI's hide-buttons logic a UX nicety, not a security
+      boundary — a malicious non-owner client cannot bypass it.
+  - Same schema, indexes, trigger and 4 policies merged into
+    `db/schema.sql` so fresh installs don't need the standalone
+    migration.
+
+- **TypeScript types in `src/t/database.ts`:** new
+  `ChecklistStatus`, `SongProductionChecklistItem`, and
+  `SongProductionChecklistItemWithAssignee` (the latter shaped to
+  match the Supabase nested-select syntax used by the client). New
+  `song_production_checklist` entry in `Database['public']['Tables']`
+  with a narrow `Update` (whitelist of editable fields — song_id
+  intentionally excluded, same convention as song_id/owner_id locks
+  elsewhere). New entry in `Database['public']['Enums']`.
+
+- **New client component `src/c/sng/SongProductionChecklist.tsx`**:
+  - Owner-only: add / edit / delete / move-up / move-down / cycle
+    status.
+  - **Status pill click-to-cycle**: pending → in_progress → done →
+    pending (optimistic local mutation + revert on DB failure, so
+    the click feels instant).
+  - **No drag-and-drop reorder** — WCAG 2.2 SC 2.5.7 satisfied by
+    absence (no drag means no required alternative). Up/down
+    chevron buttons swap `position` with the adjacent row. Two
+    sequential `.update()` calls because Supabase has no
+    single-statement swap; the function refetches at the end to
+    reconcile in the rare half-swap case.
+  - Role hint uses an HTML `<datalist>` populated from
+    `CHECKLIST_ROLE_SUGGESTIONS` so the owner can EITHER pick a
+    suggestion (with autocomplete) OR type a custom role.
+  - Assignee can be a free-text name AND/OR a link to a platform
+    profile (`AssigneeChip` renders the linked profile as a
+    clickable avatar + name; falls back to plain text if only the
+    name is set; survives ON DELETE SET NULL of the linked
+    profile).
+  - **Visibility logic in the component itself**:
+    - Owner: section always rendered, with an empty-state CTA when
+      no items exist yet.
+    - Non-owner with ≥1 item: read-only display.
+    - Non-owner with 0 items: section hidden entirely (no empty
+      box for readers).
+    - Guests: same as non-owner. **No GuestPrompt is needed** — no
+      auth-gated action lives in this surface; viewing is fully
+      guest-allowed per the project's "view = guest, act =
+      registered" model.
+  - **React 19 / TypeScript hygiene compliance**: every write
+    payload casts `as never` per the project Supabase-write
+    convention (`@supabase/supabase-js` 2.49+ type-inference
+    collapse); no `useRef<T>()` with no args; no
+    `useState(() => …)` for side effects; `useEffect`-dependent
+    functions wrapped in `useCallback`; no `console.*` in
+    committed code; hooks declared top-of-function before any
+    conditional return; an effect resets transient UI when
+    `songId` changes so navigating between songs doesn't leak
+    state.
+
+- **Integration point — `src/app/songs/[id]/page.tsx`**: the
+  component is mounted in the left column between Lyrics and
+  Suggestions. The natural reading flow is now Cover → Player →
+  About → Lyrics → Production Checklist → Suggestions.
+
+**2. Expanded Creator Roles — `EXPERTISE_TAGS` + `LOOKING_FOR_TAGS`**
+
+The product spec asked for "additional options related not only to
+creating a song but also to finishing and promoting it". The existing
+two lists in `src/lib/constants.ts` were creation-heavy (singer,
+lyricist, composer, mixer, mastering, etc.) and had almost nothing
+about finishing or promotion. Expanded both lists, keeping the
+existing entries and **adding 14 new roles** distributed across:
+
+- **Performance**: נגן/ית ססיון (session musician).
+- **Post-production**: מהנדס/ת אולפן (studio engineer), ווקאל
+  קואצ' (vocal coach).
+- **Visuals / video**: עורך/ת וידאו (video editor), במאי/ת קליפ
+  (music-video director), מצלם/ת קליפ (videographer), אנימטור/ית
+  (animator), מעצב/ת גרפי/ת (graphic designer), מעצב/ת קאבר (cover
+  designer), צלם/ת סטילס (stills photographer), מעצב/ת מותג אמן
+  (artist brand designer).
+- **Marketing / promotion**: שיווק דיגיטלי (digital marketing),
+  מנהל/ת קמפיין (campaign manager), יחסי ציבור (PR), מנהל/ת רשתות
+  חברתיות (social media manager), כותב/ת תוכן שיווקי (marketing
+  copywriter).
+- **Sales / distribution / business**: מנהל/ת מכירות ורישוי (sales
+  & licensing), מפיץ/ה דיגיטלי/ת (digital distributor), בוקר/ת
+  הופעות (booking agent), יועץ/ת זכויות יוצרים (copyright advisor),
+  מנהל/ת אמן (artist manager — added to EXPERTISE; was already in
+  LOOKING_FOR).
+- **DJ / remix**: DJ, רמיקסר/ת (remixer).
+
+Both lists are now ORDERED by the typical chronological flow
+(creation → recording → post-production → visuals → marketing →
+distribution → DJ). The change is purely additive — every existing
+tag is preserved, so previously-stored profile tags continue to
+match.
+
+Also added two NEW grouped constants for the checklist component:
+
+- `CHECKLIST_ROLE_GROUPS` — 7 categories × roles, kept structured
+  for future UI redesign (e.g. categorized dropdown).
+- `CHECKLIST_ROLE_SUGGESTIONS` — flat de-duplicated string array
+  derived from the groups, used to populate the `<datalist>` on the
+  add/edit form.
+
+And the three status-display constants:
+
+- `CHECKLIST_STATUS_LABELS` (Hebrew labels: ממתין / בעבודה / הושלם).
+- `CHECKLIST_STATUS_COLORS` (Tailwind palette aligned with
+  `READINESS_COLORS`: muted / amber / lime).
+- `CHECKLIST_STATUS_NEXT` (cycle-order map — drives the
+  click-to-cycle status pill).
+
+### 🧾 Files Touched
+
+- **NEW** `db/m014_song_production_checklist.sql`
+- **MODIFIED** `db/schema.sql` (enum, table, indexes, trigger, RLS
+  enable, 4 policies — fresh-install merge)
+- **MODIFIED** `src/t/database.ts` (ChecklistStatus,
+  SongProductionChecklistItem, SongProductionChecklistItemWithAssignee,
+  Database.Tables.song_production_checklist, Database.Enums)
+- **MODIFIED** `src/lib/constants.ts` (expanded EXPERTISE_TAGS &
+  LOOKING_FOR_TAGS, added CHECKLIST_STATUS_LABELS /
+  CHECKLIST_STATUS_COLORS / CHECKLIST_STATUS_NEXT /
+  CHECKLIST_ROLE_GROUPS / CHECKLIST_ROLE_SUGGESTIONS)
+- **NEW** `src/c/sng/SongProductionChecklist.tsx` (client component)
+- **MODIFIED** `src/app/songs/[id]/page.tsx` (import + mount the
+  checklist between lyrics and suggestions)
+- **MODIFIED** `README.md` (m014 row in migrations table, version
+  banner)
+- **MODIFIED** `.ai-context.md` (current version + recent-changes
+  index row)
+- **MODIFIED** `package.json` (version 0.11.42 → 0.11.43)
+- **RENAMED** `INSTALL_GUIDE_v0.11.42.md` → `INSTALL_GUIDE_v0.11.43.md`
+  (added m014 step)
+
+### 🛠 Manual Operations Required (in order, per environment)
+
+1. **Run `db/m014_song_production_checklist.sql` once in the
+   Supabase SQL Editor** for every existing environment (production
+   + any staging) BEFORE deploying v0.11.43. Idempotent — safe to
+   re-run; verification queries at the bottom of the file confirm
+   the enum, table, indexes, trigger, RLS and policies are in place.
+2. **Fresh installs**: nothing extra needed — `db/schema.sql`
+   already contains everything m014 adds.
+3. **No storage bucket changes.** No new env vars. No deploy-config
+   changes. No service-role usage.
+
+### 🔐 Security / Permission Summary
+
+- Writes go through Supabase Postgres RLS — the EXISTS
+  sub-select on `songs.owner_id = auth.uid()` is the security
+  boundary, not the React component. A non-owner client cannot
+  insert / update / delete checklist rows even if they bypass the UI.
+- `assignee_profile_id` is `ON DELETE SET NULL` — when an assigned
+  creator deletes their account, the checklist row stays, the
+  linked profile reference is cleared, and `assignee_name` (free
+  text the owner typed) survives as a display hint.
+- Checklist visibility is inherited from the parent song's
+  `is_public` flag — private song means private checklist; public
+  song means public checklist (so the platform's social /
+  "discover open roles" loop works).
+- No new storage buckets, signed URLs, or file uploads — the
+  feature is purely tabular data.
+
+### 🧪 Audit Greps (all green)
+
+```
+$ grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts"
+(no results)
+
+$ grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"
+(no results)
+
+$ grep -c "console\." src/c/sng/SongProductionChecklist.tsx
+0
+
+$ grep -nE "\.update\(|\.insert\(|\.upsert\(" \
+    src/c/sng/SongProductionChecklist.tsx
+236:      .insert(payload as never)
+266:      .update(payload as never)
+289:      .update({ status: nextStatus } as never)
+357:      .update({ position: b.position } as never)
+361:      .update({ position: a.position } as never)
+```
+
+Every write call has the `as never` cast within 12 lines of the call
+per the project convention.
 
 ---
 

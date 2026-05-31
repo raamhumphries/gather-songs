@@ -1,4 +1,9 @@
-import type { SongType, ReadinessType, ContractType } from '@/t/database'
+import type {
+  SongType,
+  ReadinessType,
+  ContractType,
+  ChecklistStatus,
+} from '@/t/database'
 
 // ─── Song Type Labels (Hebrew) ─────────────────────────────
 
@@ -73,12 +78,20 @@ export const GENRES = [
 ] as const
 
 // ─── Expertise Tags ────────────────────────────────────────
+// 0.11.43 — expanded with finishing/promotion roles. The list now
+// covers the full creator-to-released-product pipeline. Order
+// follows the typical chronological flow: creation → recording →
+// post-production → visuals → marketing → distribution → management.
 
 export const EXPERTISE_TAGS = [
+  // Creation
   'זמר/זמרת',
+  'זמר/ת בק-וקאל',
   'כותב/ת מילים',
   'מלחין/ית',
-  'מפיק/ה מוזיקלי/ת',
+  'מחבר/ת שירים',
+  'מלחין/ית לסרטים',
+  // Performance
   'גיטריסט/ית',
   'פסנתרן/ית',
   'תופף/ת',
@@ -87,35 +100,220 @@ export const EXPERTISE_TAGS = [
   'נגן/ית קלידים',
   'אמן/ית ביטים',
   'מנגן/ית תווים',
+  'נגן/ית ססיון',           // NEW (0.11.43)
+  'מנצח/ת',
+  // Production / post-production
+  'מפיק/ה מוזיקלי/ת',
   'ערכאי/ת',
   'מיקסר/ת',
   'מאסטרינג',
-  'מלחין/ית לסרטים',
-  'מנצח/ת',
+  'מהנדס/ת אולפן',          // NEW (0.11.43)
+  'ווקאל קואצ\'',          // NEW (0.11.43)
+  // Visuals / video
+  'עורך/ת וידאו',           // NEW (0.11.43)
+  'במאי/ת קליפ',            // NEW (0.11.43)
+  'מצלם/ת קליפ',            // NEW (0.11.43)
+  'אנימטור/ית',             // NEW (0.11.43)
+  'מעצב/ת גרפי/ת',          // NEW (0.11.43)
+  'מעצב/ת קאבר',            // NEW (0.11.43)
+  'צלם/ת סטילס',            // NEW (0.11.43)
+  // Marketing / promotion
+  'שיווק דיגיטלי',          // NEW (0.11.43)
+  'מנהל/ת קמפיין',          // NEW (0.11.43)
+  'יחסי ציבור',             // NEW (0.11.43)
+  'מנהל/ת רשתות חברתיות',   // NEW (0.11.43)
+  'כותב/ת תוכן שיווקי',     // NEW (0.11.43)
+  'מעצב/ת מותג אמן',        // NEW (0.11.43)
+  // Sales / distribution / business
+  'מנהל/ת מכירות ורישוי',   // NEW (0.11.43)
+  'מפיץ/ה דיגיטלי/ת',       // NEW (0.11.43)
   'מפיק/ה מנהלי/ת',
-  'מחבר/ת שירים',
+  'מנהל/ת אמן',             // NEW (0.11.43) — was "מנהל/ת אמן" in looking_for only
+  'בוקר/ת הופעות',          // NEW (0.11.43)
+  'יועץ/ת זכויות יוצרים',   // NEW (0.11.43)
+  // DJ / remix
+  'DJ',                     // NEW (0.11.43)
+  'רמיקסר/ת',               // NEW (0.11.43)
 ]
 
 // ─── Looking For Tags ──────────────────────────────────────
+// 0.11.43 — same expansion as EXPERTISE_TAGS but phrased from the
+// "I'm looking for someone who can …" perspective. Order parallels
+// EXPERTISE_TAGS.
 
 export const LOOKING_FOR_TAGS = [
+  // Creation
   'זמר/זמרת ראשי/ת',
   'זמר/ת בק-וקאל',
   'כותב/ת מילים',
   'מלחין/ית',
-  'מפיק/ה',
+  'שותפי כתיבה',
+  // Performance
   'גיטריסט/ית',
   'תופף/ת',
   'פסנתרן/ית',
   'בסיסט/ית',
   'כנר/ית',
+  'נגן/ית ססיון',           // NEW (0.11.43)
   'חברים להרכב',
-  'שותפי כתיבה',
-  'מנהל/ת אמן',
+  // Production / post-production
+  'מפיק/ה',
   'ערכאי/ת',
   'מיקסר/ת',
+  'מאסטרינג',               // NEW (0.11.43) — was only in EXPERTISE
+  'מהנדס/ת אולפן',          // NEW (0.11.43)
+  'ווקאל קואצ\'',          // NEW (0.11.43)
+  // Visuals / video
+  'עורך/ת וידאו',           // NEW (0.11.43)
+  'במאי/ת קליפ',            // NEW (0.11.43)
+  'מצלם/ת קליפ',            // NEW (0.11.43)
+  'אנימטור/ית',             // NEW (0.11.43)
+  'מעצב/ת גרפי/ת',          // NEW (0.11.43)
+  'מעצב/ת קאבר',            // NEW (0.11.43)
+  'צלם/ת סטילס',            // NEW (0.11.43)
+  // Marketing / promotion
+  'שיווק דיגיטלי',          // NEW (0.11.43)
+  'מנהל/ת קמפיין',          // NEW (0.11.43)
+  'יחסי ציבור',             // NEW (0.11.43)
+  'מנהל/ת רשתות חברתיות',   // NEW (0.11.43)
+  'כותב/ת תוכן שיווקי',     // NEW (0.11.43)
+  // Sales / distribution / business
+  'מנהל/ת מכירות ורישוי',   // NEW (0.11.43)
+  'מפיץ/ה דיגיטלי/ת',       // NEW (0.11.43)
+  'מנהל/ת אמן',
+  'בוקר/ת הופעות',          // NEW (0.11.43)
+  'יועץ/ת זכויות יוצרים',   // NEW (0.11.43)
   'ספונסר / השקעה',
+  // DJ / remix
+  'DJ',                     // NEW (0.11.43)
+  'רמיקסר/ת',               // NEW (0.11.43)
 ]
+
+// ─── Checklist Status Labels & Colors (Hebrew) (0.11.43) ────
+// Used by `SongProductionChecklist.tsx` to render each row's
+// status pill. The owner clicks the pill to cycle through the
+// three states; readers see a static colored badge.
+
+export const CHECKLIST_STATUS_LABELS: Record<ChecklistStatus, string> = {
+  pending:     'ממתין',
+  in_progress: 'בעבודה',
+  done:        'הושלם',
+}
+
+export const CHECKLIST_STATUS_COLORS: Record<ChecklistStatus, string> = {
+  pending:     'text-text-muted border-text-muted/30 bg-text-muted/10',
+  in_progress: 'text-amber-DEFAULT border-amber-DEFAULT/30 bg-amber-dim',
+  done:        'text-lime-DEFAULT border-lime-DEFAULT/30 bg-lime-dim',
+}
+
+// Click-to-cycle order for the status pill. pending → in_progress
+// → done → pending. The "done" state must be reachable in two clicks
+// from "pending" so adding a checklist row + immediately marking it
+// done isn't tedious.
+export const CHECKLIST_STATUS_NEXT: Record<ChecklistStatus, ChecklistStatus> = {
+  pending:     'in_progress',
+  in_progress: 'done',
+  done:        'pending',
+}
+
+// ─── Checklist Role Suggestions (0.11.43) ──────────────────
+// Grouped role suggestions for the checklist's "role" input.
+// Rendered as a `<datalist>` so the owner can EITHER pick a
+// suggestion OR type a custom role. Grouping is kept in the
+// constant for future UI redesign (e.g. a categorized dropdown),
+// but the current `<datalist>` flattens into one suggestion pool.
+//
+// The categories mirror the EXPERTISE_TAGS ordering but are more
+// granular — a checklist task is more specific than a profile tag
+// ("מאסטרינג סופי לסינגל" vs the profile tag "מאסטרינג").
+
+export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
+  label: string
+  roles: ReadonlyArray<string>
+}> = [
+  {
+    label: 'יצירה וכתיבה',
+    roles: [
+      'כותב/ת מילים',
+      'מלחין/ית',
+      'מחבר/ת שירים',
+      'שותפ/ה לכתיבה',
+    ],
+  },
+  {
+    label: 'ביצוע וקול',
+    roles: [
+      'זמר/זמרת ראשי/ת',
+      'זמר/ת בק-וקאל',
+      'ווקאל קואצ\'',
+      'מנצח/ת',
+    ],
+  },
+  {
+    label: 'נגינה והקלטה',
+    roles: [
+      'נגן/ית ססיון',
+      'גיטריסט/ית',
+      'פסנתרן/ית',
+      'תופף/ת',
+      'בסיסט/ית',
+      'כנר/ית',
+      'מהנדס/ת אולפן',
+    ],
+  },
+  {
+    label: 'הפקה ועריכה',
+    roles: [
+      'מפיק/ה מוזיקלי/ת',
+      'מפיק/ה מנהלי/ת',
+      'ערכאי/ת',
+      'מיקסר/ת',
+      'מאסטרינג',
+      'אמן/ית ביטים',
+      'רמיקסר/ת',
+    ],
+  },
+  {
+    label: 'וידאו ועיצוב',
+    roles: [
+      'עורך/ת וידאו',
+      'במאי/ת קליפ',
+      'מצלם/ת קליפ',
+      'אנימטור/ית',
+      'מעצב/ת גרפי/ת',
+      'מעצב/ת קאבר',
+      'מעצב/ת מותג אמן',
+      'צלם/ת סטילס',
+    ],
+  },
+  {
+    label: 'שיווק ויחסי ציבור',
+    roles: [
+      'שיווק דיגיטלי',
+      'מנהל/ת קמפיין',
+      'יחסי ציבור',
+      'מנהל/ת רשתות חברתיות',
+      'כותב/ת תוכן שיווקי',
+    ],
+  },
+  {
+    label: 'מכירות, הפצה וניהול',
+    roles: [
+      'מנהל/ת מכירות ורישוי',
+      'מפיץ/ה דיגיטלי/ת',
+      'מנהל/ת אמן',
+      'בוקר/ת הופעות',
+      'יועץ/ת זכויות יוצרים',
+    ],
+  },
+]
+
+// Flat list of all unique role suggestions (used to populate the
+// `<datalist>` options without duplicating logic in the component).
+export const CHECKLIST_ROLE_SUGGESTIONS: ReadonlyArray<string> =
+  Array.from(
+    new Set(CHECKLIST_ROLE_GROUPS.flatMap((g) => g.roles))
+  )
 
 // ─── File Upload Limits ────────────────────────────────────
 
