@@ -134,6 +134,7 @@ export default async function DashboardPage() {
         {/* Notifications panel — interactive (client) */}
         <DashboardClient
           currentUserId={user.id}
+          currentUsername={profile?.username ?? null}
           initialNotifications={notifications}
         />
 

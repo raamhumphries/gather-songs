@@ -1,5 +1,304 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.41 | Project: gather-songs.com
+> Current version: 0.11.42 | Project: gather-songs.com
+
+---
+
+## [0.11.42] — 2026-05-31 — Map black-tiles hotfix + Comment/Rating notifications + Creator Reviews
+
+### 🎯 What Was Requested
+
+1. **Bug from 0.11.40.** Opening "סינון יוצרים" → "סינון לפי מרחק"
+   on `/map` caused the tile pane to apparently go black. The user
+   suspected Leaflet wasn't recognising the CartoDB tiles. Root cause
+   was different (see below) but the symptom and fix both touch the map.
+2. **Notifications, Reviews, and Ratings.** "Add notifications for
+   comments on songs, not only for direct messages, so that each
+   notification clearly shows which song the comment is about, what kind
+   of content or interaction it is, and includes a direct link to the
+   relevant song page, with a level of clarity similar to when someone
+   sends the user a direct message; also add creator reviews and
+   ratings."
+
+### 🔧 What Changed (root causes + fix)
+
+**1. Map black-tiles regression — fitBounds storm + missing subdomains**
+
+*Root cause:* Two compounding bugs in `src/c/map/CreatorMap.tsx`.
+
+  - *fitBounds storm.* The markers effect called
+    `map.fitBounds(bounds, { padding:[50,50], maxZoom: 12 })` every
+    time `filteredCreators` changed. `filteredCreators` is a `useMemo`
+    over `[creators, selectedExpertise, selectedLookingFor, distance]`
+    — so every keystroke on the radius slider (`distance.radiusKm`)
+    minted a new array reference and re-fired the effect. The slider
+    can fire 20+ change events while the user drags it from 5km to
+    50km; each event triggered a smooth-animated `fitBounds`, which
+    invalidates Leaflet's tile-fetch queue. The new viewport's tiles
+    started downloading, the next slider event cancelled them
+    mid-flight, the next started again, etc. With slow tiles + the CSS
+    `filter: brightness(1.18) saturate(0.85) contrast(1.05)` on
+    `.leaflet-tile-pane`, the partially-loaded pane reads visually
+    as "black" until the slider stops moving and one fetch finally
+    completes.
+  - *Subdomain starvation.* The tile URL `https://{s}.basemaps.cartocdn.com/...`
+    relied on Leaflet's default `subdomains: 'abc'`. CartoDB's CDN
+    serves the dark_all basemap from `a/b/c/d` — explicitly
+    documented. Under the fitBounds storm above, all four directional
+    pans converged on a small set of subdomains (Leaflet picks them
+    deterministically by tile coords), and the browser's HTTP/1.1
+    per-host concurrency cap (6 in-flight) compounded the stall.
+
+*Fix:*
+
+```diff
+- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+-   attribution: '©OpenStreetMap ©CartoDB',
+-   maxZoom: 19,
+- }).addTo(map)
++ const tileLayer = L.tileLayer(
++   'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
++   {
++     attribution: '©OpenStreetMap ©CartoDB',
++     subdomains: 'abcd',                           // ← was implicit 'abc'
++     maxZoom: 19,
++     errorTileUrl: 'data:image/png;base64,iVBORw0KGgo...',  // 1×1 transparent
++     crossOrigin: true,
++   },
++ )
++ tileLayer.addTo(map)
+```
+
+Plus a `hasInitiallyFitRef` + `requestRefitRef` pattern that limits
+`fitBounds` to:
+  - the FIRST render after `mapReady === true`,
+  - explicit "clear all filters" clicks (sets `requestRefitRef.current = true`),
+  - upstream `creators` prop changes (the dataset itself changed —
+    re-frame is genuinely warranted).
+
+Filter-driven changes (tag toggle, distance source switch, radius
+slider drag) now leave the viewport alone. The translucent dashed
+circle + crosshair marker are sufficient visual feedback for the
+distance filter without the viewport jumping around.
+
+Two more defensive measures:
+  - `window.addEventListener('resize', () => map.invalidateSize(...))`
+    in the init effect with paired cleanup — handles browser viewport
+    changes that previously left a stale tile-pane size.
+  - `tileLayer.on('tileerror', () => tileLayer.redraw())` — best-effort
+    retry after a transient network hiccup or single failed PNG.
+  - `map.invalidateSize({ animate: false })` after every markers
+    rebuild AND after every distance-overlay rebuild.
+
+**2. Notifications for comments + ratings on songs**
+
+The `notification_type_enum` has always included `'new_suggestion'`
+and `'new_rating'`, and `DashboardClient` always rendered them with
+icons (MessageSquare, Star) and accents — but until 0.11.42 NOTHING
+was writing rows of those types. So the dashboard's notifications
+panel only showed `new_message` entries (which m007 added in 0.11.32).
+
+Two new migrations modelled directly on m007:
+
+  - `db/m011_song_suggestion_notification_trigger.sql` — AFTER INSERT
+    on `song_suggestions`. SECURITY DEFINER with explicit
+    `search_path`, EXCEPTION-WHEN-OTHERS so a notification hiccup can
+    never block the suggestion post itself. Title is
+    `'תגובה חדשה על השיר "{song.title}"'` (mirrors the
+    `'הודעה חדשה מ-{sender}'` clarity of m007); body is
+    `'{author_name} · {type_label} · {preview}'` where `type_label`
+    is one of `תגובת טקסט / תגובת אודיו / תגובת וידאו / קישור / קובץ מצורף`,
+    and `preview` is either 100 chars of `content` or the
+    `file_name`. `reference_id = song_id`, `reference_type = 'song'`
+    — clicking the notification on the dashboard lands the user on
+    `/songs/{song_id}`. Self-comments (owner posts on own song) are
+    silently skipped.
+
+  - `db/m012_song_rating_notification_trigger.sql` — AFTER INSERT on
+    `song_ratings`. Same SECURITY DEFINER + exception-guard pattern.
+    INSERT-only by design: the rating control upserts with
+    `(song_id, rater_id)` UNIQUE conflict → re-rating goes through
+    UPDATE path, which doesn't fire this trigger. Notifying every
+    star-twiddle would be noise; the first rating is the meaningful
+    signal.
+
+`DashboardClient.tsx → targetHref()` already routed
+`new_suggestion` / `new_rating` to `/songs/{reference_id}` — that
+code path now actually carries traffic.
+
+**3. Creator Reviews — full feature, end to end**
+
+*DB (new migration `db/m013_creator_reviews.sql`):*
+- Adds `'new_creator_review'` to `notification_type_enum` (must run
+  OUTSIDE a transaction block — Postgres restriction; the migration
+  is structured accordingly).
+- Adds two cached columns to `profiles`: `average_review DECIMAL(3,2)`
+  and `review_count INTEGER NOT NULL DEFAULT 0`.
+- New table `creator_reviews` (id, reviewee_id, reviewer_id, rating
+  CHECK 1–5, review_text CHECK ≤1000 chars, created_at, updated_at;
+  CHECK reviewer ≠ reviewee; UNIQUE (reviewee_id, reviewer_id) — one
+  active review per reviewer per target).
+- Indexes: `(reviewee_id, created_at DESC)` for the profile-page
+  review list; `(reviewer_id)` for "reviews I wrote".
+- Triggers:
+  - `trg_creator_reviews_updated_at` — bumps updated_at via the
+    shared `update_updated_at_column()`.
+  - `trg_creator_review_stats_*` (insert/update OF rating/delete) —
+    keeps `profiles.average_review` + `profiles.review_count` in sync,
+    same pattern as the existing `update_song_rating_stats`.
+  - `on_creator_review_created` — writes a `new_creator_review`
+    notification to the reviewee. `reference_id = reviewer_id`,
+    `reference_type = 'creator_review'`.
+- RLS: SELECT public (anyone can read reviews); INSERT requires
+  `auth.uid() = reviewer_id` AND `reviewer_id <> reviewee_id`;
+  UPDATE / DELETE only by the reviewer. Crucially the REVIEWEE
+  cannot edit or delete reviews of themselves — reviews are a peer
+  signal, not a self-curated showcase.
+- Realtime: `REPLICA IDENTITY FULL` + add to `supabase_realtime`
+  publication so the reviews list on the profile page updates live
+  (and the navbar notification badge stays accurate).
+- All idempotent (DROP POLICY IF EXISTS, CREATE OR REPLACE, IF NOT
+  EXISTS) and reversible (full rollback documented at end of file).
+
+The same schema is merged into `db/schema.sql` for fresh installs
+(table, indexes, stats trigger, updated_at trigger, enum value, RLS
+enable). The notification trigger and realtime publication stay only
+in the migration — matches the project's convention for m007/m011/m012.
+
+*Types (`src/t/database.ts`):*
+- `NotificationType` extended with `'new_creator_review'`.
+- `Profile` interface gained `average_review: number | null` and
+  `review_count: number`.
+- New `CreatorReview` interface and `CreatorReviewWithReviewer`
+  (matches the joined select used on the profile page).
+- New `creator_reviews` entry in `Database['public']['Tables']` with
+  narrow `Update: Partial<Pick<CreatorReview, 'rating' | 'review_text'>>`
+  (reviewee_id + reviewer_id immutable by design).
+
+*UI:*
+- `src/c/pro/CreatorReviewControl.tsx` (NEW) — interactive 5-star +
+  textarea (≤1000 chars with live remaining counter) + Submit/Update/Delete
+  buttons. Mirrors `SongRatingControl`'s behaviour matrix: guests
+  see a `<GuestPrompt action="לכתוב ביקורת על {name}" />`; own
+  profile renders nothing (the page also hides the card); authenticated
+  non-owners get the full editor pre-filled if they already have an
+  active review. Upsert with `as never` (project convention), with
+  `onConflict: 'reviewee_id,reviewer_id'` — that's the UNIQUE
+  constraint, so changing your rating rewrites the same row instead
+  of stacking duplicates. Hooks ordering is strictly stable: all
+  `useState` / `useTransition` / `useCallback` at the top before
+  any conditional return.
+- `src/c/pro/CreatorReviewsList.tsx` (NEW) — server-hydrated list
+  with `id="reviews"` and `scroll-mt-24` so notification deep-links
+  to `/pro/{username}#reviews` work cleanly under the sticky navbar.
+  Subscribes to Realtime INSERT/UPDATE/DELETE on `creator_reviews`
+  filtered by `reviewee_id`; new inserts fetch the reviewer profile
+  on the side and prepend live. Each review chip shows the reviewer's
+  avatar + name (linking to their profile), the star count, the full
+  text (whitespace-pre-wrap break-words), and a relative timestamp.
+- `src/app/pro/[username]/page.tsx` (rewritten) — server fans out
+  three queries in parallel: songs, reviews (limit 50), and the
+  viewer's OWN existing review (only when signed in AND not viewing
+  their own profile). The hero card got a new chip:
+  `★★★★☆ 4.3 (12 ביקורות)` anchored to `#reviews`. The reviews
+  section sits below the songs grid: the write/edit card (hidden on
+  own profile) + the public list.
+- `src/c/msg/DashboardClient.tsx` — added `new_creator_review` to
+  `TYPE_ICON` (Sparkles) and `TYPE_ACCENT` (`text-cyan-300`).
+  `targetHref()` now routes that type to
+  `/pro/{currentUsername}#reviews` (the viewer's own profile,
+  scrolled to the reviews list — so the reader sees the new review
+  in context on their own page). Required adding a new
+  `currentUsername: string | null` prop. `src/app/dash/page.tsx`
+  passes `profile?.username ?? null`.
+
+### 🧪 How to verify
+
+1. **Map black-tiles fix.** Open `/map`, click "סינון יוצרים", open
+   the "סינון לפי מרחק" section, pick "בחר/י נקודה על המפה" and
+   click anywhere. Drag the radius slider end-to-end (1 → 50 km) at
+   speed. The map viewport should stay STILL (no constant zoom
+   animation); the dashed circle resizes live; tiles remain
+   continuously rendered. Resize the browser window — tiles re-paint
+   without flicker.
+2. **Comment notification.** Sign in as user A, post a song. Sign in
+   as user B in a private window, open A's song, post a text
+   suggestion. Switch back to A's tab — the navbar notification dot
+   appears within ~1s (Realtime). Open `/dash`: the panel shows
+   `תגובה חדשה על השיר "..."` with body `{B's name} · תגובת טקסט · {preview}`.
+   Click it → lands on `/songs/{the song id}` with the suggestion
+   visible at the bottom.
+3. **Rating notification.** Same pair. B rates A's song 4 stars.
+   A's dashboard shows `דירוג חדש על השיר "..."` body
+   `{B's name} דירג/ה את השיר ב-4 מתוך 5 כוכבים`. Click → song
+   page. **Re-rating** by B (4 → 5 stars) does NOT produce a
+   second notification — by design (UPDATE path, INSERT trigger
+   doesn't fire).
+4. **Creator review + notification.** Visit `/pro/{some user}`
+   while signed in as someone else. The review card shows the
+   editor. Pick 5 stars, type "great collaborator!", click "פרסם
+   ביקורת". The profile's hero chip now reads `★★★★★ 5.0 (1 ביקורת)`;
+   the review appears in the list below. Switch to the reviewee's
+   account: navbar dot, dashboard shows
+   `ביקורת חדשה על הפרופיל שלך` body `{your name} נתן/ה לך 5 מתוך 5 כוכבים · great collaborator!`.
+   Click → `/pro/{your username}#reviews` (your own profile, scrolled
+   to the reviews list).
+5. **Review constraints.** As yourself, visit your own profile —
+   the editor card is hidden. Open a different user's profile twice
+   in two tabs, submit one review in tab 1, then try to submit a
+   different rating from tab 2 — the second submit overwrites the
+   first (single active review per reviewer per target). Delete the
+   review — average + count update live on the profile.
+
+### 📁 Files touched
+
+```
+db/m011_song_suggestion_notification_trigger.sql   # NEW — comment notification trigger
+db/m012_song_rating_notification_trigger.sql       # NEW — rating notification trigger
+db/m013_creator_reviews.sql                        # NEW — table + RLS + stats + notification + realtime
+db/schema.sql                                      # Added enum value, profiles columns, creator_reviews table, indexes, updated_at + stats triggers
+src/t/database.ts                                  # NotificationType extended, Profile cache cols, CreatorReview + CreatorReviewWithReviewer + Database table
+src/c/map/CreatorMap.tsx                           # subdomains:'abcd', errorTileUrl, fitBounds budget, invalidateSize, resize listener
+src/c/msg/DashboardClient.tsx                      # new_creator_review icon/accent, currentUsername prop, targetHref route
+src/app/dash/page.tsx                              # pass currentUsername to DashboardClient
+src/app/pro/[username]/page.tsx                    # Fetch reviews + own review, hero rating chip, reviews section
+src/c/pro/CreatorReviewControl.tsx                 # NEW — write/edit/delete a review
+src/c/pro/CreatorReviewsList.tsx                   # NEW — server-hydrated + realtime list
+package.json                                       # 0.11.41 → 0.11.42
+CHANGELOG.md                                       # this entry
+.ai-context.md                                     # version header + quick-index row + new root-cause log
+README.md                                          # version + update banner + m011/m012/m013 in migration table
+INSTALL_GUIDE_v0.11.42.md                          # renamed from v0.11.41, banner updated, m011/m012/m013 section added
+```
+
+### 🧷 Manual ops the operator must perform
+
+Three new DB migrations to run ONCE per existing environment, IN ORDER,
+in Supabase → SQL Editor:
+
+1. **`db/m011_song_suggestion_notification_trigger.sql`** — adds the
+   comment → notification trigger. Without this, comments still post
+   normally but the song owner gets no notification.
+2. **`db/m012_song_rating_notification_trigger.sql`** — adds the
+   rating → notification trigger. Without this, ratings still record
+   normally but the song owner gets no notification.
+3. **`db/m013_creator_reviews.sql`** — creates the `creator_reviews`
+   table, the two profile aggregate columns, the stats triggers, the
+   notification trigger, RLS, and the realtime publication membership.
+   This migration ALSO contains the `ALTER TYPE notification_type_enum
+   ADD VALUE 'new_creator_review'`, which Postgres requires to run
+   OUTSIDE a transaction block — the migration is structured so the
+   ALTER TYPE statement runs first (no BEGIN/COMMIT around it) and
+   the rest follows in a single transaction. Just paste-and-run the
+   whole file; Supabase's SQL Editor handles the split correctly.
+
+No env/storage/build-pipeline changes.
+
+Fresh installs need to apply m011 + m012 + m013 too — the schema.sql
+update includes the creator_reviews TABLE + columns + indexes +
+stats trigger + enum value, but the NOTIFICATION triggers (m011,
+m012, m013_notif) and realtime publication (m013_realtime) live
+only in the migration files (matches the project's existing pattern
+where m007/m008 were never merged into schema.sql either).
 
 ---
 

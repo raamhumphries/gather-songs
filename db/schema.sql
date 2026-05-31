@@ -46,7 +46,8 @@ CREATE TYPE notification_type_enum AS ENUM (
   'new_rating',
   'new_message',
   'song_saved',
-  'new_follower'
+  'new_follower',
+  'new_creator_review'   -- 0.11.42: someone reviewed your creator profile
 );
 
 -- ============================================================
@@ -74,6 +75,11 @@ CREATE TABLE profiles (
   map_lat             DECIMAL(10, 8),
   map_lng             DECIMAL(11, 8),
   map_location_label  TEXT,
+  -- Creator review aggregates (0.11.42) — cached for fast profile-page
+  -- rendering. Maintained by update_creator_review_stats() trigger on
+  -- creator_reviews INSERT/UPDATE/DELETE.
+  average_review      DECIMAL(3, 2),
+  review_count        INTEGER NOT NULL DEFAULT 0,
   -- Timestamps — immutable creation timestamp for proof
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -274,6 +280,27 @@ CREATE TABLE creator_team_members (
 );
 
 -- ============================================================
+-- TABLE: creator_reviews (0.11.42)
+-- Public 1–5 star reviews of a creator's profile, with optional text.
+-- Each reviewer has exactly ONE review per reviewee (updates overwrite
+-- it via the (reviewee_id, reviewer_id) UNIQUE constraint). Aggregate
+-- stats are cached on `profiles.average_review` / `review_count` and
+-- maintained by `update_creator_review_stats()`.
+-- See db/m013_creator_reviews.sql for the full rationale.
+-- ============================================================
+CREATE TABLE creator_reviews (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reviewee_id  UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  reviewer_id  UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  rating       INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  review_text  TEXT CHECK (review_text IS NULL OR char_length(review_text) <= 1000),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT creator_reviews_no_self_review CHECK (reviewer_id <> reviewee_id),
+  CONSTRAINT creator_reviews_unique_per_reviewer UNIQUE (reviewee_id, reviewer_id)
+);
+
+-- ============================================================
 -- INDEXES (Performance optimization)
 -- ============================================================
 
@@ -332,6 +359,10 @@ CREATE INDEX idx_notifications_created_at ON notifications(created_at DESC);
 CREATE INDEX idx_creator_teams_owner          ON creator_teams(owner_id, position);
 CREATE INDEX idx_creator_team_members_team    ON creator_team_members(team_id);
 CREATE INDEX idx_creator_team_members_creator ON creator_team_members(creator_id);
+
+-- Creator Reviews (0.11.42)
+CREATE INDEX idx_creator_reviews_reviewee  ON creator_reviews(reviewee_id, created_at DESC);
+CREATE INDEX idx_creator_reviews_reviewer  ON creator_reviews(reviewer_id);
 
 -- ============================================================
 -- FUNCTIONS & TRIGGERS
@@ -423,6 +454,53 @@ CREATE TRIGGER trg_creator_teams_updated_at
 CREATE TRIGGER trg_creator_teams_lock_owner
   BEFORE UPDATE ON creator_teams
   FOR EACH ROW EXECUTE FUNCTION lock_creator_team_owner();
+
+-- ============================================================
+-- Creator Reviews (0.11.42) — updated_at + stats aggregation triggers
+-- ============================================================
+-- Same shape as song_ratings: an aggregator function that recomputes
+-- profiles.average_review + profiles.review_count from the source rows,
+-- fired on every INSERT/UPDATE(rating)/DELETE. Notification trigger is
+-- defined in the "Notification triggers" block below alongside the
+-- message + suggestion + rating notification functions.
+CREATE TRIGGER trg_creator_reviews_updated_at
+  BEFORE UPDATE ON creator_reviews
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE OR REPLACE FUNCTION update_creator_review_stats()
+RETURNS TRIGGER AS $$
+DECLARE
+  target_reviewee_id UUID;
+BEGIN
+  target_reviewee_id := COALESCE(NEW.reviewee_id, OLD.reviewee_id);
+  UPDATE profiles
+  SET
+    average_review = (
+      SELECT ROUND(AVG(rating)::NUMERIC, 2)
+      FROM creator_reviews
+      WHERE reviewee_id = target_reviewee_id
+    ),
+    review_count = (
+      SELECT COUNT(*)
+      FROM creator_reviews
+      WHERE reviewee_id = target_reviewee_id
+    )
+  WHERE id = target_reviewee_id;
+  RETURN COALESCE(NEW, OLD);
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_creator_review_stats_insert
+  AFTER INSERT ON creator_reviews
+  FOR EACH ROW EXECUTE FUNCTION update_creator_review_stats();
+
+CREATE TRIGGER trg_creator_review_stats_update
+  AFTER UPDATE OF rating ON creator_reviews
+  FOR EACH ROW EXECUTE FUNCTION update_creator_review_stats();
+
+CREATE TRIGGER trg_creator_review_stats_delete
+  AFTER DELETE ON creator_reviews
+  FOR EACH ROW EXECUTE FUNCTION update_creator_review_stats();
 
 -- ============================================================
 -- Auto-create profile when a new user registers
@@ -548,6 +626,7 @@ ALTER TABLE messages               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_teams          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE creator_team_members   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE creator_reviews        ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================
 -- RLS POLICIES: profiles
@@ -880,6 +959,36 @@ CREATE POLICY "creator_team_members_delete_own"
         AND t.owner_id = auth.uid()
     )
   );
+
+-- ============================================================
+-- RLS POLICIES: creator_reviews (0.11.42)
+-- Public-readable reviews; only the reviewer can write/edit/delete
+-- their own review. Reviewee CANNOT edit or delete reviews of
+-- themselves — by design (peer signal, not self-curated).
+-- The CHECK constraint creator_reviews_no_self_review provides a
+-- second layer of defence against self-reviewing.
+-- ============================================================
+
+CREATE POLICY "creator_reviews_select_public"
+  ON creator_reviews FOR SELECT
+  USING (true);
+
+CREATE POLICY "creator_reviews_insert_own"
+  ON creator_reviews FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND auth.uid() = reviewer_id
+    AND reviewer_id <> reviewee_id
+  );
+
+CREATE POLICY "creator_reviews_update_own"
+  ON creator_reviews FOR UPDATE
+  USING (auth.uid() = reviewer_id)
+  WITH CHECK (auth.uid() = reviewer_id);
+
+CREATE POLICY "creator_reviews_delete_own"
+  ON creator_reviews FOR DELETE
+  USING (auth.uid() = reviewer_id);
 
 -- ============================================================
 -- END OF SCHEMA

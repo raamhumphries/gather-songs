@@ -1,4 +1,88 @@
-# Installation and Setup Guide — Gather Songs v0.11.41
+# Installation and Setup Guide — Gather Songs v0.11.42
+
+## ✨ Update 0.11.42 — Map black-tiles hotfix + Comment/Rating notifications + Creator Reviews
+
+> **Three new DB migrations (`m011`, `m012`, `m013`). No env changes. No deploy-pipeline change.**
+> Three coordinated items:
+>
+> 1. **Map black-tiles hotfix.** Opening "סינון יוצרים" → "סינון לפי
+>    מרחק" on `/map` and dragging the radius slider used to leave the
+>    tile pane apparently black until the slider stopped. The user's
+>    initial suspicion (Leaflet/CartoDB tile format) was close but not
+>    the root cause — the actual culprits were:
+>    - An unbudgeted `map.fitBounds(bounds, { padding:[50,50], maxZoom:12 })`
+>      call on every change of `filteredCreators` (including every
+>      keystroke of the radius slider). Each fitBounds animates and
+>      invalidates Leaflet's in-flight tile fetch queue, so the new
+>      viewport's tiles started downloading, the next slider event
+>      cancelled them mid-flight, etc. The CSS slate filter on
+>      `.leaflet-tile-pane` amplified the "void" perception.
+>    - Leaflet's default `subdomains: 'abc'` while CartoDB serves the
+>      dark_all basemap from `a/b/c/d`. Under the fitBounds storm above,
+>      requests converged on the three implicit hosts and the browser's
+>      per-host concurrency cap (6 in-flight in HTTP/1.1) compounded
+>      the stall.
+>    Fix: explicit `subdomains: 'abcd'`, a 1×1 transparent `errorTileUrl`
+>    (so any single 404 doesn't paint a broken-image icon), and a
+>    `hasInitiallyFitRef` + `requestRefitRef` budget so `fitBounds` runs
+>    only on (a) first render after `mapReady`, (b) explicit "clear all
+>    filters" actions, (c) upstream `creators` prop changes. Filter-driven
+>    changes leave the viewport alone — the dashed circle + crosshair
+>    overlay are the visual feedback. Also: `window.resize` listener
+>    calling `map.invalidateSize({ animate:false })` with paired cleanup;
+>    `invalidateSize` after every markers rebuild + every distance overlay
+>    rebuild; a `tileerror` handler that retries via `redraw()`.
+>
+> 2. **Notifications for song comments + ratings.** The
+>    `notification_type_enum` already included `'new_suggestion'` and
+>    `'new_rating'`, and `DashboardClient.tsx` already rendered those
+>    types with icons (MessageSquare, Star) and accents — but nothing
+>    was writing rows of those types. Two new triggers fill the gap:
+>    - `m011` — AFTER INSERT on `song_suggestions`, writes a
+>      `'new_suggestion'` notification with title
+>      `'תגובה חדשה על השיר "{song.title}"'` and body
+>      `'{author_name} · {type_label} · {preview}'` (type_label is
+>      `תגובת טקסט / תגובת אודיו / תגובת וידאו / קישור / קובץ מצורף`),
+>      `reference_id = song_id`, `reference_type = 'song'`. Click target
+>      is `/songs/{song_id}`.
+>    - `m012` — AFTER INSERT on `song_ratings`, same shape, body is
+>      `'{rater_name} דירג/ה את השיר ב-N מתוך 5 כוכבים'`. INSERT-only
+>      by design: the rating control upserts, so re-rating goes through
+>      UPDATE and intentionally doesn't re-notify (avoid noise from
+>      star-twiddling).
+>    Both triggers are SECURITY DEFINER with explicit `search_path`,
+>    EXCEPTION WHEN OTHERS so a notification hiccup never blocks the
+>    parent write, and skip self-comments/self-ratings.
+>
+> 3. **Creator Reviews & Ratings (new feature).** Public 1–5 star + ≤1000
+>    character text reviews of OTHER creators' profiles, with cached
+>    aggregates on `profiles` (`average_review`, `review_count`), a
+>    rating chip in the profile header anchored to `#reviews`, a
+>    realtime-updated reviews list at the bottom of every profile page,
+>    and a new `'new_creator_review'` notification with click target
+>    `/pro/{your_username}#reviews`. New table `creator_reviews` with
+>    strict RLS (anyone can read; only the reviewer can write/update/delete;
+>    the reviewee CANNOT edit or delete reviews of themselves — peer
+>    signal, not self-curated showcase). Click-only flow; full keyboard
+>    support; existing review auto-loads into the editor for in-place
+>    edit; one-click delete with confirm.
+>
+> **Three manual ops required** before deploying — run in Supabase SQL
+> Editor, IN ORDER, for every existing environment:
+>
+> 1. `db/m011_song_suggestion_notification_trigger.sql`
+> 2. `db/m012_song_rating_notification_trigger.sql`
+> 3. `db/m013_creator_reviews.sql`
+>
+> All three are idempotent — safe to re-run. Verification SELECTs are
+> included at the end of each file. m013 contains an `ALTER TYPE …
+> ADD VALUE 'new_creator_review'` statement that Postgres requires to
+> run OUTSIDE a transaction block; the file is structured so that
+> statement runs alone (no BEGIN/COMMIT around it) and the rest of
+> the migration follows in a single transaction. Just paste-and-run
+> the whole file in the SQL Editor; it handles the split correctly.
+
+---
 
 ## ✨ Update 0.11.41 — Team Selection on the Creator Map + legend overlap fix
 
@@ -433,6 +517,95 @@ to exist (from A.2) and vars to be set (A.3).
 
 If your upgrade is from 0.11.32 → 0.11.39: only run `m009` (below). Skip the older sections.
 If your upgrade is from 0.11.33+ to 0.11.40: only run `m009` (below).
+If your upgrade is from 0.11.40 to 0.11.41: only run `m010` (below).
+If your upgrade is from 0.11.41 to 0.11.42: only run `m011` + `m012` + `m013` (below) IN ORDER.
+
+### ⭐ Version 0.11.42 — Comment notifications + Rating notifications + Creator Reviews (REQUIRED for this release)
+
+#### Step 1 — `m011_song_suggestion_notification_trigger.sql`
+
+1. Supabase Dashboard → your project
+2. **SQL Editor → New query**
+3. Open `db/m011_song_suggestion_notification_trigger.sql`, copy everything, paste
+4. Click **Run**
+5. Verify (a verification block runs automatically; you should see):
+   - One row with `proname = 'create_suggestion_notification'`, `prosecdef = true`,
+     `proconfig = {search_path=public, pg_temp}`.
+   - One row with `tgname = 'on_suggestion_created'`, `table_name = song_suggestions`,
+     `tgenabled = 'O'`.
+6. Functional test: from a second account, post a text comment on a song you own.
+   In Table Editor → `notifications`, a new row appears with `type='new_suggestion'`,
+   `title='תגובה חדשה על השיר "..."'`, `reference_type='song'`, `reference_id` =
+   the song id.
+
+#### Step 2 — `m012_song_rating_notification_trigger.sql`
+
+1. **SQL Editor → New query**
+2. Open `db/m012_song_rating_notification_trigger.sql`, copy everything, paste
+3. Click **Run**
+4. Verify: similar verification block at the bottom — function exists with
+   correct `search_path`, trigger attached to `song_ratings`.
+5. Functional test: from a second account, rate a song you own 4 stars.
+   In `notifications`, a new row with `type='new_rating'`, body
+   `'... דירג/ה את השיר ב-4 מתוך 5 כוכבים'`. **Re-rate** the same song to
+   5 stars — a NEW row should NOT appear (intentional; update path doesn't
+   re-notify).
+
+#### Step 3 — `m013_creator_reviews.sql`
+
+1. **SQL Editor → New query**
+2. Open `db/m013_creator_reviews.sql`, copy everything, paste
+3. Click **Run** (do NOT manually split the file; Supabase's SQL Editor
+   handles the leading `ALTER TYPE` outside the transaction correctly)
+4. Verify (the file contains verification SELECTs at the bottom):
+   - `enumlabel` list now includes `'new_creator_review'`.
+   - `information_schema.columns` for `creator_reviews` shows the 7 columns.
+   - `pg_trigger` shows 5 triggers on `public.creator_reviews`
+     (updated_at + 3 stats + notification).
+   - `pg_policies` shows 4 rows for `creator_reviews` (select_public,
+     insert_own, update_own, delete_own).
+   - `pg_publication_tables` shows `creator_reviews` is a member of
+     `supabase_realtime`.
+5. Functional test: visit `/pro/{some other user}` while signed in as
+   yourself, click 5 stars, write "great collaborator!", click "פרסם ביקורת".
+   The profile header chip should update to `5.0 (1 ביקורת)`; the review
+   appears in the list. Switch to the reviewee's account — the navbar
+   notification dot lights up within ~1s (Realtime), and `/dash` shows
+   `ביקורת חדשה על הפרופיל שלך`. Clicking it lands on
+   `/pro/{their username}#reviews` scrolled to the reviews section.
+
+All three files are idempotent (DROP IF EXISTS / OR REPLACE / IF NOT
+EXISTS) — safe to re-run.
+
+**What happens without the migrations:**
+- Without m011 — comments still post normally; the song owner gets no
+  in-app notification. The dashboard's "התראות" panel stays empty for
+  comments.
+- Without m012 — ratings still record normally; the song owner gets no
+  in-app notification.
+- Without m013 — the review controls on profile pages will throw on
+  submit (the `creator_reviews` table doesn't exist). The
+  `'new_creator_review'` notification type also won't exist in the
+  enum, so any future writer of that type would fail.
+
+### ⭐ Version 0.11.41 — Team Selection on the Creator Map (REQUIRED if upgrading to this release or newer)
+
+#### Step 1 — `m010_creator_teams.sql`
+
+1. Supabase Dashboard → your project
+2. **SQL Editor → New query**
+3. Open `db/m010_creator_teams.sql`, copy everything, paste
+4. Click **Run**
+5. Verify: at the bottom of the results pane you should see the
+   verification SELECTs return 2 tables, 3 indexes, 2 triggers, and
+   8 RLS policies on the two new tables.
+
+The file is idempotent — safe to run twice.
+
+**What happens without the migration:** the map page renders fine but
+the per-row "+ לצוות" button writes will fail with "relation
+creator_teams does not exist", and the teams panel below the map will
+just show the empty state for every user.
 
 ### ⭐ Version 0.11.40 — Lock songs.created_at + owner_id (REQUIRED for this release)
 

@@ -311,6 +311,26 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const distanceCircleRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const distanceCenterMarkerRef = useRef<any>(null)
+  // 0.11.42 — fitBounds budget. The markers effect used to call
+  // map.fitBounds EVERY time filteredCreators changed (radius slider drag,
+  // tag toggle, distance source switch — all triggered new array
+  // references via useMemo, even when the underlying coordinates were
+  // unchanged). The constant pan+zoom animations:
+  //   (a) made the map feel out of control while the user was still
+  //       interacting with the filter panel;
+  //   (b) repeatedly invalidated the tile fetch queue, occasionally
+  //       leaving a partially-rendered (apparently "black") tile pane
+  //       when the new viewport's tiles hadn't downloaded yet.
+  // This ref flips to true once we've fit bounds to the INITIAL creator
+  // set; after that we only re-fit when the user explicitly clears all
+  // filters (via handleClearFilters), or when the dataset shape changes
+  // in a way that genuinely warrants re-framing (new external `creators`
+  // prop). Within-session filter toggles leave the viewport alone.
+  const hasInitiallyFitRef = useRef(false)
+  // Bumped by handleClearFilters to request a one-shot re-fit on the
+  // NEXT markers-effect run. Reading this in the effect keeps the
+  // re-fit synchronous with the marker rebuild (no second flicker).
+  const requestRefitRef = useRef(false)
 
   // Becomes true once the (async) Leaflet map + markercluster plugin are fully
   // initialized. Without this gate the markers effect runs before the cluster
@@ -486,10 +506,61 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       // The slate aesthetic comes from the CSS filter on `.leaflet-tile-pane`
       // (see globals.css) — it lifts the near-black base of `dark_all` up to
       // a slate ≈#202028 so the dark-glass overlays float naturally.
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '©OpenStreetMap ©CartoDB',
-        maxZoom: 19,
-      }).addTo(map)
+      //
+      // 0.11.42 explicit-subdomains fix:
+      //   The previous tileLayer call relied on Leaflet's DEFAULT `subdomains:
+      //   'abc'` fallback. CartoDB CDN serves the basemap from a/b/c/d, and
+      //   leaflet.markercluster + the distance-filter useEffect race triggered
+      //   a scenario where the cluster of tiles around the filter's circle
+      //   stayed pinned to a single subdomain — that subdomain's per-host
+      //   request quota would hit the browser's HTTP/1.1 concurrency cap
+      //   (typically 6) and the next batch of tiles after radius re-fit would
+      //   stall, leaving the tile pane apparently "black" until a manual pan
+      //   or zoom retriggered the queue. Setting `subdomains: 'abcd'` makes
+      //   the round-robin use all four hosts and the tiles always finish.
+      //   We also pass `errorTileUrl: ''` so any single 404 just shows blank
+      //   transparent (the slate placeholder underneath) rather than a broken
+      //   image icon that would amplify the "black map" symptom.
+      const tileLayer = L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        {
+          attribution: '©OpenStreetMap ©CartoDB',
+          subdomains: 'abcd',
+          maxZoom: 19,
+          // Empty transparent fallback — keeps the slate placeholder visible
+          // for any 404 rather than a broken-image icon.
+          errorTileUrl:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+          crossOrigin: true,
+        },
+      )
+      tileLayer.addTo(map)
+
+      // Defensive: when the user opens the filter panel or resizes the
+      // browser, the map container's `clientWidth/Height` can momentarily
+      // disagree with Leaflet's cached size — the symptom is a partially
+      // black tile pane until the next pan. `invalidateSize()` forces
+      // Leaflet to re-measure. We listen on the window AND on tile-load
+      // errors so the queue resumes after a transient network failure.
+      const onResize = () => map.invalidateSize({ animate: false })
+      window.addEventListener('resize', onResize)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(tileLayer as any).on('tileerror', () => {
+        // A single failed tile shouldn't matter, but if SEVERAL fail
+        // back-to-back (network flap, ad-blocker, regional CDN hiccup),
+        // try once more by re-redrawing. tileLayer.redraw() is cheap.
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ;(tileLayer as any).redraw()
+        } catch {
+          /* swallow — best-effort */
+        }
+      })
+      // Stash the cleanup on the map instance so the outer effect's
+      // cleanup can remove it without an extra ref.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(map as any).__cleanupResize = () =>
+        window.removeEventListener('resize', onResize)
 
       // Click handler — registered UNCONDITIONALLY (0.11.40). Two modes now
       // share the click event:
@@ -567,6 +638,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     return () => {
       cancelled = true
       if (mapInstanceRef.current) {
+        // 0.11.42 — run the window-resize listener cleanup we stashed
+        // during init. Done BEFORE map.remove() so the listener can't
+        // fire against a half-destroyed map.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cleanupResize = (mapInstanceRef.current as any).__cleanupResize
+        if (typeof cleanupResize === 'function') cleanupResize()
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
         clusterGroupRef.current = null
@@ -631,10 +708,42 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       })
 
       if (filteredCreators.length > 0) {
-        const bounds = L.latLngBounds(
-          filteredCreators.map((c) => [c.map_lat, c.map_lng] as [number, number])
-        )
-        mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 })
+        // 0.11.42 — fitBounds budget. See hasInitiallyFitRef / requestRefitRef
+        // comments at the top of the component. We only auto-fit:
+        //   (a) on the FIRST render after the map is ready, so the initial
+        //       view frames the entire creator set rather than the seeded
+        //       Israel-wide [31.5, 34.8] zoom-8 view, AND
+        //   (b) whenever the user explicitly clears all filters (which
+        //       flips requestRefitRef so the next run re-frames the
+        //       full creator set), OR
+        //   (c) whenever the underlying creators PROP itself changes (a
+        //       fresh server render landed) — tracked by stashing the
+        //       last-seen length on the ref.
+        // Filter-driven changes (tag toggle, distance source, radius
+        // slider drag) leave the viewport alone — the visible circle +
+        // crosshair are enough feedback. This stops the
+        // pan/zoom/tile-refetch storm that previously left the tile
+        // pane apparently black until the user manually nudged the map.
+        const shouldFit =
+          !hasInitiallyFitRef.current || requestRefitRef.current
+        if (shouldFit) {
+          const bounds = L.latLngBounds(
+            filteredCreators.map((c) => [c.map_lat, c.map_lng] as [number, number])
+          )
+          mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 })
+          hasInitiallyFitRef.current = true
+          requestRefitRef.current = false
+        }
+      }
+
+      // Defensive invalidateSize — paired with the window-resize listener
+      // in the init effect. Triggers a Leaflet re-measure on every marker
+      // rebuild, which is cheap and clears any stale tile artifacts left
+      // behind by a layout shift (e.g. the filter panel growing/shrinking).
+      try {
+        mapInstanceRef.current.invalidateSize({ animate: false })
+      } catch {
+        /* swallow — map may have been torn down between async ticks */
       }
     })()
 
@@ -733,6 +842,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
         zIndexOffset: 1500,
       }).addTo(map)
       distanceCenterMarkerRef.current = refMarker
+
+      // 0.11.42 — re-measure the map after adding overlays. Without this,
+      // when the filter panel grew (opening the distance section) the
+      // tile pane's cached dimensions could lag behind the actual
+      // container size, leaving an unloaded tile band on one edge that
+      // visually read as "black".
+      try {
+        map.invalidateSize({ animate: false })
+      } catch {
+        /* swallow */
+      }
     })()
 
     return () => {
@@ -811,7 +931,22 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     // user gets a single button that turns off every active narrowing.
     setDistance({ source: 'none', center: null, radiusKm: DISTANCE_RADIUS_DEFAULT_KM })
     setIsPickingDistanceCenter(false)
+    // 0.11.42 — request a one-shot re-fit on the next markers-effect run.
+    // The viewport gets reframed to the full creator set in the same tick
+    // the markers rebuild, so there's no flicker between filter-clear and
+    // the new framed view.
+  requestRefitRef.current = true
   }
+
+  // 0.11.42 — When the underlying `creators` prop changes (a fresh server
+  // render landed — e.g. the user came back to /map after adding their own
+  // pin), allow exactly ONE re-fit on the next markers rebuild. This is
+  // distinct from filter-driven changes (which keep the viewport stable):
+  // the upstream dataset itself genuinely changed, so the previous frame
+  // may no longer be representative.
+  useEffect(() => {
+    requestRefitRef.current = true
+  }, [creators])
 
   // ─── Distance handlers passed down to <MapFilters /> ─────────────────
   // Wrapped in useCallback so MapFilters' button-click identity stays

@@ -13,6 +13,7 @@ export type NotificationType =
   | 'new_message'
   | 'song_saved'
   | 'new_follower'
+  | 'new_creator_review'   // 0.11.42 — someone reviewed your creator profile
 
 // ─── Database shape (matches Supabase tables) ──────────────
 
@@ -35,6 +36,10 @@ export interface Profile {
   map_lat: number | null
   map_lng: number | null
   map_location_label: string | null
+  // Creator review aggregates (0.11.42) — kept in sync by
+  // update_creator_review_stats() trigger on creator_reviews.
+  average_review: number | null
+  review_count: number
   created_at: string
   updated_at: string
 }
@@ -239,6 +244,29 @@ export interface CreatorTeamWithMembers extends CreatorTeam {
   }>
 }
 
+// ─── Creator Reviews (0.11.42) ─────────────────────────────
+// Public 1–5 star reviews of a creator's profile, with optional free
+// text up to 1000 chars. Each (reviewee, reviewer) pair is unique —
+// updating an existing review rewrites the same row (not a new one).
+// The DB trigger `update_creator_review_stats` keeps
+// `profiles.average_review` + `profiles.review_count` in sync.
+export interface CreatorReview {
+  id: string
+  reviewee_id: string
+  reviewer_id: string
+  rating: number          // 1..5 (CHECK constraint)
+  review_text: string | null
+  created_at: string
+  updated_at: string
+}
+
+// Joined row used by the profile-page review list — pulls the
+// reviewer's display_name + avatar_url so the UI can render the chip
+// without a second roundtrip.
+export interface CreatorReviewWithReviewer extends CreatorReview {
+  reviewer: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>
+}
+
 // ─── Database root type (for Supabase generics) ────────────
 
 export type Database = {
@@ -331,6 +359,20 @@ export type Database = {
           note?: string | null
         }
         Update: Partial<Pick<CreatorTeamMember, 'note'>>
+      }
+      creator_reviews: {
+        Row: CreatorReview
+        // reviewee_id + reviewer_id are required on insert; rating is required;
+        // review_text is optional. The DB enforces (reviewer_id <> reviewee_id)
+        // via CHECK constraint AND via the RLS insert policy.
+        Insert: Omit<CreatorReview, 'id' | 'created_at' | 'updated_at'> & {
+          id?: string
+          review_text?: string | null
+        }
+        // reviewee_id + reviewer_id are immutable by design — an "update"
+        // semantically means "change my rating/text", not "transfer this
+        // review to a different target/author".
+        Update: Partial<Pick<CreatorReview, 'rating' | 'review_text'>>
       }
     }
     Enums: {

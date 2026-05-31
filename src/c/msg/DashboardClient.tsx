@@ -11,6 +11,17 @@
  *
  * It also subscribes to Supabase Realtime so a new notification arriving
  * while the user is sitting on the dashboard appears without a refresh.
+ *
+ * 0.11.42 changes:
+ *   - Added `new_creator_review` to TYPE_ICON / TYPE_ACCENT.
+ *   - `targetHref()` now handles `new_creator_review` by routing to the
+ *     viewer's OWN profile page anchored to the reviews list
+ *     (`/pro/{currentUsername}#reviews`). This needs the username, so
+ *     `DashboardClientProps` now requires `currentUsername`.
+ *   - `new_suggestion` and `new_rating` route to `/songs/{reference_id}`
+ *     just like before — this works as-is now that m011/m012 actually
+ *     populate those notification rows. (Until 0.11.42 nothing was
+ *     writing them.)
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
@@ -18,7 +29,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Bell, Check, MessageCircle, Star, MessageSquare,
-  Bookmark, UserPlus, Loader2,
+  Bookmark, UserPlus, Loader2, Sparkles,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
@@ -31,6 +42,11 @@ export interface DashboardNotification extends Notification {
 
 interface DashboardClientProps {
   currentUserId: string
+  /** Required for the new_creator_review notification — the click target
+   *  is the viewer's OWN profile (`/pro/{currentUsername}#reviews`).
+   *  Without this prop, those notifications would route to /dash
+   *  (the fallback). Always available on the dashboard page itself. */
+  currentUsername: string | null
   initialNotifications: DashboardNotification[]
 }
 
@@ -40,31 +56,40 @@ const TYPE_ICON: Record<string, typeof Bell> = {
   new_rating: Star,
   song_saved: Bookmark,
   new_follower: UserPlus,
+  new_creator_review: Sparkles,
 }
 
 const TYPE_ACCENT: Record<string, string> = {
   new_message: 'text-cyan-300',
   new_suggestion: 'text-violet-300',
-  new_rating: 'text-yellow-300',
+  new_rating: 'text-amber-300',
   song_saved: 'text-pink-300',
   new_follower: 'text-lime-300',
+  new_creator_review: 'text-cyan-300',
 }
 
 /** Where should a click on this notification take the user? */
-function targetHref(n: DashboardNotification): string {
+function targetHref(n: DashboardNotification, currentUsername: string | null): string {
   switch (n.type) {
     case 'new_message':
       // A message notification's reference_id is the message row. We don't
       // have a direct message-permalink, so route to the inbox — the latest
-      // conversation surfaces at the top. Future improvement: include the
-      // sender id in the notification body so we can deep-link `?to=<id>`.
+      // conversation surfaces at the top.
       return '/inbox'
     case 'new_suggestion':
     case 'new_rating':
+      // reference_id is the song id; reference_type is 'song' (set by the
+      // m011 / m012 triggers — see those migrations for the rationale).
+      return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
     case 'song_saved':
       return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
     case 'new_follower':
       return '/dash'
+    case 'new_creator_review':
+      // The reviewee (= the user reading this notification) wants to see
+      // the new review on their own profile, scrolled to the reviews
+      // section. We need the viewer's username for that route.
+      return currentUsername ? `/pro/${currentUsername}#reviews` : '/dash'
     default:
       return '/dash'
   }
@@ -72,6 +97,7 @@ function targetHref(n: DashboardNotification): string {
 
 export function DashboardClient({
   currentUserId,
+  currentUsername,
   initialNotifications,
 }: DashboardClientProps) {
   const [notifications, setNotifications] = useState<DashboardNotification[]>(initialNotifications)
@@ -196,7 +222,7 @@ export function DashboardClient({
           {notifications.map((n) => {
             const Icon = TYPE_ICON[n.type] ?? Bell
             const accent = TYPE_ACCENT[n.type] ?? 'text-white/60'
-            const href = targetHref(n)
+            const href = targetHref(n, currentUsername)
             return (
               <li key={n.id}>
                 <Link

@@ -1,16 +1,19 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { MapPin, Music2, Edit } from 'lucide-react'
+import { MapPin, Music2, Edit, Star } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
-import type { SongWithProfile } from '@/t/database'
+import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
+import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
+import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
   params: Promise<{ username: string }>
 }
 
-// Type definition for the profile query result
+// Type definition for the profile query result.
+// Includes 0.11.42 review aggregate columns.
 type ProfileViewData = {
   id: string
   username: string
@@ -18,8 +21,39 @@ type ProfileViewData = {
   avatar_url: string | null
   bio: string | null
   city: string | null
+  average_review: number | string | null   // numeric → string via PostgREST
+  review_count: number
   profile_expertise_tags: { tag: string }[]
   profile_looking_for_tags: { tag: string }[]
+}
+
+// Shape returned by the joined reviews query.
+type RawReviewRow = {
+  id: string
+  reviewee_id: string
+  reviewer_id: string
+  rating: number
+  review_text: string | null
+  created_at: string
+  updated_at: string
+  reviewer: {
+    id: string
+    username: string
+    display_name: string | null
+    avatar_url: string | null
+  } | null
+}
+
+function renderReadonlyStars(value: number) {
+  return [1, 2, 3, 4, 5].map((star) => (
+    <Star
+      key={star}
+      className={`w-4 h-4 ${
+        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/15'
+      }`}
+      aria-hidden="true"
+    />
+  ))
 }
 
 export default async function ProfilePage({ params }: PageProps) {
@@ -27,24 +61,77 @@ export default async function ProfilePage({ params }: PageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
+  // ── Fetch profile + tags ────────────────────────────────────────────
   const { data: profile } = await supabase
     .from('profiles')
-    .select(`*, profile_expertise_tags (tag), profile_looking_for_tags (tag)`)
+    .select(`
+      id, username, display_name, avatar_url, bio, city,
+      average_review, review_count,
+      profile_expertise_tags (tag),
+      profile_looking_for_tags (tag)
+    `)
     .eq('username', username)
     .single() as { data: ProfileViewData | null }
 
   if (!profile) notFound()
 
-  const { data: songs } = await supabase
-    .from('songs')
-    .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
-    .eq('owner_id', profile.id)
-    .eq('is_public', true)
-    .order('created_at', { ascending: false })
+  // ── Fan-out: songs, reviews, and (if signed-in) the viewer's own
+  //    existing review of this profile, in parallel. ──────────────────
+  const [songsRes, reviewsRes, ownReviewRes] = await Promise.all([
+    supabase
+      .from('songs')
+      .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
+      .eq('owner_id', profile.id)
+      .eq('is_public', true)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('creator_reviews')
+      .select(`
+        id, reviewee_id, reviewer_id, rating, review_text,
+        created_at, updated_at,
+        reviewer:reviewer_id ( id, username, display_name, avatar_url )
+      `)
+      .eq('reviewee_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    user && user.id !== profile.id
+      ? supabase
+          .from('creator_reviews')
+          .select('id, rating, review_text')
+          .eq('reviewee_id', profile.id)
+          .eq('reviewer_id', user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+
+  const songs = songsRes.data as SongWithProfile[] | null
+  const rawReviews = (reviewsRes.data ?? []) as unknown as RawReviewRow[]
+  const reviews: CreatorReviewWithReviewer[] = rawReviews
+    .filter((r) => r.reviewer !== null)
+    .map((r) => ({
+      id: r.id,
+      reviewee_id: r.reviewee_id,
+      reviewer_id: r.reviewer_id,
+      rating: r.rating,
+      review_text: r.review_text,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+      reviewer: r.reviewer!,
+    }))
+  const ownReview = (ownReviewRes.data as { id: string; rating: number; review_text: string | null } | null) ?? null
 
   const isOwnProfile = user?.id === profile.id
-  const expertiseTags: string[] = profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? []
-  const lookingForTags: string[] = profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? []
+  const isAuthenticated = !!user
+  const expertiseTags: string[] = profile.profile_expertise_tags?.map((t) => t.tag) ?? []
+  const lookingForTags: string[] = profile.profile_looking_for_tags?.map((t) => t.tag) ?? []
+
+  // Coerce DECIMAL → number (Supabase returns numeric as string).
+  const avgReview =
+    profile.average_review === null || profile.average_review === undefined
+      ? null
+      : Number(profile.average_review)
+  const reviewCount = Number(profile.review_count ?? 0)
+  const displayName = profile.display_name || profile.username
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -54,22 +141,22 @@ export default async function ProfilePage({ params }: PageProps) {
           {/* Avatar */}
           {profile.avatar_url ? (
             <Image 
-              src={profile.avatar_url!} 
-              alt={profile.display_name ?? profile.username} 
+              src={profile.avatar_url} 
+              alt={displayName} 
               width={80} 
               height={80} 
               className="rounded-2xl object-cover" 
             />
           ) : (
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-2xl font-bold text-white flex-shrink-0">
-              {(profile.display_name || profile.username)?.[0]?.toUpperCase()}
+              {displayName?.[0]?.toUpperCase()}
             </div>
           )}
 
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h1 className="text-2xl font-bold text-white">{profile.display_name || profile.username}</h1>
+                <h1 className="text-2xl font-bold text-white">{displayName}</h1>
                 <p className="text-white/40 text-sm">@{profile.username}</p>
               </div>
               {isOwnProfile && (
@@ -78,6 +165,29 @@ export default async function ProfilePage({ params }: PageProps) {
                   עריכה
                 </Link>
               )}
+            </div>
+
+            {/* Review summary chip (0.11.42) — anchored to #reviews */}
+            <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1">
+              <a
+                href="#reviews"
+                className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-white transition-colors"
+                title={
+                  reviewCount > 0
+                    ? `ממוצע דירוג היוצר/ת על בסיס ${reviewCount} ביקורות`
+                    : 'אין עדיין ביקורות על היוצר/ת'
+                }
+              >
+                <span className="flex items-center gap-0.5" dir="ltr">
+                  {renderReadonlyStars(avgReview ? Math.round(avgReview) : 0)}
+                </span>
+                <span className="text-white/80 font-semibold">
+                  {avgReview !== null ? avgReview.toFixed(1) : '—'}
+                </span>
+                <span className="text-white/40 text-xs">
+                  ({reviewCount} {reviewCount === 1 ? 'ביקורת' : 'ביקורות'})
+                </span>
+              </a>
             </div>
 
             {profile.city && (
@@ -112,15 +222,38 @@ export default async function ProfilePage({ params }: PageProps) {
       </div>
 
       {/* Songs */}
-      <div>
+      <div className="mb-8">
         <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
           <Music2 className="w-5 h-5 text-cyan-400" />
           שירים ({songs?.length ?? 0})
         </h2>
         <SongGrid
-          songs={(songs as SongWithProfile[]) ?? []}
+          songs={songs ?? []}
           currentUserId={user?.id}
           emptyMessage="אין שירים ציבוריים עדיין"
+        />
+      </div>
+
+      {/* Reviews section (0.11.42) */}
+      <div className="space-y-4">
+        {/* Write/edit-review card — hidden on own profile */}
+        {!isOwnProfile && (
+          <div className="glass rounded-2xl p-5">
+            <CreatorReviewControl
+              reviewee_id={profile.id}
+              reviewee_name={displayName}
+              isAuthenticated={isAuthenticated}
+              currentUserId={user?.id ?? null}
+              existingReview={ownReview}
+            />
+          </div>
+        )}
+
+        {/* Public reviews list — visible to everyone, including guests */}
+        <CreatorReviewsList
+          revieweeId={profile.id}
+          initialReviews={reviews}
+          currentUserId={user?.id ?? null}
         />
       </div>
     </div>
