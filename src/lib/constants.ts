@@ -391,12 +391,26 @@ export const AUTH_NAV_LINKS = [
 // `current` is the only guest-allowed source. The other three are
 // gated by an inline GuestPrompt — same pattern as save/rate.
 //
-// Audio source restriction: Listening Mode plays only songs that
-// have a PRIMARY audio file attached (file_type starting with
-// "audio/"). YouTube / Spotify / Suno-only songs are filtered out
-// because their iframes don't expose a reliable "ended" event for
-// auto-advance. This is intentional v1 scope, documented in the
-// info banner inside the player.
+// 0.11.49 — Media-driver pattern: the queue now also accepts
+// YouTube / Spotify / Suno-only songs. Each song resolves to one
+// of three drivers (native audio, YouTube IFrame API, Spotify
+// IFrame API) via `src/lib/media/resolveSource.ts`. Source
+// priority: uploaded file > Suno CDN > YouTube > Spotify.
+// Songs with no playable source (e.g. lyrics-only with no media)
+// are filtered out of the queue.
+
+// ──────────────────────────────────────────────────────────────
+// Listening Mode constants (0.11.46 → revised 0.11.49)
+//
+// In 0.11.46 the player only handled songs with a primary
+// `audio/*` file attached (`hasPlayableAudio`). That restriction
+// was lifted in 0.11.49 with the introduction of the media-driver
+// pattern (see `src/lib/media/`): the queue now also accepts
+// songs uploaded as YouTube / Spotify / Suno URLs, driven by
+// each provider's IFrame API (or by Suno's CDN MP3 via the native
+// `<audio>` element). Source labels, the Spotify 30-second
+// notice, and the auto-advance error toast all live below.
+// ──────────────────────────────────────────────────────────────
 
 export type ListeningSource = 'current' | 'saves' | 'creators' | 'recommended'
 
@@ -421,9 +435,13 @@ export const LISTENING_SOURCE_DESCRIPTIONS: Record<ListeningSource, string> = {
   recommended: 'שירים שמתאימים לטעם שלך: באותם ז\'אנרים או מאותם יוצרים כמו השירים ששמרת — בלי הכפלות של שירים ששמרת כבר.',
 }
 
+// 0.11.49 — copy revised since the queue no longer requires an
+// uploaded audio file; YouTube/Spotify/Suno-only songs are now
+// playable. The empty messages talk about "songs with a playable
+// source" rather than "songs with an audio file attached".
 export const LISTENING_SOURCE_EMPTY_MESSAGES: Record<ListeningSource, string> = {
   current:
-    'אין שירים עם קובץ אודיו מצורף בתוצאות הסינון. מצב האזנה מנגן רק שירים עם קובץ אודיו (לא Spotify / YouTube / Suno). נסה/י לבטל סינון או לבחור מקור אחר.',
+    'אין שירים בעלי מקור השמעה (קובץ אודיו / Suno / YouTube / Spotify) בתוצאות הסינון. נסה/י לבטל סינון או לבחור מקור אחר.',
   saves:
     'עדיין לא שמרת שירים. לחץ/י על הלב שעל כרטיס שיר כדי לבנות את רשימת השמורים שלך — ואז הם יופיעו כאן.',
   creators:
@@ -435,3 +453,36 @@ export const LISTENING_SOURCE_EMPTY_MESSAGES: Record<ListeningSource, string> = 
 // Reason shown inside the player when a guest hovers a personal-source chip.
 export const LISTENING_GUEST_BLOCK_TEXT =
   'מקור אישי זמין רק למשתמשים רשומים. ההרשמה חינמית ומסירה את החסימה מיד.'
+
+// ──────────────────────────────────────────────────────────────
+// Media-driver labels (0.11.49)
+// ──────────────────────────────────────────────────────────────
+
+export type MediaSourceLabel = 'MP3' | 'Suno' | 'YouTube' | 'Spotify'
+
+export const MEDIA_SOURCE_LABEL_HEBREW: Record<MediaSourceLabel, string> = {
+  MP3:     'קובץ אודיו',
+  Suno:    'Suno',
+  YouTube: 'YouTube',
+  Spotify: 'Spotify',
+}
+
+// Tooltip on the source badge. Explains briefly what the symbol
+// means. Stays one line, no Hebrew/English mixing surprises.
+export const MEDIA_SOURCE_TOOLTIPS: Record<MediaSourceLabel, string> = {
+  MP3:     'מתנגן מקובץ אודיו שהועלה למערכת.',
+  Suno:    'מתנגן ישירות מ-Suno (CDN פומבי של Suno).',
+  YouTube: 'מתנגן דרך נגן YouTube המוטמע. ניתן להציג את הסרטון בלחיצה על "וידאו".',
+  Spotify: 'מתנגן דרך Spotify. למשתמש לא־Premium יתנגנו רק 30 שניות (מגבלה של Spotify).',
+}
+
+// Persistent warning shown when the active track is a Spotify
+// source. Honest about the third-party limitation we cannot bypass.
+export const SPOTIFY_PREVIEW_NOTICE =
+  'Spotify מנגן 30 שניות בלבד עבור מבקרים אנונימיים או חשבונות שאינם Premium. המעבר לשיר הבא יקרה אוטומטית בסיום ההשמעה.'
+
+// Brief toast shown when a third-party source (YouTube/Spotify) is
+// unavailable (removed, region-locked, marked non-embeddable). The
+// queue auto-advances on top of this toast — see useMediaController.
+export const MEDIA_UNAVAILABLE_TOAST = (sourceLabel: MediaSourceLabel) =>
+  `${sourceLabel}: השיר לא זמין כעת. עוברים לשיר הבא.`

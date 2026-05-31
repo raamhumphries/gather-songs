@@ -83,10 +83,59 @@ export function getYouTubeEmbedUrl(url: string): string | null {
   return null
 }
 
+// ──────────────────────────────────────────────────────────────
+// getYouTubeVideoId (0.11.49)
+//
+// Returns the 11-char (or longer-form) video id from any of:
+//   - https://www.youtube.com/watch?v={id}
+//   - https://youtu.be/{id}
+//   - https://www.youtube.com/embed/{id}
+//   - https://music.youtube.com/watch?v={id}
+//   - https://www.youtube.com/shorts/{id}
+//
+// Returns null on no match. Used by `resolveSource()` to feed the
+// YouTube IFrame Player API in Listening Mode — the API needs the
+// raw video id, NOT the /embed URL.
+// ──────────────────────────────────────────────────────────────
+export function getYouTubeVideoId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?v=)([^&\n?#\s]+)/i,
+  ]
+  for (const pattern of patterns) {
+    const match = url.match(pattern)
+    if (match) return match[1]
+  }
+  return null
+}
+
 export function getSpotifyEmbedUrl(url: string): string | null {
   const match = url.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/)
   if (match) return `https://open.spotify.com/embed/${match[1]}/${match[2]}`
   return null
+}
+
+// ──────────────────────────────────────────────────────────────
+// getSpotifyEmbedUri (0.11.49)
+//
+// Returns Spotify's canonical resource URI string in the
+// `spotify:{type}:{id}` shape that the Spotify IFrame API
+// expects as the `uri` option of `IFrameAPI.createController()` /
+// `controller.loadUri()`. Examples:
+//   https://open.spotify.com/track/abc123      → spotify:track:abc123
+//   https://open.spotify.com/album/xyz         → spotify:album:xyz
+//   https://open.spotify.com/playlist/foo      → spotify:playlist:foo
+//
+// IMPORTANT for the Listening Mode use case: only `track` URIs are
+// suitable for auto-advance — playlists/albums have their own
+// internal advance behaviour and would compete with our queue. The
+// caller (`resolveSource`) filters to tracks only.
+// ──────────────────────────────────────────────────────────────
+export function getSpotifyEmbedUri(url: string): { kind: 'track' | 'album' | 'playlist'; uri: string } | null {
+  const match = url.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/)
+  if (!match) return null
+  const kind = match[1] as 'track' | 'album' | 'playlist'
+  const id = match[2]
+  return { kind, uri: `spotify:${kind}:${id}` }
 }
 
 // ──────────────────────────────────────────────────────────────

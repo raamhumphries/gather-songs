@@ -1,4 +1,6 @@
-# Installation and Setup Guide — Gather Songs v0.11.47
+# Installation and Setup Guide — Gather Songs v0.11.49
+
+> **0.11.48 + 0.11.49 require ZERO manual ops** — both are pure client-side. Pull and redeploy. The 0.11.47 setup section below remains the canonical install procedure for fresh installs; the 0.11.46 setup section also remains accurate. Nothing in the database, RLS, storage buckets, env vars, or deploy pipeline changed.
 
 ## 🚨 Hotfix 0.11.47 — Suno playback (uploaded-only-URL songs were silent)
 

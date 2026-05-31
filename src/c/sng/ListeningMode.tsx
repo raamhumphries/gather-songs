@@ -1,11 +1,41 @@
 'use client'
 
 // ============================================================
-// ListeningMode (0.11.46)
+// ListeningMode (0.11.46 → 0.11.48 hotfix → 0.11.49 multi-driver)
 //
 // A sticky bottom "radio"-style player surfaced from /songs.
 //
-// Builds a randomised audio queue from one of four pools:
+// History of this file:
+//
+//   0.11.46 — initial implementation. Native HTMLAudioElement
+//             only; the queue was filtered to songs with a
+//             primary `audio/*` file. YouTube/Spotify/Suno-only
+//             songs were intentionally dropped.
+//
+//   0.11.48 — CRITICAL hotfix: the 0.11.46 `<audio>` element
+//             was rendered with NO `src` attribute, and no
+//             effect ever assigned `audioRef.current.src`. The
+//             `currentSrc` state was computed and signed
+//             correctly, but never reached the DOM element, so
+//             `el.load()` and `el.play()` operated on a
+//             source-less audio element and silently failed
+//             with "no supported source". Even file-uploaded
+//             songs that made it into the queue could not play.
+//             Fix: bind `src` via JSX (same pattern as
+//             SongPlayer.tsx). Documented in the Root-Cause Log.
+//
+//   0.11.49 — Multi-driver refactor. The queue now accepts
+//             ALL four song formats — uploaded audio file,
+//             Suno URL, YouTube URL, Spotify track URL — each
+//             played through the most appropriate driver:
+//             native <audio> for uploaded / Suno, YouTube
+//             IFrame Player API for YouTube, Spotify IFrame
+//             API for Spotify. The driver logic lives in
+//             `useMediaController`; this component is just
+//             the UI shell + queue management.
+//
+// Source pools (unchanged from 0.11.46):
+//
 //   1. current     — songs already loaded by the page's filters
 //                    (server prop). Available to guests.
 //   2. saves       — songs the user has saved (auth only).
@@ -19,16 +49,16 @@
 //   • genre        (any value from GENRES[] or '')
 //   • readiness    (ReadinessType or '')
 //
-// Audio source restriction: v1 plays ONLY songs with a primary
-// audio/* file in `song_files`. YouTube / Spotify / Suno-only
-// songs are excluded because their iframes don't expose a
-// reliable "ended" event for auto-advance. An info hint inside
-// the player explains this.
+// Audio source restriction: REMOVED in 0.11.49. The queue
+// includes songs as long as `resolveSource(song)` returns
+// non-null — i.e. as long as ANY of the four candidates is
+// present and parseable. Lyrics-only songs with no external
+// URL are still excluded.
 //
-// Signed URLs: songs live in the PRIVATE `song-files` bucket;
-// the m002 storage policy allows anon SELECT for files attached
-// to public songs, so `createSignedUrl` works for guests on the
-// `current` pool too.
+// Signed URLs: uploaded audio files live in the PRIVATE
+// `song-files` bucket; the m002 storage policy allows anon
+// SELECT for files attached to public songs, so
+// `createSignedUrl` works for guests on the `current` pool too.
 //
 // Hook order: strictly top-of-function before any conditional
 // return (project rule).
@@ -40,7 +70,8 @@ import {
   Play, Pause, SkipBack, SkipForward, Shuffle,
   Volume2, VolumeX, X, ChevronDown, ChevronUp,
   Loader2, Radio, Heart, Users, Sparkles, Music2,
-  ExternalLink, Info, ListFilter,
+  ExternalLink, Info, ListFilter, AlertTriangle,
+  Eye, EyeOff,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
@@ -51,40 +82,14 @@ import {
   LISTENING_SOURCE_SHORT_LABELS,
   LISTENING_SOURCE_DESCRIPTIONS,
   LISTENING_SOURCE_EMPTY_MESSAGES,
+  MEDIA_SOURCE_TOOLTIPS,
+  SPOTIFY_PREVIEW_NOTICE,
   type ListeningSource,
 } from '@/lib/constants'
 import { cn, formatDuration, shuffle } from '@/lib/utils'
+import { resolveSource, isPlayable, type ResolvedSource } from '@/lib/media/resolveSource'
+import { useMediaController } from '@/lib/media/useMediaController'
 import type { SongWithProfile, ReadinessType } from '@/t/database'
-
-// ─── Helpers ───────────────────────────────────────────────
-
-/**
- * Returns true when the song has a *primary* file whose MIME type
- * starts with "audio/" — i.e. a track the native HTML audio
- * element can play (and we can auto-advance via the `ended` event).
- *
- * Songs that only carry a YouTube / Spotify / Suno URL get filtered
- * out by this predicate. They remain playable from the song page
- * via the iframe-based <SongPlayer />, just not in Listening Mode.
- */
-function hasPlayableAudio(song: SongWithProfile): boolean {
-  return (
-    song.song_files?.some(
-      (f) =>
-        f.is_primary &&
-        (f.file_type ?? '').toLowerCase().startsWith('audio/'),
-    ) ?? false
-  )
-}
-
-function findPrimaryAudioPath(song: SongWithProfile): string | null {
-  const primary = song.song_files?.find(
-    (f) =>
-      f.is_primary &&
-      (f.file_type ?? '').toLowerCase().startsWith('audio/'),
-  )
-  return primary?.file_path ?? null
-}
 
 // ─── Component ─────────────────────────────────────────────
 
@@ -122,7 +127,7 @@ export function ListeningMode({
   // other three are lazy-fetched on first selection and stay cached
   // until the player is closed.
   const [poolBySource, setPoolBySource] = useState<Record<ListeningSource, SongWithProfile[] | null>>({
-    current: initialSongs.filter(hasPlayableAudio),
+    current: initialSongs.filter(isPlayable),
     saves: null,
     creators: null,
     recommended: null,
@@ -132,24 +137,35 @@ export function ListeningMode({
 
   const [queue, setQueue] = useState<SongWithProfile[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [currentSrc, setCurrentSrc] = useState<string | null>(null)
-  const [signing, setSigning] = useState(false)
+  // ResolvedSource for the currently-playing track. Includes any
+  // already-signed storage URL for native sources. Null until the
+  // resolution effect produces it.
+  const [resolvedSource, setResolvedSource] = useState<ResolvedSource | null>(null)
+  const [resolving, setResolving] = useState(false)
 
-  const [playing, setPlaying] = useState(false)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.8)
   const [muted, setMuted] = useState(false)
   // Once the user has clicked play at least once in this session
   // we treat track-advance as "should auto-play the next one". Until
   // that point we never call .play() automatically — that avoids the
   // browser's autoplay block from firing on the very first track.
-  const [hasUserPlayed, setHasUserPlayed] = useState(false)
+  const [hasUserInteracted, setHasUserInteracted] = useState(false)
 
   const [expanded, setExpanded] = useState(true)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // 0.11.49 — user toggle for the YouTube video panel. Default
+  // hidden = "audio-only radio" feel; clicking the eye icon shows
+  // a small 140×79 preview while the YouTube track is playing.
+  const [showVideo, setShowVideo] = useState(false)
+  // Auto-dismissing error toast (string + timestamp for keyed
+  // re-render so repeated identical errors still re-trigger).
+  const [toast, setToast] = useState<{ msg: string; ts: number } | null>(null)
 
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  // Refs for the three media-driver mount points.
+  const audioRef        = useRef<HTMLAudioElement | null>(null)
+  const youtubeMountRef = useRef<HTMLDivElement   | null>(null)
+  const spotifyMountRef = useRef<HTMLDivElement   | null>(null)
+
   const supabase = useMemo(() => createClient(), [])
 
   // ── Derived values ─────────────────────────────────────
@@ -158,7 +174,7 @@ export function ListeningMode({
 
   const filteredPool = useMemo(() => {
     return currentPool.filter((s) => {
-      if (genreFilter && s.genre !== genreFilter) return false
+      if (genreFilter     && s.genre     !== genreFilter)     return false
       if (readinessFilter && s.readiness !== readinessFilter) return false
       return true
     })
@@ -170,20 +186,14 @@ export function ListeningMode({
   // ── Sync `current` pool when initialSongs prop changes ─
   // The page filters live in URL params and re-render the parent
   // server component; the new song list arrives as a new prop.
-  // Mirror it into our cache so the user immediately gets the new
-  // pool without leaving the listening mode.
   useEffect(() => {
     setPoolBySource((prev) => ({
       ...prev,
-      current: initialSongs.filter(hasPlayableAudio),
+      current: initialSongs.filter(isPlayable),
     }))
   }, [initialSongs])
 
   // ── Fetch pool lazily on source change ─────────────────
-  // Personal sources are fetched on demand. Once cached, they
-  // stay cached until the player is closed (parent unmounts us).
-  // Guests are short-circuited by the personalSourceBlocked guard
-  // in render — no fetch attempt is made for them.
   useEffect(() => {
     if (source === 'current') return
     if (!currentUserId) return
@@ -198,8 +208,6 @@ export function ListeningMode({
         let pool: SongWithProfile[] = []
 
         if (source === 'saves') {
-          // song_saves → songs (with nested join). RLS limits
-          // song_saves rows to the current user automatically.
           const { data, error } = await supabase
             .from('song_saves')
             .select(
@@ -218,7 +226,6 @@ export function ListeningMode({
             .map((row) => row.songs as SongWithProfile)
             .filter(Boolean)
         } else if (source === 'creators') {
-          // Step 1 — owner_ids of songs the user has saved.
           const { data: savesData, error: savesErr } = await supabase
             .from('song_saves')
             .select('songs (owner_id)')
@@ -227,15 +234,16 @@ export function ListeningMode({
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const ownerIds = Array.from(
             new Set(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               ((savesData as any[] | null) ?? [])
-                .map((row) => row.songs?.owner_id)
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                .map((row: any) => row.songs?.owner_id)
                 .filter(Boolean) as string[],
             ),
           )
           if (ownerIds.length === 0) {
             pool = []
           } else {
-            // Step 2 — public songs by those creators.
             const { data, error } = await supabase
               .from('songs')
               .select(
@@ -252,9 +260,6 @@ export function ListeningMode({
             pool = (data as SongWithProfile[] | null) ?? []
           }
         } else if (source === 'recommended') {
-          // Pull the saved songs' (id, owner_id, genre); we'll
-          // build an OR of genre.in.(…) OR owner_id.in.(…) and
-          // exclude already-saved ids.
           const { data: savesData, error: savesErr } = await supabase
             .from('song_saves')
             .select('songs (id, owner_id, genre)')
@@ -262,7 +267,8 @@ export function ListeningMode({
           if (savesErr) throw savesErr
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const saved = ((savesData as any[] | null) ?? [])
-            .map((row) => row.songs)
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            .map((row: any) => row.songs)
             .filter(Boolean) as Array<{ id: string; owner_id: string; genre: string | null }>
           const savedIds = saved.map((s) => s.id)
           const ownerIds = Array.from(new Set(saved.map((s) => s.owner_id)))
@@ -273,10 +279,6 @@ export function ListeningMode({
           if (ownerIds.length === 0 && genres.length === 0) {
             pool = []
           } else {
-            // PostgREST .or() syntax: comma-separated parts.
-            // For .in.(…) the values are bare CSV; quoting a value
-            // protects commas inside (Hebrew genre labels are safe
-            // because they contain none, but the quote is defensive).
             const orParts: string[] = []
             if (genres.length > 0) {
               const csv = genres
@@ -301,8 +303,6 @@ export function ListeningMode({
               .order('created_at', { ascending: false })
               .limit(200)
             if (savedIds.length > 0) {
-              // Exclude songs the user has already saved — listening
-              // mode is for *discovery*, not re-playing favourites.
               q = q.not('id', 'in', `(${savedIds.join(',')})`)
             }
             const { data, error } = await q
@@ -312,7 +312,9 @@ export function ListeningMode({
         }
 
         if (cancelled) return
-        const playable = pool.filter(hasPlayableAudio)
+        // 0.11.49 — filter via isPlayable (any of 4 sources)
+        // instead of the old hasPlayableAudio (file-only).
+        const playable = pool.filter(isPlayable)
         setPoolBySource((prev) => ({ ...prev, [source]: playable }))
       } catch (e) {
         if (cancelled) return
@@ -331,8 +333,6 @@ export function ListeningMode({
   }, [source, currentUserId, supabase, poolBySource])
 
   // ── Build/refresh the queue when the filtered pool changes ─
-  // Re-shuffle the queue but keep the currently-playing track at
-  // index 0 so playback isn't interrupted by every filter touch.
   useEffect(() => {
     const playingId = currentSong?.id
     const shuffled = shuffle(filteredPool)
@@ -347,119 +347,117 @@ export function ListeningMode({
     setCurrentIndex(0)
     // We intentionally omit `currentSong` from deps — including it
     // would re-shuffle the queue on every track advance, defeating
-    // the "stable random order" expectation. We read `currentSong`
-    // at re-execution time only, which is exactly what we want.
+    // the "stable random order" expectation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredPool])
 
-  // ── Sign a fresh storage URL whenever the current track changes ─
+  // ── Resolve the current track into a ResolvedSource ────────
+  // For native songs, this also signs the storage URL.
+  // Re-runs only on currentSong identity change.
   useEffect(() => {
     let cancelled = false
     if (!currentSong) {
-      setCurrentSrc(null)
+      setResolvedSource(null)
       return
     }
-    const path = findPrimaryAudioPath(currentSong)
-    if (!path) {
-      setCurrentSrc(null)
+    const initial = resolveSource(currentSong)
+    if (!initial) {
+      // Shouldn't happen — pool filtering already removed these,
+      // but be safe.
+      setResolvedSource(null)
+      setCurrentIndex((idx) =>
+        queue.length === 0 ? 0 : (idx + 1) % queue.length,
+      )
       return
     }
-    setSigning(true)
+
+    // Non-native sources (or Suno with directAudioUrl) are
+    // immediately ready.
+    if (initial.driver !== 'native' || initial.directAudioUrl) {
+      setResolvedSource(initial)
+      return
+    }
+
+    // Native source from an uploaded file — sign the storage URL.
+    if (!initial.audioFilePath) {
+      // Shouldn't happen given the resolver, but defensive.
+      setResolvedSource(null)
+      setCurrentIndex((idx) =>
+        queue.length === 0 ? 0 : (idx + 1) % queue.length,
+      )
+      return
+    }
+    setResolving(true)
     void (async () => {
       const { data, error } = await supabase
         .storage
         .from('song-files')
-        .createSignedUrl(path, 3600)
+        .createSignedUrl(initial.audioFilePath!, 3600)
       if (cancelled) return
       if (error || !data?.signedUrl) {
-        // Skip ahead: the storage-policy guard rejected this file
-        // (e.g. the song was just made private), or the path is
-        // stale. Either way, advance so playback doesn't dead-end.
-        setCurrentSrc(null)
+        // The storage-policy guard rejected this file (e.g. the
+        // song was just made private), or the path is stale.
+        // Advance so playback doesn't dead-end.
+        setResolvedSource(null)
         setCurrentIndex((idx) =>
           queue.length === 0 ? 0 : (idx + 1) % queue.length,
         )
       } else {
-        setCurrentSrc(data.signedUrl)
+        setResolvedSource({
+          driver: 'native',
+          song: initial.song,
+          sourceLabel: initial.sourceLabel,
+          directAudioUrl: data.signedUrl,
+        })
       }
-      setSigning(false)
+      setResolving(false)
     })()
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [currentSong, supabase, queue.length])
 
-  // ── Auto-load + (conditionally) auto-play when src changes ─
-  useEffect(() => {
-    const el = audioRef.current
-    if (!el) return
-    if (!currentSrc) {
-      el.pause()
-      return
-    }
-    el.load()
-    if (hasUserPlayed) {
-      el.play()
-        .then(() => setPlaying(true))
-        .catch(() => setPlaying(false))
-    }
-  }, [currentSrc, hasUserPlayed])
-
-  // ── Volume / mute side-effects ─────────────────────────
-  useEffect(() => {
-    const el = audioRef.current
-    if (!el) return
-    el.volume = volume
-    el.muted = muted
-  }, [volume, muted])
-
-  // ── Audio-element event wiring ────────────────────────
-  // We re-wire on queue-length change so the `ended` handler
-  // closes over the latest length when it computes the next idx.
-  useEffect(() => {
-    const el = audioRef.current
-    if (!el) return
-    const onTime = () => setCurrentTime(el.currentTime)
-    const onLoaded = () => setDuration(el.duration || 0)
-    const onEndedHandler = () => {
-      setCurrentIndex((idx) =>
-        queue.length === 0 ? 0 : (idx + 1) % queue.length,
-      )
-    }
-    const onErrorHandler = () => {
-      // Codec issue or expired URL — advance to next.
-      setCurrentIndex((idx) =>
-        queue.length === 0 ? 0 : (idx + 1) % queue.length,
-      )
-    }
-    el.addEventListener('timeupdate', onTime)
-    el.addEventListener('loadedmetadata', onLoaded)
-    el.addEventListener('ended', onEndedHandler)
-    el.addEventListener('error', onErrorHandler)
-    return () => {
-      el.removeEventListener('timeupdate', onTime)
-      el.removeEventListener('loadedmetadata', onLoaded)
-      el.removeEventListener('ended', onEndedHandler)
-      el.removeEventListener('error', onErrorHandler)
-    }
+  // ── Wire up the media controller hook ──────────────────
+  // The hook owns the three players; we pass the source and
+  // callbacks. The hook auto-plays the next track once
+  // hasUserInteracted is true.
+  const handleEnded = useCallback(() => {
+    setCurrentIndex((idx) =>
+      queue.length === 0 ? 0 : (idx + 1) % queue.length,
+    )
   }, [queue.length])
 
-  // ── Actions ────────────────────────────────────────────
+  const handleError = useCallback((msg: string) => {
+    setToast({ msg, ts: Date.now() })
+  }, [])
+
+  const { play, pause, seek, isPlaying, currentTime, duration, isLoading } =
+    useMediaController(resolvedSource, {
+      audioRef,
+      youtubeMountRef,
+      spotifyMountRef,
+      onEnded:           handleEnded,
+      onError:           handleError,
+      volume,
+      muted,
+      hasUserInteracted,
+    })
+
+  // ── Auto-dismiss toast after 3s ────────────────────────
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  // ── Imperative actions ─────────────────────────────────
   const togglePlay = useCallback(() => {
-    const el = audioRef.current
-    if (!el || !currentSrc) return
-    if (el.paused) {
-      el.play()
-        .then(() => {
-          setPlaying(true)
-          setHasUserPlayed(true)
-        })
-        .catch(() => setPlaying(false))
+    if (isPlaying) {
+      pause()
     } else {
-      el.pause()
-      setPlaying(false)
+      void play().then((started) => {
+        if (started) setHasUserInteracted(true)
+      })
     }
-  }, [currentSrc])
+  }, [isPlaying, play, pause])
 
   const next = useCallback(() => {
     setCurrentIndex((idx) =>
@@ -468,19 +466,16 @@ export function ListeningMode({
   }, [queue.length])
 
   const prev = useCallback(() => {
-    const el = audioRef.current
-    if (el && el.currentTime > 3) {
+    if (currentTime > 3) {
       // Within the first 3 seconds, "previous" jumps to the prev
       // track; later in the song, it restarts the current track.
-      // Same convention every consumer media player uses.
-      el.currentTime = 0
-      setCurrentTime(0)
+      seek(0)
       return
     }
     setCurrentIndex((idx) =>
       queue.length === 0 ? 0 : (idx - 1 + queue.length) % queue.length,
     )
-  }, [queue.length])
+  }, [currentTime, queue.length, seek])
 
   const reshuffle = useCallback(() => {
     setQueue((q) => {
@@ -491,12 +486,8 @@ export function ListeningMode({
     })
   }, [])
 
-  const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const el = audioRef.current
-    if (!el) return
-    const v = Number(e.target.value)
-    el.currentTime = v
-    setCurrentTime(v)
+  const onSeekRange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    seek(Number(e.target.value))
   }
 
   // ── Helpers for the render ─────────────────────────────
@@ -575,9 +566,6 @@ export function ListeningMode({
   )
 
   // ── Render ─────────────────────────────────────────────
-  // The player is fixed at the bottom of the viewport. The parent
-  // (SongsPageClient) is responsible for adding bottom padding to
-  // the page so the footer isn't covered while the player is open.
 
   const songCount = queue.length
   const emptyMessage =
@@ -587,13 +575,46 @@ export function ListeningMode({
         ? LISTENING_SOURCE_EMPTY_MESSAGES[source]
         : null
 
+  // For the source badge and conditional UI bits.
+  const activeDriver = resolvedSource?.driver ?? null
+  const sourceLabel  = resolvedSource?.sourceLabel ?? null
+
+  // Track-loaded indicator for the central button. Both real
+  // playback readiness (hook reports duration > 0 OR isPlaying)
+  // and "resolved enough" (we have a ResolvedSource at all) count.
+  const hasPlayableNow = !!resolvedSource
+
   return (
     <div
       className="fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 pb-2 sm:pb-4 pointer-events-none"
       role="region"
       aria-label="מצב האזנה"
     >
+      {/* Native audio element. Hidden — its UI is rendered by our chrome below.
+          The `src` attribute is bound through the controller via audioRef. */}
       <audio ref={audioRef} preload="metadata" />
+
+      {/* Auto-dismissing error toast — anchored just above the player. */}
+      {toast && (
+        <div
+          className="mx-auto max-w-5xl mb-2 pointer-events-auto"
+          role="status"
+          aria-live="polite"
+        >
+          <div
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs"
+            style={{
+              background: 'rgba(255,184,0,0.12)',
+              border: '1px solid rgba(255,184,0,0.40)',
+              color: '#FFE9A3',
+              boxShadow: '0 4px 22px rgba(0,0,0,0.45)',
+            }}
+          >
+            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>{toast.msg}</span>
+          </div>
+        </div>
+      )}
 
       <div
         className="mx-auto max-w-5xl rounded-2xl overflow-hidden pointer-events-auto"
@@ -649,6 +670,21 @@ export function ListeningMode({
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
+                  {/* Source label badge — 0.11.49 */}
+                  {sourceLabel && (
+                    <span
+                      className={cn(
+                        'hidden md:inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md border',
+                        sourceLabel === 'MP3'     && 'bg-cyan-400/10 border-cyan-400/40 text-cyan-200',
+                        sourceLabel === 'Suno'    && 'bg-violet-400/10 border-violet-400/40 text-violet-200',
+                        sourceLabel === 'YouTube' && 'bg-red-400/10 border-red-400/40 text-red-200',
+                        sourceLabel === 'Spotify' && 'bg-lime-400/10 border-lime-400/40 text-lime-200',
+                      )}
+                      title={MEDIA_SOURCE_TOOLTIPS[sourceLabel]}
+                    >
+                      {sourceLabel}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/55 truncate">
                   <span className="truncate">
@@ -676,7 +712,7 @@ export function ListeningMode({
               <div className="text-sm text-white/55 truncate">
                 {loadingSource
                   ? 'טוען מאגר שירים…'
-                  : signing
+                  : resolving
                     ? 'מכין את השיר…'
                     : sourceError
                       ? sourceError
@@ -700,19 +736,19 @@ export function ListeningMode({
             <button
               type="button"
               onClick={togglePlay}
-              disabled={!currentSrc || signing}
+              disabled={!hasPlayableNow || resolving || isLoading}
               className={cn(
                 'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
-                currentSrc
+                hasPlayableNow
                   ? 'bg-cyan-400 text-black shadow-[0_0_22px_rgba(0,229,255,0.45)] hover:brightness-110'
                   : 'bg-white/10 text-white/30',
               )}
-              aria-label={playing ? 'השהה' : 'נגן'}
-              title={playing ? 'השהה' : 'נגן'}
+              aria-label={isPlaying ? 'השהה' : 'נגן'}
+              title={isPlaying ? 'השהה' : 'נגן'}
             >
-              {signing ? (
+              {(resolving || isLoading) ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
-              ) : playing ? (
+              ) : isPlaying ? (
                 <Pause className="w-4 h-4" />
               ) : (
                 <Play className="w-4 h-4 mr-[-2px]" />
@@ -771,8 +807,8 @@ export function ListeningMode({
           </div>
         </div>
 
-        {/* ── Progress bar (always visible when src loaded) ─ */}
-        {currentSrc && (
+        {/* ── Progress bar — shown when we have a track ─────── */}
+        {hasPlayableNow && activeDriver !== 'spotify' && (
           <div className="px-3 sm:px-4 pb-1">
             <div className="flex items-center gap-2 text-[10px] text-white/40" dir="ltr">
               <span className="font-mono w-10 text-right">
@@ -784,7 +820,7 @@ export function ListeningMode({
                 max={duration || 100}
                 step={0.1}
                 value={currentTime}
-                onChange={seek}
+                onChange={onSeekRange}
                 aria-label="מיקום בשיר"
                 className="flex-1 h-1 appearance-none bg-white/10 rounded-full cursor-pointer
                   [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3
@@ -797,6 +833,71 @@ export function ListeningMode({
               </span>
             </div>
           </div>
+        )}
+
+        {/* ── Spotify embed area — visible only when Spotify is active.
+              The Spotify iframe IS the progress bar (it draws its own
+              chrome inside the iframe). We mount it inline here. ─── */}
+        {activeDriver === 'spotify' && (
+          <div className="px-3 sm:px-4 pb-2">
+            <div
+              ref={spotifyMountRef}
+              className="rounded-xl overflow-hidden"
+              style={{ background: 'rgba(0,0,0,0.40)' }}
+              aria-label="נגן Spotify"
+            />
+            <div
+              className="mt-1.5 inline-flex items-start gap-1.5 text-[10px] text-amber-200/85 leading-snug"
+              role="note"
+            >
+              <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
+              <span>{SPOTIFY_PREVIEW_NOTICE}</span>
+            </div>
+          </div>
+        )}
+
+        {/* ── YouTube mount — always rendered when YouTube is active,
+              but visibility toggled by the eye button. When hidden,
+              the iframe is moved off-screen (NOT display:none which
+              kills audio in some browsers). ─────────────────────── */}
+        {activeDriver === 'youtube' && (
+          <>
+            <div
+              className={cn(
+                showVideo
+                  ? 'px-3 sm:px-4 pb-2 transition-all'
+                  : '',
+              )}
+              style={showVideo
+                ? undefined
+                : { position: 'fixed', left: -9999, top: -9999, width: 1, height: 1, pointerEvents: 'none' }
+              }
+            >
+              <div
+                ref={youtubeMountRef}
+                className={showVideo ? 'rounded-xl overflow-hidden mx-auto' : ''}
+                style={
+                  showVideo
+                    ? { width: 240, height: 135, background: '#000' }
+                    : { width: 1, height: 1 }
+                }
+                aria-label="נגן YouTube"
+              />
+            </div>
+            {/* Video toggle pill — only when YouTube driver is active. */}
+            <div className="px-3 sm:px-4 pb-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowVideo((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-[11px] text-white/55 hover:text-white transition-colors px-2 py-1 rounded-md border border-white/10 hover:border-white/30"
+                aria-pressed={showVideo}
+                title={showVideo ? 'הסתר את הוידאו' : 'הצג את הוידאו'}
+              >
+                {showVideo ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                {showVideo ? 'הסתר וידאו' : 'הצג וידאו'}
+              </button>
+            </div>
+          </>
         )}
 
         {/* ── Expanded panel (sources + filters + queue info) ─ */}
@@ -897,7 +998,7 @@ export function ListeningMode({
             {filtersOpen && !personalSourceBlocked && (
               <div className="space-y-2.5 pt-1">
                 <div>
-                  <p className="text-[11px] text-white/45 mb-1.5">ז'אנר</p>
+                  <p className="text-[11px] text-white/45 mb-1.5">ז&apos;אנר</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -977,8 +1078,7 @@ export function ListeningMode({
                 <div className="inline-flex items-start gap-1.5 text-white/35">
                   <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <span className="text-[10px] leading-snug">
-                    מצב האזנה מנגן רק שירים עם קובץ אודיו מצורף. שירי
-                    YouTube / Spotify / Suno בלבד זמינים מתוך כרטיס השיר.
+                    מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).
                   </span>
                 </div>
               </div>

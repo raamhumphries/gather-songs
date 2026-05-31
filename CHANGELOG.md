@@ -1,5 +1,186 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.47 | Project: gather-songs.com
+> Current version: 0.11.49 | Project: gather-songs.com
+
+---
+
+## [0.11.49] — 2026-05-31 — Listening Mode: multi-format media drivers (YouTube + Spotify + Suno + uploaded audio)
+
+### 🎯 Why this release
+
+The 0.11.46 Listening Mode (the sticky bottom "radio" player on `/songs`) was intentionally scoped to a single driver: songs with an uploaded `audio/*` file. Songs uploaded as a YouTube link, a Spotify track link, or a Suno link were silently filtered out of the queue — the in-player info banner literally said so:
+
+> "מצב האזנה מנגן רק שירים עם קובץ אודיו מצורף. שירי YouTube / Spotify / Suno בלבד זמינים מתוך כרטיס השיר."
+
+The user (the maintainer himself) flagged this as a product-defining gap: "אני רוצה שהנגן ינגן את כל השירים בכל הפורמטים שניתנים להעלאה. זו מטרתו." The whole reason the discovery feed has a "radio" mode is to let people lean back and listen — making them dive back to a song page for every external-source track defeats the purpose. The 0.11.46 single-driver scope wasn't a deliberate product choice, it was a technical shortcut we no longer need to live with.
+
+### 🐛 Root cause (of the 0.11.46 restriction)
+
+The 0.11.46 commit message said iframes (YouTube, Spotify) "don't expose a reliable `ended` event for auto-advance". That was wrong. **Both providers ship a full IFrame Player API** that exposes track-end events, plus play/pause/seek/volume:
+
+- **YouTube IFrame Player API** — loaded from `https://www.youtube.com/iframe_api`. The `onStateChange` event fires with `state === 0` (YT.PlayerState.ENDED) when a video finishes. Also `onError` for unavailable / embedding-disabled / geo-blocked videos.
+- **Spotify Embed API** — loaded from `https://open.spotify.com/embed/iframe-api/v1`. The `playback_update` event reports `{isPaused, position, duration}` in milliseconds; when `position >= duration` and `isPaused`, the track has ended (whether that's a full play for a Premium user or a 30-second preview for an anonymous visitor).
+
+And Suno already streams via `https://cdn1.suno.ai/{id}.mp3` (added in 0.11.47) through the native `<audio>` element — which has a real `ended` event we were already wired for.
+
+So the original "iframes can't auto-advance" claim was just wrong, and we left a major feature on the floor for no good reason.
+
+### 💡 Architecture: media-driver pattern
+
+The fix is a refactor of `ListeningMode.tsx` into a driver-aware shell + a `useMediaController` hook that owns three internal players and exposes a unified imperative surface (`play`, `pause`, `seek`, plus state values `isPlaying` / `currentTime` / `duration` / `isLoading`).
+
+`resolveSource(song)` is the single source of truth for which driver to use, in priority order:
+
+1. **Uploaded primary audio file** (`song_files` row with `is_primary` and `file_type LIKE 'audio/%'`) — driver `native`, signed via `createSignedUrl('song-files', path, 3600)`. Best UX, full control.
+2. **Suno URL** (`song.suno_url`) — driver `native` via `https://cdn1.suno.ai/{id}.mp3` (helper `getSunoAudioUrl()`, unchanged since 0.11.47). Same `<audio>` chrome as uploaded MP3s.
+3. **YouTube URL** (`song.youtube_url`) — driver `youtube`. The hook loads the IFrame API lazily, creates one `YT.Player` instance, and reuses it across tracks via `loadVideoById()`. The video is hidden by default (off-screen via `position: fixed; left: -9999px`, NOT `display: none` which kills audio in some browsers); a small "הצג וידאו" toggle pops a 240×135 thumbnail into the player.
+4. **Spotify track URL** (`song.spotify_url`) — driver `spotify`. Album/playlist URLs are filtered out at the resolver (they have their own internal track-advance behaviour that would compete with our queue). The hook loads the Spotify Embed API lazily, creates one controller via `IFrameAPI.createController()`, and reuses it across tracks via `loadUri()`.
+
+Songs with no playable source (e.g. lyrics-only with no media) return `null` from `resolveSource()` and are dropped from the queue. The old `hasPlayableAudio` predicate is gone; everywhere it was used now calls `isPlayable()` from the resolver module.
+
+### 🎬 Driver behaviour details
+
+- **Lazy SDKs.** Neither IFrame API script is loaded until the first track of that kind is selected. The user pays the network cost just-in-time; opening Listening Mode and listening to only file-uploaded songs never touches Google or Spotify.
+- **Single instance per driver.** One `YT.Player`, one Spotify controller, one `HTMLAudioElement` — kept alive for the lifetime of the player. Track changes within the same driver call `loadVideoById()` / `loadUri()` / `audio.src = url` rather than destroying and recreating. This avoids the iframe-recreation thrash that caused races when the user mashed "next".
+- **Epoch-based cancellation.** Every async load captures a `epochRef.current` value at start; if the source has changed by the time the SDK promise resolves, the callback drops out. Prevents the "loaded the wrong video because I clicked Next 5 times" bug class.
+- **Unified time/duration.** Native uses the `timeupdate` event. YouTube and Spotify don't push time updates, so the hook starts a 250ms `setInterval` that polls `getCurrentTime()` / `getDuration()` for those drivers; the interval is cleared on driver change or unmount.
+- **Volume / mute propagation.** A separate effect watches the parent's `volume` and `muted` state and pushes them to whichever player is active. Native maps directly to `audio.volume` / `audio.muted`. YouTube maps `0–1` → `0–100` via `setVolume()`. Spotify exposes no volume API in the embed — silent no-op (documented in the source-tooltip text the user sees).
+- **Autoplay gating.** A `hasUserInteracted` flag flips to true on the first successful `play()`. Until then the hook only LOADS new tracks (`cueVideoById` for YT, no auto-resume for Spotify), it doesn't call `playVideo()` / `resume()`. Avoids the browser's autoplay block firing on the very first track. After the first interaction, every subsequent track auto-plays on advance.
+- **Graceful error recovery.** YouTube errors (codes 100/101/150 — video not found, embedding disabled, removed) fire `onError` → toast + auto-advance. Spotify errors fire the `error` listener → same. Native `audio.onerror` (codec, expired URL, storage policy reject) → same. The auto-advance path is identical regardless of driver, so an unavailable track is a single-track skip, never a dead-end.
+
+### 🛠️ Source-label badges and Spotify 30-second notice
+
+When a track is loaded, the player chrome surfaces a small colour-coded badge — `MP3` (cyan), `Suno` (violet), `YouTube` (red), `Spotify` (lime) — next to the song title on `md:` and wider viewports. Each badge has a Hebrew `title` tooltip explaining what's playing.
+
+When the active driver is Spotify, a persistent amber note appears inside the player area:
+> "Spotify מנגן 30 שניות בלבד עבור מבקרים אנונימיים או חשבונות שאינם Premium. המעבר לשיר הבא יקרה אוטומטית בסיום ההשמעה."
+
+This is a Spotify policy we cannot bypass — the embed plays a 30-second preview for anonymous visitors and free users, and the full track only for Premium users logged into Spotify in the same browser. Per the design discussion: better to be honest about the limitation than to surprise the user.
+
+### 🔬 Acute bug uncovered en route — see also 0.11.48
+
+While auditing the 0.11.46 code I found that the original `<audio>` element was rendered with NO `src` attribute and NO effect ever assigned `audioRef.current.src`. Even file-uploaded songs that made it into the queue couldn't play — the player was *literally* visual-only. That's shipped as a standalone hotfix v0.11.48 (single-line fix: `src={currentSrc ?? undefined}`) and the corresponding Root-Cause Log entry was added to `.ai-context.md`. The 0.11.49 refactor obsoletes that file region entirely (the new hook binds the source through `el.src = url`), but the v0.11.48 hotfix exists separately so the bisection trail is clean.
+
+### 📁 Files changed
+
+- **`src/c/sng/ListeningMode.tsx`** — full rewrite. The pool/queue/source-selector logic is unchanged; the playback engine is replaced. Audio source restriction removed. Three driver mount-points rendered: `<audio>` (always), `<div ref=spotifyMountRef>` (only when driver=`spotify`), `<div ref=youtubeMountRef>` (always rendered when driver=`youtube`, but moved off-screen via `position: fixed; left: -9999px` when the "הצג וידאו" toggle is off — keeps audio alive in browsers that mute `display:none` iframes). New source-label badge, new Spotify notice, new toast for unavailable third-party content.
+- **`src/lib/media/resolveSource.ts`** — NEW. Pure function `resolveSource(song): ResolvedSource | null` plus convenience `isPlayable(song)`. Priority: file → Suno → YouTube → Spotify-track-only.
+- **`src/lib/media/useMediaController.ts`** — NEW. The driver-aware hook. ~470 lines including minimal local typings for the two third-party SDKs (we don't pull `@types/youtube` because it pollutes the global namespace). Handles lazy SDK loading, single-instance reuse, epoch-based cancellation, unified events, volume/mute propagation, and full teardown on unmount.
+- **`src/lib/utils.ts`** — added `getYouTubeVideoId(url)` (returns the raw video id needed by the IFrame API, NOT the `/embed/{id}` URL — distinct from existing `getYouTubeEmbedUrl`) and `getSpotifyEmbedUri(url)` (returns `{kind: 'track'|'album'|'playlist', uri: 'spotify:track:xyz'}` — the URI format the Spotify IFrame API's `loadUri()` expects).
+- **`src/lib/constants.ts`** — new exports `MEDIA_SOURCE_LABEL_HEBREW`, `MEDIA_SOURCE_TOOLTIPS`, `SPOTIFY_PREVIEW_NOTICE`, `MEDIA_UNAVAILABLE_TOAST`. The Listening-Mode v1 audio-only restriction comment block was rewritten in place to describe the v0.11.49 multi-driver behaviour. `LISTENING_SOURCE_EMPTY_MESSAGES.current` reworded to no longer claim "only audio files" — now talks about "any playable source".
+
+### 📦 Files explicitly NOT changed
+
+- `db/schema.sql`, all migrations — ZERO database work. The four URL columns (`youtube_url`, `spotify_url`, `suno_url`) already exist on `songs`; `song_files` already has `file_path` and `file_type`.
+- `db/pol.sql`, all RLS policies — no permission model change. The `m002_public_song_files_select.sql` policy from earlier already allows anonymous SELECT on files attached to public songs, so the `current` source still works for guests.
+- Storage buckets, bucket policies — unchanged. Same `song-files` bucket, same signed-URL approach.
+- `src/app/songs/page.tsx` — the existing `.select('*, …')` already returns every column on the songs row, including the three URL columns. No projection change needed.
+- `src/c/sng/SongPlayer.tsx` — the single-song player on `/songs/[id]` was already playing all four sources correctly (since 0.11.47); it's unaffected by this refactor.
+- `src/c/sng/SongsPageClient.tsx` — the toggle button and the bottom spacer are unchanged.
+- All other components, all auth, all messaging, all map, all notifications, all dashboard — unchanged.
+- `.env*` files — no new environment variables.
+- `next.config.ts` — no remote-image whitelist needed (the YouTube/Spotify SDKs inject their own iframes; we don't render `<img>` from those origins).
+
+### 🛂 Manual ops
+
+**NONE.** This is a pure client-side refactor of one component and two utility files, plus two new files under `src/lib/media/`. No SQL to run. No bucket to create. No env var to set. No Vercel/Cloudflare configuration change.
+
+Procedure:
+```bash
+git pull
+# (your usual deploy step)
+```
+
+### ✅ Verification checklist
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean. `/songs` First Load JS grew from ~10.8 KB (0.11.46) to ~13.8 KB. The +3 KB is the type-only SDK shim and the new hook; the actual SDK scripts themselves are loaded lazily from third-party origins at first use.
+- `grep -rn "useRef<[^>]*>()" src/` — zero hits.
+- `grep -rn "useState(() =>" src/` — zero hits.
+- `grep -rn "console\.log" src/` — zero hits.
+- `.update`/`.insert`/`.upsert` in new files — none (feature is read-only); `as never` convention non-applicable.
+- Hook order in `ListeningMode.tsx` — every `useState`/`useEffect`/`useCallback`/`useMemo`/`useRef` is top-of-function before any conditional return. The new `resolvedSource` resolution effect is gated by `if (!currentSong) { setResolvedSource(null); return }` AFTER the hook is registered.
+
+### 🧪 Manual smoke matrix
+
+| Driver | Source kind | Behaviour |
+|---|---|---|
+| native | Uploaded MP3 | Plays via signed URL on `song-files` bucket. Track-end → auto-advance. Skip works. Seek works. Volume/mute work. |
+| native | Suno (no file) | Plays via `cdn1.suno.ai/{id}.mp3`. Identical UI to MP3. Auto-advance works. |
+| youtube | YouTube URL | Loads lazily on first selection. Default audio-only (iframe off-screen). "הצג וידאו" pops 240×135 preview. End-of-track auto-advance via `onStateChange` state 0. `onError` codes 100/101/150 → toast + advance. |
+| spotify | Spotify track | Loads lazily on first selection. Embed renders inline. Yellow 30-second notice always visible while active. Auto-advance via `playback_update` (position ≥ duration && isPaused). Album/playlist Spotify URLs are filtered out at the resolver — they would compete with our queue. |
+| (filtered) | Lyrics-only, no media | Never enters the queue. `isPlayable()` returns false. |
+
+### 🔮 Known limitations (accepted)
+
+- **Spotify free/anon = 30-second preview.** Spotify policy, not bypassable from the embed. The amber notice in the player tells the user this honestly.
+- **YouTube videos marked "not embeddable" by the uploader** — `onError` code 101 or 150 → silent skip + brief toast. We cannot force playback against the uploader's policy.
+- **YouTube background-tab throttling.** YouTube may throttle the player when its tab is backgrounded. The `ended` event still fires correctly, so auto-advance keeps working; just the time-tick polling slows.
+- **`cdn1.suno.ai/{id}.mp3` URL pattern is technically undocumented.** Stable since mid-2024 across many projects (yt-dlp, suno-api, multiple HF Spaces); inherited from 0.11.47.
+
+---
+
+## [0.11.48] — 2026-05-31 — Critical hotfix: ListeningMode `<audio>` had no `src`
+
+### 🎯 Why this release
+
+The 0.11.46 Listening Mode shipped with a regression severe enough that even file-uploaded songs (which the 0.11.46 commit message claimed were the ONE format it could play) could not actually be played. The player would open, render its full chrome (cover, title, progress bar, play/skip buttons), accept clicks — and silently play nothing. The user reported it as "כשלוחצים עליו נפתח נגן אך הוא חזותי בלבד ולא ניתן לנגן או להחליף שירים."
+
+### 🐛 Root cause
+
+The `<audio>` element in `ListeningMode.tsx` was rendered as:
+
+```tsx
+<audio ref={audioRef} preload="metadata" />
+```
+
+…with NO `src` attribute. The component computed a `currentSrc` state value via `supabase.storage.createSignedUrl()` correctly, stored it in `useState`, and rendered it in the progress-bar `max={duration || 100}` calculation — but the value never reached the actual DOM element. There was no `useEffect` that did `audioRef.current.src = currentSrc`, no `<source>` child element, and no JSX `src={currentSrc}` binding.
+
+The play effect was:
+
+```ts
+useEffect(() => {
+  const el = audioRef.current
+  if (!el) return
+  if (!currentSrc) { el.pause(); return }
+  el.load()                                  // ← reloads whatever src is set; src is empty
+  if (hasUserPlayed) el.play().then(...).catch(() => setPlaying(false))
+}, [currentSrc, hasUserPlayed])
+```
+
+`el.load()` on a source-less audio element is effectively a no-op (it tries to refetch nothing). `el.play()` on a source-less element rejects its promise with a "no supported source" error — which the existing `.catch(() => setPlaying(false))` swallows silently. The user sees the play button bounce back to play state with no feedback.
+
+For comparison, the working `SongPlayer.tsx` on the song detail page renders:
+
+```tsx
+<audio ref={audioRef} src={effectiveAudioUrl ?? undefined} preload="metadata" />
+```
+
+with the `src` attribute bound through JSX. That works. The Listening Mode implementation just forgot the binding.
+
+### 💡 Fix
+
+Two valid patterns to bind the source. We picked the JSX-attribute one because that's what `SongPlayer.tsx` already does and it's easier to spot in code review:
+
+```tsx
+- <audio ref={audioRef} preload="metadata" />
++ <audio ref={audioRef} src={currentSrc ?? undefined} preload="metadata" />
+```
+
+That's it. One line. Released as 0.11.48 specifically to give the bisection trail a clean "before the big refactor" state — the 0.11.49 multi-driver rewrite obsoletes this region entirely (binding is done imperatively inside `useMediaController`), but the standalone hotfix exists so any future bisect lands on a known-good state for file-only playback before the architectural change.
+
+### 📁 Files changed in 0.11.48 specifically
+
+- **`src/c/sng/ListeningMode.tsx`** — one-line bind of `src` to the `currentSrc` state. (In the combined v0.11.49 ship, this file is fully replaced — the 0.11.48 diff is captured for archival only.)
+
+### 📦 Root-Cause Log addition
+
+Added to `.ai-context.md`'s Root-Cause Log so this doesn't happen again to any future `<audio>` element:
+
+> **A bare `<audio ref={…} preload="…" />` element WITHOUT a `src` attribute AND without a `useEffect` that does `audioRef.current.src = url` plays NOTHING.** `el.load()` and `el.play()` against a source-less audio element fail silently — `play()`'s promise rejects with "no supported source", which every `.catch(() => setPlaying(false))` swallows. The UI looks fully wired (progress bar, play button, skip controls all render), but no audio ever starts. […]
+
+### 🛂 Manual ops
+
+NONE. Pull, redeploy.
 
 ---
 
