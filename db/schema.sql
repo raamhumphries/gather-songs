@@ -242,6 +242,38 @@ CREATE TABLE notifications (
 );
 
 -- ============================================================
+-- TABLE: creator_teams (0.11.41)
+-- Private, per-user collections of map creators. Each user can have
+-- many teams; each team is owned by exactly one user and is invisible
+-- to everyone else (RLS enforced below). Teams have an optional accent
+-- color from a fixed palette and a client-controlled position for
+-- stable ordering. See db/m010_creator_teams.sql for the full rationale.
+-- ============================================================
+CREATE TABLE creator_teams (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id    UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+  color       TEXT CHECK (color IS NULL OR color IN ('cyan', 'violet', 'lime', 'amber', 'pink')),
+  position    INTEGER NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: creator_team_members (0.11.41)
+-- Junction between a team and the creators in it. Composite PK
+-- prevents duplicate (team, creator) pairs. `note` is a short free-text
+-- the team owner can use as a per-member reminder.
+-- ============================================================
+CREATE TABLE creator_team_members (
+  team_id     UUID NOT NULL REFERENCES creator_teams(id) ON DELETE CASCADE,
+  creator_id  UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  added_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  note        TEXT CHECK (note IS NULL OR char_length(note) <= 200),
+  PRIMARY KEY (team_id, creator_id)
+);
+
+-- ============================================================
 -- INDEXES (Performance optimization)
 -- ============================================================
 
@@ -295,6 +327,11 @@ CREATE INDEX idx_messages_created_at    ON messages(created_at DESC);
 CREATE INDEX idx_notifications_user_id   ON notifications(user_id);
 CREATE INDEX idx_notifications_is_read   ON notifications(is_read);
 CREATE INDEX idx_notifications_created_at ON notifications(created_at DESC);
+
+-- Creator Teams (0.11.41)
+CREATE INDEX idx_creator_teams_owner          ON creator_teams(owner_id, position);
+CREATE INDEX idx_creator_team_members_team    ON creator_team_members(team_id);
+CREATE INDEX idx_creator_team_members_creator ON creator_team_members(creator_id);
 
 -- ============================================================
 -- FUNCTIONS & TRIGGERS
@@ -359,6 +396,33 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_songs_lock_immutable
   BEFORE UPDATE ON songs
   FOR EACH ROW EXECUTE FUNCTION lock_song_immutable_fields();
+
+-- ============================================================
+-- Lock owner_id on creator_teams (0.11.41)
+-- ============================================================
+-- Same pattern as lock_song_immutable_fields above: ownership of a
+-- team is never silently transferred via UPDATE. The trigger silently
+-- restores OLD.owner_id rather than RAISE EXCEPTION so generic
+-- full-row updates from the app keep working; only owner_id refuses
+-- to move. See db/m010_creator_teams.sql for the standalone migration.
+CREATE OR REPLACE FUNCTION lock_creator_team_owner()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
+    RAISE NOTICE 'creator_teams.owner_id is immutable; ignoring change attempt for team %', OLD.id;
+    NEW.owner_id := OLD.owner_id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_creator_teams_updated_at
+  BEFORE UPDATE ON creator_teams
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_creator_teams_lock_owner
+  BEFORE UPDATE ON creator_teams
+  FOR EACH ROW EXECUTE FUNCTION lock_creator_team_owner();
 
 -- ============================================================
 -- Auto-create profile when a new user registers
@@ -482,6 +546,8 @@ ALTER TABLE song_saves             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE song_suggestions       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE creator_teams          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE creator_team_members   ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================
 -- RLS POLICIES: profiles
@@ -739,6 +805,81 @@ CREATE POLICY "notifications_update_own"
 CREATE POLICY "notifications_delete_own"
   ON notifications FOR DELETE
   USING (auth.uid() = user_id);
+
+-- ============================================================
+-- RLS POLICIES: creator_teams (0.11.41)
+-- Owner-only. A team is invisible to everyone except its creator.
+-- ============================================================
+
+CREATE POLICY "creator_teams_select_own"
+  ON creator_teams FOR SELECT
+  USING (auth.uid() = owner_id);
+
+CREATE POLICY "creator_teams_insert_own"
+  ON creator_teams FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = owner_id);
+
+CREATE POLICY "creator_teams_update_own"
+  ON creator_teams FOR UPDATE
+  USING (auth.uid() = owner_id)
+  WITH CHECK (auth.uid() = owner_id);
+
+CREATE POLICY "creator_teams_delete_own"
+  ON creator_teams FOR DELETE
+  USING (auth.uid() = owner_id);
+
+-- ============================================================
+-- RLS POLICIES: creator_team_members (0.11.41)
+-- Child rows gated via JOIN to the parent team's owner_id.
+-- ============================================================
+
+CREATE POLICY "creator_team_members_select_own"
+  ON creator_team_members FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM creator_teams t
+      WHERE t.id = creator_team_members.team_id
+        AND t.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "creator_team_members_insert_own"
+  ON creator_team_members FOR INSERT
+  WITH CHECK (
+    auth.uid() IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM creator_teams t
+      WHERE t.id = creator_team_members.team_id
+        AND t.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "creator_team_members_update_own"
+  ON creator_team_members FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1 FROM creator_teams t
+      WHERE t.id = creator_team_members.team_id
+        AND t.owner_id = auth.uid()
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM creator_teams t
+      WHERE t.id = creator_team_members.team_id
+        AND t.owner_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "creator_team_members_delete_own"
+  ON creator_team_members FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1 FROM creator_teams t
+      WHERE t.id = creator_team_members.team_id
+        AND t.owner_id = auth.uid()
+    )
+  );
 
 -- ============================================================
 -- END OF SCHEMA

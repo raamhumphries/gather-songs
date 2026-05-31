@@ -184,6 +184,61 @@ export interface MapCreator {
   looking_for_tags: string[]
 }
 
+// ─── Creator Teams (0.11.41) ───────────────────────────────
+// Private per-user collections of creators picked off the /map page.
+// See db/m010_creator_teams.sql for the full schema, RLS and rationale.
+
+export type TeamColor = 'cyan' | 'violet' | 'lime' | 'amber' | 'pink'
+
+export interface CreatorTeam {
+  id: string
+  owner_id: string
+  name: string
+  color: TeamColor | null
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreatorTeamMember {
+  team_id: string
+  creator_id: string
+  added_at: string
+  note: string | null
+}
+
+/**
+ * A team enriched with its members + the public profile fields needed to
+ * render a member chip (avatar + name + a couple of expertise tags). The
+ * shape matches the Supabase nested-select used in `/map/page.tsx`:
+ *
+ *   .from('creator_teams').select(`
+ *     *,
+ *     members:creator_team_members(
+ *       creator_id, added_at, note,
+ *       profile:profiles(
+ *         id, username, display_name, avatar_url, city,
+ *         expertise_tags:profile_expertise_tags(tag)
+ *       )
+ *     )
+ *   `)
+ */
+export interface CreatorTeamWithMembers extends CreatorTeam {
+  members: Array<{
+    creator_id: string
+    added_at: string
+    note: string | null
+    profile: {
+      id: string
+      username: string
+      display_name: string | null
+      avatar_url: string | null
+      city: string | null
+      expertise_tags: string[]
+    } | null
+  }>
+}
+
 // ─── Database root type (for Supabase generics) ────────────
 
 export type Database = {
@@ -256,6 +311,26 @@ export type Database = {
         Row: Notification
         Insert: Omit<Notification, 'id' | 'created_at' | 'is_read'> & { id?: string }
         Update: Partial<Pick<Notification, 'is_read'>>
+      }
+      creator_teams: {
+        Row: CreatorTeam
+        Insert: Omit<CreatorTeam, 'id' | 'created_at' | 'updated_at'> & {
+          id?: string
+          color?: TeamColor | null
+          position?: number
+          created_at?: string
+          updated_at?: string
+        }
+        // owner_id is locked by trg_creator_teams_lock_owner.
+        Update: Partial<Pick<CreatorTeam, 'name' | 'color' | 'position'>>
+      }
+      creator_team_members: {
+        Row: CreatorTeamMember
+        Insert: Omit<CreatorTeamMember, 'added_at'> & {
+          added_at?: string
+          note?: string | null
+        }
+        Update: Partial<Pick<CreatorTeamMember, 'note'>>
       }
     }
     Enums: {

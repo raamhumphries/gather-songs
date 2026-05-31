@@ -30,9 +30,21 @@ import {
 } from './MapFilters'
 import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
+import { AddToTeamMenu } from './AddToTeamMenu'
+import type { MapTeamHandlers } from './MapPageClient'
 import { createClient } from '@/lib/sb/client'
 import { haversineDistanceKm } from '@/lib/geo'
-import { MapPin, User, Search, MessageCircle, MousePointerClick, Trash2, Crosshair } from 'lucide-react'
+import {
+  MapPin,
+  User,
+  Search,
+  MessageCircle,
+  MousePointerClick,
+  Trash2,
+  Crosshair,
+  UserPlus,
+  Lock,
+} from 'lucide-react'
 
 interface CreatorMapProps {
   creators: MapCreator[]
@@ -43,6 +55,13 @@ interface CreatorMapProps {
   // מרחק → מהמיקום שלי בפרופיל" option is only enabled when there's
   // actually a saved location to use as the reference point.
   currentUserMapLocation?: { lat: number; lng: number; label: string | null } | null
+  /**
+   * Team mutation handlers + the user's current teams. NULL for guests
+   * (no teams feature). When provided, each creator row in the right-side
+   * list gets a "+ לצוות" button that opens an <AddToTeamMenu />.
+   * The handlers themselves originate in <MapPageClient />.
+   */
+  teamHandlers?: MapTeamHandlers | null
 }
 
 type MarkerCategory = 'singer' | 'producer' | 'musician' | 'writer' | 'other'
@@ -271,7 +290,7 @@ function buildClusterHtml(count: number): string {
     ">${count}</div>`
 }
 
-export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation }: CreatorMapProps) {
+export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers }: CreatorMapProps) {
   const mapRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapInstanceRef = useRef<any>(null)
@@ -303,6 +322,38 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null)
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
   const [removing, setRemoving] = useState(false)
+
+  // Per-row "+ לצוות" menu state (0.11.41). `teamMenuFor` holds the
+  // creator the menu was opened for AND the anchor's bounding rect so
+  // <AddToTeamMenu /> can position itself. NULL = menu closed.
+  const [teamMenuFor, setTeamMenuFor] = useState<{
+    creator: MapCreator
+    anchorRect: DOMRect
+  } | null>(null)
+  const handleCloseTeamMenu = useCallback(() => setTeamMenuFor(null), [])
+  // Bound handlers — AddToTeamMenu expects (teamId, creatorId) signatures,
+  // and we want to no-op cleanly if the menu somehow opens for a guest.
+  const handleAddToTeam = useCallback(
+    async (teamId: string, creatorId: string) => {
+      if (!teamHandlers) return
+      await teamHandlers.addCreatorToTeam(teamId, creatorId)
+    },
+    [teamHandlers],
+  )
+  const handleRemoveFromTeam = useCallback(
+    async (teamId: string, creatorId: string) => {
+      if (!teamHandlers) return
+      await teamHandlers.removeCreatorFromTeam(teamId, creatorId)
+    },
+    [teamHandlers],
+  )
+  const handleCreateTeamAndAdd = useCallback(
+    async (teamName: string, creatorId: string) => {
+      if (!teamHandlers) return
+      await teamHandlers.createTeamAndAddCreator(teamName, creatorId)
+    },
+    [teamHandlers],
+  )
 
   const [isSetLocationModalOpen, setIsSetLocationModalOpen] = useState(false)
   const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null)
@@ -930,59 +981,90 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
           <MapSearch onLocationSelect={handleLocationSelect} />
 
-          {/* Legend */}
-          {(usedCategories.length > 0 || isOnMap) && (
-            <div className="absolute bottom-4 left-4 z-[1000] glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 max-w-[55%]">
-              {isOnMap && (
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
-                  <span
-                    className="inline-block w-3 h-3 rounded-full"
-                    style={{
-                      background: 'linear-gradient(135deg, #00E5FF, #A855F7)',
-                      border: '2px solid #fff',
-                      boxShadow: '0 0 6px rgba(0,229,255,0.8)',
-                      boxSizing: 'border-box',
-                    }}
-                  />
-                  המיקום שלי
-                </span>
-              )}
-              {usedCategories.map((cat) => (
-                <span key={cat} className="flex items-center gap-1.5 text-[11px] text-white/70">
-                  {renderLegendShape(cat)}
-                  {CATEGORY_LABEL[cat]}
-                </span>
-              ))}
-            </div>
-          )}
+          {/*
+            Right-side overlay stack (bottom-anchored, 0.11.41):
+              - Legend (always shown when relevant)
+              - Self-controls (auth user) OR register prompt (guest)
 
-          {/* Self controls / register prompt */}
-          {canPlace ? (
-            <div className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2">
-              <div className="glass rounded-xl px-3 py-2 text-xs text-white/50 max-w-xs flex items-center gap-1.5">
-                <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" />
-                {isOnMap ? 'לחץ/י על המפה כדי לשנות את מיקומך' : 'לחץ/י על המפה כדי להעלות את עצמך'}
+            Layout history: legend used to live at `bottom-4 left-4` while
+            self-controls sat at `bottom-4 right-4`. The filter pill (top-left)
+            and its expandable panel cover the whole left column when open
+            — on shorter viewports the panel's `max-h-[70vh]` reached down
+            far enough to overlap the bottom-left legend, partially hiding
+            it. Moving the legend to the right-side stack eliminates that
+            overlap entirely: the filter panel lives in the left column,
+            the search lives in the top-right, and the legend + self
+            controls share the bottom-right column. The two right-side
+            stacks (search at top, this one at bottom) never overlap because
+            the map is at least 460px tall.
+          */}
+          <div
+            className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2"
+            style={{ maxWidth: 'min(60%, 320px)' }}
+          >
+            {/* Legend */}
+            {(usedCategories.length > 0 || isOnMap) && (
+              <div
+                className="glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 justify-end"
+                aria-label="מקרא"
+                role="region"
+              >
+                {isOnMap && (
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                    <span
+                      className="inline-block w-3 h-3 rounded-full"
+                      style={{
+                        background: 'linear-gradient(135deg, #00E5FF, #A855F7)',
+                        border: '2px solid #fff',
+                        boxShadow: '0 0 6px rgba(0,229,255,0.8)',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                    המיקום שלי
+                  </span>
+                )}
+                {usedCategories.map((cat) => (
+                  <span
+                    key={cat}
+                    className="flex items-center gap-1.5 text-[11px] text-white/70"
+                  >
+                    {renderLegendShape(cat)}
+                    {CATEGORY_LABEL[cat]}
+                  </span>
+                ))}
               </div>
-              {isOnMap && (
-                <button
-                  onClick={removeFromMap}
-                  disabled={removing}
-                  className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  {removing ? 'מסיר...' : 'הסר אותי מהמפה'}
-                </button>
-              )}
-            </div>
-          ) : (
-            <a
-              href="/?auth=register&reason=map"
-              className="absolute bottom-4 right-4 z-[1000] glass rounded-xl px-3 py-2 text-xs text-cyan-200 max-w-xs hover:bg-white/10 transition-colors border border-cyan-400/20"
-              title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
-            >
-              ✨ הירשמ/י כדי להופיע על המפה
-            </a>
-          )}
+            )}
+
+            {/* Self controls / register prompt */}
+            {canPlace ? (
+              <>
+                <div className="glass rounded-xl px-3 py-2 text-xs text-white/50 flex items-center gap-1.5">
+                  <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" />
+                  {isOnMap
+                    ? 'לחץ/י על המפה כדי לשנות את מיקומך'
+                    : 'לחץ/י על המפה כדי להעלות את עצמך'}
+                </div>
+                {isOnMap && (
+                  <button
+                    onClick={removeFromMap}
+                    disabled={removing}
+                    className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {removing ? 'מסיר...' : 'הסר אותי מהמפה'}
+                  </button>
+                )}
+              </>
+            ) : (
+              <a
+                href="/?auth=register&reason=map"
+                className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
+                title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
+              >
+                ✨ הירשמ/י כדי להופיע על המפה
+              </a>
+            )}
+          </div>
         </div>
 
         {/* Creator list column */}
@@ -1020,70 +1102,140 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                 filteredCreators.map((creator) => {
                   const cat = categoryOf(creator.expertise_tags || [])
                   const isSelected = selectedCreatorId === creator.id
+                  // Is the creator already in at least one of my teams?
+                  // Drives the look of the +לצוות button (cyan-filled
+                  // when already saved vs ghost when not).
+                  const inAnyTeam = !!teamHandlers?.teams.some((t) =>
+                    t.members.some((m) => m.creator_id === creator.id),
+                  )
+                  // Listing yourself doesn't make sense for "add to team".
+                  const isSelf = !!currentUserId && creator.id === currentUserId
                   return (
-                    <button
+                    <div
                       key={creator.id}
-                      onClick={() => focusCreator(creator)}
-                      className={`w-full text-right rounded-xl p-3 border transition-all ${
+                      className={`rounded-xl border transition-all ${
                         isSelected
                           ? 'bg-cyan-400/10 border-cyan-400/40'
                           : 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06] hover:border-white/10'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        {creator.avatar_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={creator.avatar_url}
-                            alt=""
-                            className="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                          />
-                        ) : (
-                          <span
-                            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
-                            style={{ background: CATEGORY_GRADIENT[cat] }}
-                          >
-                            {(creator.display_name || creator.username)?.[0]?.toUpperCase() || '?'}
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-white truncate">
-                            {creator.display_name || creator.username}
-                          </p>
-                          {(creator.city || creator.map_location_label) && (
-                            <p className="text-xs text-white/40 flex items-center gap-1 truncate">
-                              <MapPin className="w-3 h-3 flex-shrink-0" />
-                              {creator.city || creator.map_location_label}
-                            </p>
+                      <button
+                        type="button"
+                        onClick={() => focusCreator(creator)}
+                        className="w-full text-right p-3 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 rounded-xl"
+                        aria-label={`התמקד ב-${creator.display_name || creator.username} על המפה`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {creator.avatar_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={creator.avatar_url}
+                              alt=""
+                              className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                            />
+                          ) : (
+                            <span
+                              className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                              style={{ background: CATEGORY_GRADIENT[cat] }}
+                            >
+                              {(creator.display_name || creator.username)?.[0]?.toUpperCase() || '?'}
+                            </span>
                           )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-white truncate">
+                              {creator.display_name || creator.username}
+                            </p>
+                            {(creator.city || creator.map_location_label) && (
+                              <p className="text-xs text-white/40 flex items-center gap-1 truncate">
+                                <MapPin className="w-3 h-3 flex-shrink-0" />
+                                {creator.city || creator.map_location_label}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      {creator.expertise_tags && creator.expertise_tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {creator.expertise_tags.slice(0, 3).map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300"
+                        {creator.expertise_tags && creator.expertise_tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {creator.expertise_tags.slice(0, 3).map((t) => (
+                              <span
+                                key={t}
+                                className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {creator.looking_for_tags && creator.looking_for_tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {creator.looking_for_tags.slice(0, 3).map((t) => (
+                              <span
+                                key={t}
+                                className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
+                              >
+                                מחפש/ת: {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </button>
+
+                      {/*
+                        Row footer — "+ לצוות" button. Rendered as a
+                        SEPARATE button outside the main focus button
+                        (HTML doesn't allow nested buttons). For guests
+                        we render a small inline GuestPrompt-style link
+                        explaining why the action is blocked + how to
+                        unblock — never a silent disable (project rule).
+                        For the user's OWN row we hide the button (you
+                        can't add yourself to your own team).
+                      */}
+                      {!isSelf && (
+                        <div className="px-3 pb-3 -mt-1 flex items-center justify-end">
+                          {teamHandlers ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                                setTeamMenuFor({ creator, anchorRect: rect })
+                              }}
+                              className={`inline-flex items-center gap-1.5 text-[11px] rounded-lg px-2.5 py-1 border transition-colors ${
+                                inAnyTeam
+                                  ? 'bg-cyan-400/15 border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/25'
+                                  : 'bg-white/[0.03] border-white/10 text-white/70 hover:bg-white/[0.08] hover:text-white hover:border-white/20'
+                              }`}
+                              title={
+                                inAnyTeam
+                                  ? `${creator.display_name || creator.username} כבר בצוות שלך — לחצ/י לעריכה`
+                                  : `הוסף/י את ${creator.display_name || creator.username} לאחד הצוותים שלך`
+                              }
+                              aria-label={
+                                inAnyTeam
+                                  ? `נהל את החברות של ${creator.display_name || creator.username} בצוותים שלך`
+                                  : `הוסף את ${creator.display_name || creator.username} לצוות`
+                              }
+                              aria-haspopup="menu"
+                              aria-expanded={teamMenuFor?.creator.id === creator.id}
                             >
-                              {t}
-                            </span>
-                          ))}
+                              <UserPlus className="w-3 h-3" />
+                              <span>{inAnyTeam ? 'בצוות שלך' : 'הוסף לצוות'}</span>
+                            </button>
+                          ) : !isAuthenticated ? (
+                            <a
+                              href="/?auth=login&reason=team"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 text-[11px] text-white/45 hover:text-cyan-300 transition-colors"
+                              title="הירשמ/י כדי לבנות צוותים מהיוצרים על המפה — ההרשמה חינמית"
+                              aria-label={`התחבר/י כדי להוסיף את ${creator.display_name || creator.username} לצוות`}
+                            >
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              <span>התחבר/י לבניית צוותים</span>
+                            </a>
+                          ) : null}
                         </div>
                       )}
-                      {creator.looking_for_tags && creator.looking_for_tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {creator.looking_for_tags.slice(0, 3).map((t) => (
-                            <span
-                              key={t}
-                              className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
-                            >
-                              מחפש/ת: {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </button>
+                    </div>
                   )
                 })
               )}
@@ -1157,6 +1309,26 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
           lng={pendingLocation.lng}
           userId={currentUserId!}
           onSuccess={handleLocationSaved}
+        />
+      )}
+
+      {/*
+        Add-to-team menu (0.11.41) — rendered at the page level (not
+        nested inside the list row) so it can use position:fixed
+        coordinates without being clipped by the right-column's
+        overflow-y-auto scroller. The menu accepts the anchor's
+        bounding rect and positions itself relative to the viewport.
+      */}
+      {teamMenuFor && teamHandlers && (
+        <AddToTeamMenu
+          creatorId={teamMenuFor.creator.id}
+          creatorName={teamMenuFor.creator.display_name || teamMenuFor.creator.username}
+          teams={teamHandlers.teams}
+          anchorRect={teamMenuFor.anchorRect}
+          onClose={handleCloseTeamMenu}
+          onAddToTeam={handleAddToTeam}
+          onRemoveFromTeam={handleRemoveFromTeam}
+          onCreateTeamAndAdd={handleCreateTeamAndAdd}
         />
       )}
     </div>

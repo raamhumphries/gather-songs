@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/sb/server'
-import { CreatorMap } from '@/c/map/CreatorMap'
-import type { MapCreator } from '@/t/database'
+import { MapPageClient } from '@/c/map/MapPageClient'
+import type { MapCreator, CreatorTeamWithMembers, TeamColor } from '@/t/database'
 
-// Type definition for the raw query result
+// Type definition for the raw creators query result
 type ProfileMapData = {
   id: string
   username: string
@@ -31,15 +31,43 @@ type SelfMapData = {
   city: string | null
 }
 
+// Raw shape returned by the nested-select for creator_teams. Coupled to
+// the .select() call below - if you change one, change the other.
+type RawTeamRow = {
+  id: string
+  owner_id: string
+  name: string
+  color: TeamColor | null
+  position: number
+  created_at: string
+  updated_at: string
+  members?: Array<{
+    creator_id: string
+    added_at: string
+    note: string | null
+    profile: {
+      id: string
+      username: string
+      display_name: string | null
+      avatar_url: string | null
+      city: string | null
+      expertise_tags?: { tag: string }[] | null
+    } | null
+  }> | null
+}
+
 export default async function MapPage() {
   const supabase = await createClient()
 
   // Get current user
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Fetch the public-map dataset and the current user's own profile in
-  // parallel — they're independent queries.
-  const [creatorsRes, selfRes] = await Promise.all([
+  // Fetch creators (public), the current user's own profile, AND the
+  // user's teams (private) in parallel. All three are independent
+  // queries, so we kick them off together. RLS on creator_teams /
+  // creator_team_members ensures the teams query returns ONLY the
+  // current user's rows; for a guest we skip the query entirely.
+  const [creatorsRes, selfRes, teamsRes] = await Promise.all([
     supabase
       .from('profiles')
       .select(`
@@ -64,14 +92,31 @@ export default async function MapPage() {
           .eq('id', user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    user
+      ? supabase
+          .from('creator_teams')
+          .select(`
+            *,
+            members:creator_team_members(
+              creator_id, added_at, note,
+              profile:profiles(
+                id, username, display_name, avatar_url, city,
+                expertise_tags:profile_expertise_tags(tag)
+              )
+            )
+          `)
+          .order('position', { ascending: true })
+          .order('created_at', { ascending: true })
+      : Promise.resolve({ data: null }),
   ]) as [
     { data: ProfileMapData[] | null },
     { data: SelfMapData | null },
+    { data: RawTeamRow[] | null },
   ]
 
   // NOTE: Postgres `numeric`/`decimal` columns (map_lat, map_lng) are
   // serialized by Supabase as STRINGS. Leaflet needs real numbers, so we
-  // coerce here — otherwise markers land at NaN and nothing shows on the map.
+  // coerce here - otherwise markers land at NaN and nothing shows on the map.
   const creators: MapCreator[] = ((creatorsRes.data ?? []) as ProfileMapData[])
     .map((p) => ({
       id: p.id,
@@ -89,7 +134,7 @@ export default async function MapPage() {
     // Drop any rows whose coordinates didn't parse to finite numbers.
     .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
 
-  // Build the current user's own location object — same numeric coercion
+  // Build the current user's own location object - same numeric coercion
   // as above; null when the user is anonymous or hasn't placed a pin.
   const selfRaw = selfRes.data
   let currentUserMapLocation: { lat: number; lng: number; label: string | null } | null = null
@@ -105,17 +150,48 @@ export default async function MapPage() {
     }
   }
 
+  // Normalize the team rows - flatten expertise_tags arrays of {tag}
+  // objects to plain string arrays so the rest of the codebase sees
+  // CreatorTeamWithMembers verbatim. NB: the same normalization is also
+  // implemented client-side (in MapPageClient.refreshTeams) so a later
+  // realtime/refresh path can rebuild without going through the server.
+  const initialTeams: CreatorTeamWithMembers[] = (teamsRes.data ?? []).map((row) => ({
+    id: row.id,
+    owner_id: row.owner_id,
+    name: row.name,
+    color: row.color,
+    position: row.position,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    members: (row.members ?? []).map((m) => ({
+      creator_id: m.creator_id,
+      added_at: m.added_at,
+      note: m.note,
+      profile: m.profile
+        ? {
+            id: m.profile.id,
+            username: m.profile.username,
+            display_name: m.profile.display_name,
+            avatar_url: m.profile.avatar_url,
+            city: m.profile.city,
+            expertise_tags: (m.profile.expertise_tags ?? []).map((t) => t.tag),
+          }
+        : null,
+    })),
+  }))
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-white">מפת יוצרים</h1>
         <p className="text-white/50 mt-1">גלה יוצרים ישראלים לפי מיקום, מומחיות והעדפות</p>
       </div>
-      <CreatorMap
+      <MapPageClient
         creators={creators}
         currentUserId={user?.id || null}
         isAuthenticated={!!user}
         currentUserMapLocation={currentUserMapLocation}
+        initialTeams={initialTeams}
       />
     </div>
   )

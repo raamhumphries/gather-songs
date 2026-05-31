@@ -1,6 +1,7 @@
 # 🎵 Gather Songs — Full Setup Guide
-Version 0.11.40 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+Version 0.11.41 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
+> ✨ **Update 0.11.41:** Two product items in one release. (1) **Team Selection on the Creator Map** — every signed-in user can now collect creators off the `/map` page into private *team cards* below the map. Each card has a header `+` button (creates a new empty team), a `⋯` menu (rename / recolor / delete), and per-member chips with a remove `×`. Each row in the creator list got a new "+ לצוות" pill that opens a small popover listing all your teams (✓ for "already in", `+` for "add", plus a "צוות חדש" footer to create-and-add in one shot). The whole flow is **click-only — no drag-and-drop** (WCAG 2.2 SC 2.5.7 satisfied by construction), and the data is **private** — added creators receive no notification, no one else can see anyone's teams (enforced by RLS on the new `creator_teams` / `creator_team_members` tables). (2) **Bug fix from 0.11.40:** the map legend no longer overlaps the filter panel when it's expanded — the legend moved from the bottom-left corner to the right-side stack alongside the self-controls / register prompt, where the filter panel's vertical sweep can't reach it. **Manual op required**: run `db/m010_creator_teams.sql` once for every existing environment before deploying — see the migration table below.
 > ✨ **Update 0.11.40:** Three product items in one release. (1) **Song upload-date integrity** — every song page now shows a visible Hebrew upload date ("הועלה בתאריך 30/05/2026") alongside the relative form, AND the `created_at` / `owner_id` columns on `songs` are now LOCKED at the DB level (new migration `m009`) so no client write path can rewrite them. (2) **Distance filter on the creator map** — pick a reference point (your profile location, or a point you click on the map) and a 1–50 km radius; the markers and creator list narrow to only those inside the circle. (3) **Fixed:** the "סינון יוצרים" pill no longer sits on top of Leaflet's +/- zoom buttons. **Manual op required**: run `db/m009_lock_song_immutable_fields.sql` once for every existing environment before deploying — see the migration table below.
 > ✨ **Update 0.11.39:** Support email moved from the placeholder `contact@gather-songs.com` to **`raamhumphries@gmail.com`** (the maintainer's actual inbox), updated in `/contact` and `/tos`. Also: visible **BETA** status — a compact gradient pill next to the brand wordmark in the navbar AND footer, plus a Hebrew explanation line in the footer ("האתר בגרסת BETA — פיצ'רים, ממשק ותהליכים עשויים להשתנות..."). Pure client-side; no DB / env / build changes.
 > 🚨 **Hotfix 0.11.38:** 0.11.37 deployed with an invalid raster tile URL (`/dark_matter/` is a vector-only path on CARTO; only `dark_all` works for raster PNGs) — `/map` rendered pitch black. Reverted to `/dark_all/` (the slate-lift CSS filter is unchanged and now works correctly). Also: new dedicated **`/contact`** page — the footer's "צרו קשר" link previously bounced users to `/about` by mistake. Pure client-side fix; no DB / env / build changes.
@@ -24,7 +25,7 @@ Version 0.11.40 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 **SQL Editor → New query** → open `db/schema.sql` → copy all → **Run**
 
 ### 1.3 Run Migrations
-After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`+`m009`; upgrading from 0.11.39: only `m009`):
+After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`+`m009`+`m010`; upgrading from 0.11.40: only `m010`):
 
 | File | Purpose |
 |---|---|
@@ -36,7 +37,8 @@ After the schema, run **each** `db/m*.sql` file **separately** in order (fresh i
 | `m006_messages_realtime.sql` | Realtime for messages table (0.11.31) |
 | `m007_message_notification_trigger.sql` | Auto-creates a notification for each incoming message (0.11.32) |
 | `m008_notifications_realtime.sql` | Realtime for notifications table (0.11.32) |
-| **`m009_lock_song_immutable_fields.sql`** | **New in 0.11.40** — BEFORE UPDATE trigger that silently restores `songs.created_at` and `songs.owner_id` from the OLD row, so no client write path can rewrite the upload date or transfer ownership. |
+| `m009_lock_song_immutable_fields.sql` | New in 0.11.40 — BEFORE UPDATE trigger that silently restores `songs.created_at` and `songs.owner_id` from the OLD row, so no client write path can rewrite the upload date or transfer ownership. |
+| **`m010_creator_teams.sql`** | **New in 0.11.41** — adds `creator_teams` and `creator_team_members` tables with full RLS (owner-only) and an owner-lock trigger. Backs the new Team Selection feature on the Creator Map. |
 
 > All migrations are idempotent — safe to run again in an existing environment.
 

@@ -1,4 +1,56 @@
-# Installation and Setup Guide — Gather Songs v0.11.40
+# Installation and Setup Guide — Gather Songs v0.11.41
+
+## ✨ Update 0.11.41 — Team Selection on the Creator Map + legend overlap fix
+
+> **One new DB migration (`m010`). No env changes. No deploy-pipeline change.**
+> Two coordinated items:
+>
+> 1. **Team Selection on the Creator Map.** Every signed-in user can now
+>    collect creators off the `/map` page into private *team cards*
+>    below the map. Each team has:
+>    - A name (default `"הצוות שלי"` for the first, `"צוות N"` for the
+>      next), an optional accent color (cyan / violet / lime / amber /
+>      pink — rotates by default), and a stable display order.
+>    - A header `+` button in the top-right corner of every team card,
+>      per spec — it creates a NEW empty team (not "add member to this
+>      team"; for that, use the per-row "+ לצוות" button on the creator
+>      list to the right of the map).
+>    - A `⋯` action menu (rename inline / change color / delete with
+>      confirm).
+>    - Per-member chips with the creator's avatar + a `×` to remove.
+>
+>    The "+ לצוות" button on each creator-list row opens a popover
+>    listing all your teams. `✓` next to a team means the creator is
+>    already in it (clicking the row removes); `+` means add. A "צוות
+>    חדש" footer creates a fresh team and adds the creator to it in one
+>    step. The whole flow is **click-only — no drag-and-drop** (WCAG
+>    2.2 SC 2.5.7 is satisfied by construction since there is no drag
+>    to provide an alternative for).
+>
+>    **Privacy:** teams are owner-only. The new migration's RLS
+>    policies (`creator_teams_select_own`, etc.) ensure no one — not
+>    even creators who were added to a team — can see anyone else's
+>    teams. No notification is generated when a creator is added.
+>
+> 2. **Map legend overlap fix.** The 0.11.40 distance filter introduced
+>    a tall expandable panel in the top-left of the map. On shorter
+>    viewports its `max-h-[70vh]` reached down far enough to overlap
+>    the bottom-left legend, partially hiding it. The legend has now
+>    moved to the right-side stack (combined with the existing
+>    self-controls / register prompt), where the filter panel's
+>    vertical sweep can't reach it. The two right-side stacks (search
+>    at top, legend + self-controls at bottom) never overlap because
+>    the map is at least 460px tall.
+>
+> **One manual op required** before deploying: in the Supabase SQL
+> Editor, run `db/m010_creator_teams.sql` for every existing
+> environment (production + any staging). It's idempotent — safe to
+> re-run. Then pull the code and deploy as usual. The migration
+> creates 2 tables (`creator_teams`, `creator_team_members`), 3
+> indexes, 2 triggers (`updated_at` + `owner_id` lock), and 8 RLS
+> policies. Verification SELECTs are included at the end of the file.
+
+---
 
 ## ✨ Update 0.11.40 — Song upload-date integrity + map distance filter + zoom-button overlap fix
 

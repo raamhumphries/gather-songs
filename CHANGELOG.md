@@ -1,5 +1,153 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.40 | Project: gather-songs.com
+> Current version: 0.11.41 | Project: gather-songs.com
+
+---
+
+## [0.11.41] — 2026-05-31 — Team Selection on the Creator Map + legend overlap fix
+
+### 🎯 What Was Requested
+
+1. **Bug fix from 0.11.40.** The 0.11.40 release added a distance
+   filter on the creator map. Opening the filter panel revealed a
+   regression: the panel grew tall enough to overlap (and partially
+   hide) the map legend in the bottom-left corner. Move the legend to
+   a non-interfering position on the right side of the map.
+2. **Team Selection on the Creator Map.** Let signed-in users collect
+   creators off the `/map` page into private *team cards*:
+   - Allow adding creators from the map into a "My Team" card.
+   - Allow creating additional team cards via a `+` button in the
+     top-right corner of each card.
+   - If drag-and-drop is used, provide a non-drag alternative for WCAG
+     2.2 compliance.
+
+### 🔧 What Changed (root causes + fix)
+
+**1. Legend overlap — moved to the right-side stack**
+
+*Root cause:* In 0.11.40 the legend was anchored to `bottom-4 left-4`
+while the filter pill + its expandable panel grew downward in the same
+left column. The panel's `max-h-[70vh]` constraint plus its `overflow-y-auto`
+inner scroller meant that on a viewport where the panel needed more
+than ~60% of the column height it visually overlapped the legend below.
+
+*Fix:* Combined the legend + self-controls into a single bottom-right
+stack in `CreatorMap.tsx`. The filter panel lives entirely in the left
+column, the map search lives in the top-right corner, and the legend
++ self-controls share the bottom-right corner — the two right-side
+stacks (search at top, this one at bottom) cannot overlap because the
+map is at least 460px tall. The right-side stack uses
+`flex-col items-end` with `maxWidth: 'min(60%, 320px)'` so it never
+crowds the map on either narrow or wide viewports.
+
+**2. Team Selection — new private feature, end to end**
+
+*DB (new migration `db/m010_creator_teams.sql`):* introduces
+`creator_teams` (id, owner_id, name [CHECK length 1–60], color [CHECK
+in cyan/violet/lime/amber/pink, NULL allowed], position, created_at,
+updated_at) and `creator_team_members` (team_id, creator_id, added_at,
+note [CHECK length ≤ 200], composite PK). The same two `updated_at` +
+`owner_id`-lock trigger pattern as `m009` is applied to `creator_teams`
+(new `lock_creator_team_owner()` function); the lock prevents a buggy
+or malicious client from silently transferring ownership of a team via
+UPDATE. Three indexes (`idx_creator_teams_owner` covering
+`(owner_id, position)`, plus per-table FK indexes on
+`creator_team_members`) cover the actual queries the app issues. RLS is
+strict owner-only on both tables: 8 policies total — SELECT / INSERT /
+UPDATE / DELETE on `creator_teams` gated on `auth.uid() = owner_id`;
+the same four verbs on `creator_team_members` gated via a JOIN to
+`creator_teams.owner_id`. There is NO public SELECT — no one (not even
+the creator who was added to a team) can see anyone else's teams. The
+migration is idempotent (CREATE TABLE IF NOT EXISTS, DROP POLICY IF
+EXISTS + CREATE POLICY, CREATE OR REPLACE FUNCTION) and reversible
+(documented at the top of the file). The same schema was also merged
+into `db/schema.sql` so fresh installs don't need a separate migration
+step.
+
+*Types (`src/t/database.ts`):* added `TeamColor`, `CreatorTeam`,
+`CreatorTeamMember`, and a joined `CreatorTeamWithMembers` (matches
+the nested-select shape used on the page). Added the two new tables
+to `Database['public']['Tables']` with narrow `Update` rows that
+exclude `owner_id` (locked by trigger) and `team_id` / `creator_id`
+on the join table (composite PK, immutable by design).
+
+*UI — Architecture:* introduced a new client wrapper
+`src/c/map/MapPageClient.tsx` that owns the canonical teams state.
+This wrapper renders BOTH the existing `<CreatorMap />` (passing it a
+narrow set of team-mutation handlers + the user's team list for the
+per-row "+ לצוות" button) and an internal `<TeamsPanel />` that renders
+the team cards. Hoisting the state to this single owner keeps the map
+and the teams panel from drifting. Server-side, `src/app/map/page.tsx`
+now fetches the user's teams as a third parallel query (skipped for
+guests) and seeds the wrapper with `initialTeams`.
+
+*UI — Components:*
+- `src/c/map/AddToTeamMenu.tsx` — small popover anchored to the
+  per-row "+ לצוות" button (via `position: fixed` + the anchor's
+  `getBoundingClientRect()` — rendered at the page level so the
+  right-column's `overflow-y-auto` scroller can't clip it). Lists every
+  team with `✓` (already a member; click removes) or `+` (not a
+  member; click adds). Has a "צוות חדש" footer that takes a name and
+  creates-and-adds in one operation. Closes on outside click and
+  Escape; resets internal state when `creatorId` prop changes.
+- `src/c/map/TeamCard.tsx` — single team card. Header has color dot +
+  name + member-count badge + `⋯` menu + `+` button. Per spec the
+  `+` button sits in the top-right corner of the card and creates a
+  brand-new empty team. The `⋯` menu has Rename (inline `<input>`),
+  Recolor (submenu of the 5-color palette with Hebrew labels), and
+  Delete (with confirm dialog spelling out the member count). Member
+  chips are `<li>` elements with avatar + name + 2-tag preview + a
+  remove `×`; they link to the creator's profile page.
+- The creator-list rows in `CreatorMap.tsx` were restructured from a
+  single wrapping `<button>` to a `<div>` with TWO nested buttons
+  (focus map + add-to-team) because HTML disallows nested buttons.
+  The new "+ לצוות" pill renders cyan-filled when the creator is
+  already in any team, ghost-style otherwise. Hidden on the user's
+  own row (you can't add yourself to your own team). For guests
+  it's replaced with a small "התחבר/י לבניית צוותים" link to
+  `/?auth=login&reason=team` (new reason value mapped in
+  `AuthModalTrigger.tsx`).
+
+*Behavior:*
+- All writes use the project's `as never` cast convention.
+- Mutations are optimistic in-memory then synced — on error the local
+  state is rolled back by re-fetching from Supabase rather than
+  diffing (simpler and fine at this list size).
+- Adding a creator to a team does NOT generate a notification. The
+  Hebrew copy on the teams panel + guest banner spells this out
+  explicitly ("החברים שמתווספים לא מקבלים התראה — זו רשימה פרטית שלך").
+- Drag-and-drop is intentionally NOT used. The button-only flow
+  satisfies WCAG 2.2 Success Criterion 2.5.7 (Dragging Movements) by
+  absence of drag — no alternative is required because no drag exists.
+
+### 📁 Files
+
+**New (5):**
+- `db/m010_creator_teams.sql`
+- `src/c/map/AddToTeamMenu.tsx`
+- `src/c/map/TeamCard.tsx`
+- `src/c/map/MapPageClient.tsx`
+- `INSTALL_GUIDE_v0.11.41.md` (renamed from `_v0.11.40.md`, new 0.11.41 section prepended)
+
+**Modified (7):**
+- `db/schema.sql` (new tables + indexes + triggers + RLS for fresh installs)
+- `src/t/database.ts` (4 new types + 2 new Database table entries)
+- `src/c/auth/AuthModalTrigger.tsx` (new `reason='team'` mapping)
+- `src/c/map/CreatorMap.tsx` (legend moved to right; new `teamHandlers` prop; per-row "+ לצוות" button; nested-button restructure)
+- `src/app/map/page.tsx` (teams now fetched in parallel; renders new `MapPageClient` wrapper)
+- `README.md` (version bump, new top banner, migration table row, run-order line)
+- `CHANGELOG.md` (this entry)
+
+### 🚀 Deploy Steps
+
+1. In Supabase SQL Editor, run `db/m010_creator_teams.sql` for every
+   environment (production + staging). The included verification
+   SELECTs at the end of the file confirm tables, RLS, policies and
+   triggers are all in place.
+2. Pull the code and deploy as usual (`npx opennextjs-cloudflare build`
+   → Cloudflare Workers).
+
+No environment-variable changes, no Storage policy changes, no auth
+provider changes.
 
 ---
 
