@@ -73,6 +73,7 @@ export interface Song {
   contract_type: ContractType
   youtube_url: string | null
   spotify_url: string | null
+  suno_url: string | null
   cover_url: string | null
   is_public: boolean
   play_count: number

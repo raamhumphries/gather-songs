@@ -2,17 +2,18 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Play, Pause, Volume2, VolumeX, SkipBack, SkipForward } from 'lucide-react'
-import { formatDuration, getYouTubeEmbedUrl, getSpotifyEmbedUrl } from '@/lib/utils'
+import { formatDuration, getYouTubeEmbedUrl, getSpotifyEmbedUrl, getSunoEmbedUrl } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
 interface SongPlayerProps {
   audioUrl?: string | null
   youtubeUrl?: string | null
   spotifyUrl?: string | null
+  sunoUrl?: string | null
   title: string
 }
 
-export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, title }: SongPlayerProps) {
+export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, title }: SongPlayerProps) {
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -59,6 +60,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, title }: SongPlay
 
   const youtubeEmbed = youtubeUrl ? getYouTubeEmbedUrl(youtubeUrl) : null
   const spotifyEmbed = spotifyUrl ? getSpotifyEmbedUrl(spotifyUrl) : null
+  const sunoEmbed = sunoUrl ? getSunoEmbedUrl(sunoUrl) : null
 
   return (
     <div className="space-y-4">
@@ -83,6 +85,21 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, title }: SongPlay
           allow="encrypted-media"
           className="w-full rounded-xl"
           height="152"
+        />
+      )}
+
+      {/* Suno embed (0.11.45). Renders Suno's own audio-player chrome
+          inside an iframe — same additive pattern as Spotify (does not
+          suppress the native audio player when an MP3 was also
+          uploaded; the creator chose to attach both). */}
+      {sunoEmbed && (
+        <iframe
+          src={sunoEmbed}
+          title={title}
+          allow="encrypted-media; autoplay"
+          loading="lazy"
+          className="w-full rounded-xl"
+          height="160"
         />
       )}
 
@@ -148,7 +165,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, title }: SongPlay
         </div>
       )}
 
-      {!audioUrl && !youtubeEmbed && !spotifyEmbed && (
+      {!audioUrl && !youtubeEmbed && !spotifyEmbed && !sunoEmbed && (
         <div className="glass rounded-2xl p-8 text-center text-white/40">
           <p>אין קובץ אודיו זמין להאזנה</p>
         </div>

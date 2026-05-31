@@ -31,6 +31,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     contract_type: 'A' as ContractType,
     youtube_url: '',
     spotify_url: '',
+    suno_url: '',
     is_public: true,
   })
   const [tags, setTags] = useState<string[]>([])
@@ -349,6 +350,15 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
               <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input value={form.spotify_url} onChange={(e) => set('spotify_url', e.target.value)} placeholder="https://open.spotify.com/track/..." className={`${inputClass} pr-9`} />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm text-white/60 mb-1">Suno</label>
+            <div className="relative">
+              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              <input value={form.suno_url} onChange={(e) => set('suno_url', e.target.value)} placeholder="https://suno.com/song/..." className={`${inputClass} pr-9`} dir="ltr" />
+            </div>
+            <p className="text-[11px] text-white/30 mt-1">העתק את הקישור משיר ב-Suno ויובא ישירות לכאן.</p>
           </div>
 
           <div className="flex gap-3">

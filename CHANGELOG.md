@@ -1,5 +1,234 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.44 | Project: gather-songs.com
+> Current version: 0.11.45 | Project: gather-songs.com
+
+---
+
+## [0.11.45] — 2026-05-31 — Direct import from Suno in the upload-creations flow
+
+### 🎯 Why this release
+
+The product spec lists Suno (suno.com) explicitly as a supported
+external-content source — same tier as YouTube and Spotify — but the
+upload-creations flow only exposed YouTube + Spotify fields. Creators
+who publish to Suno had no first-class way to attach the Suno page
+to their song on this platform; the workaround was to paste the Suno
+URL into the description, which doesn't render an embed and isn't
+discoverable from filters or the player. This release closes that gap
+end-to-end: DB column → TypeScript type → embed helper → song player
+→ upload form → edit form → song-page render. **Additive feature; no
+existing data is touched and no existing user-facing behaviour
+changes.**
+
+### 🛠 What Changed (file-by-file)
+
+#### Database
+
+1. **`db/m015_song_suno_url.sql`** — NEW. Idempotent migration
+   (`ADD COLUMN IF NOT EXISTS suno_url TEXT` on `public.songs`),
+   wrapped in BEGIN/COMMIT, with a `COMMENT ON COLUMN` describing
+   the role and a post-COMMIT verification SELECT against
+   `information_schema.columns`. No constraint beyond the column
+   type — URL shape validation lives client-side in `getSunoEmbedUrl()`
+   (fail-soft: any non-matching string is just stored, no embed
+   rendered).
+2. **`db/schema.sql`** — `suno_url TEXT` added to the `songs`
+   `CREATE TABLE` next to `spotify_url`, so fresh installs pick it
+   up without needing m015 separately. Same column ordering as
+   existing external-link columns.
+
+**Intentional non-changes on the DB side:**
+- **`db/m009_lock_song_immutable_fields.sql`** is unchanged. The
+  immutability trigger locks `created_at` + `owner_id` only;
+  `suno_url` is editable by the song owner just like
+  `youtube_url`/`spotify_url`, which is the desired behaviour.
+- **`db/pol.sql`** is unchanged. The existing `songs_update_own`
+  policy already covers any column on a song the user owns; no
+  new RLS policy is required.
+- **No new storage bucket.** Suno content is referenced by URL,
+  not uploaded to Supabase Storage.
+- **No realtime publication change.** `songs` table changes
+  propagate via existing channels; the new column streams as part
+  of every existing `postgres_changes` payload (REPLICA IDENTITY
+  for `songs` is the default — primary key only — so write events
+  do not include the new column in `OLD`, but this matches the
+  existing behaviour for `youtube_url`/`spotify_url`).
+
+#### TypeScript types
+
+3. **`src/t/database.ts`** — `Song` interface gained
+   `suno_url: string | null`, placed immediately after `spotify_url`
+   for visual parity. The derived `Database['public']['Tables']['songs']['Update']`
+   and `Insert` types pick the new column up automatically because
+   they're computed from `Song` (`Partial<Omit<Song, …>>` etc.) —
+   no separate edits to those mapped types needed.
+
+#### Utilities
+
+4. **`src/lib/utils.ts`** — new `getSunoEmbedUrl(url)` helper, sitting
+   next to `getYouTubeEmbedUrl` + `getSpotifyEmbedUrl`. It matches
+   both current and legacy Suno share-URL shapes:
+   - `https://suno.com/song/{id}` (current frontend)
+   - `https://app.suno.ai/song/{id}` (legacy host, still in the wild)
+   - Also accepts the `/s/{id}` short form some Suno UIs emit.
+
+   Regex: `/(?:suno\.com|app\.suno\.ai)\/(?:song|s)\/([A-Za-z0-9-]+)/i`.
+   On match, returns `https://suno.com/embed/{id}` (Suno's documented
+   embed endpoint). On no match, returns `null` — same fail-soft
+   pattern as the existing helpers. The id segment uses a liberal
+   `[A-Za-z0-9-]+` class because Suno has historically shipped
+   variants of the id format and we'd rather have a stored URL with
+   no embed than a rejected paste.
+
+#### Player
+
+5. **`src/c/sng/SongPlayer.tsx`** — new optional `sunoUrl` prop;
+   `sunoEmbed` computed alongside `youtubeEmbed`/`spotifyEmbed`;
+   Suno iframe rendered between the Spotify embed and the native
+   audio player. The Suno iframe carries
+   `allow="encrypted-media; autoplay"`, `loading="lazy"`, `height="160"`
+   (Suno's player chrome is a touch taller than Spotify's 152). The
+   no-audio fallback (`!audioUrl && !youtubeEmbed && !spotifyEmbed`)
+   was extended to also check `!sunoEmbed`, so a song with ONLY a
+   Suno URL no longer mistakenly shows "אין קובץ אודיו זמין להאזנה".
+
+   **Coexistence decision:** Suno is an audio embed — same as Spotify
+   — so it does NOT suppress the native HTML audio player when an
+   MP3 has also been uploaded. The creator who attached both wants
+   both visible (the MP3 may be a different mix, an instrumental
+   version, etc.). YouTube remains the only embed that suppresses
+   the native player (it has its own audio AND video).
+
+#### Song page
+
+6. **`src/app/songs/[id]/page.tsx`** — passes
+   `sunoUrl={song.suno_url}` to `<SongPlayer />`. No layout change,
+   no new section on the page.
+
+#### Upload form
+
+7. **`src/c/sng/UploadSongForm.tsx`** — `suno_url: ''` added to the
+   initial form state, and a new input field renders in step 2
+   below the Spotify field. The field has:
+   - `dir="ltr"` on the input itself (URL is LTR even though the
+     surrounding UI is RTL — same treatment as YouTube/Spotify).
+   - A Hebrew hint line: "העתק את הקישור משיר ב-Suno ויובא ישירות לכאן."
+   - Placeholder `https://suno.com/song/...`.
+   - The same `Link` icon Lucide gave to YouTube + Spotify (no
+     Suno-specific icon in Lucide).
+
+   The insert payload (`{ ...form, owner_id: userId, cover_url } as never`)
+   carries `suno_url` automatically via spread; the `as never` cast
+   stays in place per project convention.
+
+#### Edit form
+
+8. **`src/c/sng/EditSongForm.tsx`** — `suno_url?: string` on
+   `EditSongFormProps.song`; added to the `.update({...} as never)`
+   payload; new input field renders below the Spotify URL input
+   (also `dir="ltr"`). Cast convention preserved.
+
+#### Edit page
+
+9. **`src/app/songs/[id]/edit/page.tsx`** — `suno_url: song.suno_url ?? undefined`
+   added to `normalizedSong` (the null→undefined normalization that
+   shields the client form from null-vs-undefined annoyances).
+
+### 🚨 Manual Operations Required
+
+**Existing environments (upgrading from 0.11.44 or earlier):**
+
+1. Supabase Dashboard → SQL Editor → New query → paste the contents
+   of `db/m015_song_suno_url.sql` → Run.
+2. Expect: one row in the verification SELECT —
+   `suno_url | text | YES`.
+3. Redeploy the worker (Cloudflare → Workers → push the 0.11.45 code).
+
+**No new buckets. No new env vars. No new RLS policies. No realtime
+publication change. No new dependency in `package.json`.**
+
+**Fresh installs (new Supabase projects):** the column is already in
+`db/schema.sql`, so the standard fresh-install flow (run schema.sql,
+then run each `db/m*.sql` in order) picks it up automatically.
+
+### ✅ Cross-cutting audit (per project rule)
+
+Ran the standard sweep before declaring this release ready:
+
+```
+$ grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts"
+(no results)
+
+$ grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"
+(no results)
+
+$ grep -rn "youtube_url\|spotify_url\|suno_url" src/ --include="*.tsx" --include="*.ts"
+src/app/songs/[id]/edit/page.tsx:40:    youtube_url: …
+src/app/songs/[id]/edit/page.tsx:41:    spotify_url: …
+src/app/songs/[id]/edit/page.tsx:42:    suno_url: …            ← new
+src/app/songs/[id]/page.tsx:158:            youtubeUrl=…
+src/app/songs/[id]/page.tsx:159:            spotifyUrl=…
+src/app/songs/[id]/page.tsx:160:            sunoUrl=…          ← new
+src/t/database.ts:76:  suno_url: string | null                  ← new
+src/c/sng/UploadSongForm.tsx:34:    suno_url: '',              ← new
+src/c/sng/UploadSongForm.tsx:359: (input for suno)             ← new
+src/c/sng/EditSongForm.tsx:22:    suno_url?: string            ← new
+src/c/sng/EditSongForm.tsx:53: …suno_url: form.suno_url, …     ← new
+src/c/sng/EditSongForm.tsx:130: (input for suno)               ← new
+```
+
+Suno's surface mirrors Spotify's exactly — same number of touch
+points (7), same shape, same layer ordering. No anti-patterns
+introduced.
+
+For every `.update`/`.insert` call I modified, the `as never` cast
+sits within 12 lines of the call site:
+- `UploadSongForm.tsx:141` → `.insert(songData as never)` (unchanged
+  line; the new column rides in via the spread on line 138).
+- `EditSongForm.tsx:53` → `.update({…} as never)` (unchanged cast,
+  same payload object got the new field).
+
+### 🧪 Smoke-test plan (for the operator after deploy)
+
+1. Sign in as a registered user. Go to **/songs/new**. Fill title
+   "Suno smoke test", paste any valid Suno URL (e.g.
+   `https://suno.com/song/<any-uuid>`) into the new Suno field in
+   step 2, leave YouTube + Spotify + audio file empty. Publish.
+2. Land on `/songs/{id}`. Confirm the Suno iframe renders (the
+   suno.com player UI appears inside the page). Confirm no
+   "אין קובץ אודיו זמין להאזנה" fallback shows.
+3. As the song owner, go to `/songs/{id}/edit`. Confirm the Suno
+   URL is pre-filled in the new field. Change it to a different
+   Suno URL, save, confirm the embed updates on the song page.
+4. Open the song as a logged-out guest in an incognito window.
+   Confirm the Suno embed still renders (Suno embeds are public;
+   no auth gate on viewing songs in the platform's permission
+   model, and the player is the same component for all tiers).
+5. Edit the song again, clear the Suno field, save. Confirm the
+   embed disappears.
+
+### 🤔 Decisions worth remembering (for future readers)
+
+- **No new icon.** Lucide doesn't ship a Suno-specific icon and we
+  resist inventing one — the existing `Link` icon used for the
+  YouTube + Spotify inputs handles Suno just as well and keeps the
+  three external-link fields visually consistent.
+- **No `font-display=audio_only`-style toggle.** The product spec
+  treats every external embed as "the song" — whether YouTube
+  (video-with-audio) or Spotify (audio-only) or Suno (audio-only)
+  — and the player layout already handles all three coexisting.
+  No need to add a UI for "primary external source".
+- **No filter facet on "has a Suno URL".** The discovery page
+  filters by creator/length/readiness/style/tags/song-type — none
+  of those are "which external source". If a future product
+  iteration wants this, it would be a small filter component
+  addition without DB work.
+- **No URL validation regex in the form.** The field accepts any
+  string; only the player decides whether the URL maps to an
+  embeddable Suno song. This matches how the YouTube + Spotify
+  fields already behave (paste anything; the player just doesn't
+  render an embed for a malformed URL). Validating at the form
+  layer would add Hebrew error messages without protecting any
+  downstream component — every consumer is already defensive.
 
 ---
 

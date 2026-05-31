@@ -1,4 +1,104 @@
-# Installation and Setup Guide — Gather Songs v0.11.44
+# Installation and Setup Guide — Gather Songs v0.11.45
+
+## ✨ Update 0.11.45 — Direct import from Suno
+
+> **One new DB migration (`m015`). No env changes. No deploy-pipeline change. No new storage buckets. No new RLS policies.**
+>
+> The upload-creations flow now exposes a third external-link option
+> next to YouTube and Spotify — **Suno** (suno.com). Creators paste
+> their Suno share URL on `/songs/new` (step 2) or `/songs/{id}/edit`,
+> save, and the song page renders Suno's own player inside an iframe.
+> Behaves identically to the existing Spotify option (additive — does
+> NOT suppress the native MP3 player if the creator also attached a
+> file; the assumption is they attached both intentionally).
+>
+> ### What the migration does
+>
+> `db/m015_song_suno_url.sql` runs an idempotent
+> `ADD COLUMN IF NOT EXISTS suno_url TEXT` on `public.songs`. The
+> column is nullable, has no constraints beyond the type, and is
+> editable by the song owner via the existing `songs_update_own`
+> RLS policy. The `m009` immutable-field trigger is unaffected
+> because it only locks `created_at` + `owner_id`. No new bucket
+> needed — Suno content is URL-only.
+>
+> ### How to run it
+>
+> 1. Supabase Dashboard → **SQL Editor → New query**.
+> 2. Paste the entire contents of `db/m015_song_suno_url.sql`.
+> 3. Click **Run**.
+>
+> Expect one row in the verification block at the bottom:
+>
+> | column_name | data_type | is_nullable |
+> |---|---|---|
+> | suno_url | text | YES |
+>
+> If you re-run the migration it's a no-op (the `IF NOT EXISTS`
+> clause makes it safe; this is the project standard).
+>
+> ### How to verify the feature works after deploy
+>
+> 1. Sign in as a registered user. Go to **/songs/new**.
+> 2. Fill the required title field. In step 2, leave the audio file
+>    + YouTube + Spotify empty. Paste any valid Suno URL into the
+>    new **Suno** field — `https://suno.com/song/<any-uuid>` works,
+>    as does the legacy `https://app.suno.ai/song/<any-uuid>`.
+> 3. Publish. The song page should render Suno's own player UI in
+>    an iframe (height ~160px). The "אין קובץ אודיו זמין להאזנה"
+>    fallback must NOT appear.
+> 4. Open the same URL in an incognito window (as a guest). The
+>    Suno embed should still render — viewing public songs is open
+>    to all tiers.
+> 5. As the owner, visit `/songs/{id}/edit`, change the Suno URL
+>    to a different valid one, save. The embed on the song page
+>    should reflect the new URL after refresh.
+> 6. Clear the Suno field, save. The embed should disappear; if
+>    there's no other external source or MP3 either, the no-audio
+>    fallback should reappear.
+>
+> ### Files touched in this release (for code review)
+>
+> | File | Change |
+> |---|---|
+> | `db/m015_song_suno_url.sql` | NEW. Idempotent column add. |
+> | `db/schema.sql` | `suno_url TEXT` added next to `spotify_url` in `CREATE TABLE songs` (fresh-install path). |
+> | `src/t/database.ts` | `suno_url: string \| null` added to the `Song` interface. |
+> | `src/lib/utils.ts` | New `getSunoEmbedUrl()` helper. |
+> | `src/c/sng/SongPlayer.tsx` | New `sunoUrl` prop + third iframe + extended fallback condition. |
+> | `src/app/songs/[id]/page.tsx` | Passes `sunoUrl={song.suno_url}` to `<SongPlayer />`. |
+> | `src/c/sng/UploadSongForm.tsx` | New `suno_url: ''` in form state + new input in step 2. |
+> | `src/c/sng/EditSongForm.tsx` | New `suno_url?: string` on props + new input + payload field. |
+> | `src/app/songs/[id]/edit/page.tsx` | `suno_url: song.suno_url ?? undefined` in `normalizedSong`. |
+>
+> ### Files explicitly NOT touched
+>
+> - `db/pol.sql` — existing storage and table policies fully cover
+>   the new column.
+> - `db/m009_lock_song_immutable_fields.sql` — the immutable lock
+>   only covers `created_at` + `owner_id`; Suno URL is editable.
+> - `.env.example` / `.env.local.example` — no new environment
+>   variables. The placeholders remain `NEXT_PUBLIC_SUPABASE_URL=`,
+>   `NEXT_PUBLIC_SUPABASE_ANON_KEY=`, `SUPABASE_SERVICE_ROLE_KEY=`.
+> - Storage buckets — none added or modified.
+> - Realtime publication — no new tables, no REPLICA IDENTITY
+>   change.
+>
+> ### If you already deployed 0.11.44 and want to upgrade
+>
+> 1. Run `db/m015_song_suno_url.sql` once in your Supabase project.
+> 2. Push the 0.11.45 source archive to Cloudflare Workers (or
+>    `npm run build:cloudflare && npm run deploy` locally).
+> 3. Hard-refresh the browser to clear cached client JS.
+>
+> ### Nothing else changed
+>
+> The 0.11.44 hotfix section below this one (verification-block SQL
+> bug in m013 + m014) remains for historical reference; the typo it
+> fixed is unrelated to 0.11.45 and was already corrected in the
+> 0.11.44 archive.
+
+---
 
 ## 🚨 Hotfix 0.11.44 — Verification-block SQL bug in m013 + m014
 

@@ -136,6 +136,7 @@ CREATE TABLE songs (
   -- EXTERNAL LINKS
   youtube_url      TEXT,
   spotify_url      TEXT,
+  suno_url         TEXT,
   -- MEDIA
   cover_url        TEXT,
   -- VISIBILITY

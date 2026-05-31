@@ -19,6 +19,7 @@ interface EditSongFormProps {
     contract_type: ContractType
     youtube_url?: string
     spotify_url?: string
+    suno_url?: string
     is_public: boolean
   }
   tags: string[]
@@ -49,7 +50,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       const { error: err } = await supabase.from('songs').update({
         title: form.title, description: form.description, lyrics: form.lyrics, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
-        youtube_url: form.youtube_url, spotify_url: form.spotify_url, is_public: form.is_public,
+        youtube_url: form.youtube_url, spotify_url: form.spotify_url, suno_url: form.suno_url, is_public: form.is_public,
       } as never).eq('id', form.id)
       if (err) throw err
 
@@ -123,6 +124,10 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       <div>
         <label className="block text-sm text-white/60 mb-1">Spotify URL</label>
         <input value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} />
+      </div>
+      <div>
+        <label className="block text-sm text-white/60 mb-1">Suno URL</label>
+        <input value={form.suno_url || ''} onChange={(e) => set('suno_url', e.target.value)} placeholder="https://suno.com/song/..." className={inputClass} dir="ltr" />
       </div>
 
       {/* Tags */}

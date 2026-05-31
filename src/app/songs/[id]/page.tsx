@@ -157,6 +157,7 @@ export default async function SongDetailPage({ params }: PageProps) {
             audioUrl={audioUrl}
             youtubeUrl={song.youtube_url}
             spotifyUrl={song.spotify_url}
+            sunoUrl={song.suno_url}
             title={song.title}
           />
 

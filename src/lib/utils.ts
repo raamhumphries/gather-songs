@@ -89,6 +89,33 @@ export function getSpotifyEmbedUrl(url: string): string | null {
   return null
 }
 
+// ──────────────────────────────────────────────────────────────
+// Suno embed (0.11.45)
+//
+// Suno share URLs come in two shapes today:
+//   - https://suno.com/song/{uuid}         (current frontend)
+//   - https://app.suno.ai/song/{uuid}      (legacy host, still in the wild)
+// Both expose the same song id (a UUID-shaped string with dashes).
+// Suno's embed endpoint is https://suno.com/embed/{id} and renders
+// the song's player UI inside an iframe (height ~160px is enough for
+// the controls; we use 160 in SongPlayer to match Spotify's chrome).
+//
+// The regex stays liberal on the id segment ([A-Za-z0-9-]+) because
+// Suno has shipped variants of the id format historically, and any
+// non-matching string just returns null — the upload form happily
+// stores the URL anyway, the page just won't render an embed for
+// invalid URLs (same fail-soft behaviour as the YouTube + Spotify
+// helpers above).
+// ──────────────────────────────────────────────────────────────
+
+export function getSunoEmbedUrl(url: string): string | null {
+  const match = url.match(
+    /(?:suno\.com|app\.suno\.ai)\/(?:song|s)\/([A-Za-z0-9-]+)/i,
+  )
+  if (match) return `https://suno.com/embed/${match[1]}`
+  return null
+}
+
 export function isExternalUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://')
 }
