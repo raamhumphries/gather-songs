@@ -1,4 +1,135 @@
-# Installation and Setup Guide — Gather Songs v0.11.45
+# Installation and Setup Guide — Gather Songs v0.11.46
+
+## ✨ Update 0.11.46 — Listening Mode on the song-discovery page
+
+> **NO new DB migration. NO env changes. NO deploy-pipeline change. NO new storage buckets. NO new RLS policies.**
+> **Pull the new code, redeploy, done.**
+>
+> A new **Listening Mode** is available on `/songs` (the song-discovery page). A toggle button labeled `מצב האזנה` appears in the toolbar above the grid; activating it pops a fixed-bottom glassmorphic radio-style player up from the bottom of the page. The player builds a randomised audio queue (Fisher–Yates shuffled, auto-advances on track end) from one of four sources, optionally narrowed by two micro-filters (genre + readiness):
+>
+> 1. **`תוצאות הסינון הנוכחי`** — songs currently shown on the page,
+>    respecting whatever filters the user picked from the sidebar.
+>    **Open to guests.**
+> 2. **`השירים השמורים שלי`** — songs the signed-in user has saved
+>    (the same set surfaced at `/favs`). **Registered users only.**
+> 3. **`מיוצרים שאהבתי`** — public songs by creators the user has
+>    saved at least one song from. **Registered users only.**
+> 4. **`מומלץ עבורי`** — public songs matching the *genres* OR
+>    *creators* of the user's saves, with already-saved songs filtered
+>    out. **Registered users only.**
+>
+> Guests who click on a personal source see a `<GuestPrompt>` banner
+> inside the panel — the same "registration is free and removes the
+> block" UX used by save / rate / team. The personal-source chip itself
+> is a link to `/?auth=login&reason=listen_personal` which opens the
+> auth modal with a matching Hebrew info banner.
+>
+> ### What's different on the server / DB side
+>
+> Nothing changes in the database. No migration, no schema edit, no
+> new RLS policy, no new bucket, no realtime publication change, no
+> env var, no Supabase Dashboard toggle. The only server-side touch is
+> that `src/app/songs/page.tsx` now widens the nested `song_files`
+> SELECT to include `file_path` (was previously just `id, file_type,
+> is_primary`). The previous projection was just narrower than what
+> the existing songs SELECT policy already returns — RLS is unchanged.
+>
+> Signed URLs for the audio files use the existing
+> `m002_public_song_files_select.sql` storage policy (in force since
+> 0.11.27): owners can read their own files; anyone — including
+> anonymous visitors — can read files attached to **public songs**.
+> That's exactly what the guest path for the `current` source needs.
+>
+> ### Audio source restriction (v1)
+>
+> Listening Mode plays **only songs with a primary `audio/*` file**.
+> Songs whose only source is a YouTube / Spotify / Suno URL aren't
+> queued — those iframes don't expose a reliable `ended` event for
+> auto-advance, which is the cornerstone of the listening-mode UX.
+> Those songs remain playable from their own song page (the iframe-
+> based `<SongPlayer />` in `src/c/sng/SongPlayer.tsx` still renders
+> all three). An inline `<Info>` line at the bottom of the expanded
+> Listening Mode panel says so explicitly so users aren't surprised.
+>
+> ### How to run the upgrade
+>
+> 1. Pull the new code (or paste the v0.11.46 archive into your repo).
+> 2. Push to Cloudflare Workers (Workers Builds picks it up
+>    automatically) or run `npm run build:cloudflare` + `npx
+>    opennextjs-cloudflare deploy` locally.
+> 3. **You're done.** No SQL to run, no Supabase Dashboard click, no
+>    env edit.
+>
+> Every previously-required manual op (m001 → m015) still stands.
+> Nothing is added in 0.11.46.
+>
+> ### How to verify the feature works after deploy
+>
+> 1. **Guest path** — open `/songs` in an incognito window (no
+>    auth cookie). Click `מצב האזנה`. The bottom player should
+>    appear; the source chip row should show `הסינון הנוכחי` selected
+>    and `שמורים` / `יוצרים שאהבתי` / `מומלץ` rendered as
+>    *links with a `(התחברות)` suffix*. Click play on the big cyan
+>    play button; a public song with an audio file should start playing.
+>    When that track ends, the player should advance to the next
+>    queue position automatically.
+> 2. **Registered path** — sign in. Save 2-3 songs from different
+>    creators (heart icon on a song card). Open `/songs`, activate
+>    Listening Mode, switch the source to `השירים השמורים שלי` — the
+>    player should rebuild the queue with exactly those songs.
+> 3. **Creators source** — switch to `מיוצרים שאהבתי`. The queue
+>    should contain public songs by every creator whose song you've
+>    saved (potentially including songs you haven't saved yourself).
+> 4. **Recommended source** — switch to `מומלץ עבורי`. The queue
+>    should contain songs in the same genres / by the same creators
+>    as your saves, with your own already-saved songs filtered out.
+>    Empty if you haven't saved anything yet — that's expected; the
+>    empty-state message explains it.
+> 5. **Filters layered on top** — open the `סינון נוסף` panel, pick
+>    a genre or readiness. The queue narrows to matching songs and
+>    re-shuffles, but if the currently-playing song is still in the
+>    new pool it stays as track 1 so playback isn't interrupted.
+> 6. **Close** — click the X. Audio stops; the bottom spacer goes
+>    away; the page returns to its normal layout.
+>
+> ### Troubleshooting
+>
+> - **"מצב האזנה פעיל but no song shows"** → the current source has
+>   no songs with an `audio/*` primary file. Either change source, or
+>   pick a song on the page that has an audio file attached.
+> - **"Player shows מכין את השיר… forever"** → the storage policy is
+>   broken. Re-run `db/m002_public_song_files_select.sql` against your
+>   Supabase project. The migration is idempotent.
+> - **"Personal-source chips don't switch (just open the auth modal)"**
+>   → you're a guest. The chips deliberately link to the auth modal
+>   when not signed in. Register, then they become toggles.
+>
+> ### What did NOT change
+>
+> Out of an abundance of clarity, here's a list of things the Listening
+> Mode release **deliberately did NOT touch**:
+>
+> - `db/schema.sql` — no schema change.
+> - `db/pol.sql` — no RLS policy change.
+> - Any `db/m*.sql` migration file — no new migration, no edit to old
+>   ones.
+> - Storage buckets — same four buckets as 0.11.45.
+> - Environment variables — same `NEXT_PUBLIC_SUPABASE_URL` +
+>   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (no `SUPABASE_SERVICE_ROLE_KEY`
+>   needed; Listening Mode is read-only client code).
+> - Supabase Realtime publication — unchanged.
+> - `notification_type_enum` — unchanged. Listening to a song does
+>   NOT generate a notification for the owner (would be too noisy).
+> - `songs.play_count` — NOT incremented from listening mode in v1
+>   (would require a server action or a permissive RLS UPDATE, deferred
+>   to a future release).
+> - `SongPlayer.tsx`, `SongCard.tsx`, `SongGrid.tsx`, `SongFilters.tsx`
+>   — untouched. Listening Mode is purely additive.
+> - `Navbar` / mobile menu — no new nav entry. The feature is
+>   discoverable only from `/songs`, by design (it's the obvious place
+>   for a "play random results" affordance).
+
+---
 
 ## ✨ Update 0.11.45 — Direct import from Suno
 

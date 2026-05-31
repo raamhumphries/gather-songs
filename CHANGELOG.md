@@ -1,5 +1,255 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.45 | Project: gather-songs.com
+> Current version: 0.11.46 | Project: gather-songs.com
+
+---
+
+## [0.11.46] — 2026-05-31 — Listening Mode on the song discovery page
+
+### 🎯 Why this release
+
+The product requirement was: on `/songs`, let the user activate a
+"listening mode" that plays *random* songs drawn from the available
+results, optionally narrowed by genre / readiness, and with personal
+sources — songs the user has saved, creators the user has saved at
+least one song from, and "smart" recommendations derived from those
+saves. Until this release a visitor had to click into each song page
+individually and start the player by hand — there was no continuous
+listening flow and no way for the platform to surface songs by
+creators the user clearly liked. The whole feature is **client-side
+playback over the existing data model**: no new tables, no new
+buckets, no new RLS policies, no migrations, no env vars. The only
+DB-shaped touch is broadening the server `SELECT` on `/songs` to
+include `file_path` in the nested `song_files` join, which was
+already permitted by RLS and is needed so the browser can call
+`createSignedUrl` on the primary audio file as the queue advances.
+
+### 🛠 What Changed (file-by-file)
+
+#### New components
+
+1. **`src/c/sng/ListeningMode.tsx`** — NEW. A fixed-bottom
+   glassmorphic "radio"-style player that mounts when the user toggles
+   it on from `/songs`. Owns the playback queue, the current track
+   index, and the audio element. Builds the queue from one of four
+   sources, narrows by two micro-filters, shuffles the result
+   (Fisher–Yates), and auto-advances on `ended`. Key behaviours:
+   - **Sources**:
+     - `current` — songs already loaded by the page's URL filters
+       (server prop, no extra fetch). Available to guests.
+     - `saves` — songs the signed-in user has saved (RLS-gated to own).
+     - `creators` — public songs whose `owner_id` ∈ owners of the
+       user's saved songs (two queries: one to collect owner IDs,
+       one to fetch their songs).
+     - `recommended` — public songs matching the **genres OR creators**
+       of the user's saves, excluding songs the user has already saved.
+       Built with PostgREST `.or('genre.in.(…),owner_id.in.(…)')` plus
+       a `.not('id','in',(savedIds))` exclusion.
+   - **Two micro-filters layered on top of every source**: `genre`
+     (any value from `GENRES`) and `readiness` (`ReadinessType`).
+     Both narrow whatever pool the source produced.
+   - **Audio source restriction (v1)**: queue is filtered to songs
+     whose primary file is `audio/*`. YouTube / Spotify / Suno-only
+     songs are excluded because their iframes don't expose a reliable
+     `ended` event for auto-advance. An inline `<Info />` line inside
+     the expanded panel tells the user this explicitly.
+   - **Signed URLs**: on every track change we call
+     `supabase.storage.from('song-files').createSignedUrl(path, 3600)`.
+     The existing `m002_public_song_files_select.sql` policy already
+     allows anon reads for files attached to public songs, so the
+     `current` source works for guests too without any change.
+   - **Guest gating**: personal sources (`saves`, `creators`,
+     `recommended`) render as `<Link>`s to
+     `/?auth=login&reason=listen_personal` with a `(התחברות)`
+     suffix, and selecting one shows `<GuestPrompt variant="banner" />`
+     inside the panel. The `current` source is fully open.
+   - **Pool caches**: each source's fetched pool is cached for the
+     lifetime of the open session; switching back to a previously-used
+     source is instant. The `current` cache is kept in sync with the
+     `initialSongs` prop via a `useEffect` so changing the page's URL
+     filters refreshes the pool live.
+   - **Stable shuffle**: when the filtered pool re-shuffles (because
+     the source changed or a micro-filter toggled), the currently
+     playing song — if it's still in the new pool — is moved to
+     index 0 so playback doesn't get interrupted. The `currentSong`
+     read inside the shuffle effect is deliberately NOT in the
+     dependency array (it would re-shuffle on every track advance);
+     a one-line `eslint-disable-next-line react-hooks/exhaustive-deps`
+     with a rationale comment marks the suppression — per the project
+     hook-hygiene rule.
+   - **Robustness**: `error` listener on the audio element advances to
+     next on codec failure / expired URL; `createSignedUrl` failures
+     also advance instead of dead-ending. Auto-play is gated on a
+     `hasUserPlayed` flag — we never call `.play()` before the user
+     has clicked play once, so the browser's autoplay policy can't
+     fire on first load.
+   - **Hook order**: ALL hooks at the top of the function before any
+     conditional return (project rule). All effects declare full
+     dependency arrays. The single `eslint-disable` carries a comment.
+   - **Mobile-friendly**: collapsed strip is ~64px; expanded panel
+     adds ~190px. The volume slider and the `reshuffle` button hide
+     on `< sm` screens (volume is the device's job on mobile).
+   - **Zero `useRef<T>()` empty calls**, zero `useState(() => …)`
+     side-effect anti-patterns, zero `console.log`. Verified by the
+     project's cross-cutting greps before commit.
+
+2. **`src/c/sng/SongsPageClient.tsx`** — REWRITTEN. Adds:
+   - A `מצב האזנה` toggle button next to the existing mobile filter
+     toggle (visible on all viewport sizes, prominent on desktop too).
+     `aria-pressed` mirrors `listenOpen`. The button takes a cyan-glow
+     border + neon shadow when active, matching the design system.
+   - A bottom **spacer `<div className="h-56 sm:h-52" />`** (height
+     `~14rem` mobile / `~13rem` desktop) that pushes content up while
+     the player is open so the footer doesn't sit under the sticky
+     bar. The spacer is `aria-hidden` and conditionally rendered.
+   - The `<ListeningMode />` mount itself — `initialSongs={songs}`,
+     `currentUserId={currentUserId}`, `onClose={() => setListenOpen(false)}`.
+     Closing the player unmounts the component, which stops audio
+     fully and clears the queue caches.
+
+#### Modified
+
+3. **`src/app/songs/page.tsx`** — the server `SELECT` in `getSongs()`
+   was expanded for nested `song_files`:
+   ```diff
+   - song_files (id, file_type, is_primary)
+   + song_files (id, song_id, owner_id, file_path, file_name,
+   +             file_type, file_size_bytes, is_primary, created_at)
+   ```
+   This is what gives `<ListeningMode />` the `file_path` it needs to
+   call `createSignedUrl` for the `current` source. **No new RLS or
+   storage changes required** — the existing songs SELECT policy was
+   already returning every column on rows the caller can read; we
+   were just truncating the join projection client-side. The page
+   load size on `/songs` is essentially unchanged (a handful of
+   additional bytes per song).
+
+4. **`src/c/sng/SongsPageClient.tsx`** — see above ("New components"
+   item 2). It's a rewrite of the existing client wrapper.
+
+5. **`src/lib/utils.ts`** — new export `shuffle<T>(input)`. Pure
+   function, returns a new array (input not mutated), Fisher–Yates
+   with `Math.random()` (no crypto needed for play-order randomness).
+   Used by `<ListeningMode />` for the play queue and by its
+   reshuffle button.
+
+6. **`src/lib/constants.ts`** — new exports:
+   - `type ListeningSource = 'current' | 'saves' | 'creators' | 'recommended'`
+   - `LISTENING_SOURCE_LABELS` (full Hebrew labels)
+   - `LISTENING_SOURCE_SHORT_LABELS` (chip-sized Hebrew labels)
+   - `LISTENING_SOURCE_DESCRIPTIONS` (one-line Hebrew explanation
+     shown under the chip row)
+   - `LISTENING_SOURCE_EMPTY_MESSAGES` (Hebrew empty-state copy per
+     source — explains what action the user can take to populate the
+     pool, e.g. "press the heart icon on a song card")
+   - `LISTENING_GUEST_BLOCK_TEXT` (reserved; not currently consumed
+     elsewhere — present for future reuse if a second guest-block
+     surface needs the same wording)
+
+7. **`src/c/auth/AuthModalTrigger.tsx`** — `mapAuthReason()` got a
+   new case `'listen_personal'`:
+   > "מצב האזנה כללי פתוח לכולם, אבל מקורות אישיים כמו 'השמורים שלי'
+   > או 'מומלץ עבורי' דורשים חשבון — אחרת אין לפלטפורמה דרך לדעת אילו
+   > שירים אהבת. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחר כך תוכל/י
+   > לשמור שירים ולבנות מצב האזנה אישי משלך."
+
+   The personal-source chips inside `<ListeningMode />` link to
+   `/?auth=login&reason=listen_personal&listen=<source>` so the modal
+   opens with this Hebrew banner — same `AuthModalTrigger.reason`
+   pattern as the existing `contact`/`save`/`rate`/`team` reasons.
+   The `listen` query parameter is currently informational only (the
+   modal doesn't read it), reserved for a future "remember the
+   intended source and select it after login" enhancement.
+
+#### Intentional non-changes
+
+- **`db/schema.sql`, `db/pol.sql`, `db/m*.sql`** — no DB changes.
+  Listening Mode is a pure client-side overlay on the existing data
+  model. The `song_saves`, `songs`, `song_files`, and `profiles`
+  tables and their RLS policies are exactly what they were in 0.11.45.
+- **No new storage bucket** — files are read via signed URLs from the
+  existing `song-files` bucket. The `m002_public_song_files_select.sql`
+  storage policy is already permissive enough for the guest path
+  (`current` source).
+- **No env vars** — `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+  are the only things touched, and they're already required by the
+  rest of the app.
+- **No new notification type** — listening to a song does NOT generate
+  a notification for the owner. The play-count column on `songs` is
+  also NOT bumped from listening mode in v1 (would require either a
+  service-role server action or a permissive RLS UPDATE, and the
+  spec is silent on whether it should count).
+- **No changes to `SongCard.tsx`, `SongPlayer.tsx`, `SongGrid.tsx`,
+  `SongFilters.tsx`** — the existing per-song page player and the
+  per-card heart-save UX are untouched. Listening Mode is purely
+  additive.
+- **No `revalidatePath` or cache busting** — `/songs` already
+  re-renders on URL filter change via the search-params Suspense.
+  The `useEffect` that mirrors `initialSongs` into the
+  `poolBySource.current` cache picks the new pool up automatically.
+
+### 🧪 Verification
+
+```bash
+# Project audit greps — must return zero hits each.
+grep -rn "useRef<[^>]*>()" src/  --include="*.tsx" --include="*.ts"
+grep -rn "useState(() =>" src/    --include="*.tsx" --include="*.ts"
+
+# Type check — must exit 0.
+npx tsc --noEmit
+
+# Production build — must succeed; /songs grows from ~2KB to ~10.8KB
+# First Load JS (the Listening Mode bundle).
+npx next build
+```
+
+All four passed locally before this release was tagged.
+
+### 🛡️ Permission & UX matrix (sanity-check before review)
+
+| Action / source                          | Guest | Auth user | Owner |
+|------------------------------------------|:-----:|:---------:|:-----:|
+| Open Listening Mode panel                | ✅    | ✅        | ✅    |
+| `current` source (page's filtered songs) | ✅    | ✅        | ✅    |
+| `saves` source                           | 🔒 → GuestPrompt | ✅ | ✅ |
+| `creators` source                        | 🔒 → GuestPrompt | ✅ | ✅ |
+| `recommended` source                     | 🔒 → GuestPrompt | ✅ | ✅ |
+| Hear native audio on public songs        | ✅    | ✅        | ✅    |
+| Skip / shuffle controls                  | ✅    | ✅        | ✅    |
+
+🔒 cases follow the project pattern: an explanatory `GuestPrompt
+variant="banner"` inside the panel + the chip itself becomes a link
+to `/?auth=login&reason=listen_personal`. Silent disables are NOT used.
+
+### 🛡️ Manual op required
+
+**None.** No SQL migration, no Supabase Dashboard toggle, no Vercel /
+Cloudflare configuration change. Pull the new code, redeploy, done.
+
+If you're upgrading from any version ≤ 0.11.45, every previous manual
+op still stands (run `m001` through `m015` in order on a first-time
+install; on an existing env you've already run them).
+
+### 📝 What you might want to do next (not in this release)
+
+These are intentionally out of scope but worth tracking:
+
+1. **Iframe-based queue advance** — Listening Mode v1 plays native
+   audio only. A v2 could add YouTube/Spotify/Suno via their JS APIs
+   (YT IFrame API, Spotify Web Playback SDK, Suno's embed events) so
+   creators who only attach external sources get queue inclusion too.
+2. **Play count** — bump `songs.play_count` when a track finishes in
+   Listening Mode. Either via a dedicated server action with
+   service-role, or by allowing an RLS-narrow `UPDATE songs SET
+   play_count = play_count + 1 WHERE id = $1 AND is_public = true`
+   for any authenticated user (need to decide which).
+3. **Persist the listening session across navigation** — currently
+   closing the page (e.g. clicking into a song details page from
+   inside the player) stops playback. Lifting the audio element to
+   the root layout via a context provider would let it survive.
+4. **Honour the `?listen=<source>` query param** — the link from a
+   guest's personal-source chip already carries it; the modal could
+   read it post-login and auto-select the source.
+5. **Keyboard shortcuts** — Space to play/pause, → / ← to skip, etc.
 
 ---
 

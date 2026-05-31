@@ -374,3 +374,64 @@ export const AUTH_NAV_LINKS = [
   { href: '/favs',      label: 'שמורים' },
   { href: '/inbox',   label: 'הודעות' },
 ]
+
+// ─── Listening Mode Sources (0.11.46) ──────────────────────
+// Listening Mode on /songs builds a randomised play queue from
+// one of four pools. The pool is then narrowed by the optional
+// genre + readiness micro-filters and shuffled.
+//
+//   current     — songs currently shown by the page's URL filters
+//                 (server-loaded prop). Available to guests.
+//   saves       — songs the signed-in user has saved (song_saves).
+//   creators    — songs by creators the user has saved at least
+//                 one song from (owner_id ∈ owners-of-my-saves).
+//   recommended — songs matching the genres OR creators of the
+//                 user's saves, excluding songs already saved.
+//
+// `current` is the only guest-allowed source. The other three are
+// gated by an inline GuestPrompt — same pattern as save/rate.
+//
+// Audio source restriction: Listening Mode plays only songs that
+// have a PRIMARY audio file attached (file_type starting with
+// "audio/"). YouTube / Spotify / Suno-only songs are filtered out
+// because their iframes don't expose a reliable "ended" event for
+// auto-advance. This is intentional v1 scope, documented in the
+// info banner inside the player.
+
+export type ListeningSource = 'current' | 'saves' | 'creators' | 'recommended'
+
+export const LISTENING_SOURCE_LABELS: Record<ListeningSource, string> = {
+  current:     'תוצאות הסינון הנוכחי',
+  saves:       'השירים השמורים שלי',
+  creators:    'מיוצרים שאהבתי',
+  recommended: 'מומלץ עבורי',
+}
+
+export const LISTENING_SOURCE_SHORT_LABELS: Record<ListeningSource, string> = {
+  current:     'הסינון הנוכחי',
+  saves:       'שמורים',
+  creators:    'יוצרים שאהבתי',
+  recommended: 'מומלץ',
+}
+
+export const LISTENING_SOURCE_DESCRIPTIONS: Record<ListeningSource, string> = {
+  current:     'שירים מתוך הרשימה שמופיעה כרגע בדף הגילוי, לפי הסינון שבחרת.',
+  saves:       'שירים ששמרת באמצעות הלב שעל כרטיס השיר.',
+  creators:    'שירים פומביים מאת יוצרים ששמרת לפחות שיר אחד שלהם.',
+  recommended: 'שירים שמתאימים לטעם שלך: באותם ז\'אנרים או מאותם יוצרים כמו השירים ששמרת — בלי הכפלות של שירים ששמרת כבר.',
+}
+
+export const LISTENING_SOURCE_EMPTY_MESSAGES: Record<ListeningSource, string> = {
+  current:
+    'אין שירים עם קובץ אודיו מצורף בתוצאות הסינון. מצב האזנה מנגן רק שירים עם קובץ אודיו (לא Spotify / YouTube / Suno). נסה/י לבטל סינון או לבחור מקור אחר.',
+  saves:
+    'עדיין לא שמרת שירים. לחץ/י על הלב שעל כרטיס שיר כדי לבנות את רשימת השמורים שלך — ואז הם יופיעו כאן.',
+  creators:
+    'עדיין לא שמרת שירים מאף יוצר. שמירת שיר מסמנת את היוצר שלו ומאפשרת לגלות עוד שירים שלו במצב האזנה.',
+  recommended:
+    'צריך לפחות שיר אחד שמור כדי לחשב המלצות. שמור/י כמה שירים שאהבת ונחזור עם שירים דומים.',
+}
+
+// Reason shown inside the player when a guest hovers a personal-source chip.
+export const LISTENING_GUEST_BLOCK_TEXT =
+  'מקור אישי זמין רק למשתמשים רשומים. ההרשמה חינמית ומסירה את החסימה מיד.'

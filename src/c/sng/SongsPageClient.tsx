@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { SlidersHorizontal, X } from 'lucide-react'
+import { SlidersHorizontal, X, Radio } from 'lucide-react'
 import { SongGrid } from './SongGrid'
+import { ListeningMode } from './ListeningMode'
 import type { SongWithProfile } from '@/t/database'
 
 interface SongsPageClientProps {
@@ -13,19 +14,45 @@ interface SongsPageClientProps {
 
 export function SongsPageClient({ songs, currentUserId, filtersComponent }: SongsPageClientProps) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  // 0.11.46 — Listening Mode (sticky bottom radio-style player).
+  // Opens on demand from the toolbar above the grid; passes the
+  // server-loaded `songs` array as the seed pool for the "current"
+  // source. Personal sources (saves / creators / recommended) are
+  // fetched lazily by <ListeningMode /> itself.
+  const [listenOpen, setListenOpen] = useState(false)
 
   return (
     <>
-      {/* Mobile filter toggle */}
-      <div className="lg:hidden mb-4 flex items-center justify-between">
+      {/* Toolbar — listening + mobile filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
         <p className="text-sm text-white/40">{songs.length} שירים</p>
-        <button
-          onClick={() => setMobileFiltersOpen(true)}
-          className="btn-ghost flex items-center gap-2 text-sm"
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          סינון
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Listening Mode toggle — visible on all viewport sizes */}
+          <button
+            type="button"
+            onClick={() => setListenOpen((v) => !v)}
+            aria-pressed={listenOpen}
+            className={
+              listenOpen
+                ? 'inline-flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-xl border border-cyan-400/60 bg-cyan-400/15 text-cyan-200 shadow-[0_0_22px_rgba(0,229,255,0.25)] transition-all'
+                : 'inline-flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-white/75 hover:text-white hover:border-white/30 hover:bg-white/10 transition-all'
+            }
+            title="מצב האזנה — שירים אקראיים לפי המקור והסינון שתבחר/י"
+          >
+            <Radio className="w-4 h-4" />
+            <span>{listenOpen ? 'מצב האזנה פעיל' : 'מצב האזנה'}</span>
+          </button>
+
+          {/* Mobile filter toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(true)}
+            className="lg:hidden btn-ghost flex items-center gap-2 text-sm"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            סינון
+          </button>
+        </div>
       </div>
 
       {/* Mobile filters drawer */}
@@ -75,6 +102,22 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
           />
         </main>
       </div>
+
+      {/* Bottom spacer — pushes content up while the player is open so
+          the footer / last grid row don't sit under the sticky bar.
+          Tracks the player's collapsed/expanded height roughly: the
+          collapsed strip is ~64px, expanded panel ~210px. We reserve
+          enough for the expanded shape (the default) so layout doesn't
+          jump when the user toggles it. */}
+      {listenOpen && <div aria-hidden="true" className="h-56 sm:h-52" />}
+
+      {listenOpen && (
+        <ListeningMode
+          initialSongs={songs}
+          currentUserId={currentUserId}
+          onClose={() => setListenOpen(false)}
+        />
+      )}
     </>
   )
 }

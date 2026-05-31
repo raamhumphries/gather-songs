@@ -134,3 +134,23 @@ export function generateAvatarPath(userId: string, fileName: string): string {
   const ext = fileName.split('.').pop() || 'jpg'
   return `${userId}/avatar_${Date.now()}.${ext}`
 }
+
+// ──────────────────────────────────────────────────────────────
+// shuffle (0.11.46)
+//
+// Fisher–Yates / Knuth shuffle. Returns a NEW shuffled array; the
+// input array is not mutated. Used by the Listening Mode on the
+// song-discovery page to randomise the order of the candidate
+// queue without bias and without re-sorting the underlying data.
+//
+// Math.random() is fine for this use case — we're not generating
+// crypto-grade randomness, just an unpredictable play order.
+// ──────────────────────────────────────────────────────────────
+export function shuffle<T>(input: ReadonlyArray<T>): T[] {
+  const arr = input.slice()
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}

@@ -17,7 +17,7 @@ async function getSongs(params: Record<string, string>): Promise<SongWithProfile
       *,
       profiles:owner_id (id, username, display_name, avatar_url),
       song_tags (id, tag),
-      song_files (id, file_type, is_primary)
+      song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
     `)
     .eq('is_public', true)
     .order('created_at', { ascending: false })
