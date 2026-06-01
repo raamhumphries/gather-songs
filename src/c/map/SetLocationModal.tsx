@@ -1,40 +1,124 @@
 'use client'
 
-import { X, MapPin, Loader2 } from 'lucide-react'
-import { useState, useEffect, useCallback, useId } from 'react'
+import { X, MapPin, Loader2, Search, Locate, Sliders } from 'lucide-react'
+import { useState, useEffect, useCallback, useId, useRef } from 'react'
+import FocusTrap from 'focus-trap-react'
 import { createClient } from '@/lib/sb/client'
-import { reverseGeocodeIsrael } from '@/lib/geo'
+import { reverseGeocodeIsrael, geocodeIsrael } from '@/lib/geo'
+
+/**
+ * SetLocationModal — set a user's "approximate location" on the creator map.
+ *
+ * v0.11.52 added basic dialog ARIA + Escape-to-close.
+ * v0.11.53 turns it into a complete keyboard alternative to clicking the
+ * map. The modal can now be opened in two distinct ways:
+ *
+ * 1. CLICK MODE (the existing flow) — `CreatorMap` listens to a click on
+ *    the tile layer, opens this modal with the clicked lat/lng. Nothing
+ *    changes for the user; the new keyboard alternatives are present in
+ *    the modal as add-ons.
+ *
+ * 2. KEYBOARD MODE (NEW) — a "Set my location" button anywhere on the
+ *    page opens this modal WITHOUT any coordinates. The user picks a
+ *    location via one of three input methods:
+ *      a) Address search (forward-geocoding via Nominatim, Israel-only).
+ *      b) "Use my GPS location" — fires `navigator.geolocation`.
+ *      c) Manual lat/lng inputs (advanced fallback, ranges enforced).
+ *
+ * The save button is disabled until coordinates are populated by ONE of
+ * these methods. The same save endpoint is used either way.
+ *
+ * The modal also gets a proper focus trap (focus-trap-react). Tab cycles
+ * inside the dialog; closing the modal returns focus to the trigger.
+ */
 
 interface SetLocationModalProps {
   isOpen: boolean
   onClose: () => void
-  lat: number
-  lng: number
+  /** Initial coordinates when invoked in CLICK mode. Pass null/undefined
+   *  when opening from a keyboard trigger (KEYBOARD MODE). */
+  lat?: number | null
+  lng?: number | null
   userId: string
   onSuccess?: () => void
 }
 
+// Israel bounding box (loose) — used for client-side validation of manual
+// lat/lng entries so a user can't accidentally drop their pin into the sea.
+// Matches the Nominatim countrycodes=il restriction we use everywhere else.
+const IL_LAT_MIN = 29.4
+const IL_LAT_MAX = 33.4
+const IL_LNG_MIN = 34.2
+const IL_LNG_MAX = 35.95
+
+function withinIsrael(lat: number, lng: number): boolean {
+  return lat >= IL_LAT_MIN && lat <= IL_LAT_MAX && lng >= IL_LNG_MIN && lng <= IL_LNG_MAX
+}
+
+type InputMethod = 'search' | 'gps' | 'manual'
+
 export function SetLocationModal({
   isOpen,
   onClose,
-  lat,
-  lng,
+  lat: initialLat,
+  lng: initialLng,
   userId,
   onSuccess,
 }: SetLocationModalProps) {
+  // Whether the modal was opened with usable pre-supplied coordinates
+  // (CLICK mode). `Number.isFinite` excludes NaN, which CreatorMap uses
+  // as a sentinel when opening the modal from the keyboard-accessible
+  // "Set my location" button — those NaN props mean "no coords yet,
+  // user will pick one via search/GPS/manual".
+  const openedWithCoords =
+    Number.isFinite(initialLat) && Number.isFinite(initialLng)
+
+  // Active coordinates — start from props if provided, otherwise null.
+  const [currentLat, setCurrentLat] = useState<number | null>(initialLat ?? null)
+  const [currentLng, setCurrentLng] = useState<number | null>(initialLng ?? null)
+
+  // Default the alternative-input emphasis based on opening mode.
+  const [activeMethod, setActiveMethod] = useState<InputMethod>('search')
+  const [showAlternatives, setShowAlternatives] = useState(!openedWithCoords)
+
   const [locationLabel, setLocationLabel] = useState('')
   const [detectedCity, setDetectedCity] = useState<string | null>(null)
+
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchError, setSearchError] = useState('')
+  const [isSearching, setIsSearching] = useState(false)
+
+  const [gpsError, setGpsError] = useState('')
+  const [isFindingGps, setIsFindingGps] = useState(false)
+
+  const [manualLat, setManualLat] = useState('')
+  const [manualLng, setManualLng] = useState('')
+  const [manualError, setManualError] = useState('')
+
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingAddress, setIsFetchingAddress] = useState(false)
   const [error, setError] = useState('')
 
   const baseId = useId()
-  const titleId = `${baseId}-title`
-  const labelInputId = `${baseId}-label-input`
-  const labelHelpId = `${baseId}-label-help`
-  const errorId = `${baseId}-error`
+  const id = {
+    title: `${baseId}-title`,
+    label: `${baseId}-label-input`,
+    labelHelp: `${baseId}-label-help`,
+    search: `${baseId}-search-input`,
+    searchHelp: `${baseId}-search-help`,
+    manualLat: `${baseId}-manual-lat`,
+    manualLng: `${baseId}-manual-lng`,
+    manualHelp: `${baseId}-manual-help`,
+    error: `${baseId}-error`,
+    searchError: `${baseId}-search-error`,
+    gpsError: `${baseId}-gps-error`,
+    manualErrorMsg: `${baseId}-manual-error`,
+  }
 
-  // Close on Escape — WCAG 2.4.3 / standard modal expectation.
+  // Close on Escape — WCAG 2.4.3 / standard modal expectation. (Note:
+  // focus-trap-react also handles Escape via escapeDeactivates below;
+  // we keep the explicit listener as belt-and-braces because the trap
+  // only listens while it's active.)
   useEffect(() => {
     if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +128,7 @@ export function SetLocationModal({
     return () => window.removeEventListener('keydown', onKey)
   }, [isOpen, onClose])
 
-  const fetchAddressFromCoords = useCallback(async () => {
+  const fetchAddressFromCoords = useCallback(async (lat: number, lng: number) => {
     setIsFetchingAddress(true)
     try {
       const result = await reverseGeocodeIsrael(lat, lng)
@@ -55,33 +139,149 @@ export function SetLocationModal({
     } finally {
       setIsFetchingAddress(false)
     }
-  }, [lat, lng])
+  }, [])
 
-  // Fetch address whenever the modal opens at a new location
+  // Reset every piece of internal state when the modal closes, and
+  // re-seed from props when it reopens. This is important because the
+  // same component instance can be reopened with different coordinates
+  // (the user picks one spot, cancels, then picks another); without the
+  // reset the second open would show the first attempt's label/city.
   useEffect(() => {
     if (isOpen) {
-      fetchAddressFromCoords()
+      const hasInitial = Number.isFinite(initialLat) && Number.isFinite(initialLng)
+      setCurrentLat(hasInitial ? (initialLat as number) : null)
+      setCurrentLng(hasInitial ? (initialLng as number) : null)
+      setShowAlternatives(!hasInitial)
+      if (hasInitial) {
+        fetchAddressFromCoords(initialLat as number, initialLng as number)
+      }
     } else {
-      // Reset when closing so a fresh open doesn't show stale data
+      setCurrentLat(null)
+      setCurrentLng(null)
       setLocationLabel('')
       setDetectedCity(null)
+      setSearchQuery('')
+      setSearchError('')
+      setGpsError('')
+      setManualLat('')
+      setManualLng('')
+      setManualError('')
       setError('')
+      setActiveMethod('search')
+      setShowAlternatives(false)
     }
-  }, [isOpen, fetchAddressFromCoords])
+    // We intentionally exclude `fetchAddressFromCoords` from the deps —
+    // it's stable (useCallback with []), but TS doesn't know that, and
+    // adding it would cause the reset to re-run mid-session if anything
+    // upstream re-creates the callback ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialLat, initialLng])
+
+  // -------------------------------------------------------------------
+  // Input method handlers — each one converges on (lat, lng).
+  // -------------------------------------------------------------------
+
+  const handleSearch = useCallback(async () => {
+    const q = searchQuery.trim()
+    if (q.length < 2) {
+      setSearchError('יש להזין לפחות שני תווים')
+      return
+    }
+    setSearchError('')
+    setIsSearching(true)
+    try {
+      const result = await geocodeIsrael(q)
+      if (!result) {
+        setSearchError('הכתובת לא נמצאה. נסה ניסוח אחר.')
+        return
+      }
+      setCurrentLat(result.lat)
+      setCurrentLng(result.lng)
+      setLocationLabel(result.label || q)
+      setDetectedCity(result.city ?? null)
+    } catch {
+      setSearchError('שגיאה בחיפוש. נסה שוב.')
+    } finally {
+      setIsSearching(false)
+    }
+  }, [searchQuery])
+
+  const handleGps = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setGpsError('הדפדפן שלך לא תומך באיתור מיקום')
+      return
+    }
+    setGpsError('')
+    setIsFindingGps(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const la = pos.coords.latitude
+        const ln = pos.coords.longitude
+        if (!withinIsrael(la, ln)) {
+          // Honest UX: tell the user, don't silently use a coordinate
+          // that violates the Israel-only assumption the whole platform
+          // is built around. They can still use search or manual entry.
+          setGpsError('המיקום שזוהה אינו בישראל. נסה חיפוש כתובת או הזנה ידנית.')
+          setIsFindingGps(false)
+          return
+        }
+        setCurrentLat(la)
+        setCurrentLng(ln)
+        fetchAddressFromCoords(la, ln)
+        setIsFindingGps(false)
+      },
+      (err) => {
+        // Map browser geolocation errors to Hebrew. Permission denied is
+        // by far the most common cause we'll see.
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? 'הגישה למיקום נדחתה. ניתן לאשר בהגדרות הדפדפן ולנסות שוב.'
+            : err.code === err.POSITION_UNAVAILABLE
+              ? 'המיקום אינו זמין כרגע. נסה שוב או השתמש בחיפוש כתובת.'
+              : err.code === err.TIMEOUT
+                ? 'תם הזמן לזיהוי המיקום. נסה שוב או השתמש בחיפוש כתובת.'
+                : 'שגיאה בזיהוי המיקום.'
+        setGpsError(msg)
+        setIsFindingGps(false)
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    )
+  }, [fetchAddressFromCoords])
+
+  const handleManualApply = useCallback(() => {
+    const la = parseFloat(manualLat.replace(',', '.'))
+    const ln = parseFloat(manualLng.replace(',', '.'))
+    if (!Number.isFinite(la) || !Number.isFinite(ln)) {
+      setManualError('יש להזין מספרים תקינים בשני השדות')
+      return
+    }
+    if (!withinIsrael(la, ln)) {
+      setManualError('הקואורדינטות מחוץ לגבולות ישראל')
+      return
+    }
+    setManualError('')
+    setCurrentLat(la)
+    setCurrentLng(ln)
+    fetchAddressFromCoords(la, ln)
+  }, [manualLat, manualLng, fetchAddressFromCoords])
+
+  // -------------------------------------------------------------------
+  // Save — unchanged from the previous version.
+  // -------------------------------------------------------------------
 
   const handleSaveLocation = async () => {
+    if (currentLat === null || currentLng === null) {
+      setError('בחר/י מיקום לפני השמירה')
+      return
+    }
     setIsLoading(true)
     setError('')
 
     try {
       const supabase = createClient()
-
-      // Persist the pin to the profile as the creator's approximate location.
-      // Include the detected city when available so it also shows in profile
-      // details (a map pin == approximate location in the profile).
       const payload: Record<string, unknown> = {
-        map_lat: lat,
-        map_lng: lng,
+        map_lat: currentLat,
+        map_lng: currentLng,
         map_location_label: locationLabel || null,
         show_on_map: true,
       }
@@ -105,6 +305,8 @@ export function SetLocationModal({
 
   if (!isOpen) return null
 
+  const hasCoords = currentLat !== null && currentLng !== null
+
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
       {/* Backdrop — aria-hidden so AT skips it and just sees the dialog. */}
@@ -114,79 +316,313 @@ export function SetLocationModal({
         aria-hidden="true"
       />
 
-      {/* Modal */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="glass-lg rounded-2xl p-6 w-full max-w-md relative z-10 space-y-4"
+      {/* v0.11.53: FocusTrap wrapper. Tab cycles inside the dialog instead
+          of leaking to the page behind the backdrop; closing the modal
+          returns focus to the element that triggered it. */}
+      <FocusTrap
+        focusTrapOptions={{
+          escapeDeactivates: () => { onClose(); return true },
+          allowOutsideClick: true,
+          initialFocus: () => {
+            // KEYBOARD MODE — focus the search input so the user can type
+            // an address immediately. CLICK MODE — focus the close button
+            // (less intrusive; the coordinates are already filled in).
+            const root = document.getElementById(id.title)?.closest('[role="dialog"]') as HTMLElement | null
+            const target = openedWithCoords
+              ? root?.querySelector<HTMLElement>('button[aria-label="סגור חלון"]')
+              : root?.querySelector<HTMLElement>(`#${CSS.escape(id.search)}`)
+            return target || (root ?? false)
+          },
+        }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-cyan" aria-hidden="true" />
-            <h3 id={titleId} className="font-bold text-lg text-white">קביעת מיקום</h3>
+        {/* Modal */}
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={id.title}
+          className="glass-lg rounded-2xl p-6 w-full max-w-md relative z-10 space-y-4 max-h-[90vh] overflow-y-auto"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-cyan" aria-hidden="true" />
+              <h3 id={id.title} className="font-bold text-lg text-white">קביעת מיקום</h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="סגור חלון"
+              className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="סגור חלון"
-            className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
 
-        {/* Content */}
-        <div className="space-y-4">
+          {/* Current selection summary */}
           <div>
             <p className="text-sm text-white/70 mb-2">
-              הנקודה שבחרת במפה תוצג כמיקום שלך. משתמשים אחרים יוכלו לראות אותך במפת היוצרים.
+              {openedWithCoords
+                ? 'הנקודה שבחרת במפה תוצג כמיקום שלך. ניתן גם לעדכן באמצעות חיפוש כתובת, GPS, או הזנה ידנית.'
+                : 'בחר/י מיקום באחת השיטות למטה. המיקום יוצג למשתמשים אחרים במפת היוצרים.'}
             </p>
-            <div className="glass rounded-xl p-3 text-sm space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-white/65">קואורדינטות:</span>
-                <span className="text-cyan font-mono" dir="ltr">
-                  {lat.toFixed(5)}, {lng.toFixed(5)}
-                </span>
-              </div>
-              {isFetchingAddress ? (
-                <div className="flex items-center gap-2" role="status" aria-live="polite">
-                  <Loader2 className="w-3 h-3 text-cyan animate-spin" aria-hidden="true" />
-                  <span className="text-white/65 text-xs">מחפש כתובת...</span>
-                </div>
-              ) : locationLabel ? (
-                <div className="flex items-start gap-2">
-                  <span className="text-white/65">כתובת:</span>
-                  <span className="text-white/80 flex-1">{locationLabel}</span>
-                </div>
-              ) : null}
+            <div className="glass rounded-xl p-3 text-sm space-y-1" role="status" aria-live="polite">
+              {hasCoords ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <span className="text-white/65">קואורדינטות:</span>
+                    <span className="text-cyan font-mono" dir="ltr">
+                      {currentLat!.toFixed(5)}, {currentLng!.toFixed(5)}
+                    </span>
+                  </div>
+                  {isFetchingAddress ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-3 h-3 text-cyan animate-spin" aria-hidden="true" />
+                      <span className="text-white/65 text-xs">מחפש כתובת...</span>
+                    </div>
+                  ) : locationLabel ? (
+                    <div className="flex items-start gap-2">
+                      <span className="text-white/65">כתובת:</span>
+                      <span className="text-white/80 flex-1">{locationLabel}</span>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <span className="text-white/65 text-xs">לא נבחר מיקום עדיין</span>
+              )}
             </div>
           </div>
 
-          {/* Custom Location Label */}
+          {/* Toggle for the alternative-input panel when opened in CLICK mode.
+              In KEYBOARD mode we always show the panel. */}
+          {openedWithCoords && (
+            <button
+              type="button"
+              onClick={() => setShowAlternatives((v) => !v)}
+              aria-expanded={showAlternatives}
+              aria-controls={`${baseId}-alternatives`}
+              className="text-xs text-cyan/85 hover:text-cyan transition-colors"
+            >
+              {showAlternatives ? 'הסתר אפשרויות שינוי מיקום' : 'שנה מיקום באמצעות חיפוש / GPS / הזנה ידנית'}
+            </button>
+          )}
+
+          {showAlternatives && (
+            <div id={`${baseId}-alternatives`} className="space-y-3">
+              {/* Method tabs */}
+              <div
+                role="tablist"
+                aria-label="שיטת בחירת מיקום"
+                className="flex gap-1 rounded-xl p-1"
+                style={{ background: 'rgba(255,255,255,0.04)' }}
+              >
+                {([
+                  { k: 'search', icon: Search, label: 'חיפוש כתובת' },
+                  { k: 'gps', icon: Locate, label: 'GPS' },
+                  { k: 'manual', icon: Sliders, label: 'הזנה ידנית' },
+                ] as const).map(({ k, icon: Icon, label }) => {
+                  const selected = activeMethod === k
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls={`${baseId}-method-${k}`}
+                      onClick={() => setActiveMethod(k)}
+                      className={
+                        'flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ' +
+                        (selected
+                          ? 'bg-cyan-400/15 text-cyan border border-cyan-400/30'
+                          : 'text-white/65 hover:text-white/85')
+                      }
+                    >
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Search panel */}
+              {activeMethod === 'search' && (
+                <div id={`${baseId}-method-search`} role="tabpanel" className="space-y-2">
+                  <div>
+                    <label htmlFor={id.search} className="block text-xs text-white/65 mb-1">
+                      חיפוש כתובת / עיר
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id={id.search}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleSearch()
+                          }
+                        }}
+                        placeholder="לדוגמה: דיזנגוף 1, תל אביב"
+                        className="input-glass flex-1"
+                        disabled={isSearching}
+                        aria-describedby={id.searchHelp + (searchError ? ' ' + id.searchError : '')}
+                        aria-invalid={!!searchError}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSearch}
+                        disabled={isSearching || searchQuery.trim().length < 2}
+                        className="btn-cyan px-3"
+                        aria-label="חפש כתובת"
+                      >
+                        {isSearching ? (
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Search className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <p id={id.searchHelp} className="text-xs text-white/65 mt-1">
+                      רחוב, שכונה, עיר. ישראל בלבד.
+                    </p>
+                    {searchError && (
+                      <p
+                        id={id.searchError}
+                        role="alert"
+                        className="text-xs text-red-400 mt-1"
+                      >
+                        {searchError}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* GPS panel */}
+              {activeMethod === 'gps' && (
+                <div id={`${baseId}-method-gps`} role="tabpanel" className="space-y-2">
+                  <p className="text-xs text-white/65">
+                    שימוש במיקום המכשיר שלך. הדפדפן יבקש אישור בפעם הראשונה.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleGps}
+                    disabled={isFindingGps}
+                    aria-describedby={gpsError ? id.gpsError : undefined}
+                    className="btn-cyan w-full justify-center"
+                  >
+                    {isFindingGps ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <span>מאתר מיקום...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Locate className="w-4 h-4" aria-hidden="true" />
+                        <span>השתמש במיקום הנוכחי</span>
+                      </>
+                    )}
+                  </button>
+                  {gpsError && (
+                    <p
+                      id={id.gpsError}
+                      role="alert"
+                      className="text-xs text-red-400 mt-1"
+                    >
+                      {gpsError}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Manual panel */}
+              {activeMethod === 'manual' && (
+                <div id={`${baseId}-method-manual`} role="tabpanel" className="space-y-2">
+                  <p id={id.manualHelp} className="text-xs text-white/65">
+                    הזנת קואורדינטות גיאוגרפיות. תחום מותר: קווי רוחב {IL_LAT_MIN}–{IL_LAT_MAX}, קווי אורך {IL_LNG_MIN}–{IL_LNG_MAX}.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor={id.manualLat} className="block text-xs text-white/65 mb-1">
+                        קו רוחב (lat)
+                      </label>
+                      <input
+                        id={id.manualLat}
+                        type="text"
+                        inputMode="decimal"
+                        value={manualLat}
+                        onChange={(e) => setManualLat(e.target.value)}
+                        placeholder="32.0853"
+                        className="input-glass"
+                        dir="ltr"
+                        aria-describedby={id.manualHelp + (manualError ? ' ' + id.manualErrorMsg : '')}
+                        aria-invalid={!!manualError}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor={id.manualLng} className="block text-xs text-white/65 mb-1">
+                        קו אורך (lng)
+                      </label>
+                      <input
+                        id={id.manualLng}
+                        type="text"
+                        inputMode="decimal"
+                        value={manualLng}
+                        onChange={(e) => setManualLng(e.target.value)}
+                        placeholder="34.7818"
+                        className="input-glass"
+                        dir="ltr"
+                        aria-describedby={id.manualHelp + (manualError ? ' ' + id.manualErrorMsg : '')}
+                        aria-invalid={!!manualError}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleManualApply}
+                    disabled={!manualLat.trim() || !manualLng.trim()}
+                    className="btn-cyan w-full justify-center"
+                  >
+                    החל את הקואורדינטות
+                  </button>
+                  {manualError && (
+                    <p
+                      id={id.manualErrorMsg}
+                      role="alert"
+                      className="text-xs text-red-400 mt-1"
+                    >
+                      {manualError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Optional human-readable label for the selected location */}
           <div>
-            <label htmlFor={labelInputId} className="section-label mb-2 block">תיאור מיקום (אופציונלי)</label>
+            <label htmlFor={id.label} className="section-label mb-2 block">
+              תיאור מיקום (אופציונלי)
+            </label>
             <input
-              id={labelInputId}
+              id={id.label}
               type="text"
               value={locationLabel}
               onChange={(e) => setLocationLabel(e.target.value)}
               placeholder="לדוגמה: תל אביב, רמת גן..."
               className="input-glass"
               disabled={isLoading}
-              aria-describedby={labelHelpId}
-              aria-invalid={!!error}
+              aria-describedby={id.labelHelp}
             />
-            <p id={labelHelpId} className="text-xs text-white/65 mt-1">
+            <p id={id.labelHelp} className="text-xs text-white/65 mt-1">
               תיאור זה יוצג למשתמשים אחרים במפה
             </p>
           </div>
 
-          {/* Error Message */}
+          {/* Save-time error message (distinct from per-input errors) */}
           {error && (
             <div
-              id={errorId}
+              id={id.error}
               role="alert"
               aria-live="assertive"
               className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400"
@@ -194,33 +630,36 @@ export function SetLocationModal({
               {error}
             </div>
           )}
-        </div>
 
-        {/* Actions */}
-        <div className="flex gap-2 pt-2">
-          <button
-            onClick={onClose}
-            disabled={isLoading}
-            className="flex-1 btn-ghost py-2.5"
-          >
-            ביטול
-          </button>
-          <button
-            onClick={handleSaveLocation}
-            disabled={isLoading}
-            className="flex-1 btn-cyan py-2.5"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>שומר...</span>
-              </>
-            ) : (
-              'שמור מיקום'
-            )}
-          </button>
+          {/* Actions */}
+          <div className="flex gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isLoading}
+              className="flex-1 btn-ghost py-2.5"
+            >
+              ביטול
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveLocation}
+              disabled={isLoading || !hasCoords}
+              aria-describedby={!hasCoords ? id.searchHelp : undefined}
+              className="flex-1 btn-cyan py-2.5"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>שומר...</span>
+                </>
+              ) : (
+                'שמור מיקום'
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      </FocusTrap>
     </div>
   )
 }

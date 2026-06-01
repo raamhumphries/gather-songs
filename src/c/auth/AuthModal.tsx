@@ -3,6 +3,7 @@
 import { useState, useEffect, useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { X, MicVocal, Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react'
+import FocusTrap from 'focus-trap-react'
 import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
 
@@ -159,21 +160,51 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
         aria-hidden="true"
       />
 
-      {/* Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          className="w-full max-w-md animate-fade-in"
-          style={{
-            background: 'rgba(10, 10, 18, 0.97)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '20px',
-            boxShadow: '0 24px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07)',
-          }}
-          onClick={e => e.stopPropagation()}
-        >
+      {/* Modal — wrapped in FocusTrap (v0.11.53). The trap activates
+          on mount (the modal mounts only when open), so:
+            • Tab cycles inside the dialog instead of leaking back into
+              the page behind the backdrop.
+            • Focus auto-moves to the first focusable element when the
+              dialog opens (the close button is fine — it's the first
+              tab-stop here, and users hitting Escape will close anyway).
+            • returnFocusOnDeactivate (default true) returns focus to the
+              element that triggered the open when the dialog closes.
+            • escapeDeactivates is wired to onClose so Escape both
+              deactivates the trap AND fires our close handler.
+            • allowOutsideClick (default false) is overridden to true so
+              clicking the backdrop still closes the modal — the trap
+              would normally block any outside click. */}
+      <FocusTrap
+        focusTrapOptions={{
+          escapeDeactivates: () => { onClose(); return true },
+          allowOutsideClick: true,
+          // The close button is the first focusable element in the DOM
+          // order, but typical UX puts initial focus on a primary input.
+          // We pick the first text input present in the current mode.
+          initialFocus: () => {
+            // Try the most contextually-useful first field; fall back to
+            // the dialog container itself if nothing matches (shouldn't
+            // happen, but the focus-trap docs recommend a safe fallback).
+            const root = document.getElementById(titleId)?.closest('[role="dialog"]') as HTMLElement | null
+            const firstInput = root?.querySelector<HTMLElement>('input:not([type="hidden"])')
+            return firstInput || (root ?? false)
+          },
+        }}
+      >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className="w-full max-w-md animate-fade-in"
+            style={{
+              background: 'rgba(10, 10, 18, 0.97)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '20px',
+              boxShadow: '0 24px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
           {/* Header */}
           <div className="flex items-center justify-between p-6 pb-0">
             <div className="flex items-center gap-3">
@@ -459,7 +490,8 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             )}
           </form>
         </div>
-      </div>
+        </div>
+      </FocusTrap>
     </>
   )
 }

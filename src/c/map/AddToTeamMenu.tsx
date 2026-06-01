@@ -10,15 +10,28 @@
  * and clicking them REMOVES the creator from the team — so the same
  * menu is the single affordance for both "add to" and "remove from".
  *
- * Accessibility:
+ * Accessibility (v0.11.53):
+ *   - The container is `role="menu"` (NOT dialog). The teams are
+ *     `role="menuitemcheckbox"` with `aria-checked` reflecting membership.
+ *   - Arrow keys (Up/Down) move focus between team items; Home/End jump
+ *     to the first/last item. Enter/Space toggles membership. This is
+ *     the standard menu pattern from WAI-ARIA Authoring Practices.
+ *   - The "צוות חדש" footer is a `menuitem` (not menuitemcheckbox — it
+ *     doesn't have a binary checked state).
+ *   - The whole menu closes on Escape or outside click; focus returns
+ *     to the trigger element via the parent's `onClose` handler.
  *   - Pure click/keyboard interactions (no drag-and-drop) — this is
  *     WCAG 2.2 Success Criterion 2.5.7 compliant by construction since
  *     there is no drag interaction to provide an alternative for.
- *   - Closes on outside click and on Escape.
  *   - All visible text is in Hebrew; aria-labels and titles included.
+ *
+ * Before v0.11.53 this component was wrongly `role="dialog"`. A menu
+ * is the correct semantic — the items are short, single-click actions
+ * and there's no extended form to fill in (the inline "new team" form
+ * is a progressive enhancement that's only shown after explicit opt-in).
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useId } from 'react'
 import { Plus, Check, Loader2, Users } from 'lucide-react'
 import type { CreatorTeamWithMembers } from '@/t/database'
 
@@ -52,12 +65,19 @@ export function AddToTeamMenu({
 }: AddToTeamMenuProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const newTeamInputRef = useRef<HTMLInputElement | null>(null)
+  // Refs to each focusable menuitem in DOM order. Used by the arrow-key
+  // handler to move focus between items without leaving the menu.
+  const itemRefs = useRef<Array<HTMLElement | null>>([])
 
   const [busyTeamId, setBusyTeamId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [showNewTeamInput, setShowNewTeamInput] = useState(false)
   const [newTeamName, setNewTeamName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [focusedIndex, setFocusedIndex] = useState(0)
+
+  const baseId = useId()
+  const titleId = `${baseId}-title`
 
   // Reset internal state if the creator anchor changes — e.g., the menu was
   // open for creator A and the parent reopened it for creator B without an
@@ -68,6 +88,7 @@ export function AddToTeamMenu({
     setError(null)
     setBusyTeamId(null)
     setIsCreating(false)
+    setFocusedIndex(0)
   }, [creatorId])
 
   // Outside click + Escape → close.
@@ -95,6 +116,19 @@ export function AddToTeamMenu({
       newTeamInputRef.current?.focus()
     }
   }, [showNewTeamInput])
+
+  // Auto-focus the first item when the menu opens, so keyboard users
+  // can immediately press Down to start navigating. We delay until next
+  // tick to ensure the refs have populated.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      itemRefs.current[0]?.focus()
+    }, 0)
+    return () => clearTimeout(t)
+    // Only run on initial mount; subsequent focus moves are handled by
+    // the arrow-key navigation below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleToggleTeam = async (team: CreatorTeamWithMembers) => {
     if (busyTeamId) return
@@ -138,6 +172,45 @@ export function AddToTeamMenu({
     }
   }
 
+  // Total focusable item count: each team + the "create new team" footer
+  // button (when collapsed; when the inline form is open, focus management
+  // is handled by the form's own elements).
+  const itemCount = teams.length + (showNewTeamInput ? 0 : 1)
+
+  // Standard WAI-ARIA menu keyboard pattern. Arrow keys cycle, Home/End
+  // jump to bounds. Implemented at the container level so we don't have
+  // to add a keydown handler to every menu item.
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // Don't interfere when the "new team" inline form is open — that's a
+    // text input that should own its own arrow-key behaviour.
+    if (showNewTeamInput) return
+    if (itemCount === 0) return
+
+    let nextIndex = focusedIndex
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault()
+        nextIndex = (focusedIndex + 1) % itemCount
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        nextIndex = (focusedIndex - 1 + itemCount) % itemCount
+        break
+      case 'Home':
+        e.preventDefault()
+        nextIndex = 0
+        break
+      case 'End':
+        e.preventDefault()
+        nextIndex = itemCount - 1
+        break
+      default:
+        return
+    }
+    setFocusedIndex(nextIndex)
+    itemRefs.current[nextIndex]?.focus()
+  }
+
   // Position the menu near the anchor — but always within the viewport.
   // Width is fixed at 280px; we flip to the left edge of the anchor when
   // the right edge would overflow. (`anchorRect` comes from getBoundingClientRect,
@@ -167,40 +240,51 @@ export function AddToTeamMenu({
   return (
     <div
       ref={wrapperRef}
-      role="dialog"
-      aria-label={`הוסף את ${creatorName} לצוות`}
+      role="menu"
+      aria-labelledby={titleId}
+      onKeyDown={handleMenuKeyDown}
       className="glass-lg rounded-2xl p-3 flex flex-col gap-2 shadow-2xl"
       style={menuStyle}
     >
-      <div className="px-1 pb-2 border-b border-white/10">
-        <p className="text-xs text-white/50">הוספה לצוות</p>
+      <div id={titleId} className="px-1 pb-2 border-b border-white/10">
+        <p className="text-xs text-white/65">הוספה לצוות</p>
         <p className="text-sm font-semibold text-white truncate">{creatorName}</p>
       </div>
 
-      {/* Teams list */}
+      {/* Teams list — each row is a menuitemcheckbox so AT users can hear
+          "אדם להקה — selected" / "אדם להקה — not selected" instead of just
+          "button, pressed". */}
       <div className="flex-1 overflow-y-auto space-y-1 -mx-1 px-1">
         {teams.length === 0 ? (
-          <div className="px-2 py-3 text-center text-xs text-white/60">
-            <Users className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
+          <div className="px-2 py-3 text-center text-xs text-white/65" role="none">
+            <Users className="w-5 h-5 mx-auto mb-1.5 opacity-60" aria-hidden="true" />
             עדיין אין לך צוותים. צור/י צוות חדש למטה.
           </div>
         ) : (
-          teams.map((team) => {
+          teams.map((team, idx) => {
             const isMember = team.members.some((m) => m.creator_id === creatorId)
             const isBusy = busyTeamId === team.id
             return (
               <button
                 key={team.id}
+                ref={(el) => { itemRefs.current[idx] = el }}
                 type="button"
+                role="menuitemcheckbox"
+                aria-checked={isMember}
+                tabIndex={focusedIndex === idx ? 0 : -1}
                 onClick={() => handleToggleTeam(team)}
+                onFocus={() => setFocusedIndex(idx)}
                 disabled={!!busyTeamId}
                 className={`w-full text-right flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors border ${
                   isMember
                     ? 'bg-cyan-400/10 border-cyan-400/30 text-cyan-100 hover:bg-cyan-400/15'
-                    : 'bg-white/[0.03] border-white/5 text-white/80 hover:bg-white/[0.07] hover:text-white'
+                    : 'bg-white/[0.03] border-white/5 text-white/85 hover:bg-white/[0.07] hover:text-white'
                 } disabled:opacity-50 disabled:cursor-not-allowed`}
-                title={isMember ? `הסר את ${creatorName} מהצוות` : `הוסף את ${creatorName} לצוות`}
-                aria-pressed={isMember}
+                aria-label={
+                  isMember
+                    ? `${team.name} — חבר בצוות. הקש Enter כדי להסיר את ${creatorName}.`
+                    : `${team.name} — לא בצוות. הקש Enter כדי להוסיף את ${creatorName}.`
+                }
               >
                 <span
                   className="w-3 h-3 rounded-full flex-shrink-0"
@@ -208,15 +292,15 @@ export function AddToTeamMenu({
                   aria-hidden="true"
                 />
                 <span className="flex-1 min-w-0 truncate">{team.name}</span>
-                <span className="text-[10px] text-white/60 tabular-nums">
+                <span className="text-[10px] text-white/65 tabular-nums" aria-hidden="true">
                   {team.members.length}
                 </span>
                 {isBusy ? (
-                  <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
+                  <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" aria-hidden="true" />
                 ) : isMember ? (
-                  <Check className="w-4 h-4 text-cyan-300 flex-shrink-0" />
+                  <Check className="w-4 h-4 text-cyan-300 flex-shrink-0" aria-hidden="true" />
                 ) : (
-                  <Plus className="w-4 h-4 text-white/60 flex-shrink-0" />
+                  <Plus className="w-4 h-4 text-white/65 flex-shrink-0" aria-hidden="true" />
                 )}
               </button>
             )
@@ -224,14 +308,18 @@ export function AddToTeamMenu({
         )}
       </div>
 
-      {/* Create new team — collapsed by default, expands to an inline form */}
+      {/* Create new team — collapsed by default, expands to an inline form.
+          When collapsed, the button is a menuitem so it participates in
+          arrow-key navigation. When expanded, focus moves into the form
+          and the menuitem dynamics are paused (input owns the keyboard). */}
       <div className="border-t border-white/10 pt-2">
         {showNewTeamInput ? (
           <form onSubmit={handleCreateTeam} className="space-y-2">
-            <label className="block text-[11px] text-white/50">
+            <label htmlFor={`${baseId}-new-team`} className="block text-[11px] text-white/65">
               שם הצוות החדש
             </label>
             <input
+              id={`${baseId}-new-team`}
               ref={newTeamInputRef}
               type="text"
               value={newTeamName}
@@ -240,7 +328,6 @@ export function AddToTeamMenu({
               maxLength={60}
               disabled={isCreating}
               className="input-glass text-sm py-2"
-              aria-label="שם הצוות החדש"
             />
             <div className="flex gap-2">
               <button
@@ -250,12 +337,12 @@ export function AddToTeamMenu({
               >
                 {isCreating ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     יוצר...
                   </>
                 ) : (
                   <>
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     צור והוסף
                   </>
                 )}
@@ -276,11 +363,15 @@ export function AddToTeamMenu({
           </form>
         ) : (
           <button
+            ref={(el) => { itemRefs.current[teams.length] = el }}
             type="button"
+            role="menuitem"
+            tabIndex={focusedIndex === teams.length ? 0 : -1}
             onClick={() => setShowNewTeamInput(true)}
+            onFocus={() => setFocusedIndex(teams.length)}
             className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-violet-200 hover:text-violet-100 bg-violet-400/5 hover:bg-violet-400/10 border border-violet-400/20 hover:border-violet-400/40 transition-colors"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" aria-hidden="true" />
             <span>צוות חדש</span>
           </button>
         )}

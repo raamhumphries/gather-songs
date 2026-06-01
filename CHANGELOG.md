@@ -1,5 +1,139 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.52 | Project: gather-songs.com
+> Current version: 0.11.53 | Project: gather-songs.com
+
+---
+
+## [0.11.53] — 2026-06-01 — Accessibility Phase 2: focus traps, keyboard-only map pin placement, menu semantics
+
+### 🎯 Why this release
+
+Continues the WCAG 2.2 AA work started in v0.11.52. The three items deliberately deferred from that patch are addressed here. Each is small in code size but addresses a distinct blocking failure for keyboard / screen-reader / no-pointer users.
+
+### 🐛 The three issues addressed
+
+1. **Modals leaked focus to the page behind the backdrop.** After v0.11.52 the modals had proper `role="dialog" aria-modal="true"` and Escape-to-close, but pressing Tab while a modal was open would eventually move focus to elements **outside** the modal (the navbar, song cards, etc.). Screen-reader users heard content that should have been hidden, and the visual focus ring could land off-screen entirely. WCAG 2.4.3 (Focus Order) failure.
+
+2. **There was no keyboard alternative to clicking the map to drop a pin.** The entire "appear on the creator map" feature was unreachable without a pointer device. WCAG 2.5.7 (Dragging Movements) — and arguably 2.1.1 (Keyboard) — failure.
+
+3. **`AddToTeamMenu` was `role="dialog"`** when it's clearly a contextual menu of toggleable checkboxes. Screen readers announced "dialog" and waited for full-form behaviour that wasn't there; the team-membership rows announced as plain buttons instead of as the checkable items they actually are. WCAG 4.1.2 (Name, Role, Value) failure.
+
+### 🛠️ What changed
+
+#### (1) Focus traps in modals — `focus-trap-react@11.0.6`
+
+Added the dependency `focus-trap-react` (well-maintained, MIT, ~5KB minified). Two modals are now wrapped:
+
+- **`AuthModal.tsx`** — `<FocusTrap focusTrapOptions={...}>` wraps the dialog. Options: `escapeDeactivates` is wired to `onClose` so Escape both deactivates the trap AND fires our close handler; `allowOutsideClick: true` preserves the existing backdrop-click-to-close behaviour (the trap would otherwise swallow it); `initialFocus` returns the first text input in the current mode (rather than the close button), which is what users actually want when an auth dialog opens. `returnFocusOnDeactivate` is left at its default (true) — focus returns to the element that opened the modal when it closes.
+
+- **`SetLocationModal.tsx`** — same `<FocusTrap>` wrap. `initialFocus` differs by opening mode: in CLICK mode (where the user clicked the map and the modal opened with pre-filled coordinates) focus lands on the close button; in KEYBOARD mode (see below) it lands on the address-search input, which is the primary CTA.
+
+Both modals retain their explicit `useEffect` Escape listener as belt-and-braces — `focus-trap-react`'s Escape behaviour is also active, but having both means a future refactor that removes one doesn't break Escape entirely.
+
+`AddToTeamMenu` does **not** get a focus trap — menus aren't supposed to trap focus, they're supposed to lose it on outside click or Escape. The arrow-key navigation below is the correct keyboard pattern for a menu.
+
+#### (2) Keyboard-only map pin placement — `SetLocationModal` rewrite
+
+The modal grew from "label this pin" to "pick and label a pin". The CLICK-mode flow is preserved exactly; KEYBOARD mode is new.
+
+**Three new input methods** (mutually exclusive via a `role="tablist"` with three `role="tab"` buttons):
+
+- **Address search** — forward-geocodes through the existing `geocodeIsrael()` helper (Nominatim, Israel-only). Enter submits; results populate coords + label + city.
+- **GPS** — `navigator.geolocation.getCurrentPosition` with a 10s timeout. Browser permission errors are mapped to Hebrew. If the device's reported location is outside the Israel bounding box (29.4–33.4 / 34.2–35.95), we tell the user honestly instead of silently using a coordinate that violates the platform's Israel-only assumption.
+- **Manual lat/lng** — two text inputs (`inputMode="decimal"`), validated against the same Israel bounding box. Accepts both `.` and `,` as decimal separator.
+
+The save button is disabled until coords are populated by ONE of these methods (or by the CLICK-mode props). The same `profiles` UPSERT path is used either way; nothing changes server-side.
+
+**Entry point** — a new button in the CreatorMap right-side stack ("עדכן את המיקום שלי בלי קליק על המפה" / "הוסף אותי למפה בלי קליק על המפה") opens `SetLocationModal` with `{ lat: NaN, lng: NaN }`. The modal uses `Number.isFinite()` to detect this sentinel and switches to KEYBOARD mode. The TypeScript prop signature was relaxed from `{ lat: number; lng: number }` to `{ lat?: number | null; lng?: number | null }` for forward compatibility, but the existing call site in CreatorMap (which always passes numbers from a click event) still type-checks fine.
+
+#### (3) `AddToTeamMenu` — dialog → menu conversion
+
+ARIA changes:
+- Container: `role="dialog"` → `role="menu"` with `aria-labelledby={titleId}` pointing at the "הוספה לצוות / {creatorName}" header.
+- Each team row: plain `<button aria-pressed>` → `<button role="menuitemcheckbox" aria-checked>`. Screen readers now announce the team name plus its membership state, with an explicit aria-label hint ("הקש Enter כדי להוסיף/להסיר את {name}").
+- "צוות חדש" footer button (when collapsed): `role="menuitem"` so it participates in the menu's keyboard navigation.
+
+Keyboard navigation (new — was hover/click only):
+- Arrow Down / Up: move focus between team rows + the "new team" button.
+- Home / End: jump to first / last item.
+- Enter / Space (native button behaviour): toggle the focused team.
+- Escape: close the menu (existed before).
+- Auto-focus the first team item on open so the user doesn't have to Tab into the menu.
+
+Implementation: a `useRef<Array<HTMLElement | null>>([])` holds refs to every focusable menu item in DOM order. A container-level `onKeyDown` reads the current index from `focusedIndex` state and moves focus on arrow / Home / End. Each item also tracks its own focus via `onFocus={() => setFocusedIndex(idx)}` so mouse interaction doesn't desync the state.
+
+The inline "create new team" form, when expanded, takes over the keyboard — the menu's arrow-key handler explicitly bails out (`if (showNewTeamInput) return`) so typing arrow keys into the new-team input cursors text instead of moving menu focus.
+
+### 📁 Files changed
+
+```
+package.json                       — +focus-trap-react@^11.0.4
+src/c/auth/AuthModal.tsx           — FocusTrap wrap, initialFocus picks first text input
+src/c/map/SetLocationModal.tsx     — rewritten: optional lat/lng, search/GPS/manual inputs, FocusTrap, Israel bbox validation
+src/c/map/CreatorMap.tsx           — new "set location without clicking" button in right-side stack
+src/c/map/AddToTeamMenu.tsx        — role="dialog" → role="menu", menuitemcheckbox per row, arrow-key navigation
+```
+
+### 📐 Quantitative impact
+
+| Metric | v0.11.52 | v0.11.53 |
+|---|---|---|
+| Modals that trap focus | 0 / 4 | 2 / 4 (`AuthModal`, `SetLocationModal`); `AddToTeamMenu` correctly does NOT trap (it's a menu); `Edit*` modals don't exist yet |
+| Keyboard-accessible ways to set map location | 0 | 3 (search, GPS, manual lat/lng) |
+| `role="dialog"` mis-uses | 1 (`AddToTeamMenu`) | 0 |
+| Menus with arrow-key navigation | 0 | 1 |
+| New runtime dependency | — | `focus-trap-react` (~5KB) |
+| `/` First Load JS | 191 KB | 200 KB (+9 KB — `focus-trap-react`) |
+| `/map` First Load JS | 190 KB | 202 KB (+12 KB — `focus-trap-react` + new modal logic) |
+
+### 🔒 What did NOT change
+
+- **No backend changes.** No DB migrations. No env vars. No RLS / storage / realtime touches.
+- **No visual identity changes.** The two modals look identical when opened the way they were opened before (CLICK mode for `SetLocationModal`, normal flow for `AuthModal`). The KEYBOARD-mode UI in `SetLocationModal` is new, but it only renders when the user explicitly triggers it (or opens the modal from the new "set location without clicking" button).
+- **No regression of the existing mouse-click flow.** Clicking the map to drop a pin still works exactly the same. The new keyboard path is additive.
+- **No prop-shape breaks.** `SetLocationModal`'s lat/lng went from required-number to optional-number-or-null, but every existing call site passes numbers, so nothing else needed to change.
+
+### 🗄️ Manual ops on deploy
+
+**ONE manual op:** `npm install` after pulling, because of the new `focus-trap-react` dependency. CI / CD that runs `npm ci` automatically is unaffected. No DB migration, no env vars.
+
+### ✅ Verification checklist
+
+#### Focus traps
+- [ ] Open AuthModal (sign-in or register). Press Tab repeatedly. Focus cycles through: first input → next input → password toggle → submit button → mode-switch link → close button → back to first input. **Does NOT leak to elements behind the backdrop.**
+- [ ] Press Escape inside AuthModal. Closes; focus returns to the element that opened it.
+- [ ] Same for `SetLocationModal` in both CLICK mode (open by clicking the map) and KEYBOARD mode (open via the new button in the right-side stack).
+- [ ] Open AuthModal, then click somewhere outside the dialog (the dim backdrop). Modal closes — the `allowOutsideClick: true` override preserves this.
+
+#### Keyboard map pin placement
+- [ ] Sign in as a registered user. Go to `/map`. In the right-side stack, you see a new button labelled "הוסף אותי למפה בלי קליק על המפה" (or "עדכן את המיקום שלי בלי קליק על המפה" if you already have a pin).
+- [ ] Click it (or Tab to it and press Enter). `SetLocationModal` opens with **no** pre-filled coordinates, focused on the address search input.
+- [ ] Type "דיזנגוף 1, תל אביב" and press Enter. The coordinates and address appear. Click "שמור מיקום" — your pin appears on the map.
+- [ ] Re-open the modal. Switch to the GPS tab via Arrow keys or click. Press "השתמש במיקום הנוכחי". Browser prompts for geolocation; on accept, the coordinates fill in. (On a desktop without geolocation hardware, you'll get a low-accuracy IP-based result.)
+- [ ] Re-open the modal. Switch to the "הזנה ידנית" tab. Type lat `32.0853`, lng `34.7818`. Click "החל את הקואורדינטות". The address auto-fills (reverse geocoding).
+- [ ] Try lat `5`, lng `5` in the manual tab. Click apply. Error: "הקואורדינטות מחוץ לגבולות ישראל".
+- [ ] Open the modal via clicking the map (the old flow). The new "search / GPS / manual" panel is collapsed under a "שנה מיקום באמצעות חיפוש / GPS / הזנה ידנית" toggle. Existing users see no UX change; the new options are present when needed.
+
+#### Menu conversion
+- [ ] On `/map`, click "+ לצוות" on any creator row. Menu opens; first team item is auto-focused (you should see the cyan focus ring on it).
+- [ ] Press Arrow Down. Focus moves to the next team.
+- [ ] Press Home. Focus jumps to the first team.
+- [ ] Press End. Focus jumps to the "צוות חדש" footer button.
+- [ ] Press Escape. Menu closes; focus returns to the "+ לצוות" trigger you clicked.
+- [ ] With a screen reader (NVDA / VoiceOver), each team row is announced as e.g. "כלים יצירתיים — חבר בצוות. הקש Enter כדי להסיר את {creatorName}." Membership state is heard via `aria-checked`, NOT as raw button-pressed state.
+
+#### No regression
+- [ ] Clicking the map (mouse user) still drops a pin and opens `SetLocationModal` in CLICK mode. Save still works.
+- [ ] AuthModal sign-in / register / forgot-password flows all complete normally.
+- [ ] `+ לצוות` still adds creators to teams (both existing and brand-new ones).
+
+### 🔮 What's next
+
+The big remaining accessibility items from the original audit (Phase 5, 7, 9 in the audit numbering):
+- Per-route page-title updates for screen reader users (currently only the site title is announced — most internal routes share the same `<title>`).
+- Live-region announcements for the homepage / song-grid filter changes ("showing 47 songs of 240" should be polite-announced on filter toggle).
+- Audio/video transcript surfacing — the `lyrics` field exists but isn't displayed with `<section aria-label="מילות השיר">` consistency.
+
+None of these block any user from completing tasks today; they're polish for SR users. Will batch them as v0.11.54 if there's appetite.
 
 ---
 

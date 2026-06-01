@@ -1173,19 +1173,39 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             {/* Self controls / register prompt */}
             {canPlace ? (
               <>
-                <div className="glass rounded-xl px-3 py-2 text-xs text-white/50 flex items-center gap-1.5">
-                  <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" />
+                <div className="glass rounded-xl px-3 py-2 text-xs text-white/65 flex items-center gap-1.5">
+                  <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
                   {isOnMap
                     ? 'לחץ/י על המפה כדי לשנות את מיקומך'
                     : 'לחץ/י על המפה כדי להעלות את עצמך'}
                 </div>
+                {/*
+                  v0.11.53: keyboard-accessible alternative to "click the
+                  map" — opens SetLocationModal in KEYBOARD MODE (no
+                  pre-supplied coordinates), where the user can pick a
+                  location via address search, GPS, or manual lat/lng.
+                  Mouse users can keep using the click flow; this button
+                  exists so the same task is reachable without a pointing
+                  device. WCAG 2.5.7 (Dragging Movements) compliance.
+                */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingLocation({ lat: NaN, lng: NaN })
+                    setIsSetLocationModalOpen(true)
+                  }}
+                  className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20 flex items-center gap-1.5"
+                >
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                  {isOnMap ? 'עדכן את המיקום שלי בלי קליק על המפה' : 'הוסף אותי למפה בלי קליק על המפה'}
+                </button>
                 {isOnMap && (
                   <button
                     onClick={removeFromMap}
                     disabled={removing}
                     className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     {removing ? 'מסיר...' : 'הסר אותי מהמפה'}
                   </button>
                 )}
