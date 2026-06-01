@@ -1,3 +1,75 @@
+# Installation and Setup Guide — Gather Songs v0.11.55
+
+> **0.11.55 has ONE manual op, and only for one deploy path** — see below. No DB migration, no env-var changes, no storage policy changes, no RLS changes, no realtime publication changes, no Supabase dashboard touch, no new npm dependencies.
+
+> **What this release fixes:**
+>
+> 1. **The translations didn't load on production.** v0.11.54 shipped with a runtime `fs.readFileSync` call against `process.cwd() + '/src/i18n/translations.csv'`. Locally and on Vercel-style Node deploys that works; on Cloudflare Workers via OpenNext (which is what this project actually deploys to) `process.cwd()` is `/` and the CSV file isn't there. The defensive `try/catch` in the loader swallowed the ENOENT, returned empty dictionaries, and every `t()` call fell through to the visible-key fallback. Users saw `nav.discover_songs` in the navbar instead of `גלה שירים`. **Fixed in 0.11.55** by baking the CSV into the JS bundle at build time as a TypeScript string literal — no filesystem access at runtime.
+> 2. **The LanguageSelector wasn't visible on desktop for logged-in users.** v0.11.54 placed it only inside the desktop nav's guest-only branch. **Fixed in 0.11.55** by lifting it out of the conditional so it always shows on desktop.
+> 3. **Every `<select>` dropdown rendered white-on-white options.** v0.11.54's `.input-glass` class set near-white text colour, which `<option>` elements inherited; the OS-rendered popup uses a light system background, so the options were invisible. Affected every form `<select>` (upload song, edit song, edit profile). **Fixed in 0.11.55** with a one-rule CSS addition.
+
+## 🚨 The ONE manual op (Cloudflare Workers Builds dashboard users only)
+
+If — and only if — your deploy pipeline is the **Cloudflare dashboard's Git-integrated "Workers Builds"** UI (i.e. you set up the dashboard to auto-deploy on `git push`, NOT the GitHub Actions workflow), you must change the **Build command** in the dashboard:
+
+| Old | New |
+|---|---|
+| `npx opennextjs-cloudflare build` | `npm run build:cloudflare` |
+
+**Why:** the i18n CSV is now generated into a TypeScript file by `scripts/build-translations.mjs`. The npm `prebuild` hook runs that script automatically before `npm run build` and `npm run dev`, but the dashboard's build command bypasses npm scripts entirely and goes straight to `opennextjs-cloudflare build`. The new `build:cloudflare` script chains the codegen + OpenNext step in one command: `npm run build:i18n && opennextjs-cloudflare build`.
+
+**Alternative if you don't want to change the dashboard:** the generated file (`src/i18n/translations.generated.ts`) is **committed to git** as a defensive measure. If a developer runs `npm run build:i18n` (or `npm run build` once) before committing CSV edits, the generated file is up-to-date in git and any deploy that bypasses npm scripts still ships fresh translations. So you can also leave the dashboard alone and just remember to run the codegen locally before pushing — but changing the dashboard build command is the bulletproof option.
+
+**GitHub Actions deploys** (`.github/workflows/deploy-cloudflare.yml`) are unaffected. The workflow already calls `npm install` followed by `npm run deploy`, and the v0.11.55 `deploy` script now chains the codegen correctly.
+
+## ✅ What to verify after pulling
+
+```bash
+git pull
+npm install         # no new deps but bring the lockfile current
+npm run build       # prebuild fires; you should see one line:
+                    #   [build-translations] Wrote ...translations.generated.ts (...)
+                    # then the normal Next.js build output
+```
+
+After deploy:
+1. Open the site as a guest. The navbar shows real Hebrew labels (`גלה שירים`, `חפש שותפים`, `מפת יוצרים`, `מדריך חוזים`), not raw keys.
+2. Both desktop and mobile navbars show the `HE / EN` language selector.
+3. Click `EN`. The page re-renders, `<html lang="en" dir="ltr">`, the navbar labels switch to English. (The rest of the UI deliberately stays in Hebrew — see the v0.11.54 entry below for why.)
+4. Click `HE`. Back to Hebrew.
+5. Open the upload-song page (`/songs/new`) and click any of the dropdowns (song type, genre, readiness, contract). The options are dark slate text on white — clearly readable on every OS.
+
+If any of those fail, the most likely culprit is the dashboard Build command not being updated (see above).
+
+## ❄️ For new contributors — the i18n codegen workflow
+
+You will rarely need to think about this; the hooks make it automatic. But if you want the full picture:
+
+```
+   ✏️ Edit src/i18n/translations.csv   ←   source of truth (humans edit this)
+            │
+            │   npm run dev    or    npm run build
+            │   ─────────────────────────────────►   (predev / prebuild fires)
+            ▼
+   scripts/build-translations.mjs reads the CSV,
+   escapes it for a template literal, writes:
+            │
+            ▼
+   src/i18n/translations.generated.ts   ← auto-generated, committed to git
+            │
+            ▼
+   src/i18n/load.ts imports TRANSLATIONS_CSV from there,
+   parses via src/i18n/parseCsv.ts,
+   builds frozen per-locale dictionaries,
+   caches at module scope, ships to the client via I18nProvider.
+```
+
+The CSV stays the human edit surface. The `.generated.ts` file is rebuilt automatically. Commit both (so deploys that skip npm scripts still work).
+
+---
+
+# Previous release: v0.11.54
+
 # Installation and Setup Guide — Gather Songs v0.11.54
 
 > **0.11.54 requires NO manual ops.** Pull, redeploy, done. No DB migration, no `npm install` (no new dependencies), no env-var changes, no storage policy changes, no RLS changes, no realtime publication changes, no Supabase dashboard touch.

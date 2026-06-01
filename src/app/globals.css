@@ -280,6 +280,43 @@ body {
     background: var(--surface-hover);
   }
 
+  /* ============================================================
+     v0.11.55 — <select> dropdown popup readability
+     ------------------------------------------------------------
+     The .input-glass class sets color: var(--text-primary) (#F0F4FF —
+     near white) on every input element including <select>. Native <option>
+     elements INHERIT that color. But the dropdown popup is rendered by the
+     OS / browser, NOT by our dark form — Chrome and Firefox on Windows
+     paint it on a light gray / white system background, and our inherited
+     near-white text becomes invisible on top of that.
+
+     Browsers honour `color` and `background-color` on <option> elements
+     (Chrome, Firefox, Edge fully; Safari partially — it respects color
+     but the popup bg is partly OS-themed). Setting both explicitly here
+     gives readable contrast across all of them.
+
+     We deliberately use a dark slate (#0E1018) on white rather than the
+     glass-surface tokens, because:
+       1. The popup floats above the page on OS chrome — it's never
+          visually attached to our dark navbar/form anyway.
+       2. The OS-default light background is what most users actually
+          see; matching the system convention is less jarring than a
+          dark popup that doesn't quite blend in.
+       3. macOS Dark Mode users will see their system-themed dark popup
+          regardless of what we set — but dark text + transparent-ish
+          OS bg still has enough contrast to remain readable.
+     ============================================================ */
+  select.input-glass option,
+  select.input-glass optgroup {
+    color: #0E1018;
+    background: #FFFFFF;
+  }
+  /* The disabled placeholder option (typically `<option value="" disabled>`)
+     gets a slightly muted tone so it doesn't compete with real choices. */
+  select.input-glass option:disabled {
+    color: #6B7280;
+  }
+
   /* Waveform bars animation */
   .waveform {
     @apply flex items-end gap-0.5 h-6;

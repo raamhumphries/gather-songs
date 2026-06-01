@@ -224,6 +224,12 @@ export function Navbar({
 
             {/* Desktop Right: Auth Actions */}
             <div className="hidden md:flex items-center gap-2">
+              {/* v0.11.55 — LanguageSelector lifted OUT of the guest-only
+                  branch. v0.11.54 placed it inside the `user && profile ?
+                  ... : ...` else-branch, which meant logged-in users on
+                  desktop never saw a way to switch language. Rendered here
+                  unconditionally so it's always visible to every user. */}
+              <LanguageSelector />
               {user && profile ? (
                 <>
                   {/* Upload button */}
@@ -342,15 +348,6 @@ export function Navbar({
                 </>
               ) : (
                 <>
-                  {/* v0.11.54 — language selector sits BEFORE the auth
-                      CTAs so it's visible to guests without scrolling.
-                      For logged-in users we omit it from the desktop
-                      navbar to save horizontal space and rely on the
-                      mobile menu / a future profile-settings panel
-                      instead — that decision is easy to reverse, just
-                      lift this <LanguageSelector /> out of the guest
-                      branch. */}
-                  <LanguageSelector />
                   <Link
                     href="/?auth=login"
                     className="btn-ghost text-sm px-4 py-2 rounded-lg"

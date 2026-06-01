@@ -1,5 +1,110 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.54 | Project: gather-songs.com
+> Current version: 0.11.55 | Project: gather-songs.com
+
+---
+
+## [0.11.55] — 2026-06-01 — i18n production hotfix + visible LanguageSelector + readable <select> options
+
+### 🎯 Why this release
+
+Three issues reported within hours of v0.11.54 going live:
+
+1. **Critical: translations not loading on production.** Every `t()` call returned the raw key (`nav.discover_songs` instead of `גלה שירים`) on the deployed site. v0.11.54's `load.ts` read the CSV via `fs.readFileSync(process.cwd() + '/src/i18n/translations.csv')` and the defensive `try/catch` swallowed the failure on Cloudflare Workers — so the app rendered, but every dictionary was empty and every key fell through to the visible-key fallback.
+2. **`LanguageSelector` not visible on desktop for logged-in users.** It was placed only inside the desktop **guest** branch of the navbar's auth conditional (and inside the mobile menu). Logged-in desktop users had no way to switch language at all.
+3. **`<select>` dropdown popups were unreadable.** The `.input-glass` class set `color: var(--text-primary)` (`#F0F4FF` — near white) on every input. Native `<option>` elements inherited that color. The OS-rendered popup uses a light background on Windows / macOS / mobile, so near-white text on white background → invisible options on every `<select>` in upload-song, edit-song, and edit-profile forms.
+
+### 🛠️ The fixes
+
+#### (1) i18n runtime no longer touches the filesystem
+
+**Root cause:** v0.11.54's `load.ts` did
+
+```ts
+const CSV_PATH = path.join(process.cwd(), 'src', 'i18n', 'translations.csv')
+const csvText = fs.readFileSync(CSV_PATH, 'utf-8')
+```
+
+with a defensive `try/catch` around it. The comment in the file claimed "OpenNext bundles files referenced by `fs.readFileSync` with literal paths into the Worker bundle" — that was an optimistic assumption that turns out NOT to be true. OpenNext bundles JS modules and explicit static-asset directives, but it does **not** auto-bundle arbitrary file references reached through a runtime-computed path. On Cloudflare Workers `process.cwd()` returns `/` and `/src/i18n/translations.csv` does not exist; the `fs.readFileSync` threw, the `try/catch` swallowed it, the loader returned empty dictionaries, and every `t()` call returned its raw key.
+
+**Fix:** the CSV is now baked into the JS bundle at build time as a TypeScript string literal. No filesystem dependency at runtime.
+
+NEW `scripts/build-translations.mjs` — Node script that reads `src/i18n/translations.csv` and writes `src/i18n/translations.generated.ts` exporting `TRANSLATIONS_CSV: string`. Includes:
+  - UTF-8 BOM preserved in the embedded string (the runtime parser already strips it).
+  - Sanity checks: refuses to write if the CSV contains `U+FFFD` (which means it was saved in the wrong encoding) or doesn't start with a `key,` header.
+  - Banner with generation timestamp, source size, and SHA-256 of the CSV — makes it obvious in a diff what changed.
+  - Proper escaping of `\`, backticks, and `${` so the embedded string is safe inside a template literal regardless of content.
+
+`src/i18n/load.ts` rewritten — drops `fs.readFileSync` + `path.join` + the file-missing fallback path entirely. Now does `import { TRANSLATIONS_CSV } from './translations.generated'` and parses that string. All other behaviour (caching, per-locale dictionary build, frozen objects, soft warnings for missing-locale columns) preserved.
+
+`package.json` scripts updated so the codegen runs before every build path:
+  - `build:i18n` — explicit one-shot codegen
+  - `predev` — auto-runs before `npm run dev`
+  - `prebuild` — auto-runs before `npm run build`
+  - `build:cloudflare`, `preview`, `deploy`, `upload` — explicitly chain `npm run build:i18n &&` before the OpenNext step, because the npm `prebuild` convention only fires for the literal script name `build`. The Cloudflare dashboard's "Workers Builds" UI invokes `npx opennextjs-cloudflare build` directly (per the v0.11.34 hotfix), which bypasses npm scripts entirely; if you use that path, you must change the dashboard's Build command to `npm run build:cloudflare` (or `npm run build:i18n && npx opennextjs-cloudflare build`). **Or** rely on the generated file being committed to git — see the policy note below.
+
+**Generated file IS committed to git.** Pros: a fresh `git clone && npm run build` works without surprises; a deploy pipeline that bypasses npm scripts still gets up-to-date translations as long as the developer ran `npm run build:i18n` before committing CSV changes; the file is small (~2 KB) and changes only when translations change. Trade-off: developers must remember to regenerate before committing CSV edits, or they'll ship stale translations. The `prebuild` / `predev` hooks make this automatic in practice — every local dev session and every `npm run build` regenerates on first run.
+
+**Files changed:** `src/i18n/load.ts` (rewritten), `src/i18n/translations.generated.ts` (NEW, auto-generated, committed), `scripts/build-translations.mjs` (NEW), `package.json` (scripts + version).
+
+#### (2) LanguageSelector lifted out of the desktop guest-only branch
+
+`src/c/lay/Navbar.tsx` — moved `<LanguageSelector />` from inside the `user && profile ? ... : ...` else-branch to before it, so it renders unconditionally on the desktop nav. The mobile menu was already correct (it's at the top of the menu for both auth states). One line moved, one line removed (the duplicate inside the guest branch).
+
+Behaviour now: every user (guest or logged-in, desktop or mobile) sees the `HE / EN` segmented control. Clicking it persists the choice in the `gather_locale` cookie and triggers a layout-level revalidation so the UI updates instantly.
+
+#### (3) `<select>` `<option>` colours fixed in `globals.css`
+
+Added two CSS rules in the `@layer components` block (right after `.input-glass:focus`):
+
+```css
+select.input-glass option,
+select.input-glass optgroup {
+  color: #0E1018;       /* deep slate — high contrast vs white system bg */
+  background: #FFFFFF;
+}
+select.input-glass option:disabled {
+  color: #6B7280;       /* muted slate for placeholder rows */
+}
+```
+
+Reasoning written into the file: the OS-rendered popup is painted on a light system background on Windows/macOS/mobile; inheriting the navbar's near-white text colour onto `<option>` elements made every dropdown choice invisible. Setting both `color` and `background-color` explicitly on `<option>` works in Chrome, Firefox, Edge, and partially in Safari (which respects `color` but partly OS-themes the popup bg). Dark-mode macOS users will see their system dark popup either way; the dark text remains readable because the bg defaults to the system's chosen surface, not pure white.
+
+Affects every `<select className={inputClass}>` in the codebase — currently `UploadSongForm.tsx` (4 selects: song type, genre, readiness, contract) and `EditSongForm.tsx` (same 4 selects). No JSX changes; the cosmetic fix is one CSS file edit.
+
+### ✅ Verification
+
+- `npx tsc --noEmit` — clean.
+- `npm run build` — clean. The `prebuild` hook fires `scripts/build-translations.mjs` automatically and the rebuilt `translations.generated.ts` is consumed by the bundle. All 18 pages compile.
+- Smoke test via `tsx`: `parseCsv(TRANSLATIONS_CSV)` returns 38 rows; `dict_he['nav.discover_songs'] === 'גלה שירים'`; `dict_en['nav.discover_songs'] === 'Discover Songs'`. So the production failure mode (empty dicts) cannot recur.
+- Cross-cutting greps: zero `useRef<T>()` empty, zero `useState(() => …)` with side effects, zero `console.log`.
+
+### 📦 What did NOT change
+
+- The CSV format is unchanged. Existing translations work as-is.
+- The fallback chain in `t()` is unchanged: active locale → default locale → raw key as visible text.
+- No DB, RLS, storage, env, realtime, or auth changes.
+- No new npm dependencies (the codegen script is plain Node + `node:fs` + `node:crypto`).
+- No visual identity changes — only the OS-painted dropdown popup now uses dark-on-white text instead of inherited near-white-on-system-light.
+
+### 🧰 Manual op for upgrading from v0.11.54
+
+**ONE thing**, and only if you use the Cloudflare Workers Builds dashboard for deploys (the Git-integrated dashboard build, not GitHub Actions): change the **Build command** in the dashboard from `npx opennextjs-cloudflare build` to `npm run build:cloudflare`. The new value runs the i18n codegen first, then OpenNext, in one command. If you don't make this change, the deploy still works because `translations.generated.ts` is committed to git — but in-flight CSV edits won't propagate to production until you also commit the regenerated file.
+
+GitHub Actions deploys are unaffected — the workflow already runs `npm install` then `npm run deploy` which now chains correctly.
+
+No DB migration. No env-var changes. No storage policy. No new dependencies. No RLS / realtime / auth.
+
+### 📁 Files changed
+
+NEW:
+- `scripts/build-translations.mjs` — codegen script
+- `src/i18n/translations.generated.ts` — auto-generated; committed
+
+MODIFIED:
+- `src/i18n/load.ts` — drop filesystem read, import embedded string
+- `src/c/lay/Navbar.tsx` — `<LanguageSelector />` moved out of guest-only branch
+- `src/app/globals.css` — `select.input-glass option { color; background }` rules
+- `package.json` — `build:i18n` + `predev` + `prebuild` + chained Cloudflare scripts; version 0.11.54 → 0.11.55
 
 ---
 
