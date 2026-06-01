@@ -1,5 +1,79 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.49 | Project: gather-songs.com
+> Current version: 0.11.50 | Project: gather-songs.com
+
+---
+
+## [0.11.50] — 2026-06-01 — Suno two-URL split + ListeningMode iframe-mount stability fix
+
+### 🎯 Why this release
+
+Two bugs the user reported in the same session, with a common architectural ancestor:
+
+1. **Suno upload was a one-or-the-other choice.** A Suno song actually has *two* distinct URLs that look superficially similar but serve different purposes — the song-page URL (`https://suno.com/song/{id}`) and the Embed URL (`https://suno.com/embed/{id}?...`, surfaced from the "Share → Embed" dialog). Until 0.11.50 the upload form had a single `suno_url` field. If the user pasted the page URL, the "open in Suno" link on the song page worked but the inline player was broken (whatever the player's fallback path was, it kept landing on a dead resource). If they pasted the embed URL, the inline player worked but the external link pointed at the embed page (not the artist's intended share target). There was no setting of one Suno field that satisfied both consumers.
+2. **YouTube playback in `/songs` Listening Mode was unreliable.** Sometimes the audio played but toggling "הצג וידאו" produced a black frame; sometimes the song wouldn't even start and toggling video revealed a black frame. Exactly which symptom you hit depended on whether ListeningMode was opened on a YouTube song first or arrived at one by skipping through the queue. The user asked us to find the *root cause* — not patch around it.
+
+### 🐛 Root causes
+
+**Suno (issue #1):** The 0.11.47 CDN-audio approach (`https://cdn1.suno.ai/{id}.mp3`) depends on extracting a clean UUID from whatever Suno URL the song owner pasted. The regex `/(?:song|embed)\/([a-f0-9-]+)/i` worked when Suno's page URLs were clean. But Suno periodically adjusts their URL schema, and certain region/account combinations now serve URLs with extra slug segments after the UUID, or with the UUID in a different position, and the CDN file is sometimes 403'd cross-origin without a signed-token query string. In other words, the CDN path is an unsupported implementation detail of Suno's own player. The only API Suno *commits to* for third-party playback is the `/embed/{id}?…` URL their Share dialog gives you — and that one carries a signed token in the query string, so it works cross-origin and stays valid.
+
+**YouTube/Spotify (issue #2):** Two compounding problems in `ListeningMode.tsx`, both involving the mount divs that the IFrame API replaces with iframes on insertion:
+
+- *Conditional mount unmounts the iframe.* The mount divs were inside `{activeDriver === 'youtube' && (...)}` and `{activeDriver === 'spotify' && (...)}`. When the active driver changed (e.g. user advanced from a YouTube song to a Suno song), React unmounted the wrapper, taking the iframe with it. But the controller singleton in `useMediaController` (`ytPlayerRef.current` / `spControllerRef.current`) still held a handle to the now-dead iframe. The next time a YouTube/Spotify song became active, the JSX rendered a *new* empty mount div, but the controller reused the *old* handle and called `loadVideoById()` on a player whose iframe no longer existed. Symptom: song fails to play, mount stays black/empty.
+- *YT iframe was created at 640×360 inside a 240×135 wrapper.* Pre-0.11.50 the `new YT.Player(...)` call passed `width: 640, height: 360`. The wrapper that becomes visible when the user toggles "הצג וידאו" is 240×135 with no `overflow: hidden`. YouTube's IFrame API does NOT resize the iframe to fit its parent after construction; it keeps the constructor dimensions. Result: the visible area showed the top-left 240×135 slice of a 640×360 iframe — and before the video had framed up, that slice was all black. Symptom: audio plays, but the visible "video" is a black rectangle that never updates.
+
+These two bugs compounded because the order of clicks determined which one you saw. Open Listening Mode directly on a YouTube song first → only the iframe-size bug fires (you see black on toggle). Skip into a YouTube song after another driver → both fire (audio doesn't even start, frame is black).
+
+**Does this also affect Spotify?** Yes — Spotify shares the conditional-mount problem (unmounting the iframe under the controller's feet) but not the iframe-size problem (Spotify's iframe fills its parent natively). After 0.11.50's stable-mount refactor Spotify benefits from the same fix even though the user didn't explicitly report a Spotify symptom.
+
+### 💡 The fix
+
+**Suno (issue #1) — two-URL storage.** New column `suno_embed_url` (migration `m016`). The upload and edit forms now have a labelled `Suno` section with two clearly distinct inputs — `קישור לעמוד השיר ב-Suno` and `קישור Embed של Suno` — each with its own `?` HelpTooltip explaining where to get that URL and what it's used for. The embed field accepts either a raw URL or a full `<iframe src="…">` HTML snippet (normalised via `normalizeSunoEmbedInput()` at save time). On the song page (`SongPlayer.tsx`), when `suno_embed_url` is set we render Suno's own iframe player using that URL — the only API Suno supports for third-party playback, with a signed token that doesn't expire. The "פתח ב-Suno" link uses `suno_url` (the page URL). Legacy single-URL songs continue to work: `getSunoEmbedSrc()` and `getSunoPageUrl()` can derive one URL from the other when only one is stored, and the 0.11.47 CDN-audio fallback still fires for songs that have only a `suno_url` set.
+
+**YouTube/Spotify (issue #2) — stable iframe mounts.** Both mount wrappers in `ListeningMode.tsx` are now rendered the entire time Listening Mode is open, regardless of `activeDriver`. Visibility is CSS-only (the standard `position: fixed; left: -9999px; top: -9999px` trick for the inactive state — *not* `display: none`, which pauses audio in some browsers' iframe subtrees). The mount refs are now stable references that the controller can safely depend on across driver changes. And `useMediaController.ts` now constructs `YT.Player` with `width: 240, height: 135` to match the visible wrapper dimensions exactly, so toggling video shows actual video instead of a black slice.
+
+The two fixes are independent in code but were investigated and shipped together because the user reported them in the same session, and discovering the "common ancestor" pattern (third-party iframe APIs are touchy about DOM lifecycle and accept exactly the parameters they were constructed with, never adapting to a moving DOM around them) gave us confidence we'd identified the right *category* of root cause for both.
+
+### 🆕 New UI primitive — `HelpTooltip`
+
+`src/c/ui/HelpTooltip.tsx` is a new accessible tooltip component used by the Suno field block. Renders an inline `?` icon (`HelpCircle` from lucide-react) that opens a small popover on hover (desktop) and click/tap (mobile). Dismisses on outside-click, on `Escape`, and on blur of the trigger. Uses `aria-describedby` to wire the trigger to the popover content for screen readers. The popover is RTL-aware (anchors to the right edge of the trigger so it doesn't get clipped) and styled with the project's glassmorphic dark-cyan palette so it sits naturally inside both the upload and edit forms.
+
+### 📁 Files changed
+
+- **`db/m016_song_suno_embed_url.sql`** — NEW. Idempotent `ALTER TABLE songs ADD COLUMN IF NOT EXISTS suno_embed_url TEXT NULL`. No backfill — pre-existing songs keep working through the legacy `suno_url` codepath.
+- **`db/schema.sql`** — added `suno_embed_url TEXT` next to `suno_url`, with an inline comment explaining the 0.11.50 two-URL model.
+- **`src/t/database.ts`** — `Song.suno_embed_url: string | null`.
+- **`src/lib/utils.ts`** — replaced the Suno helpers section with the 0.11.50 set: `getSunoSongId`, `getSunoAudioUrl` (kept for ListeningMode's legacy path), new `normalizeSunoEmbedInput` (extracts src from pasted `<iframe>` HTML or just trims a raw URL), `getSunoEmbedSrc({suno_url, suno_embed_url})`, `getSunoPageUrl(...)`. The deprecated `getSunoEmbedUrl` is retained as a no-op alias for any third-party importer.
+- **`src/c/ui/HelpTooltip.tsx`** — NEW. ~110 lines. Accessible RTL-aware tooltip.
+- **`src/c/sng/UploadSongForm.tsx`** — added `suno_embed_url` to form state; replaced the single Suno input with a bordered Suno section containing a master tooltip plus two labelled fields each with its own per-field tooltip; submit path now trims `suno_url` and runs `normalizeSunoEmbedInput()` on `suno_embed_url` before insert.
+- **`src/c/sng/EditSongForm.tsx`** — mirrored the same Suno section; added `suno_embed_url` to the props interface and to the `.update()` payload; same normalisation on save.
+- **`src/c/sng/SongPlayer.tsx`** — added `sunoEmbedUrl` prop. When present, renders Suno's iframe at the player slot (height 160) and shows a small "פתח ב-Suno" link beneath using the resolved page URL. When absent (legacy songs), keeps the 0.11.47 CDN-audio path. Updated header comment with full 0.11.50 rationale.
+- **`src/app/songs/[id]/page.tsx`** — passes `sunoEmbedUrl={song.suno_embed_url}` to `SongPlayer`.
+- **`src/app/songs/[id]/edit/page.tsx`** — passes `suno_embed_url` through the `normalizedSong` shape.
+- **`src/c/sng/ListeningMode.tsx`** — Spotify and YouTube mount divs moved OUT of `{activeDriver === ... && (...)}` conditionals. Both wrappers are now always rendered while ListeningMode is open; CSS-only visibility via the `position: fixed; left:-9999` trick when inactive. The YouTube toggle pill ("הצג/הסתר וידאו") stays conditional on `activeDriver === 'youtube'` since it's a control, not a media surface.
+- **`src/lib/media/useMediaController.ts`** — `new YT.Player(...)` now uses `width: 240, height: 135` instead of `640, 360`. Inline comment explains why (no post-construction resize from YT API; must match the visible wrapper).
+
+### 🗄️ Manual ops on deploy
+
+1. Apply migration `db/m016_song_suno_embed_url.sql` in the Supabase SQL editor. Idempotent — re-running is a no-op.
+2. No data backfill required. No existing rows touch the new column. Legacy songs keep playing through the existing `suno_url` path with no edit needed.
+3. Existing song-owners who want the more reliable Suno player on their songs can edit each song and paste the Embed URL into the new field — but this is purely opt-in; nothing breaks if they don't.
+
+### ✅ Verification checklist
+
+- [ ] In the Supabase SQL editor: `SELECT column_name FROM information_schema.columns WHERE table_name='songs' AND column_name LIKE 'suno%'` returns both `suno_url` and `suno_embed_url`.
+- [ ] Upload a new song with a Suno link — the form now has TWO Suno fields, each with a `?` icon. Hovering each `?` shows a Hebrew tooltip explaining what URL goes there.
+- [ ] Open the song page after upload — the Suno player iframe is visible AND the "פתח ב-Suno" link goes to the correct song page.
+- [ ] Edit an existing pre-0.11.50 Suno song (one URL only). The edit form shows two Suno fields, with the existing URL pre-populated in the page-URL slot and the embed slot empty. Saving with the embed left empty keeps the legacy CDN playback working.
+- [ ] Open `/songs` → Listening Mode → start a YouTube song. Audio plays immediately. Toggle "הצג וידאו" → an actual 240×135 video appears (not a black rectangle).
+- [ ] Advance from the YouTube song to a Suno song to a file-uploaded song to another YouTube song. The second YouTube song plays — no black frame, no "הנגן עדיין לא מוכן" error toast.
+- [ ] Same flow but with a Spotify song in the mix — Spotify preview plays for the configured 30 seconds and auto-advances cleanly.
+- [ ] On mobile (touch only): the Suno `?` tooltips open on tap and dismiss on tapping outside.
+
+### 📦 Files explicitly NOT changed
+
+- All routing, auth, RLS policies, storage buckets, notifications, messages — untouched.
+- `SongPlayer.tsx`'s YouTube and Spotify rendering on the single-song page — already worked correctly via direct iframes (different from ListeningMode's controller-based iframes); not touched.
+- `resolveSource.ts` — still drives ListeningMode's queue priority, unchanged (Suno is still resolved through `getSunoAudioUrl` there because ListeningMode needs the `ended` event for auto-advance, which cross-origin iframes can't supply).
 
 ---
 

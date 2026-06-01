@@ -1,6 +1,42 @@
-# Installation and Setup Guide — Gather Songs v0.11.49
+# Installation and Setup Guide — Gather Songs v0.11.50
 
-> **0.11.48 + 0.11.49 require ZERO manual ops** — both are pure client-side. Pull and redeploy. The 0.11.47 setup section below remains the canonical install procedure for fresh installs; the 0.11.46 setup section also remains accurate. Nothing in the database, RLS, storage buckets, env vars, or deploy pipeline changed.
+> **0.11.50 requires ONE manual op:** run `db/m016_song_suno_embed_url.sql` once in the Supabase SQL editor. Everything else is pure client-side (the YouTube/Spotify Listening-Mode fix needs no schema work). 0.11.48 + 0.11.49 also required zero manual ops. The 0.11.47 setup section below remains the canonical install procedure for fresh installs; the 0.11.46 setup section also remains accurate.
+
+## 🩹 Hotfix 0.11.50 — Suno two-URL split + Listening Mode iframe-mount stability
+
+> **ONE new DB migration: `db/m016_song_suno_embed_url.sql`** (idempotent `ADD COLUMN IF NOT EXISTS`). No env changes. No deploy-pipeline change. No new storage buckets. No new RLS policies. No realtime publication change.
+> Run the migration once per existing environment, pull the new code, redeploy. That's it.
+>
+> ### Symptom #1 — Suno upload was a one-or-the-other choice
+> Pre-0.11.50 the upload + edit forms had a single `suno_url` field. If the user pasted the song-page URL (`https://suno.com/song/{id}`), the "פתח ב-Suno" link on the song page worked but the inline player rendered blank or silently 403'd from the CDN fallback. If they pasted the Embed URL (`https://suno.com/embed/{id}?...` from Suno's "Share → Embed" dialog), the player loaded but the external link pointed at the embed page instead of the song page. There was no single value that satisfied both consumers.
+>
+> ### Symptom #2 — YouTube playback in Listening Mode was unreliable
+> In `/songs` Listening Mode, YouTube songs sometimes played audio fine but toggling "הצג וידאו" produced a black frame; other times the song didn't start at all and toggling video also showed a black frame. The symptom depended on whether Listening Mode was opened on a YouTube song first or arrived at one by skipping through the queue.
+>
+> ### Root cause
+> **Suno:** A Suno song has TWO distinct URLs serving different consumers. The page URL is what humans share; the Embed URL (carrying a signed token in its query string) is the only API Suno commits to for third-party playback. The 0.11.47 CDN-audio approach worked around this by extracting a UUID from whichever URL the user pasted and constructing `https://cdn1.suno.ai/{id}.mp3` — but that URL is undocumented, region-/account-sensitive, and has started 403'ing for some users in 2026.
+>
+> **YouTube/Spotify:** Two compounding bugs in `ListeningMode.tsx` and `useMediaController.ts`:
+> 1. The iframe mount divs were wrapped in `{activeDriver === '...' && (...)}` JSX conditionals, so React unmounted them whenever the active driver changed. The controller singleton in `useMediaController` was left holding stale handles to dead iframes — the next time that driver became active the controller called `loadVideoById()` / `loadUri()` on a dead handle, silently doing nothing.
+> 2. `new YT.Player(...)` was constructed with `width: 640, height: 360` while the visible video wrapper is 240×135 with no `overflow: hidden`. YouTube's IFrame API does NOT resize the iframe to fit its parent after construction — the visible area showed the top-left 240×135 slice of a 640×360 iframe (black before video framed up).
+>
+> ### Fix
+> **Suno:** New column `suno_embed_url`. The upload + edit forms have a labelled "Suno" section with two clearly distinct inputs, each with a `?` HelpTooltip explaining its purpose. The embed field accepts pasted `<iframe ...>` HTML and normalises it. `SongPlayer.tsx` renders Suno's iframe player using the Embed URL when available; legacy single-URL songs fall back to the 0.11.47 CDN-audio path. The "פתח ב-Suno" link uses the page URL with derivation fallback.
+>
+> **YouTube/Spotify:** Both mount wrappers in `ListeningMode.tsx` are now always rendered while Listening Mode is open. Visibility is CSS-only via `position: fixed; left: -9999px` when inactive (NOT `display: none`, which mutes audio in some browsers' iframe subtrees). `new YT.Player(...)` now uses `width: 240, height: 135` to match the visible wrapper exactly.
+>
+> ### Manual op
+> Open Supabase Dashboard → SQL Editor → New Query → paste the entire contents of `db/m016_song_suno_embed_url.sql` → Run. The migration is idempotent — safe to re-run, no-op if already applied.
+>
+> No backfill of existing rows is needed. Songs uploaded before 0.11.50 keep playing through their existing `suno_url` and the legacy CDN fallback. Owners who want the more reliable iframe playback can edit each song and paste the Embed URL into the new field.
+>
+> ### Verification
+> After deploying and applying `m016`:
+> 1. `SELECT column_name FROM information_schema.columns WHERE table_name='songs' AND column_name LIKE 'suno%';` → returns both `suno_url` and `suno_embed_url`.
+> 2. Upload a new song with a Suno link — the form has two Suno fields, each with a `?` icon.
+> 3. The new song's player on `/songs/{id}` shows Suno's iframe AND the "פתח ב-Suno" link goes to the song-page URL.
+> 4. Open `/songs` → Listening Mode → start a YouTube song → toggle "הצג וידאו". Actual video appears (not a black slice).
+> 5. Skip from a YouTube song → Suno song → file song → another YouTube song. The second YouTube song plays normally.
 
 ## 🚨 Hotfix 0.11.47 — Suno playback (uploaded-only-URL songs were silent)
 

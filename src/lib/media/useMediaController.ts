@@ -393,14 +393,20 @@ export function useMediaController(
           return
         }
         // First-time creation.
-        // Give the iframe non-zero size — YouTube's API silently
-        // misbehaves on a 0x0 mount in some browsers even when we
-        // intend "audio only". The parent positions the wrapper
-        // off-screen if the user has not toggled video on.
+        // The iframe MUST be created at the same dimensions as the visible
+        // wrapper in ListeningMode (240×135 — see ListeningMode.tsx ytVisible
+        // block). Pre-0.11.50 we used 640×360 here, on the theory that we'd
+        // need crisp video on toggle-video-on; but YT.Player does NOT resize
+        // its iframe to fit its parent after construction, so the visible
+        // 240×135 slot displayed only the top-left corner of a 640×360 iframe
+        // and the user saw a black frame.
+        // YouTube's API also requires non-zero dimensions — a 1×1 mount
+        // sometimes makes the player silently misbehave even when only audio
+        // is needed.
         const player = new YT.Player(mountEl, {
           videoId: source.youtubeVideoId,
-          width:  640,
-          height: 360,
+          width:  240,
+          height: 135,
           playerVars: {
             // playsinline: required for iOS so the video doesn't
             // hijack the OS fullscreen player when started inline.

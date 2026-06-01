@@ -835,17 +835,39 @@ export function ListeningMode({
           </div>
         )}
 
-        {/* ── Spotify embed area — visible only when Spotify is active.
-              The Spotify iframe IS the progress bar (it draws its own
-              chrome inside the iframe). We mount it inline here. ─── */}
-        {activeDriver === 'spotify' && (
-          <div className="px-3 sm:px-4 pb-2">
-            <div
-              ref={spotifyMountRef}
-              className="rounded-xl overflow-hidden"
-              style={{ background: 'rgba(0,0,0,0.40)' }}
-              aria-label="נגן Spotify"
-            />
+        {/* ── Spotify mount — STABLE across songs (v0.11.50).
+              Until 0.11.50 this block was inside `{activeDriver === 'spotify' && ...}`,
+              which meant the mount div entered/left the DOM each time the driver
+              changed. React would unmount the wrapper, taking the Spotify iframe
+              that the Spotify IFrame Controller had injected into it with it, but
+              the controller singleton kept holding the (now orphaned) iframe
+              reference. Subsequent Spotify songs would try to drive a dead iframe.
+
+              0.11.50 keeps the wrapper rendered the whole time ListeningMode is
+              open and only switches its visibility. When Spotify isn't the active
+              driver, the wrapper sits offscreen (the standard `left:-9999`/`top:-9999`
+              trick, not `display:none`, because some browsers pause audio in
+              display:none subtrees). ─────────────────────────────────────────── */}
+        <div
+          className={activeDriver === 'spotify' ? 'px-3 sm:px-4 pb-2' : ''}
+          style={
+            activeDriver === 'spotify'
+              ? undefined
+              : { position: 'fixed', left: -9999, top: -9999, width: 1, height: 1, pointerEvents: 'none' }
+          }
+          aria-hidden={activeDriver !== 'spotify'}
+        >
+          <div
+            ref={spotifyMountRef}
+            className={activeDriver === 'spotify' ? 'rounded-xl overflow-hidden' : ''}
+            style={
+              activeDriver === 'spotify'
+                ? { background: 'rgba(0,0,0,0.40)' }
+                : { width: 1, height: 1 }
+            }
+            aria-label="נגן Spotify"
+          />
+          {activeDriver === 'spotify' && (
             <div
               className="mt-1.5 inline-flex items-start gap-1.5 text-[10px] text-amber-200/85 leading-snug"
               role="note"
@@ -853,51 +875,67 @@ export function ListeningMode({
               <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
               <span>{SPOTIFY_PREVIEW_NOTICE}</span>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* ── YouTube mount — always rendered when YouTube is active,
-              but visibility toggled by the eye button. When hidden,
-              the iframe is moved off-screen (NOT display:none which
-              kills audio in some browsers). ─────────────────────── */}
-        {activeDriver === 'youtube' && (
-          <>
+        {/* ── YouTube mount — STABLE across songs (v0.11.50).
+              Same problem as Spotify above and slightly worse: YT.Player replaces
+              its mount node with an <iframe>, so once unmounted by React the
+              ytPlayerRef.current handle still exists but points at a dead iframe.
+              The user-reported symptoms were:
+                (1) song doesn't play and toggling video shows a black frame
+                    → controller raced the JSX, mountEl was null, error path taken;
+                (2) song plays fine but video can't load
+                    → iframe rendered at the constructor's 640×360, wrapper was
+                      240×135 with no overflow, so the visible area was a black
+                      slice of the iframe before video framed up.
+              Both fixed here: mount always present; iframe constructed at 240×135
+              to match the visible state (see useMediaController.ts).
+
+              Three visibility states (CSS only, no DOM change):
+                • not YT driver               → wrapper offscreen (1×1 fixed)
+                • YT driver, video hidden     → wrapper offscreen but audio plays
+                • YT driver, video showing    → inline 240×135 ─────────────────── */}
+        {(() => {
+          const ytVisible = activeDriver === 'youtube' && showVideo
+          return (
             <div
-              className={cn(
-                showVideo
-                  ? 'px-3 sm:px-4 pb-2 transition-all'
-                  : '',
-              )}
-              style={showVideo
-                ? undefined
-                : { position: 'fixed', left: -9999, top: -9999, width: 1, height: 1, pointerEvents: 'none' }
+              className={ytVisible ? 'px-3 sm:px-4 pb-2 transition-all' : ''}
+              style={
+                ytVisible
+                  ? undefined
+                  : { position: 'fixed', left: -9999, top: -9999, width: 1, height: 1, pointerEvents: 'none' }
               }
+              aria-hidden={!ytVisible}
             >
               <div
                 ref={youtubeMountRef}
-                className={showVideo ? 'rounded-xl overflow-hidden mx-auto' : ''}
+                className={ytVisible ? 'rounded-xl overflow-hidden mx-auto' : ''}
                 style={
-                  showVideo
+                  ytVisible
                     ? { width: 240, height: 135, background: '#000' }
                     : { width: 1, height: 1 }
                 }
                 aria-label="נגן YouTube"
               />
             </div>
-            {/* Video toggle pill — only when YouTube driver is active. */}
-            <div className="px-3 sm:px-4 pb-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowVideo((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-[11px] text-white/55 hover:text-white transition-colors px-2 py-1 rounded-md border border-white/10 hover:border-white/30"
-                aria-pressed={showVideo}
-                title={showVideo ? 'הסתר את הוידאו' : 'הצג את הוידאו'}
-              >
-                {showVideo ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                {showVideo ? 'הסתר וידאו' : 'הצג וידאו'}
-              </button>
-            </div>
-          </>
+          )
+        })()}
+
+        {/* Video toggle pill — only when YouTube driver is active. */}
+        {activeDriver === 'youtube' && (
+          <div className="px-3 sm:px-4 pb-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowVideo((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-[11px] text-white/55 hover:text-white transition-colors px-2 py-1 rounded-md border border-white/10 hover:border-white/30"
+              aria-pressed={showVideo}
+              title={showVideo ? 'הסתר את הוידאו' : 'הצג את הוידאו'}
+            >
+              {showVideo ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {showVideo ? 'הסתר וידאו' : 'הצג וידאו'}
+            </button>
+          </div>
         )}
 
         {/* ── Expanded panel (sources + filters + queue info) ─ */}

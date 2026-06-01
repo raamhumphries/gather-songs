@@ -2,79 +2,92 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { Play, Pause, Volume2, VolumeX, SkipBack, SkipForward, ExternalLink } from 'lucide-react'
-import { formatDuration, getYouTubeEmbedUrl, getSpotifyEmbedUrl, getSunoAudioUrl } from '@/lib/utils'
+import {
+  formatDuration,
+  getYouTubeEmbedUrl,
+  getSpotifyEmbedUrl,
+  getSunoAudioUrl,
+  getSunoEmbedSrc,
+  getSunoPageUrl,
+} from '@/lib/utils'
 
 interface SongPlayerProps {
   audioUrl?: string | null
   youtubeUrl?: string | null
   spotifyUrl?: string | null
   sunoUrl?: string | null
+  sunoEmbedUrl?: string | null
   title: string
 }
 
 // ──────────────────────────────────────────────────────────────
-// Suno integration (0.11.47, was 0.11.45):
+// Suno integration history (current: 0.11.50)
 //
-// 0.11.45 attempted to embed Suno via an <iframe src="https://suno.com/
-// embed/{id}">. In practice Suno's embed page refuses third-party
-// framing in modern browsers, so the slot rendered EMPTY and the user
-// had no way to listen to the song. Reported as the 0.11.46 → 0.11.47
-// hotfix.
+// 0.11.45 — first cut: embed Suno via <iframe src="https://suno.com/embed/{id}">.
+//           Failed silently because Suno's /embed page refuses third-party framing
+//           in modern browsers when called with just a UUID; users saw an empty box.
 //
-// 0.11.47 switches to Suno's documented CDN audio URL
-// (https://cdn1.suno.ai/{id}.mp3 — same URL Suno itself uses in the
-// `og:audio` meta tag of every song page). The native <audio> element
-// streams that file directly through OUR glassmorphic player chrome —
-// no iframe, no third-party cookies, no CSP/X-Frame issues. Visually
-// SUNO songs now play with the exact same UI as uploaded MP3s.
+// 0.11.47 — switched to Suno's public CDN audio (https://cdn1.suno.ai/{id}.mp3)
+//           streamed through our native <audio>. Worked, but had two problems:
+//             (a) the CDN URL pattern depends on extracting a clean UUID via regex
+//                 from the song-page URL, which broke when Suno added slug suffixes;
+//             (b) some users got 403/forbidden on the CDN file from certain regions.
+//           Reported as "if I paste the page URL the link works but the player
+//           doesn't; if I paste an embed URL the player works but the link doesn't".
 //
-// Resolution priority for the native player's `src`:
-//   1. `audioUrl`     (signed URL on our own storage — first-class)
-//   2. `sunoAudioUrl` (derived from sunoUrl via getSunoAudioUrl)
+// 0.11.50 — Suno is now stored as TWO separate URLs:
+//             • `sunoUrl`       — the song-page URL (used for the external link)
+//             • `sunoEmbedUrl`  — Suno's official Embed src from the Share dialog,
+//                                 which contains a signed token and is allowed to be
+//                                 iframed cross-origin.
+//           When `sunoEmbedUrl` is present, this player renders Suno's own iframe
+//           player (most reliable). When only the legacy single-URL form is present,
+//           we fall back to the 0.11.47 CDN approach so older songs keep working.
+//           The "open in Suno" link uses getSunoPageUrl(), which prefers the
+//           explicit page URL and otherwise derives one from the embed.
 //
-// YouTube still wins over both (it's a video embed and there's no
-// sensible way to also play a separate audio file at the same time).
-// Spotify still coexists alongside the native player — same additive
-// pattern as before.
+// Why an iframe and not always CDN audio? The Embed src is the only API Suno
+// publicly supports for third-party playback. CDN URLs are an unsupported
+// implementation detail; relying on them broke twice already. Iframes Just Work.
 //
-// Edge case: the song-owner pasted only a `suno_url` (no MP3). Before
-// 0.11.47 the player was blank. Now it streams from cdn1.suno.ai.
-//
-// Edge case: the song-owner pasted BOTH an MP3 and a Suno URL. The
-// uploaded MP3 wins (it's their first-class source); the Suno page
-// is still reachable via the "האזנה ב-Suno" link rendered below the
-// player so they don't lose access to the alternative version.
+// Why we still keep the CDN path: ListeningMode (the auto-advance carousel on
+// /songs) needs a real `ended` event to move to the next song, which cross-origin
+// iframes cannot give us. ListeningMode therefore continues to use getSunoAudioUrl().
 // ──────────────────────────────────────────────────────────────
-export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, title }: SongPlayerProps) {
+export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title }: SongPlayerProps) {
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(0.8)
   // React-19 / @types/react-19 — useRef must have an explicit initial value.
-  // The element ref is null until React attaches it. Project rule.
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const youtubeEmbed = youtubeUrl ? getYouTubeEmbedUrl(youtubeUrl) : null
   const spotifyEmbed = spotifyUrl ? getSpotifyEmbedUrl(spotifyUrl) : null
-  const sunoAudioUrl = sunoUrl ? getSunoAudioUrl(sunoUrl) : null
 
-  // Effective <audio> source: uploaded MP3 takes precedence over Suno CDN.
-  // Both null if no playable audio source is configured.
-  const effectiveAudioUrl: string | null = audioUrl ?? sunoAudioUrl
+  // Suno: prefer the iframe embed when we have it; otherwise fall back to CDN audio.
+  const sunoEmbedSrc = getSunoEmbedSrc({ suno_url: sunoUrl ?? null, suno_embed_url: sunoEmbedUrl ?? null })
+  const sunoPageUrl = getSunoPageUrl({ suno_url: sunoUrl ?? null, suno_embed_url: sunoEmbedUrl ?? null })
+  // CDN fallback is used ONLY when no explicit embed URL was provided. If the user
+  // gave us an embed URL we trust it; the iframe player is the source of truth.
+  const sunoCdnAudioUrl = !sunoEmbedUrl && sunoUrl ? getSunoAudioUrl(sunoUrl) : null
 
-  // Show the native player only when YouTube isn't already taking the slot.
-  // (YouTube has its own player chrome and would conflict with our native one.)
+  // Effective <audio> source: uploaded MP3 wins. Suno CDN is only a fallback
+  // for legacy single-URL Suno songs (no `suno_embed_url`).
+  const effectiveAudioUrl: string | null = audioUrl ?? sunoCdnAudioUrl
+
+  // The native player slot is shown when there is some non-iframe audio to play
+  // AND YouTube isn't already taking the whole slot.
   const showNativePlayer = !!effectiveAudioUrl && !youtubeEmbed
 
-  // The native <audio>'s src can change between (a) uploaded MP3, (b) Suno
-  // CDN MP3, and (in theory) (c) nothing — when the source changes we
-  // re-bind listeners and reset transient UI state so the previous
-  // track's currentTime / duration don't bleed through.
+  // The native <audio>'s src can change between (a) uploaded MP3 and (b) Suno
+  // CDN MP3 fallback. When the source changes we re-bind listeners and reset
+  // transient UI state so the previous track's currentTime / duration don't
+  // bleed through.
   useEffect(() => {
     const el = audioRef.current
     if (!el) return
-    // Reset visible state for the new source.
     setCurrentTime(0)
     setDuration(0)
     setPlaying(false)
@@ -112,6 +125,9 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, title }:
     if (audioRef.current) audioRef.current.volume = v
   }
 
+  // Has SOMETHING playable at all? Used for the empty-state.
+  const hasAnything = !!effectiveAudioUrl || !!youtubeEmbed || !!spotifyEmbed || !!sunoEmbedSrc
+
   return (
     <div className="space-y-4">
       {/* YouTube embed */}
@@ -138,9 +154,35 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, title }:
         />
       )}
 
-      {/* Native audio player — streams either our uploaded MP3 or
-          (NEW in 0.11.47) Suno's public CDN MP3 derived from the
-          song's Suno URL. Visually identical for both sources. */}
+      {/* Suno iframe embed — used when the user gave us a real Suno Embed URL.
+          This is the most reliable way to play Suno tracks; CDN URLs come and go.
+          We also show the "open in Suno" link below it, using the page URL. */}
+      {sunoEmbedSrc && sunoEmbedUrl && (
+        <div className="space-y-2">
+          <iframe
+            src={sunoEmbedSrc}
+            title={`${title} — Suno`}
+            allow="encrypted-media; autoplay; clipboard-write"
+            className="w-full rounded-xl border border-white/5"
+            height={160}
+            loading="lazy"
+          />
+          {sunoPageUrl && (
+            <a
+              href={sunoPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-cyan-300 transition-colors"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>פתח ב-Suno</span>
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Native audio player — streams either our uploaded MP3 or (legacy fallback,
+          when no suno_embed_url is set) Suno's CDN MP3. */}
       {showNativePlayer && (
         <div className="glass rounded-2xl p-4 space-y-3">
           <audio ref={audioRef} src={effectiveAudioUrl ?? undefined} preload="metadata" />
@@ -200,32 +242,26 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, title }:
             </div>
           </div>
 
-          {/* Provenance line — shown when the player is streaming Suno's
-              CDN (whether the song has no uploaded MP3, or whether it
-              has both and the MP3 won). Tiny, non-intrusive. Always
-              opens Suno in a new tab. */}
-          {sunoUrl && (
+          {/* Provenance line — shown when the native player is streaming Suno's CDN
+              as a fallback (legacy single-URL songs only). */}
+          {sunoCdnAudioUrl && sunoPageUrl && (
             <div className="pt-1 border-t border-white/5">
               <a
-                href={sunoUrl}
+                href={sunoPageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-cyan-300 transition-colors"
               >
                 <ExternalLink className="w-3 h-3" />
-                <span>
-                  {audioUrl ? 'גם זמין ב-Suno' : 'מקור: Suno'}
-                </span>
+                <span>{audioUrl ? 'גם זמין ב-Suno' : 'מקור: Suno'}</span>
               </a>
             </div>
           )}
         </div>
       )}
 
-      {/* Empty state — fires only when there is genuinely no playable
-          source at all (no uploaded audio, no derivable Suno CDN URL,
-          no YouTube embed, no Spotify embed). */}
-      {!effectiveAudioUrl && !youtubeEmbed && !spotifyEmbed && (
+      {/* Empty state — fires only when there is genuinely no playable source. */}
+      {!hasAnything && (
         <div className="glass rounded-2xl p-8 text-center text-white/40">
           <p>אין קובץ אודיו זמין להאזנה</p>
         </div>

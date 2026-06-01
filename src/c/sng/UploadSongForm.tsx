@@ -6,8 +6,9 @@ import { Upload, Link, Music2, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS, FILE_LIMITS } from '@/lib/constants'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
-import { generateStoragePath } from '@/lib/utils'
+import { generateStoragePath, normalizeSunoEmbedInput } from '@/lib/utils'
 import { cn } from '@/lib/utils'
+import { HelpTooltip } from '@/c/ui/HelpTooltip'
 
 interface UploadSongFormProps {
   userId: string
@@ -31,7 +32,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     contract_type: 'A' as ContractType,
     youtube_url: '',
     spotify_url: '',
+    // 0.11.50 — Suno is now two separate URLs. See the form
+    // section below for the help tooltips that explain why.
     suno_url: '',
+    suno_embed_url: '',
     is_public: true,
   })
   const [tags, setTags] = useState<string[]>([])
@@ -135,7 +139,21 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       }
 
       // Step 2: Create the song record (form already includes lyrics).
-      const songData = { ...form, owner_id: userId, cover_url }
+      // 0.11.50 — `suno_embed_url` may have been pasted as an entire
+      // `<iframe …>` HTML snippet from Suno's Share → Embed dialog.
+      // Normalise it down to just the iframe src before storing so the
+      // page-side iframe renderer doesn't have to special-case it.
+      // Empty Suno fields are stored as NULL so the helpers downstream
+      // can use simple truthy checks (avoids the "" vs null trap).
+      const sunoUrlTrimmed = form.suno_url.trim() || null
+      const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url) || null
+      const songData = {
+        ...form,
+        suno_url: sunoUrlTrimmed,
+        suno_embed_url: sunoEmbedNormalized,
+        owner_id: userId,
+        cover_url,
+      }
       const { data: song, error: songError } = (await supabase
         .from('songs')
         .insert(songData as never)
@@ -352,13 +370,82 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm text-white/60 mb-1">Suno</label>
-            <div className="relative">
-              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-              <input value={form.suno_url} onChange={(e) => set('suno_url', e.target.value)} placeholder="https://suno.com/song/..." className={`${inputClass} pr-9`} dir="ltr" />
+          {/* 0.11.50 — Suno now requires TWO URLs.
+              Background: the same Suno URL cannot serve both as a
+              link to the song's page on Suno's site AND as a
+              working iframe player. Suno's "song page" URL only
+              works as a link; their "embed" URL (from Share →
+              Embed) only works as an iframe src. Asking the user
+              for both decouples the two roles cleanly. Each input
+              carries a `?` tooltip explaining which URL belongs
+              where, with a concrete example. Either field can
+              stand alone (the player and the link will simply
+              degrade in the missing direction) — both filled in
+              gives the best UX. */}
+          <div className="space-y-3">
+            <div className="text-sm font-medium text-white/70 inline-flex items-center gap-1.5">
+              <span>Suno</span>
+              <HelpTooltip
+                label="הסבר על השדות של Suno"
+                text={
+                  'Suno מספקת לכל שיר שני קישורים שונים:\n' +
+                  '• קישור לעמוד השיר — לכפתור "פתח ב-Suno".\n' +
+                  '• קישור Embed — לנגן המוטמע בעמוד השיר אצלנו.\n' +
+                  'מומלץ להזין את שניהם.'
+                }
+              />
             </div>
-            <p className="text-[11px] text-white/30 mt-1">העתק את הקישור משיר ב-Suno ויובא ישירות לכאן.</p>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
+                <span>קישור לעמוד השיר ב-Suno</span>
+                <HelpTooltip
+                  label="הסבר — קישור לעמוד השיר ב-Suno"
+                  text={
+                    'הקישור שמופיע בשורת הכתובת כשפתוח עמוד השיר באתר Suno.\n' +
+                    'משמש לכפתור "פתח ב-Suno" בעמוד השיר אצלנו (לא לנגן).\n\n' +
+                    'דוגמה:\nhttps://suno.com/song/abcd1234-5678-…'
+                  }
+                />
+              </label>
+              <div className="relative">
+                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                <input
+                  value={form.suno_url}
+                  onChange={(e) => set('suno_url', e.target.value)}
+                  placeholder="https://suno.com/song/..."
+                  className={`${inputClass} pr-9`}
+                  dir="ltr"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
+                <span>קישור Embed של Suno</span>
+                <HelpTooltip
+                  label="הסבר — קישור Embed של Suno"
+                  text={
+                    'הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).\n' +
+                    'משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).\n\n' +
+                    'דוגמה:\nhttps://suno.com/embed/abcd1234-5678-…'
+                  }
+                />
+              </label>
+              <div className="relative">
+                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                <input
+                  value={form.suno_embed_url}
+                  onChange={(e) => set('suno_embed_url', e.target.value)}
+                  placeholder="https://suno.com/embed/... או הדבק/י את כל ה-<iframe …>"
+                  className={`${inputClass} pr-9`}
+                  dir="ltr"
+                />
+              </div>
+              <p className="text-[11px] text-white/30 mt-1">
+                ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
+              </p>
+            </div>
           </div>
 
           <div className="flex gap-3">

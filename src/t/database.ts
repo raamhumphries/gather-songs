@@ -73,7 +73,12 @@ export interface Song {
   contract_type: ContractType
   youtube_url: string | null
   spotify_url: string | null
+  // 0.11.50 — Suno is now TWO columns: suno_url is the song-page
+  // URL (used by the "פתח ב-Suno" link), suno_embed_url is the
+  // iframe src (used by the in-page player). Both nullable.
+  // See db/m016_song_suno_embed_url.sql for the rationale.
   suno_url: string | null
+  suno_embed_url: string | null
   cover_url: string | null
   is_public: boolean
   play_count: number

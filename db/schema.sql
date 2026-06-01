@@ -136,7 +136,12 @@ CREATE TABLE songs (
   -- EXTERNAL LINKS
   youtube_url      TEXT,
   spotify_url      TEXT,
+  -- Suno needs TWO URLs (0.11.50): suno_url is the song-page URL
+  -- (drives the "פתח ב-Suno" link), suno_embed_url is the iframe
+  -- src copied from Suno's Share → Embed dialog (drives the
+  -- in-page player). Either or both may be null; see m016.
   suno_url         TEXT,
+  suno_embed_url   TEXT,
   -- MEDIA
   cover_url        TEXT,
   -- VISIBILITY

@@ -40,6 +40,7 @@ export default async function EditSongPage({ params }: PageProps) {
     youtube_url: song.youtube_url ?? undefined,
     spotify_url: song.spotify_url ?? undefined,
     suno_url: song.suno_url ?? undefined,
+    suno_embed_url: song.suno_embed_url ?? undefined,
     is_public: song.is_public,
   }
 

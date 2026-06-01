@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import { normalizeSunoEmbedInput } from '@/lib/utils'
+import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
@@ -20,6 +22,7 @@ interface EditSongFormProps {
     youtube_url?: string
     spotify_url?: string
     suno_url?: string
+    suno_embed_url?: string
     is_public: boolean
   }
   tags: string[]
@@ -47,10 +50,17 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   async function save() {
     setLoading(true); setError('')
     try {
+      // v0.11.50: Suno is now a two-URL model. We normalize the embed input on save,
+      // because users may paste either a bare URL or a full <iframe ... src="..."> snippet.
+      const sunoUrlTrimmed = (form.suno_url || '').trim() || null
+      const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url || '') || null
+
       const { error: err } = await supabase.from('songs').update({
         title: form.title, description: form.description, lyrics: form.lyrics, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
-        youtube_url: form.youtube_url, spotify_url: form.spotify_url, suno_url: form.suno_url, is_public: form.is_public,
+        youtube_url: form.youtube_url, spotify_url: form.spotify_url,
+        suno_url: sunoUrlTrimmed, suno_embed_url: sunoEmbedNormalized,
+        is_public: form.is_public,
       } as never).eq('id', form.id)
       if (err) throw err
 
@@ -125,9 +135,71 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         <label className="block text-sm text-white/60 mb-1">Spotify URL</label>
         <input value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} />
       </div>
-      <div>
-        <label className="block text-sm text-white/60 mb-1">Suno URL</label>
-        <input value={form.suno_url || ''} onChange={(e) => set('suno_url', e.target.value)} placeholder="https://suno.com/song/..." className={inputClass} dir="ltr" />
+
+      {/* v0.11.50: Suno now has TWO separate fields. Suno's "Share -> Embed" dialog gives
+          an iframe snippet whose src can be played in our SongPlayer, while the song-page URL
+          is needed for the "open in Suno" link. Older single-field entries continue to work
+          because the helpers fall back: getSunoEmbedSrc() can derive an embed from a page URL,
+          and getSunoPageUrl() can derive a page URL from an embed. The two-field model is the
+          clean, reliable path going forward. */}
+      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-white/80">Suno</h3>
+          <HelpTooltip
+            label="הסבר על שדות Suno"
+            text={
+              'Suno מספקת לכל שיר שני קישורים שונים, ושניהם נחוצים:\n' +
+              '• קישור לעמוד השיר — לכפתור "פתח ב-Suno".\n' +
+              '• קישור Embed — לנגן המוטמע באתר.\n\n' +
+              'אם חסר אחד מהם, המערכת תנסה לגזור אותו אוטומטית — אך מומלץ להזין את שניהם.'
+            }
+          />
+        </div>
+
+        <div>
+          <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
+            <span>קישור לעמוד השיר ב-Suno</span>
+            <HelpTooltip
+              label="הסבר — קישור לעמוד השיר ב-Suno"
+              text={
+                'הקישור שמופיע בשורת הכתובת בדפדפן כשפתוח עמוד השיר באתר Suno.\n' +
+                'משמש לכפתור "פתח ב-Suno" בעמוד השיר אצלנו (לא לנגן).\n\n' +
+                'דוגמה:\nhttps://suno.com/song/abcd1234-5678-…'
+              }
+            />
+          </label>
+          <input
+            value={form.suno_url || ''}
+            onChange={(e) => set('suno_url', e.target.value)}
+            placeholder="https://suno.com/song/..."
+            className={inputClass}
+            dir="ltr"
+          />
+        </div>
+
+        <div>
+          <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
+            <span>קישור Embed של Suno</span>
+            <HelpTooltip
+              label="הסבר — קישור Embed של Suno"
+              text={
+                'הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).\n' +
+                'משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).\n\n' +
+                'דוגמה:\nhttps://suno.com/embed/abcd1234-5678-…'
+              }
+            />
+          </label>
+          <input
+            value={form.suno_embed_url || ''}
+            onChange={(e) => set('suno_embed_url', e.target.value)}
+            placeholder='https://suno.com/embed/...  או   <iframe src="..."></iframe>'
+            className={inputClass}
+            dir="ltr"
+          />
+          <p className="text-[11px] text-white/30 mt-1">
+            ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
+          </p>
+        </div>
       </div>
 
       {/* Tags */}
