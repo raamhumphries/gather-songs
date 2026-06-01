@@ -1,43 +1,23 @@
-export default function TermsPage() {
+import { getServerT } from '@/i18n/serverT'
+
+export default async function TermsPage() {
+  const { t } = await getServerT()
+
   const sections = [
-    {
-      title: '1. קבלת התנאים',
-      content: 'בשימוש בפלטפורמת Gather Songs, אתה מסכים לתנאי שימוש אלו. אם אינך מסכים, אנא הפסק להשתמש בפלטפורמה.',
-    },
-    {
-      title: '2. הגדרות',
-      content: '"פלטפורמה" — אתר gather-songs.com וכל שירותיו. "תוכן" — שירים, תמונות, טקסטים, ומידע שמועלה לפלטפורמה. "משתמש" — כל אדם הנרשם ומשתמש בפלטפורמה.',
-    },
-    {
-      title: '3. בעלות על תוכן',
-      content: 'אתה שומר על כל הזכויות לתוכן שאתה מעלה. על ידי העלאת תוכן, אתה מעניק לפלטפורמה רישיון להציג אותו. אנו לעולם לא נמכור את התוכן שלך לצד שלישי.',
-    },
-    {
-      title: '4. כללי התנהגות',
-      content: 'המשתמש מתחייב: להעלות רק תוכן שיש לו זכות עליו, לא להעלות תוכן פוגעני, לא להטריד משתמשים אחרים, ולהשתמש בפלטפורמה למטרות חוקיות בלבד.',
-    },
-    {
-      title: '5. חוזי שיתוף פעולה',
-      content: 'הפלטפורמה מספקת מדריך לחוזי שיתוף פעולה למטרות הנחיה בלבד. אנו לא אחראים לתוצאות הסכמים שנחתמו בין משתמשים. מומלץ להתייעץ עם עורך דין לפני חתימה על הסכמים מסחריים.',
-    },
-    {
-      title: '6. הגבלת אחריות',
-      content: 'הפלטפורמה מסופקת "כמות שהיא". אנו לא אחראים לנזקים עקיפים, אובדן הכנסה, או נזקים אחרים הנובעים מהשימוש בפלטפורמה.',
-    },
-    {
-      title: '7. פרטיות',
-      content: 'אנו מכבדים את פרטיותך. אנחנו לא מוכרים מידע אישי לצד שלישי. לפרטים נוספים ראה את מדיניות הפרטיות שלנו.',
-    },
-    {
-      title: '8. שינויים בתנאים',
-      content: 'אנו שומרים לעצמנו הזכות לעדכן תנאים אלו. שינויים מהותיים יפורסמו בפלטפורמה. המשך שימוש לאחר שינויים מהווה הסכמה.',
-    },
+    { title: t('tos.section_1_title'), content: t('tos.section_1_body') },
+    { title: t('tos.section_2_title'), content: t('tos.section_2_body') },
+    { title: t('tos.section_3_title'), content: t('tos.section_3_body') },
+    { title: t('tos.section_4_title'), content: t('tos.section_4_body') },
+    { title: t('tos.section_5_title'), content: t('tos.section_5_body') },
+    { title: t('tos.section_6_title'), content: t('tos.section_6_body') },
+    { title: t('tos.section_7_title'), content: t('tos.section_7_body') },
+    { title: t('tos.section_8_title'), content: t('tos.section_8_body') },
   ]
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-3xl">
-      <h1 className="text-3xl font-bold text-white mb-2">תנאי שימוש</h1>
-      <p className="text-white/60 text-sm mb-10">עדכון אחרון: ינואר 2025</p>
+      <h1 className="text-3xl font-bold text-white mb-2">{t('tos.title')}</h1>
+      <p className="text-white/60 text-sm mb-10">{t('tos.last_updated')}</p>
 
       <div className="space-y-6">
         {sections.map((s) => (
@@ -49,7 +29,7 @@ export default function TermsPage() {
       </div>
 
       <div className="mt-8 glass rounded-2xl p-4 text-center text-white/60 text-sm">
-        לשאלות ופניות: raamhumphries@gmail.com
+        {t('tos.contact_prefix')} <a href="mailto:raamhumphries@gmail.com" className="text-cyan-300 hover:text-cyan-200" dir="ltr">raamhumphries@gmail.com</a>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
+import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
 
 type SavedSongRow = {
@@ -11,6 +12,8 @@ export default async function SavedPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/?auth=login')
+
+  const { t } = await getServerT()
 
   const { data } = await supabase
     .from('song_saves')
@@ -23,10 +26,15 @@ export default async function SavedPage() {
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white">שירים שמורים</h1>
-        <p className="text-white/50 mt-1">{songs.length} שירים</p>
+        <h1 className="text-3xl font-bold text-white">{t('favs.title')}</h1>
+        <p className="text-white/50 mt-1">{t('songs.results_count_short').replace('{count}', String(songs.length))}</p>
       </div>
-      <SongGrid songs={songs} currentUserId={user.id} savedIds={songs.map((s) => s.id)} emptyMessage="עדיין לא שמרת שירים — לחץ על הלב בכרטיס שיר" />
+      <SongGrid
+        songs={songs}
+        currentUserId={user.id}
+        savedIds={songs.map((s) => s.id)}
+        emptyMessage={t('favs.empty')}
+      />
     </div>
   )
 }

@@ -1,26 +1,19 @@
 import Link from 'next/link'
 import { Mail, MessageCircle, FileText, ArrowLeft, HelpCircle, Shield } from 'lucide-react'
+import { getServerT } from '@/i18n/serverT'
 
 /**
  * /contact — dedicated Contact page.
  *
- * Created in 0.11.38 to replace the Footer's "צרו קשר" link which was
- * incorrectly pointing to `/about`. Matches the design language of
- * `/about` and `/tos`: glass containers, gradient hero icon, RTL Hebrew.
- *
- * The page deliberately avoids a "send us a message" form for this
- * iteration — the project has no server-side email pipeline yet (no
- * Resend / Postmark / SES integration), and a form that drops messages
- * on the floor is worse than no form. Instead, we surface the same
- * `raamhumphries@gmail.com` address that's also referenced in the
- * Terms of Use page, and route users to the right destination for each
- * type of request (account/account-deletion → email, app issues →
- * Inbox / Map, legal/billing → email).
+ * v0.11.56 — strings routed through the i18n dictionary. Email address
+ * stays hardcoded (it's a proper noun / contact endpoint, not a UI label).
  */
 
 const CONTACT_EMAIL = 'raamhumphries@gmail.com'
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const { t } = await getServerT()
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       {/* Hero */}
@@ -29,11 +22,10 @@ export default function ContactPage() {
           <MessageCircle className="w-8 h-8 text-cyan-400" />
         </div>
         <h1 className="text-4xl font-bold text-white mb-4">
-          <span className="text-gradient-cyan">צרו קשר</span>
+          <span className="text-gradient-cyan">{t('contact.title')}</span>
         </h1>
         <p className="text-xl text-white/60 max-w-2xl mx-auto leading-relaxed">
-          שמחים לשמוע מכם — שאלות, משוב, דיווח על תקלה, או בקשות מיוחדות.
-          זה המקום הנכון לפנות אלינו.
+          {t('contact.intro')}
         </p>
       </div>
 
@@ -43,9 +35,9 @@ export default function ContactPage() {
           style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.25)' }}>
           <Mail className="w-5 h-5" style={{ color: 'var(--cyan)' }} />
         </div>
-        <h2 className="text-2xl font-bold text-white mb-2">דואר אלקטרוני</h2>
+        <h2 className="text-2xl font-bold text-white mb-2">{t('contact.email_title')}</h2>
         <p className="text-white/55 leading-relaxed max-w-xl mx-auto mb-5">
-          הדרך הטובה ביותר להגיע אלינו — מענה בדרך כלל בתוך 1–3 ימי עסקים.
+          {t('contact.email_body')}
         </p>
         <a
           href={`mailto:${CONTACT_EMAIL}`}
@@ -55,6 +47,7 @@ export default function ContactPage() {
             border: '1px solid rgba(0,229,255,0.35)',
             color: 'var(--cyan)',
           }}
+          dir="ltr"
         >
           <Mail className="w-4 h-4" />
           {CONTACT_EMAIL}
@@ -66,41 +59,37 @@ export default function ContactPage() {
         <div className="glass rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-3">
             <HelpCircle className="w-5 h-5 text-cyan-400" />
-            <h3 className="font-semibold text-white">שאלות ותמיכה</h3>
+            <h3 className="font-semibold text-white">{t('contact.cat_support_title')}</h3>
           </div>
           <p className="text-white/55 text-sm leading-relaxed">
-            לא בטוח/ה איך משהו עובד? נתקלת בשגיאה? כתוב/י לנו עם תיאור התקלה
-            ושם המשתמש שלך — ננסה לעזור מהר ככל האפשר.
+            {t('contact.cat_support_body')}
           </p>
         </div>
         <div className="glass rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-3">
             <Shield className="w-5 h-5 text-violet-400" />
-            <h3 className="font-semibold text-white">חשבון ופרטיות</h3>
+            <h3 className="font-semibold text-white">{t('contact.cat_privacy_title')}</h3>
           </div>
           <p className="text-white/55 text-sm leading-relaxed">
-            למחיקת חשבון, עדכון פרטים אישיים, שאלות זכויות יוצרים על תכנים שלך,
-            או כל בקשה הקשורה לפרטיות — שלח/י מייל מהכתובת הרשומה לחשבון שלך.
+            {t('contact.cat_privacy_body')}
           </p>
         </div>
         <div className="glass rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-3">
             <FileText className="w-5 h-5 text-amber-400" />
-            <h3 className="font-semibold text-white">חוזים ועסקים</h3>
+            <h3 className="font-semibold text-white">{t('contact.cat_business_title')}</h3>
           </div>
           <p className="text-white/55 text-sm leading-relaxed">
-            פניות עסקיות, שיתופי פעולה עם הפלטפורמה, או שאלות לגבי מודל החוזים
-            המוצע באתר (חוזים A–E) — נשמח לדבר.
+            {t('contact.cat_business_body')}
           </p>
         </div>
         <div className="glass rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-3">
             <MessageCircle className="w-5 h-5 text-lime-400" />
-            <h3 className="font-semibold text-white">משוב והצעות</h3>
+            <h3 className="font-semibold text-white">{t('contact.cat_feedback_title')}</h3>
           </div>
           <p className="text-white/55 text-sm leading-relaxed">
-            יש פיצ'ר שחסר? משהו שהיה יכול לעבוד טוב יותר? אנחנו בונים את
-            Gather Songs יחד עם הקהילה — המשוב שלך משנה.
+            {t('contact.cat_feedback_body')}
           </p>
         </div>
       </div>
@@ -116,18 +105,16 @@ export default function ContactPage() {
             <MessageCircle className="w-5 h-5" style={{ color: 'var(--violet)' }} />
           </div>
           <div>
-            <h3 className="font-semibold text-white mb-1.5">מחפש/ת ליצור קשר עם יוצר/ת אחר/ת?</h3>
+            <h3 className="font-semibold text-white mb-1.5">{t('contact.user_to_user_title')}</h3>
             <p className="text-white/55 text-sm leading-relaxed mb-3">
-              צור קשר עם משתמשים אחרים בפלטפורמה זה לא דרך כתובת המייל הזאת —
-              אלא דרך תיבת ההודעות בתוך האפליקציה. היכנס/י לפרופיל של היוצר/ת
-              או למפת היוצרים, ולחצ/י על "שלח הודעה".
+              {t('contact.user_to_user_body')}
             </p>
             <Link
               href="/map"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300 hover:text-violet-200 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              למפת היוצרים
+              {t('contact.user_to_user_cta')}
             </Link>
           </div>
         </div>
@@ -140,7 +127,7 @@ export default function ContactPage() {
           className="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white/80 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          חזרה לעמוד הבית
+          {t('contact.back_home')}
         </Link>
       </div>
     </div>

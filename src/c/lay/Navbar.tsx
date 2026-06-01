@@ -143,13 +143,13 @@ export function Navbar({
 
   // Each auth link can carry an unread badge value. `badge` is computed
   // (rather than baked into the constant) so the realtime state above flows
-  // through every render of the menu.
+  // through every render of the menu. v0.11.56 — labels routed through t().
   const authLinks = [
-    { href: '/dash',  label: 'אזור אישי',   icon: LayoutDashboard, badge: notifCount },
-    { href: '/mine',  label: 'השירים שלי',  icon: Music2,          badge: 0 },
-    { href: '/write', label: 'כתיבת שירים', icon: MicVocal,        badge: 0 },
-    { href: '/favs',  label: 'שמורים',      icon: Heart,           badge: 0 },
-    { href: '/inbox', label: 'הודעות',      icon: MessageCircle,   badge: msgCount },
+    { href: '/dash',  label: t('nav.my_area'),     icon: LayoutDashboard, badge: notifCount },
+    { href: '/mine',  label: t('nav.my_songs'),    icon: Music2,          badge: 0 },
+    { href: '/write', label: t('nav.songwriting'), icon: MicVocal,        badge: 0 },
+    { href: '/favs',  label: t('nav.saved'),       icon: Heart,           badge: 0 },
+    { href: '/inbox', label: t('nav.messages'),    icon: MessageCircle,   badge: msgCount },
   ]
 
   // True iff any badge is non-zero — used to put a dot on the avatar button
@@ -192,8 +192,8 @@ export function Navbar({
                   color: 'var(--cyan)',
                   letterSpacing: '0.12em',
                 }}
-                aria-label="גרסת בטא"
-                title="האתר בגרסת BETA — פיצ'רים ועיצוב עשויים להשתנות"
+                aria-label={t('common.beta_pill_label')}
+                title={t('common.beta_pill_tooltip')}
               >
                 BETA
               </span>
@@ -235,7 +235,7 @@ export function Navbar({
                   {/* Upload button */}
                   <Link href="/songs/new" className="btn-cyan text-sm px-4 py-2 rounded-lg">
                     <Upload className="w-3.5 h-3.5" />
-                    העלה שיר
+                    {t('nav.upload_song')}
                   </Link>
 
                   {/* User menu */}
@@ -248,8 +248,11 @@ export function Navbar({
                       aria-controls="user-menu-dropdown"
                       aria-label={
                         hasAnyUnread
-                          ? `תפריט משתמש — יש לך ${msgCount + notifCount} עדכונים חדשים`
-                          : 'תפריט משתמש'
+                          ? t('a11y.user_menu_with_updates').replace(
+                              '{count}',
+                              String(msgCount + notifCount)
+                            )
+                          : t('nav.user_menu')
                       }
                       className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150 relative"
                       style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
@@ -288,7 +291,7 @@ export function Navbar({
                       <div
                         id="user-menu-dropdown"
                         role="menu"
-                        aria-label="תפריט משתמש"
+                        aria-label={t('nav.user_menu')}
                         className="absolute left-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
                         style={{ background: '#111118', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 16px 48px rgba(0,0,0,0.5)' }}
                       >
@@ -312,7 +315,7 @@ export function Navbar({
                                   color: '#03161A',
                                   boxShadow: '0 0 8px rgba(0,229,255,0.5)',
                                 }}
-                                aria-label={`${link.badge} חדש`}
+                                aria-label={`${link.badge} ${t('a11y.new_items_suffix')}`}
                               >
                                 {link.badge > 99 ? '99+' : link.badge}
                               </span>
@@ -329,7 +332,7 @@ export function Navbar({
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
                           >
                             <UserIcon className="w-4 h-4" />
-                            הפרופיל שלי
+                            {t('nav.my_profile')}
                           </Link>
                           <button
                             onClick={handleLogout}
@@ -339,7 +342,7 @@ export function Navbar({
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
                           >
                             <LogOut className="w-4 h-4" />
-                            התנתקות
+                            {t('nav.logout')}
                           </button>
                         </div>
                       </div>
@@ -370,7 +373,7 @@ export function Navbar({
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-menu"
-              aria-label={mobileOpen ? 'סגור תפריט' : 'פתח תפריט'}
+              aria-label={mobileOpen ? t('nav.close_menu') : t('nav.open_menu')}
               className="md:hidden p-2 rounded-lg relative"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -450,7 +453,7 @@ export function Navbar({
                               color: '#03161A',
                               boxShadow: '0 0 8px rgba(0,229,255,0.5)',
                             }}
-                            aria-label={`${link.badge} חדש`}
+                            aria-label={`${link.badge} ${t('a11y.new_items_suffix')}`}
                           >
                             {link.badge > 99 ? '99+' : link.badge}
                           </span>
@@ -464,7 +467,7 @@ export function Navbar({
                       style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.3)', color: 'var(--cyan)' }}
                     >
                       <Upload className="w-5 h-5" />
-                      העלה שיר
+                      {t('nav.upload_song')}
                     </Link>
                     <button
                       onClick={handleLogout}
@@ -472,7 +475,7 @@ export function Navbar({
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       <LogOut className="w-5 h-5" />
-                      התנתקות
+                      {t('nav.logout')}
                     </button>
                   </>
                 ) : (

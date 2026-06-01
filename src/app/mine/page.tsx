@@ -3,12 +3,15 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
+import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
 
 export default async function MySongsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/?auth=login')
+
+  const { t } = await getServerT()
 
   const { data } = await supabase
     .from('songs')
@@ -22,16 +25,20 @@ export default async function MySongsPage() {
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">השירים שלי</h1>
-          <p className="text-white/50 mt-1">{songs.length} שירים</p>
+          <h1 className="text-3xl font-bold text-white">{t('mine.title')}</h1>
+          <p className="text-white/50 mt-1">{t('songs.results_count_short').replace('{count}', String(songs.length))}</p>
         </div>
         <Link href="/songs/new" className="btn-cyan flex items-center gap-2">
           <Plus className="w-4 h-4" />
-          שיר חדש
+          {t('mine.new_song')}
         </Link>
       </div>
 
-      <SongGrid songs={songs} currentUserId={user.id} emptyMessage="עדיין לא העלית שירים — התחל עכשיו!" />
+      <SongGrid
+        songs={songs}
+        currentUserId={user.id}
+        emptyMessage={t('mine.empty')}
+      />
     </div>
   )
 }

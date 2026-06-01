@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { SlidersHorizontal, X, Radio } from 'lucide-react'
 import { SongGrid } from './SongGrid'
 import { ListeningMode } from './ListeningMode'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile } from '@/t/database'
 
 interface SongsPageClientProps {
@@ -13,6 +14,7 @@ interface SongsPageClientProps {
 }
 
 export function SongsPageClient({ songs, currentUserId, filtersComponent }: SongsPageClientProps) {
+  const { t } = useTranslation()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   // 0.11.46 — Listening Mode (sticky bottom radio-style player).
   // Opens on demand from the toolbar above the grid; passes the
@@ -25,7 +27,9 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
     <>
       {/* Toolbar — listening + mobile filters */}
       <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
-        <p className="text-sm text-white/60">{songs.length} שירים</p>
+        <p className="text-sm text-white/60">
+          {t('songs.results_count_short').replace('{count}', String(songs.length))}
+        </p>
         <div className="flex items-center gap-2">
           {/* Listening Mode toggle — visible on all viewport sizes */}
           <button
@@ -37,10 +41,10 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
                 ? 'inline-flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-xl border border-cyan-400/60 bg-cyan-400/15 text-cyan-200 shadow-[0_0_22px_rgba(0,229,255,0.25)] transition-all'
                 : 'inline-flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-white/75 hover:text-white hover:border-white/30 hover:bg-white/10 transition-all'
             }
-            title="מצב האזנה — שירים אקראיים לפי המקור והסינון שתבחר/י"
+            title={t('songs.listening_mode_tooltip')}
           >
             <Radio className="w-4 h-4" />
-            <span>{listenOpen ? 'מצב האזנה פעיל' : 'מצב האזנה'}</span>
+            <span>{listenOpen ? t('songs.listening_mode_active') : t('songs.listening_mode')}</span>
           </button>
 
           {/* Mobile filter toggle */}
@@ -50,7 +54,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
             className="lg:hidden btn-ghost flex items-center gap-2 text-sm"
           >
             <SlidersHorizontal className="w-4 h-4" />
-            סינון
+            {t('common.filter')}
           </button>
         </div>
       </div>
@@ -67,8 +71,12 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
             style={{ background: 'rgba(12,12,20,0.98)', border: '1px solid rgba(255,255,255,0.08)' }}
           >
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-semibold text-white">סינון</h2>
-              <button onClick={() => setMobileFiltersOpen(false)} className="btn-ghost p-2">
+              <h2 className="font-semibold text-white">{t('songs.mobile_filters_title')}</h2>
+              <button
+                onClick={() => setMobileFiltersOpen(false)}
+                className="btn-ghost p-2"
+                aria-label={t('common.close')}
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -77,7 +85,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
               onClick={() => setMobileFiltersOpen(false)}
               className="btn-cyan w-full mt-6"
             >
-              הצג תוצאות ({songs.length})
+              {t('songs.show_results_count').replace('{count}', String(songs.length))}
             </button>
           </div>
         </div>
@@ -93,12 +101,12 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
         {/* Grid */}
         <main className="flex-1 min-w-0">
           <div className="hidden lg:block mb-4 text-sm text-white/60">
-            {songs.length} שירים נמצאו
+            {t('songs.results_count_long').replace('{count}', String(songs.length))}
           </div>
           <SongGrid
             songs={songs}
             currentUserId={currentUserId}
-            emptyMessage="לא נמצאו שירים התואמים לחיפוש"
+            emptyMessage={t('songs.empty_no_match')}
           />
         </main>
       </div>

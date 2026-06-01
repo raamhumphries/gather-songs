@@ -5,10 +5,22 @@ import { useCallback } from 'react'
 import { X } from 'lucide-react'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 
+/**
+ * SongFilters — search + facet chips for the /songs index.
+ *
+ * v0.11.56: section labels, "all" chip, search placeholder, and clear
+ * button routed through the i18n dictionary. The domain enums themselves
+ * (GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS) still come
+ * from src/lib/constants — they're stored on song rows in Hebrew and act
+ * as the canonical labels at the data layer; localizing them is a future
+ * stage that needs constants→key migration + a backfill pass.
+ */
 export function SongFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { t } = useTranslation()
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
@@ -47,18 +59,19 @@ export function SongFilters() {
       <div className="relative">
         <input
           type="text"
-          placeholder="חפש שיר, יוצר, תגית..."
+          placeholder={t('songs.search_placeholder')}
           value={get('q')}
           onChange={(e) => update('q', e.target.value)}
           className="input-glass w-full pr-4 pl-10"
+          aria-label={t('common.search')}
         />
       </div>
 
       {/* Genre */}
       <div>
-        <p className="text-xs text-white/60 mb-2">ז'אנר</p>
+        <p className="text-xs text-white/60 mb-2">{t('songs.filter_genre')}</p>
         <div className="flex flex-wrap gap-2">
-          <Chip label="הכל" active={!get('genre')} onClick={() => update('genre', '')} />
+          <Chip label={t('common.all')} active={!get('genre')} onClick={() => update('genre', '')} />
           {GENRES.map((g) => (
             <Chip key={g} label={g} active={get('genre') === g} onClick={() => update('genre', get('genre') === g ? '' : g)} />
           ))}
@@ -67,9 +80,9 @@ export function SongFilters() {
 
       {/* Type */}
       <div>
-        <p className="text-xs text-white/60 mb-2">סוג שיר</p>
+        <p className="text-xs text-white/60 mb-2">{t('songs.filter_type')}</p>
         <div className="flex flex-wrap gap-2">
-          <Chip label="הכל" active={!get('type')} onClick={() => update('type', '')} />
+          <Chip label={t('common.all')} active={!get('type')} onClick={() => update('type', '')} />
           {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => (
             <Chip key={k} label={v} active={get('type') === k} onClick={() => update('type', get('type') === k ? '' : k)} />
           ))}
@@ -78,9 +91,9 @@ export function SongFilters() {
 
       {/* Readiness */}
       <div>
-        <p className="text-xs text-white/60 mb-2">שלב הפקה</p>
+        <p className="text-xs text-white/60 mb-2">{t('songs.filter_readiness')}</p>
         <div className="flex flex-wrap gap-2">
-          <Chip label="הכל" active={!get('readiness')} onClick={() => update('readiness', '')} />
+          <Chip label={t('common.all')} active={!get('readiness')} onClick={() => update('readiness', '')} />
           {Object.entries(READINESS_LABELS).map(([k, v]) => (
             <Chip key={k} label={v} active={get('readiness') === k} onClick={() => update('readiness', get('readiness') === k ? '' : k)} />
           ))}
@@ -89,9 +102,9 @@ export function SongFilters() {
 
       {/* Contract */}
       <div>
-        <p className="text-xs text-white/60 mb-2">חוזה</p>
+        <p className="text-xs text-white/60 mb-2">{t('songs.filter_contract')}</p>
         <div className="flex flex-wrap gap-2">
-          <Chip label="הכל" active={!get('contract')} onClick={() => update('contract', '')} />
+          <Chip label={t('common.all')} active={!get('contract')} onClick={() => update('contract', '')} />
           {Object.entries(CONTRACT_LABELS).map(([k, v]) => (
             <Chip key={k} label={v} active={get('contract') === k} onClick={() => update('contract', get('contract') === k ? '' : k)} />
           ))}
@@ -101,7 +114,7 @@ export function SongFilters() {
       {hasFilters && (
         <button onClick={clear} className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-colors">
           <X className="w-3 h-3" />
-          נקה סינון
+          {t('common.clear_filters')}
         </button>
       )}
     </div>

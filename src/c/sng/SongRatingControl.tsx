@@ -3,27 +3,16 @@
 /**
  * SongRatingControl — Star rating + sign-in prompt for guests.
  *
- * Behaviour matrix:
- *   ┌──────────────────────┬──────────────────────────────────────────────────┐
- *   │ State                │ UI                                                │
- *   ├──────────────────────┼──────────────────────────────────────────────────┤
- *   │ Owner of the song    │ Read-only average + count. No "rate" UI.         │
- *   │ Guest (no auth)      │ Read-only average + count. Inline GuestPrompt    │
- *   │                      │ explaining that signing in unlocks rating.       │
- *   │ Authenticated, non-  │ Interactive 5-star control. Shows the user's     │
- *   │ owner, has rated     │ own rating; tapping a different star updates it. │
- *   │ Authenticated, non-  │ Same as above but unfilled stars; first tap      │
- *   │ owner, not yet rated │ submits a new rating.                            │
- *   └──────────────────────┴──────────────────────────────────────────────────┘
- *
- * The DB enforces these rules too (RLS policy song_ratings_insert) — this
- * component only handles the UX layer.
+ * v0.11.56 — strings routed through the i18n dictionary. GuestPrompt is
+ * now invoked with the canonical key `guest.action.rate_song` instead of
+ * an inline Hebrew literal.
  */
 
 import { useState, useTransition } from 'react'
 import { Star } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface SongRatingControlProps {
   songId: string
@@ -42,6 +31,7 @@ export function SongRatingControl({
   isAuthenticated,
   isOwner,
 }: SongRatingControlProps) {
+  const { t } = useTranslation()
   const [userRating, setUserRating] = useState<number | null>(initialUserRating)
   const [hovered, setHovered] = useState(0)
   const [isPending, startTransition] = useTransition()
@@ -86,7 +76,7 @@ export function SongRatingControl({
         )
 
       if (rpcErr) {
-        setError('שמירת הדירוג נכשלה. נסה/י שוב.')
+        setError(t('rating.error_save'))
         return
       }
       setUserRating(rating)
@@ -111,7 +101,7 @@ export function SongRatingControl({
           <div className="flex gap-0.5">{renderReadonlyStars(averageRating)}</div>
           <span className="text-white/60 text-xs">({ratingCount})</span>
         </div>
-        <GuestPrompt action="לדרג את השיר" />
+        <GuestPrompt action="guest.action.rate_song" />
       </div>
     )
   }
@@ -134,7 +124,7 @@ export function SongRatingControl({
                 onMouseEnter={() => setHovered(star)}
                 onMouseLeave={() => setHovered(0)}
                 className="transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-wait"
-                aria-label={`דירוג ${star} מתוך 5`}
+                aria-label={t('rating.aria_label').replace('{n}', String(star))}
               >
                 <Star
                   className={`w-5 h-5 transition-colors ${
@@ -153,7 +143,9 @@ export function SongRatingControl({
         </span>
       </div>
       {userRating !== null && (
-        <p className="text-xs text-white/50">דירגת {userRating} כוכבים</p>
+        <p className="text-xs text-white/50">
+          {t('rating.you_rated').replace('{n}', String(userRating))}
+        </p>
       )}
       {error && <p className="text-xs text-red-400">{error}</p>}
     </div>

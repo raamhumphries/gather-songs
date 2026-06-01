@@ -2,12 +2,13 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
   Music2, Heart, MessageSquare, TrendingUp, Upload, Settings,
-  MessageCircle, ArrowLeft, ArrowDownLeft, ArrowUpRight, Bell,
+  MessageCircle, ArrowLeft, ArrowDownLeft, ArrowUpRight,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { DashboardClient, type DashboardNotification } from '@/c/msg/DashboardClient'
 import { formatRelativeDate } from '@/lib/utils'
-import type { Profile, Notification } from '@/t/database'
+import { getServerT } from '@/i18n/serverT'
+import type { Profile } from '@/t/database'
 
 // ────────────────────────────────────────────────────────────
 // Local types for joined query shapes. The Supabase typed client can
@@ -33,6 +34,8 @@ export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/?auth=login')
+
+  const { t } = await getServerT()
 
   // ── Parallel fan-out of everything the dashboard needs ───────────────
   const [
@@ -81,31 +84,33 @@ export default async function DashboardPage() {
 
   const stats = [
     {
-      label: 'הודעות לא נקראו',
+      label: t('dash.stat_unread_messages'),
       value: unreadMessageCount ?? 0,
       icon: MessageCircle,
       color: 'text-cyan-400',
       href: '/inbox',
       priority: (unreadMessageCount ?? 0) > 0,
     },
-    { label: 'השירים שלי', value: songCount ?? 0, icon: Music2, color: 'text-violet-400', href: '/mine' },
-    { label: 'שמורים', value: saveCount ?? 0, icon: Heart, color: 'text-red-400', href: '/favs' },
-    { label: 'הצעות שנשלחו', value: suggestionCount ?? 0, icon: MessageSquare, color: 'text-lime-300', href: '/mine' },
+    { label: t('dash.stat_my_songs'),         value: songCount ?? 0,       icon: Music2,         color: 'text-violet-400', href: '/mine' },
+    { label: t('dash.stat_saved'),            value: saveCount ?? 0,       icon: Heart,          color: 'text-red-400',    href: '/favs' },
+    { label: t('dash.stat_suggestions_sent'), value: suggestionCount ?? 0, icon: MessageSquare,  color: 'text-lime-300',   href: '/mine' },
   ]
 
   const quickLinks = [
-    { label: 'העלה שיר חדש', href: '/songs/new', icon: Upload, desc: 'שתף את היצירה שלך' },
-    { label: 'גלה שירים', href: '/songs', icon: TrendingUp, desc: 'מצא שיתופי פעולה' },
-    { label: 'עריכת פרופיל', href: profile?.username ? `/pro/${profile.username}/edit` : '/dash', icon: Settings, desc: 'עדכן את הפרופיל שלך' },
+    { label: t('dash.quick_upload_label'),   href: '/songs/new', icon: Upload,     desc: t('dash.quick_upload_desc') },
+    { label: t('dash.quick_discover_label'), href: '/songs',     icon: TrendingUp, desc: t('dash.quick_discover_desc') },
+    { label: t('dash.quick_edit_label'),     href: profile?.username ? `/pro/${profile.username}/edit` : '/dash', icon: Settings, desc: t('dash.quick_edit_desc') },
   ]
+
+  const displayedName = profile?.display_name || profile?.username || ''
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white">
-          שלום, {profile?.display_name || profile?.username} 👋
+          {t('dash.greeting').replace('{name}', displayedName)}
         </h1>
-        <p className="text-white/50 mt-1">הדשבורד האישי שלך</p>
+        <p className="text-white/50 mt-1">{t('dash.subtitle')}</p>
       </div>
 
       {/* ── Stats ─────────────────────────────────────────────────────── */}
@@ -142,12 +147,20 @@ export default async function DashboardPage() {
         <RecentMessagesPanel
           currentUserId={user.id}
           messages={recentMessages}
+          labels={{
+            heading: t('dash.recent_messages_title'),
+            all: t('dash.recent_messages_all'),
+            empty: t('dash.recent_messages_empty'),
+            emptyHint: t('dash.recent_messages_empty_hint'),
+            incomingAria: t('a11y.incoming_message'),
+            outgoingAria: t('a11y.outgoing_message'),
+          }}
         />
       </div>
 
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <div className="glass rounded-2xl p-6">
-        <h2 className="font-semibold text-white mb-4">פעולות מהירות</h2>
+        <h2 className="font-semibold text-white mb-4">{t('dash.quick_actions_title')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {quickLinks.map((l) => (
             <Link
@@ -175,26 +188,40 @@ export default async function DashboardPage() {
 // direction arrows so the user can scan at a glance who wrote to whom.
 // Server-rendered (no interactivity beyond a Link click); the inbox itself
 // handles compose, mark-as-read, realtime, etc.
+//
+// v0.11.56 — `labels` prop carries pre-translated strings so the panel
+// itself stays sync (it's still a server component invoked from a server
+// page, but receiving pre-resolved strings keeps it cleanly decoupled
+// from the i18n loader).
 // ────────────────────────────────────────────────────────────
 function RecentMessagesPanel({
   currentUserId,
   messages,
+  labels,
 }: {
   currentUserId: string
   messages: RecentMessage[]
+  labels: {
+    heading: string
+    all: string
+    empty: string
+    emptyHint: string
+    incomingAria: string
+    outgoingAria: string
+  }
 }) {
   return (
     <div className="glass rounded-2xl p-5">
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
         <h2 className="text-base font-semibold text-white flex items-center gap-2">
           <MessageCircle className="w-4 h-4 text-violet-400" />
-          הודעות אחרונות
+          {labels.heading}
         </h2>
         <Link
           href="/inbox"
           className="text-xs text-violet-300 hover:text-violet-200 transition-colors flex items-center gap-1"
         >
-          לכל ההודעות
+          {labels.all}
           <ArrowLeft className="w-3 h-3" />
         </Link>
       </div>
@@ -202,9 +229,9 @@ function RecentMessagesPanel({
       {messages.length === 0 ? (
         <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <MessageCircle className="w-8 h-8 opacity-30" />
-          עוד אין הודעות.<br />
+          {labels.empty}<br />
           <span className="text-xs text-white/55">
-            פתח/י את "חפש שותפים" או "מפת יוצרים" כדי לפנות ליוצר.
+            {labels.emptyHint}
           </span>
         </div>
       ) : (
@@ -243,12 +270,12 @@ function RecentMessagesPanel({
                       {incoming ? (
                         <ArrowDownLeft
                           className="w-3 h-3 text-cyan-300 flex-shrink-0"
-                          aria-label="הודעה נכנסת"
+                          aria-label={labels.incomingAria}
                         />
                       ) : (
                         <ArrowUpRight
                           className="w-3 h-3 text-violet-300 flex-shrink-0"
-                          aria-label="הודעה יוצאת"
+                          aria-label={labels.outgoingAria}
                         />
                       )}
                       <p

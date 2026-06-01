@@ -3,12 +3,14 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { X } from 'lucide-react'
-import { EXPERTISE_TAGS, LOOKING_FOR_TAGS } from '@/lib/constants'
+import { EXPERTISE_TAGS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 export function PartnerFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { t } = useTranslation()
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
@@ -41,15 +43,15 @@ export function PartnerFilters() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs text-white/60 mb-2">מומחיות</p>
+        <p className="text-xs text-white/60 mb-2">{t('net.expertise')}</p>
         <div className="flex flex-col gap-1.5">
-          <Chip label="הכל" active={!get('expertise')} onClick={() => update('expertise', '')} />
-          {EXPERTISE_TAGS.map((t) => (
+          <Chip label={t('common.all')} active={!get('expertise')} onClick={() => update('expertise', '')} />
+          {EXPERTISE_TAGS.map((tag) => (
             <Chip
-              key={t}
-              label={t}
-              active={get('expertise') === t}
-              onClick={() => update('expertise', get('expertise') === t ? '' : t)}
+              key={tag}
+              label={tag}
+              active={get('expertise') === tag}
+              onClick={() => update('expertise', get('expertise') === tag ? '' : tag)}
             />
           ))}
         </div>
@@ -61,7 +63,7 @@ export function PartnerFilters() {
           className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-colors"
         >
           <X className="w-3 h-3" />
-          נקה סינון
+          {t('common.clear_filters')}
         </button>
       )}
     </div>

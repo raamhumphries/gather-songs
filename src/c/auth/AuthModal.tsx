@@ -6,6 +6,7 @@ import { X, MicVocal, Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-reac
 import FocusTrap from 'focus-trap-react'
 import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface AuthModalProps {
   onClose: () => void
@@ -19,6 +20,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ onClose, initialMode = 'login', initialError = null, initialInfo = null }: AuthModalProps) {
+  const { t } = useTranslation()
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -82,7 +84,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
 
       } else if (mode === 'register') {
         if (!displayName.trim()) {
-          throw new Error('שם תצוגה הוא שדה חובה')
+          throw new Error(t('auth.error_display_name_required'))
         }
         // NOTE: when Supabase's "Confirm email" provider setting is OFF
         // (Authentication → Providers → Email → "Confirm email" unchecked),
@@ -113,7 +115,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
         } else {
           // Email-confirmation path: SDK has no session yet — user must
           // verify via the email link before the first session can start.
-          setSuccess('שלחנו לך אימייל לאישור. בדוק את תיבת הדואר שלך ולחץ על הקישור.')
+          setSuccess(t('auth.success_email_confirm'))
         }
 
       } else if (mode === 'forgot') {
@@ -121,13 +123,13 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
           redirectTo: `${window.location.origin}/auth/callback?next=/dash`,
         })
         if (error) throw error
-        setSuccess('שלחנו לך קישור לאיפוס סיסמה. בדוק את האימייל שלך.')
+        setSuccess(t('auth.success_password_reset'))
       }
     } catch (err: any) {
-      const msg = err.message || 'שגיאה לא צפויה. אנא נסה שוב.'
-      if (msg.includes('Invalid login credentials')) setError('כתובת אימייל או סיסמה שגויים')
-      else if (msg.includes('User already registered')) setError('כתובת אימייל זו כבר רשומה במערכת')
-      else if (msg.includes('Password should be at least')) setError('הסיסמה חייבת להכיל לפחות 6 תווים')
+      const msg = err.message || t('auth.error_unexpected')
+      if (msg.includes('Invalid login credentials')) setError(t('auth.error_invalid_credentials'))
+      else if (msg.includes('User already registered')) setError(t('auth.error_user_exists'))
+      else if (msg.includes('Password should be at least')) setError(t('auth.error_password_short'))
       else setError(msg)
     } finally {
       setLoading(false)
@@ -146,7 +148,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
       })
       if (error) throw error
     } catch (err: any) {
-      setError(err.message || 'שגיאה בהתחברות עם Google')
+      setError(err.message || t('auth.error_google'))
       setLoading(false)
     }
   }
@@ -214,17 +216,17 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
               </div>
               <div>
                 <h2 id={titleId} className="font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
-                  {mode === 'login' ? 'ברוך הבא חזרה' :
-                   mode === 'register' ? 'הצטרפות חינם' :
-                   'שחזור סיסמה'}
+                  {mode === 'login' ? t('auth.welcome_back') :
+                   mode === 'register' ? t('auth.join_free') :
+                   t('auth.reset_password')}
                 </h2>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Gather Songs</p>
+                <p className="text-xs" lang="en" style={{ color: 'var(--text-muted)' }}>Gather Songs</p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="סגור חלון"
+              aria-label={t('auth.close_window')}
               className="p-2 rounded-lg transition-colors hover:bg-white/5"
               style={{ color: 'var(--text-muted)' }}
             >
@@ -248,7 +250,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     border: mode === 'login' ? '1px solid rgba(0,229,255,0.2)' : '1px solid transparent',
                   }}
                 >
-                  כניסה
+                  {t('auth.tab_login')}
                 </button>
                 <button
                   type="button"
@@ -260,7 +262,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     border: mode === 'register' ? '1px solid rgba(168,85,247,0.2)' : '1px solid transparent',
                   }}
                 >
-                  הרשמה
+                  {t('auth.tab_register')}
                 </button>
               </div>
             )}
@@ -269,7 +271,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             {mode === 'register' && (
               <div>
                 <label htmlFor={displayNameId} className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                  שם תצוגה
+                  {t('auth.display_name')}
                 </label>
                 <div className="relative">
                   <User className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
@@ -278,7 +280,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     type="text"
                     value={displayName}
                     onChange={e => setDisplayName(e.target.value)}
-                    placeholder="השם שיוצג לאחרים"
+                    placeholder={t('auth.display_name_placeholder')}
                     required
                     aria-required="true"
                     aria-invalid={!!error}
@@ -293,7 +295,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             {/* Email */}
             <div>
               <label htmlFor={emailId} className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                כתובת אימייל
+                {t('auth.email')}
               </label>
               <div className="relative">
                 <Mail className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
@@ -302,7 +304,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t('auth.email_placeholder')}
                   required
                   aria-required="true"
                   aria-invalid={!!error}
@@ -319,12 +321,12 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label htmlFor={passwordId} className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    סיסמה
+                    {t('auth.password')}
                   </label>
                   {mode === 'login' && (
                     <button type="button" onClick={() => { setMode('forgot'); setError(null) }}
                       className="text-xs underline-offset-2 hover:underline" style={{ color: 'var(--cyan)' }}>
-                      שכחת סיסמה?
+                      {t('auth.forgot_password')}
                     </button>
                   )}
                 </div>
@@ -335,7 +337,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder={mode === 'register' ? 'לפחות 6 תווים' : '••••••••'}
+                    placeholder={mode === 'register' ? t('auth.password_placeholder_register') : t('auth.password_placeholder_login')}
                     required
                     aria-required="true"
                     minLength={6}
@@ -348,7 +350,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
+                    aria-label={showPassword ? t('auth.hide_password') : t('auth.show_password')}
                     aria-pressed={showPassword}
                     className="absolute top-1/2 -translate-y-1/2 p-1 rounded"
                     style={{ left: '12px', color: 'var(--text-muted)' }}
@@ -417,9 +419,9 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 }}
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                {mode === 'login' ? 'כניסה' :
-                 mode === 'register' ? 'הצטרפות' :
-                 'שלח קישור איפוס'}
+                {mode === 'login' ? t('auth.submit_login') :
+                 mode === 'register' ? t('auth.submit_register') :
+                 t('auth.submit_forgot')}
               </button>
             )}
 
@@ -428,7 +430,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
               <>
                 <div className="relative flex items-center justify-center gap-4 my-1">
                   <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.1)' }} />
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>או</span>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('auth.or_divider')}</span>
                   <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.1)' }} />
                 </div>
 
@@ -463,7 +465,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     />
                   </svg>
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {mode === 'login' ? 'כניסה עם Google' : 'הרשמה עם Google'}
+                  {mode === 'login' ? t('auth.google_login') : t('auth.google_register')}
                 </button>
               </>
             )}
@@ -476,16 +478,16 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 className="w-full text-center text-sm"
                 style={{ color: 'var(--text-muted)' }}
               >
-                חזרה לכניסה
+                {t('auth.back_to_login')}
               </button>
             )}
 
             {/* Register terms */}
             {mode === 'register' && !success && (
               <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
-                בהרשמה אתה מסכים ל
-                <a href="/tos" target="_blank" className="mx-1" style={{ color: 'var(--cyan)' }}>תנאי השימוש</a>
-                של הפלטפורמה
+                {t('auth.terms_prefix')}
+                <a href="/tos" target="_blank" className="mx-1" style={{ color: 'var(--cyan)' }}>{t('auth.terms_link')}</a>
+                {t('auth.terms_suffix')}
               </p>
             )}
           </form>

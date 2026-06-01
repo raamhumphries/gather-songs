@@ -5,6 +5,7 @@ interface LoadingSpinnerProps {
   className?: string
 }
 
+/** Pure CSS spinner. No hooks → safe in both server and client components. */
 export function LoadingSpinner({ size = 'md', className }: LoadingSpinnerProps) {
   const sizes = { sm: 'w-4 h-4', md: 'w-8 h-8', lg: 'w-12 h-12' }
   return (
@@ -15,12 +16,21 @@ export function LoadingSpinner({ size = 'md', className }: LoadingSpinnerProps) 
   )
 }
 
-export function PageLoader() {
+/**
+ * PageLoader — full-section loading state.
+ *
+ * v0.11.56: accepts an optional `label` prop. Callers in client components
+ * should pass `t('common.loading')`; callers in server components should
+ * pass the result of `getServerT()`'s `t`. The Hebrew default is preserved
+ * for backward compatibility so the file can still be rendered as a server
+ * component without dragging in the i18n provider.
+ */
+export function PageLoader({ label = 'טוען...' }: { label?: string } = {}) {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="text-center space-y-4">
         <LoadingSpinner size="lg" className="mx-auto" />
-        <p className="text-white/60 text-sm">טוען...</p>
+        <p className="text-white/60 text-sm">{label}</p>
       </div>
     </div>
   )

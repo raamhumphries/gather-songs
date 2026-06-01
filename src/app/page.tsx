@@ -4,6 +4,7 @@ import { Upload, Map, Search, TrendingUp, Users, Music2, ArrowLeft } from 'lucid
 import { createClient } from '@/lib/sb/server'
 import { SongCard } from '@/c/sng/SongCard'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
+import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
 
 async function getRecentSongs(): Promise<SongWithProfile[]> {
@@ -36,7 +37,19 @@ async function getStats() {
 }
 
 export default async function HomePage() {
-  const [songs, stats] = await Promise.all([getRecentSongs(), getStats()])
+  // v0.11.56 — all visible strings routed through the i18n dictionary.
+  // The `home.hero_title_*` keys stay split into 3 spans so the gradient
+  // styling can target each fragment separately; same shape as the
+  // pre-i18n version, just with localized text.
+  const [{ t, locale }, songs, stats] = await Promise.all([
+    getServerT(),
+    getRecentSongs(),
+    getStats(),
+  ])
+
+  // Locale-aware number formatting. The dictionary contains static text;
+  // numeric formatting is locale-driven via Intl, not via the CSV.
+  const numberLocale = locale === 'he' ? 'he-IL' : 'en-US'
 
   return (
     <div className="min-h-screen">
@@ -55,49 +68,49 @@ export default async function HomePage() {
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium mb-8"
             style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.2)', color: 'var(--cyan)' }}>
             <div className="w-1.5 h-1.5 rounded-full bg-current animate-pulse-glow" />
-            פלטפורמת יוצרי המוזיקה הישראלית
+            {t('home.hero_pill')}
           </div>
 
           {/* Main heading */}
           <h1 className="text-5xl md:text-7xl font-black leading-tight mb-6" style={{ letterSpacing: '-0.02em' }}>
-            <span className="text-gradient-hero">שירים.</span>
+            <span className="text-gradient-hero">{t('home.hero_title_a')}</span>
             <br />
-            <span style={{ color: 'var(--text-primary)' }}>יוצרים. </span>
-            <span className="text-gradient-violet">שיתופים.</span>
+            <span style={{ color: 'var(--text-primary)' }}>{t('home.hero_title_b')}</span>
+            <span className="text-gradient-violet">{t('home.hero_title_c')}</span>
           </h1>
 
           <p className="text-xl md:text-2xl mb-10 max-w-2xl mx-auto leading-relaxed"
             style={{ color: 'var(--text-secondary)' }}>
-            העלו שירים, מצאו שותפים ליצירה, שתפו פעולה עם המוכשרים ביותר בישראל.
+            {t('home.hero_subtitle')}
           </p>
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
             <Link href="/songs/new" className="btn-cyan text-base px-8 py-4 rounded-xl">
               <Upload className="w-5 h-5" />
-              העלה את השיר שלך
+              {t('home.cta_upload')}
             </Link>
             <Link href="/map" className="btn-ghost text-base px-8 py-4 rounded-xl">
               <Map className="w-5 h-5" />
-              מצא שותפים
+              {t('home.cta_find_partners')}
             </Link>
           </div>
 
           {/* Stats */}
           <div className="flex items-center justify-center gap-8 md:gap-16">
             <div className="text-center">
-              <div className="text-3xl font-black text-gradient-cyan">{stats.songs.toLocaleString('he-IL')}</div>
-              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>שירים בפלטפורמה</div>
+              <div className="text-3xl font-black text-gradient-cyan">{stats.songs.toLocaleString(numberLocale)}</div>
+              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('home.stat_songs')}</div>
             </div>
             <div className="w-px h-10" style={{ background: 'var(--border)' }} />
             <div className="text-center">
-              <div className="text-3xl font-black text-gradient-violet">{stats.creators.toLocaleString('he-IL')}</div>
-              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>יוצרים רשומים</div>
+              <div className="text-3xl font-black text-gradient-violet">{stats.creators.toLocaleString(numberLocale)}</div>
+              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('home.stat_creators')}</div>
             </div>
             <div className="w-px h-10" style={{ background: 'var(--border)' }} />
             <div className="text-center">
               <div className="text-3xl font-black" style={{ color: 'var(--lime)' }}>∞</div>
-              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>אפשרויות שיתוף</div>
+              <div className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>{t('home.stat_options')}</div>
             </div>
           </div>
         </div>
@@ -109,24 +122,24 @@ export default async function HomePage() {
           {[
             {
               icon: Music2,
-              title: 'העלה כל פורמט',
-              desc: 'שיר מלא, מנגינה בלבד, מילים בלבד — הכל נשמר עם חותמת זמן ובעלות ברורה.',
+              title: t('home.feature_upload_title'),
+              desc: t('home.feature_upload_desc'),
               color: 'var(--cyan)',
               bg: 'var(--cyan-dim)',
               border: 'rgba(0,229,255,0.2)',
             },
             {
               icon: Users,
-              title: 'מצא שותפים',
-              desc: 'מפת היוצרים מאפשרת לך לגלות זמרים, מפיקים וכותבי שירים בכל רחבי הארץ.',
+              title: t('home.feature_partners_title'),
+              desc: t('home.feature_partners_desc'),
               color: 'var(--violet)',
               bg: 'var(--violet-dim)',
               border: 'rgba(168,85,247,0.2)',
             },
             {
               icon: TrendingUp,
-              title: 'חוזים ברורים',
-              desc: '5 סוגי חוזים המוגדרים מראש — הגן על היצירה שלך ועל ההסכמות עם שותפים.',
+              title: t('home.feature_contracts_title'),
+              desc: t('home.feature_contracts_desc'),
               color: 'var(--lime)',
               bg: 'var(--lime-dim)',
               border: 'rgba(170,255,0,0.2)',
@@ -157,16 +170,16 @@ export default async function HomePage() {
           {/* Section header */}
           <div className="flex items-center justify-between mb-8">
             <div>
-              <p className="section-label mb-2">גלה</p>
+              <p className="section-label mb-2">{t('home.section_eyebrow')}</p>
               <h2 className="text-3xl font-black" style={{ color: 'var(--text-primary)' }}>
-                שירים חדשים
+                {t('home.section_title_latest')}
               </h2>
             </div>
             <Link
               href="/songs"
               className="flex items-center gap-2 btn-ghost text-sm px-4 py-2 rounded-xl"
             >
-              כל השירים
+              {t('home.see_all_songs')}
               <ArrowLeft className="w-4 h-4" />
             </Link>
           </div>
@@ -176,14 +189,14 @@ export default async function HomePage() {
             <div className="glass text-center py-20 px-8">
               <Music2 className="w-16 h-16 mx-auto mb-4 opacity-20" style={{ color: 'var(--cyan)' }} />
               <h3 className="text-xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
-                אין עדיין שירים
+                {t('home.empty_no_songs')}
               </h3>
               <p className="mb-6" style={{ color: 'var(--text-secondary)' }}>
-                היה הראשון להעלות שיר לפלטפורמה!
+                {t('home.empty_first_upload')}
               </p>
               <Link href="/songs/new" className="btn-cyan inline-flex">
                 <Upload className="w-4 h-4" />
-                העלה שיר
+                {t('nav.upload_song')}
               </Link>
             </div>
           ) : (
@@ -213,21 +226,21 @@ export default async function HomePage() {
               style={{ background: 'radial-gradient(circle, rgba(0,229,255,0.12), transparent)' }} />
 
             <h2 className="text-4xl md:text-5xl font-black mb-4 relative z-10" style={{ color: 'var(--text-primary)' }}>
-              מוכן ליצור?
+              {t('home.cta_section_title')}
             </h2>
             <p className="text-lg mb-8 relative z-10" style={{ color: 'var(--text-secondary)' }}>
-              הצטרף לאלפי יוצרים שבונים את הסאונד הישראלי של העתיד
+              {t('home.cta_section_subtitle')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 relative z-10">
-              <Suspense fallback={<div className="btn-cyan text-base px-8 py-4 rounded-xl opacity-50">הצטרף חינם עכשיו</div>}>
+              <Suspense fallback={<div className="btn-cyan text-base px-8 py-4 rounded-xl opacity-50">{t('home.cta_join')}</div>}>
                 <AuthModalTrigger mode="register" className="btn-cyan text-base px-8 py-4 rounded-xl">
                   <Users className="w-5 h-5" />
-                  הצטרף חינם עכשיו
+                  {t('home.cta_join')}
                 </AuthModalTrigger>
               </Suspense>
               <Link href="/songs" className="btn-ghost text-base px-8 py-4 rounded-xl">
                 <Search className="w-5 h-5" />
-                גלה שירים
+                {t('home.cta_discover')}
               </Link>
             </div>
           </div>

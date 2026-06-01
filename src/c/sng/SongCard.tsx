@@ -13,6 +13,7 @@ import {
 } from '@/lib/constants'
 import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface SongCardProps {
   song: SongWithProfile
@@ -28,6 +29,7 @@ const SONG_TYPE_ICONS = {
 }
 
 export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }: SongCardProps) {
+  const { t } = useTranslation()
   const [saved, setSaved] = useState(isSaved)
   const [savingInProgress, setSavingInProgress] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
@@ -132,17 +134,17 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             onClick={handleSave}
             aria-label={
               !currentUserId
-                ? 'התחבר/י כדי לשמור שיר. ההרשמה חינמית ומסירה את החסימה.'
+                ? t('songs.card_save_signin_aria')
                 : saved
-                ? 'הסר משמורים'
-                : 'שמור שיר'
+                ? t('songs.card_unsave')
+                : t('songs.card_save')
             }
             title={
               !currentUserId
-                ? 'התחבר/י כדי לשמור שיר — ההרשמה חינמית ומיידית'
+                ? t('songs.card_save_signin_title')
                 : saved
-                ? 'הסר משמורים'
-                : 'שמור שיר'
+                ? t('songs.card_unsave')
+                : t('songs.card_save')
             }
             className="absolute top-3 left-3 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
             style={{

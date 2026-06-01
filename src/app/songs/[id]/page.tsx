@@ -8,6 +8,7 @@ import { SongSuggestions } from '@/c/sng/SongSuggestions'
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongDownloadButton } from '@/c/sng/SongDownloadButton'
 import { SongProductionChecklist } from '@/c/sng/SongProductionChecklist'
+import { getServerT } from '@/i18n/serverT'
 import {
   SONG_TYPE_LABELS,
   READINESS_COLORS,
@@ -81,6 +82,7 @@ export default async function SongDetailPage({ params }: PageProps) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  const { t } = await getServerT()
   const song = await getSong(id)
   if (!song) notFound()
 
@@ -129,7 +131,7 @@ export default async function SongDetailPage({ params }: PageProps) {
         className="inline-flex items-center gap-2 text-white/50 hover:text-white mb-6 transition-colors text-sm"
       >
         <ArrowRight className="w-4 h-4" />
-        חזור לשירים
+        {t('songs.back_to_songs')}
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -175,7 +177,7 @@ export default async function SongDetailPage({ params }: PageProps) {
           {/* Description */}
           {song.description && (
             <div className="glass rounded-2xl p-5">
-              <h3 className="font-semibold text-white mb-2">על השיר</h3>
+              <h3 className="font-semibold text-white mb-2">{t('songs.about_section')}</h3>
               <p className="text-white/60 leading-relaxed">{song.description}</p>
             </div>
           )}
@@ -183,7 +185,7 @@ export default async function SongDetailPage({ params }: PageProps) {
           {/* Lyrics */}
           {song.lyrics && (
             <div className="glass rounded-2xl p-5">
-              <h3 className="font-semibold text-white mb-2">מילות השיר</h3>
+              <h3 className="font-semibold text-white mb-2">{t('songs.lyrics_section')}</h3>
               <p className="text-white/70 leading-relaxed whitespace-pre-wrap">{song.lyrics}</p>
             </div>
           )}
@@ -229,7 +231,7 @@ export default async function SongDetailPage({ params }: PageProps) {
                 <Link
                   href={`/songs/${song.id}/edit`}
                   className="btn-ghost p-2 flex-shrink-0"
-                  aria-label="ערוך שיר"
+                  aria-label={t('songs.edit_song')}
                 >
                   <Edit className="w-4 h-4" />
                 </Link>
@@ -281,11 +283,11 @@ export default async function SongDetailPage({ params }: PageProps) {
             */}
             <div
               className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60 pt-1"
-              title={`תאריך העלאה אוטומטי, נוצר ע"י המערכת ולא ניתן לעריכה — ${formatAbsoluteDateTimeIL(song.created_at)}`}
+              title={`${t('songs.uploaded_tooltip')} — ${formatAbsoluteDateTimeIL(song.created_at)}`}
             >
               <Calendar className="w-3.5 h-3.5 text-cyan-400/70" />
               <span className="text-white/60">
-                הועלה בתאריך{' '}
+                {t('songs.uploaded_on')}{' '}
                 <span className="font-semibold text-white/85">
                   {formatAbsoluteDateIL(song.created_at)}
                 </span>
@@ -297,7 +299,7 @@ export default async function SongDetailPage({ params }: PageProps) {
 
           {/* Creator */}
           <div className="glass rounded-2xl p-5">
-            <h3 className="text-sm text-white/50 mb-3">יוצר</h3>
+            <h3 className="text-sm text-white/50 mb-3">{t('songs.creator_section')}</h3>
             <Link
               href={`/pro/${profile.username}`}
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
@@ -334,12 +336,12 @@ export default async function SongDetailPage({ params }: PageProps) {
             <div className="glass rounded-2xl p-4">
               <div className="flex items-center gap-1 text-xs text-white/60 mb-2">
                 <Tag className="w-3 h-3" />
-                תגיות
+                {t('songs.tags_section')}
               </div>
               <div className="flex flex-wrap gap-2">
-                {song.song_tags.map((t) => (
-                  <span key={t.id} className="badge text-xs">
-                    {t.tag}
+                {song.song_tags.map((tag) => (
+                  <span key={tag.id} className="badge text-xs">
+                    {tag.tag}
                   </span>
                 ))}
               </div>

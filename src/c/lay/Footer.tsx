@@ -1,7 +1,45 @@
 import Link from 'next/link'
 import { MicVocal, Heart } from 'lucide-react'
+import { getServerT } from '@/i18n/serverT'
 
-export function Footer() {
+/**
+ * Footer — sits below every page. Server-rendered so its string content
+ * comes through the dictionary at the same render pass as the page itself
+ * (no flash of Hebrew text on language change).
+ *
+ * v0.11.56 — all visible strings routed through the i18n dictionary via
+ * `getServerT()`. Keys live in the `footer.*` namespace plus a few
+ * cross-section nav/common keys.
+ */
+export async function Footer() {
+  const { t } = await getServerT()
+  const year = new Date().getFullYear()
+
+  const navLinks = [
+    { href: '/songs',  label: t('nav.discover_songs') },
+    { href: '/net',    label: t('nav.find_partners') },
+    { href: '/map',    label: t('nav.creator_map') },
+    { href: '/deals',  label: t('nav.contracts_guide') },
+    { href: '/about',  label: t('footer.link_about') },
+  ]
+
+  const accountLinks = [
+    { href: '/dash',      label: t('nav.my_area') },
+    { href: '/songs/new', label: t('nav.upload_song') },
+    { href: '/mine',      label: t('nav.my_songs') },
+    { href: '/favs',      label: t('nav.saved') },
+  ]
+
+  const legalLinks = [
+    { href: '/tos',     label: t('footer.link_tos') },
+    { href: '/deals',   label: t('footer.link_contracts') },
+    { href: '/contact', label: t('footer.link_contact') },
+  ]
+
+  // Copyright uses {year} placeholder — interpolate in JS (same simple
+  // approach we use elsewhere; no ICU MessageFormat needed yet).
+  const copyright = t('footer.copyright').replace('{year}', String(year))
+
   return (
     <footer
       className="border-t mt-20"
@@ -17,11 +55,13 @@ export function Footer() {
                 style={{ background: 'linear-gradient(135deg, rgba(0,229,255,0.2), rgba(168,85,247,0.2))', border: '1px solid rgba(0,229,255,0.3)' }}>
                 <MicVocal className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
               </div>
-              <span className="font-bold text-lg">
+              <span className="font-bold text-lg" lang="en">
                 Gather <span style={{ color: 'var(--cyan)' }}>Songs</span>
               </span>
               {/* BETA pill mirrors the navbar — same styling so the status is
-                  consistent wherever the brand appears. */}
+                  consistent wherever the brand appears. The "BETA" word is
+                  intentionally not localized (it's a recognized status pill
+                  in the same way other product wordmarks are kept as-is). */}
               <span
                 className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-extrabold leading-none"
                 style={{
@@ -30,29 +70,27 @@ export function Footer() {
                   color: 'var(--cyan)',
                   letterSpacing: '0.12em',
                 }}
+                aria-label={t('common.beta_pill_label')}
+                title={t('common.beta_pill_tooltip')}
               >
                 BETA
               </span>
             </div>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              פלטפורמת יוצרי המוזיקה הישראלית. שתפו שירים, מצאו שותפים, בנו קריירה.
+              {t('footer.brand_blurb')}
             </p>
             <p className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              האתר בגרסת BETA — פיצ&apos;רים, ממשק ותהליכים עשויים להשתנות. תודה על הסבלנות וההשתתפות.
+              {t('footer.beta_note')}
             </p>
           </div>
 
           {/* Navigation */}
           <div>
-            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>ניווט</h4>
+            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>
+              {t('footer.section_nav')}
+            </h4>
             <ul className="space-y-2">
-              {[
-                { href: '/songs', label: 'גלה שירים' },
-                { href: '/net', label: 'חפש שותפים' },
-                { href: '/map', label: 'מפת יוצרים' },
-                { href: '/deals', label: 'מדריך חוזים' },
-                { href: '/about', label: 'אודות' },
-              ].map(link => (
+              {navLinks.map(link => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
@@ -65,14 +103,11 @@ export function Footer() {
 
           {/* Account */}
           <div>
-            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>החשבון שלך</h4>
+            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>
+              {t('footer.section_account')}
+            </h4>
             <ul className="space-y-2">
-              {[
-                { href: '/dash', label: 'אזור אישי' },
-                { href: '/songs/new', label: 'העלה שיר' },
-                { href: '/mine', label: 'השירים שלי' },
-                { href: '/favs', label: 'שמורים' },
-              ].map(link => (
+              {accountLinks.map(link => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
@@ -85,13 +120,11 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>משפטי</h4>
+            <h4 className="font-semibold mb-4 text-sm" style={{ color: 'var(--text-primary)' }}>
+              {t('footer.section_legal')}
+            </h4>
             <ul className="space-y-2">
-              {[
-                { href: '/tos', label: 'תנאי שימוש' },
-                { href: '/deals', label: 'סוגי חוזים' },
-                { href: '/contact', label: 'צרו קשר' },
-              ].map(link => (
+              {legalLinks.map(link => (
                 <li key={link.href}>
                   <Link href={link.href} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
@@ -108,10 +141,12 @@ export function Footer() {
           style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
         >
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            © {new Date().getFullYear()} Gather Songs. כל הזכויות שמורות.
+            {copyright}
           </p>
           <p className="text-sm flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-            נבנה עם <Heart className="w-3 h-3 text-red-400 mx-0.5" /> בישראל
+            {t('footer.made_in_israel_prefix')}{' '}
+            <Heart className="w-3 h-3 text-red-400 mx-0.5" />{' '}
+            {t('footer.made_in_israel_suffix')}
           </p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { MapPin, Users, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { PartnerFilters } from '@/c/net/PartnerFilters'
+import { getServerT } from '@/i18n/serverT'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
@@ -27,7 +28,7 @@ async function getCreators(params: Record<string, string>) {
       .from('profile_expertise_tags')
       .select('profile_id')
       .eq('tag', params.expertise) as { data: { profile_id: string }[] | null }
-    
+
     const profileIds = expertiseProfiles?.map((r) => r.profile_id) ?? []
     query = query.in('id', profileIds)
   }
@@ -53,7 +54,23 @@ type Creator = {
   looking: { tag: string }[]
 }
 
-function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: boolean }) {
+// CreatorCard pulled out as a pure server-render unit; labels passed
+// down via props so the i18n lookup happens once at the page level.
+function CreatorCard({
+  creator,
+  isLoggedIn,
+  labels,
+}: {
+  creator: Creator
+  isLoggedIn: boolean
+  labels: {
+    lookingFor: string
+    profile: string
+    sendMessage: string
+    signinToContact: string
+    signinTitle: string
+  }
+}) {
   const expertiseTags = creator.expertise?.map((e) => e.tag) ?? []
   const lookingTags = creator.looking?.map((l) => l.tag) ?? []
 
@@ -102,7 +119,7 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
 
       {lookingTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-xs text-white/55">מחפש:</span>
+          <span className="text-xs text-white/55">{labels.lookingFor}</span>
           {lookingTags.slice(0, 3).map((t) => (
             <span key={t} className="badge text-xs bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
           ))}
@@ -111,21 +128,21 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
 
       <div className="flex gap-2 mt-auto pt-2 border-t border-white/5">
         <Link href={`/pro/${creator.username}`} className="btn-ghost flex-1 text-sm py-1.5 text-center">
-          פרופיל
+          {labels.profile}
         </Link>
         {isLoggedIn ? (
           <Link href={`/inbox?to=${creator.id}`} className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
             <MessageCircle className="w-3.5 h-3.5" />
-            שלח הודעה
+            {labels.sendMessage}
           </Link>
         ) : (
           <Link
             href={`/?auth=login&reason=contact&to=${creator.id}`}
             className="btn-ghost flex-1 text-sm py-1.5 text-center text-white/50 hover:text-cyan-300 transition-colors"
-            title="התחברות חינמית פותחת שליחת הודעות ישירות"
+            title={labels.signinTitle}
           >
             <MessageCircle className="w-3.5 h-3.5 inline ml-1" />
-            התחבר/י ליצירת קשר
+            {labels.signinToContact}
           </Link>
         )}
       </div>
@@ -135,16 +152,26 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
 
 export default async function NetworkPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [creators, user] = await Promise.all([getCreators(params), getUser()])
+  const [{ t }, creators, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+
+  // Card-level labels resolved once and passed as a single prop bag —
+  // avoids 60 cards × N keys of redundant dictionary access per request.
+  const cardLabels = {
+    lookingFor:      t('net.looking_for'),
+    profile:         t('net.btn_profile'),
+    sendMessage:     t('net.btn_send_message'),
+    signinToContact: t('net.btn_signin_to_contact'),
+    signinTitle:     t('net.btn_signin_title'),
+  }
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <Users className="w-8 h-8 text-violet-400" />
-          חפש שותפי יצירה
+          {t('net.title')}
         </h1>
-        <p className="text-white/50">מצא זמרים, מפיקים, מלחינים, ומוזיקאים לשיתוף פעולה</p>
+        <p className="text-white/50">{t('net.subtitle')}</p>
       </div>
 
       <div className="flex gap-8 items-start">
@@ -155,16 +182,18 @@ export default async function NetworkPage({ searchParams }: PageProps) {
         </aside>
 
         <main className="flex-1 min-w-0">
-          <p className="text-sm text-white/60 mb-4">{creators.length} יוצרים</p>
+          <p className="text-sm text-white/60 mb-4">
+            {t('net.results_count').replace('{count}', String(creators.length))}
+          </p>
           {creators.length === 0 ? (
             <div className="text-center py-20 text-white/55">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p>לא נמצאו יוצרים</p>
+              <p>{t('net.empty')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {(creators as Creator[]).map((c) => (
-                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} />
+                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} labels={cardLabels} />
               ))}
             </div>
           )}

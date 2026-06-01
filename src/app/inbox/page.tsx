@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
 import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
+import { getServerT } from '@/i18n/serverT'
 
 interface InboxPageProps {
   // Next.js 15 — searchParams is a Promise that must be awaited.
@@ -58,7 +59,7 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <h1 className="text-3xl font-bold text-white mb-8">הודעות</h1>
+      <h1 className="text-3xl font-bold text-white mb-8">{(await getServerT()).t('inbox.title')}</h1>
       <MessagesClient
         messages={(conversations ?? []) as ConversationMessage[]}
         currentUserId={user.id}

@@ -1,19 +1,29 @@
+'use client'
+
 import { SongCard } from './SongCard'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile } from '@/t/database'
 
 interface SongGridProps {
   songs: SongWithProfile[]
   currentUserId?: string
   savedIds?: string[]
+  /** Optional override for the empty-grid message. If omitted, falls back
+   *  to a localized default. Callers that already pass a localized
+   *  string (e.g. server components going through getServerT) continue
+   *  to work unchanged. */
   emptyMessage?: string
 }
 
-export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage = 'לא נמצאו שירים' }: SongGridProps) {
+export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage }: SongGridProps) {
+  const { t } = useTranslation()
+  const message = emptyMessage ?? t('songs.empty_no_songs_yet')
+
   if (songs.length === 0) {
     return (
       <div className="col-span-full py-20 text-center">
-        <p className="text-4xl mb-4">🎵</p>
-        <p className="text-white/60">{emptyMessage}</p>
+        <p className="text-4xl mb-4" aria-hidden="true">🎵</p>
+        <p className="text-white/60">{message}</p>
       </div>
     )
   }

@@ -1,5 +1,91 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.55 | Project: gather-songs.com
+> Current version: 0.11.56 | Project: gather-songs.com
+
+---
+
+## [0.11.56] — 2026-06-01 — Localization rollout stage 2 (Navbar / Footer / Home / Auth / Pages / Filters / Suggestions / Write)
+
+### 🎯 Why this release
+
+v0.11.54 introduced the CSV-based i18n infrastructure and v0.11.55 fixed its production loading + completed the Navbar smoke-test. This release applies that infrastructure broadly: **the CSV grew from 36 to 362 keys, and 28 files (shared components + every server-rendered page + the filter/grid/suggestion/write client components) now route every visible string through `t()`**. No design changes, no a11y regressions, no infra changes — purely a string-substitution rollout against the existing dictionary.
+
+### 🔤 What got localized
+
+**Infrastructure:**
+- `src/i18n/translations.csv` — 36 → 362 keys across `common`, `language`, `a11y`, `nav`, `auth`, `auth.reason.*`, `guest`, `guest.action.*`, `home`, `about`, `tos.section_1..8`, `contact`, `deals.{a,b,c,d,e}_*`, `footer`, `songs`, `favs`, `mine`, `inbox`, `net`, `dash`, `write`, `download`, `rating`, `suggestion`, `suggestion.type_*`, `notfound`.
+- **NEW** `src/i18n/serverT.ts` — `getServerT()` is the server-component equivalent of `useTranslation()`. Returns `{ locale, t }`. Used in every server page touched.
+
+**Shared components (highest impact):**
+- `c/ui/GuestPrompt.tsx` — rewritten; the `action` prop now accepts EITHER a `guest.action.<NAME>` translation key (preferred) OR a raw Hebrew literal (legacy callers continue to work). The banner/inline copy itself is localized.
+- `c/ui/LoadingSpinner.tsx` — `PageLoader` now accepts an optional `label` prop; Hebrew default preserved for backward-compat so the file can still render as a server component without dragging in I18nProvider.
+- `c/lay/Navbar.tsx` — every remaining hardcoded string replaced. Includes the BETA pill, full `authLinks` array, all hamburger/menu aria-labels, mobile upload button, desktop upload button, logout, user-menu aria-label with `{count}` interpolation for unread updates.
+- `c/lay/Footer.tsx` — converted to an `async` server component using `getServerT()`. Nav / Account / Legal sections plus brand blurb, BETA note, copyright, and the "made with ❤ in Israel" line.
+
+**Auth:**
+- `c/auth/AuthModal.tsx` — titles, tabs, all input labels/placeholders, password show/hide, forgot link, submit buttons, OR divider, Google sign-in/sign-up buttons, back-to-login, terms-of-use sentence, every validation/error/success message.
+- `c/auth/AuthModalTrigger.tsx` — `mapAuthReason` and `mapAuthError` rewritten to take `t` as a parameter; all 10 reason cases + 4 error codes (`provider`/`exchange`/`missing_code`/default + the "database error saving new user" diagnostic special-case) routed through `auth.reason.*` and `auth.error_*` keys. `t` added to the `useEffect` deps array.
+
+**Server-rendered pages:**
+- `app/page.tsx` (home) — hero pill / 3-span gradient title / subtitle, CTAs, stats labels with locale-aware `toLocaleString()` formatting, 3 feature cards, section eyebrow + title, "see all songs" link, empty state, bottom CTA section.
+- `app/about/page.tsx` — full rewrite.
+- `app/tos/page.tsx` — 8 sections + last-updated + contact prefix.
+- `app/contact/page.tsx` — full rewrite (email constant kept hardcoded).
+- `app/deals/page.tsx` — all 5 contracts (A–E): label / summary / 4 bullets / optional warning. The badge prefix is now composed from `deals.badge_prefix` + the literal letter, so swapping the prefix in English Just Works.
+- `app/songs/page.tsx` — page-title + subtitle.
+- `app/favs/page.tsx` — full rewrite; count via `songs.results_count_short`.
+- `app/mine/page.tsx` — full rewrite; "New song" CTA.
+- `app/inbox/page.tsx` — h1.
+- `app/dash/page.tsx` — greeting with `{name}` interpolation, 4 stat labels, 3 quick-link labels + descriptions, recent-messages panel via a `labels` prop bag (heading / all / empty / emptyHint / incoming-aria / outgoing-aria).
+- `app/net/page.tsx` — title / subtitle / results-count / empty + an extracted `CreatorCard` sub-component that takes pre-resolved labels as a single prop bag (avoids 60 cards × N keys of dictionary access per request).
+- `app/songs/[id]/page.tsx` — back link, About/Lyrics/Tags/Creator section headings, edit aria-label, "uploaded on" + tooltip with date formatter.
+- `app/not-found.tsx` — full rewrite.
+
+**Client filter / grid / page components:**
+- `c/sng/SongFilters.tsx` — search placeholder, 4 facet section labels, "all" chip on each section, clear-filters button. Domain enums (`GENRES`, `SONG_TYPE_LABELS`, `READINESS_LABELS`, `CONTRACT_LABELS`) intentionally still come from `lib/constants.ts` — they're stored on song rows in Hebrew; localizing them is a stage-3 job that requires a constants→key migration plus a data backfill.
+- `c/net/PartnerFilters.tsx` — expertise label, all-chip, clear.
+- `c/sng/SongGrid.tsx` — added `'use client'`; `emptyMessage` is now optional and falls back to a localized default.
+- `c/sng/SongsPageClient.tsx` — count display, listening-mode toggle (active/inactive + tooltip), mobile-filters drawer (title / close / show-results count).
+- `c/sng/SongCard.tsx` — save button aria-label + title across guest / saved / default branches.
+- `c/sng/SongDownloadButton.tsx` — uses `guest.action.download_file` key; all download labels and error messages.
+- `c/sng/SongRatingControl.tsx` — uses `guest.action.rate_song`; star aria-labels with `{n}` interpolation; "you rated N stars" with `{n}`; error message.
+- `c/sng/SongSuggestions.tsx` — section heading with `{count}`; static `TYPE_LABELS` map removed and replaced with `t(\`suggestion.type_${kind}\`)` lookup; all composer placeholders/labels/buttons; file errors with `{mb}` and `{message}` interpolation; limits text with `{audio}/{video}/{text}` interpolation; empty state; loading-file text; attachment-access prompt with `{file}`. Uses `guest.action.add_suggestion_full` key.
+- `app/write/page.tsx` — drafts panel aria-label, new-draft button, empty state, draft labels with `{title}`, delete-confirm dialog, words/lines counters with `{count}`, save status, title + content labels + placeholders. Date formatter switches to the active locale.
+
+**Backward compatibility:** the `GuestPrompt` `action` prop still accepts raw Hebrew literals so the ~7 untouched callers in the map subsystem keep working without changes.
+
+### 🔧 Notable mechanics
+
+- **`write.content_placeholder`** stores `\n` as literal 2-char sequences in the CSV; rendered with `.replace(/\\n/g, '\n')` at the placeholder boundary. Verified the round-trip preserves the escape.
+- **4 CSV rows needed quoting** because their Hebrew text contains unescaped commas: `auth.reason.contact`, `guest.action.add_suggestion_full`, `home.feature_partners_desc`, `about.intro`. Detected by a one-shot Python `csv.reader` validator after the first regeneration; fixed; re-validated; 0 malformed rows.
+- **`{count}` interpolation** is done with a plain `.replace('{count}', String(n))` — JS string replace only replaces the first occurrence, which is fine because no current key contains multiple `{count}` placeholders. If/when a future key needs `{count}` twice, switch to `/\{count\}/g`.
+- **`Footer` is now `async`** and used as `<Footer />` in `app/layout.tsx`. Async server components work natively in the App Router; the change required no other touches.
+- **`AuthModalTrigger`** adds `t` to its `useEffect` deps. `t` is stable per locale (it's a `useCallback` in I18nProvider), so this does NOT cause an effect storm — the previous lint warning is now correctly satisfied.
+
+### 🧪 QA notes
+
+- 362 total dictionary keys; 0 malformed CSV rows (validated end-to-end with `csv.reader`).
+- CSV UTF-8 BOM preserved (`EF BB BF` at byte 0); `scripts/build-translations.mjs` regenerated cleanly; `translations.generated.ts` size went from ~5 KB → ~30 KB.
+- 28 files updated. Verified via Hebrew-Unicode grep (`[\u0590-\u05FF]`) that **none** of the 28 files contain a Hebrew string in code (excluding doc comments and intentional backward-compat defaults in `LoadingSpinner` / `HelpTooltip` / `StarRating`).
+- The 360+ keys ship with both `he` and `en` translations, so flipping `LanguageSelector` to English now switches every newly-localized surface.
+
+### 📋 What's still hardcoded (deferred to stage 3)
+
+- Large forms: `UploadSongForm`, `EditSongForm`, `ProfileEditForm` (~1500 LOC combined).
+- Entire `/map` subsystem: `CreatorMap`, `MapPageClient`, `MapFilters`, `MapSearch`, `TeamCard`, `AddToTeamMenu`, `SetLocationModal`, `app/map/page.tsx`.
+- Profile + reviews: `app/pro/[username]/page.tsx`, `app/pro/[username]/edit/page.tsx`, `CreatorReviewsList`, `CreatorReviewControl`.
+- Inbox interactions: `MessagesClient`, `DashboardClient` (only their outer page shells were localized).
+- Other surfaces: `SongPlayer`, `ListeningMode`, `SongProductionChecklist`, `HelpTooltip` default, `StarRating` defaults, `app/songs/new/page.tsx`, `app/songs/[id]/edit/page.tsx`.
+- **Domain enums in `src/lib/constants.ts`**: `GENRES`, `SONG_TYPE_LABELS`, `READINESS_LABELS`, `CONTRACT_LABELS`, `EXPERTISE_TAGS`, `LOOKING_FOR_TAGS`, listening-mode source labels, media-source labels, error templates. These are stored on song / profile rows in Hebrew, so localizing them requires a constants→key migration plus a data-layer plan.
+- `lib/utils.ts:formatRelativeDate` (Hebrew literal "אתמול", "לפני N ימים", etc.).
+- `lib/media/useMediaController.ts` error messages.
+
+### 🚀 Upgrade steps
+
+1. `npm install` (no dependency changes).
+2. `npm run build:i18n` (regenerates `translations.generated.ts`; the script is also wired into `predev` and `prebuild`).
+3. `npm run build`.
+
+**No DB migration. No env-var changes. No storage / RLS / realtime changes. No new external services. No `db/` SQL touched.** Pure source-tree update.
 
 ---
 

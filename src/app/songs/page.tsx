@@ -3,6 +3,7 @@ import { createClient } from '@/lib/sb/server'
 import { SongGrid, SongGridSkeleton } from '@/c/sng/SongGrid'
 import { SongFilters } from '@/c/sng/SongFilters'
 import { SongsPageClient } from '@/c/sng/SongsPageClient'
+import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
 
 interface PageProps {
@@ -41,13 +42,13 @@ async function getUser() {
 
 export default async function SongsPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [songs, user] = await Promise.all([getSongs(params), getUser()])
+  const [{ t }, songs, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white mb-2">גלה שירים</h1>
-        <p className="text-white/50">מצא שירים ישראלים מיוצרים מקומיים</p>
+        <h1 className="text-3xl font-bold text-white mb-2">{t('songs.page_title')}</h1>
+        <p className="text-white/50">{t('songs.page_subtitle')}</p>
       </div>
 
       {/* Mobile: filters in collapsible drawer. Desktop: sidebar */}

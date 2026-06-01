@@ -16,6 +16,7 @@ import {
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate, formatFileSize, generateStoragePath } from '@/lib/utils'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
+import { useTranslation } from '@/i18n/I18nProvider'
 import {
   FILE_LIMITS,
   ALLOWED_AUDIO_TYPES,
@@ -45,13 +46,9 @@ interface SongSuggestionsProps {
 
 const SUGGESTION_BUCKET = 'suggestion-files'
 
-const TYPE_LABELS: Record<SuggestionKind, string> = {
-  text: 'טקסט',
-  audio: 'אודיו',
-  video: 'וידאו',
-  link: 'קישור',
-  file: 'קובץ',
-}
+// v0.11.56 — TYPE_LABELS removed; per-type Hebrew labels now live in the
+// CSV under `suggestion.type_*`. The badge below builds the key from the
+// kind: t(`suggestion.type_${kind}`).
 
 // Decide the suggestion_type + which size/MIME rule applies, from a File.
 function classifyFile(file: File): { kind: SuggestionKind; maxBytes: number } | null {
@@ -88,6 +85,7 @@ function renderTextWithLinks(text: string) {
 }
 
 export function SongSuggestions({ songId, currentUserId, isAuthenticated }: SongSuggestionsProps) {
+  const { t } = useTranslation()
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
@@ -151,12 +149,12 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
     if (!f) return
     const classified = classifyFile(f)
     if (!classified) {
-      setFileError('סוג קובץ לא נתמך. ניתן להעלות אודיו, וידאו, או מסמך טקסט/PDF.')
+      setFileError(t('suggestion.error_file_type'))
       return
     }
     if (f.size > classified.maxBytes) {
       const mb = Math.round(classified.maxBytes / (1024 * 1024))
-      setFileError(`הקובץ גדול מדי (מקסימום ${mb}MB עבור סוג זה).`)
+      setFileError(t('suggestion.error_file_size').replace('{mb}', String(mb)))
       return
     }
     setFile(f)
@@ -176,7 +174,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
     const text = content.trim()
     const link = linkUrl.trim()
     if (!text && !link && !file) {
-      setSubmitError('יש להוסיף טקסט, קישור או קובץ.')
+      setSubmitError(t('suggestion.error_empty'))
       return
     }
 
@@ -192,13 +190,13 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
       // 1. Upload the attachment if present.
       if (file) {
         const classified = classifyFile(file)
-        if (!classified) throw new Error('סוג קובץ לא נתמך.')
+        if (!classified) throw new Error(t('suggestion.error_file_type'))
         suggestion_type = classified.kind
         const path = generateStoragePath(currentUserId, songId, file.name)
         const { error: upErr } = await supabase.storage
           .from(SUGGESTION_BUCKET)
           .upload(path, file, { upsert: false })
-        if (upErr) throw new Error(`שגיאה בהעלאת הקובץ: ${upErr.message}`)
+        if (upErr) throw new Error(t('suggestion.error_upload').replace('{message}', upErr.message))
         file_path = path
         file_name = file.name
         file_type = file.type
@@ -227,7 +225,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
       resetComposer()
       await loadSuggestions()
     } catch (e: unknown) {
-      setSubmitError(e instanceof Error ? e.message : 'שגיאה בשליחת ההצעה.')
+      setSubmitError(e instanceof Error ? e.message : t('suggestion.error_send'))
     } finally {
       setSending(false)
     }
@@ -237,7 +235,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
     <div className="space-y-6">
       <h3 className="font-semibold text-white flex items-center gap-2">
         <MessageSquare className="w-5 h-5 text-cyan-400" />
-        הצעות ותגובות ({suggestions.length})
+        {t('suggestion.section_title').replace('{count}', String(suggestions.length))}
       </h3>
 
       {canPost ? (
@@ -245,10 +243,10 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="כתוב/י הצעה, רעיון, או הערה... אפשר גם לצרף קובץ אודיו/וידאו/טקסט או קישור."
+            placeholder={t('suggestion.composer_placeholder')}
             rows={3}
             className="input-glass w-full resize-none"
-            aria-label="תוכן ההצעה"
+            aria-label={t('suggestion.composer_aria')}
           />
 
           {/* Optional link input */}
@@ -261,7 +259,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                 placeholder="https://..."
                 dir="ltr"
                 className="input-glass w-full pr-9"
-                aria-label="קישור"
+                aria-label={t('suggestion.link_aria')}
               />
             </div>
           )}
@@ -280,7 +278,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                 type="button"
                 onClick={() => setFile(null)}
                 className="text-white/60 hover:text-white"
-                aria-label="הסר קובץ"
+                aria-label={t('suggestion.remove_file')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -294,10 +292,10 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
             <div className="flex items-center gap-1">
               <label
                 className="btn-ghost p-2 cursor-pointer flex items-center gap-1.5 text-xs"
-                title="צרף קובץ אודיו / וידאו / מסמך"
+                title={t('suggestion.attach_file_title')}
               >
                 <Paperclip className="w-4 h-4" />
-                קובץ
+                {t('suggestion.attach_file')}
                 <input
                   type="file"
                   accept="audio/*,video/*,text/plain,application/pdf,.doc,.docx"
@@ -311,10 +309,10 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                 className={`btn-ghost p-2 flex items-center gap-1.5 text-xs ${
                   showLink ? 'text-cyan-300' : ''
                 }`}
-                title="הוסף קישור"
+                title={t('suggestion.add_link_title')}
               >
                 <Link2 className="w-4 h-4" />
-                קישור
+                {t('suggestion.link_label')}
               </button>
             </div>
 
@@ -325,17 +323,19 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
               className="btn-cyan flex items-center gap-2 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
-              {sending ? 'שולח...' : 'שלח הצעה'}
+              {sending ? t('common.sending') : t('suggestion.submit')}
             </button>
           </div>
           <p className="text-[11px] text-white/55">
-            מגבלות: אודיו עד {FILE_LIMITS.AUDIO_MAX_MB}MB · וידאו עד {FILE_LIMITS.VIDEO_MAX_MB}MB ·
-            מסמך עד {FILE_LIMITS.TEXT_MAX_MB}MB
+            {t('suggestion.limits')
+              .replace('{audio}', String(FILE_LIMITS.AUDIO_MAX_MB))
+              .replace('{video}', String(FILE_LIMITS.VIDEO_MAX_MB))
+              .replace('{text}', String(FILE_LIMITS.TEXT_MAX_MB))}
           </p>
         </div>
       ) : (
         <GuestPrompt
-          action="להוסיף הצעה, תגובה או קובץ לשיר"
+          action="guest.action.add_suggestion_full"
           variant="banner"
           icon={<MessageSquare className="w-4 h-4 text-cyan-300" aria-hidden="true" />}
         />
@@ -351,7 +351,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
           ))}
         </div>
       ) : suggestions.length === 0 ? (
-        <p className="text-white/60 text-center py-8">אין הצעות עדיין — היה/י הראשון/ה!</p>
+        <p className="text-white/60 text-center py-8">{t('suggestion.empty')}</p>
       ) : (
         <div className="space-y-3">
           {suggestions.map((s) => {
@@ -368,7 +368,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                       {s.profiles?.display_name || s.profiles?.username}
                     </span>
                     <span className="badge text-xs">
-                      {TYPE_LABELS[s.suggestion_type] || s.suggestion_type}
+                      {t(`suggestion.type_${s.suggestion_type}`)}
                     </span>
                   </div>
                   <span className="text-xs text-white/55">{formatRelativeDate(s.created_at)}</span>
@@ -389,7 +389,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                         className="flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200"
                       >
                         <Lock className="w-4 h-4" />
-                        התחבר/י כדי לגשת לקובץ המצורף ({s.file_name})
+                        {t('guest.action.access_attachment').replace('{file}', s.file_name || '')}
                       </a>
                     ) : s.suggestion_type === 'audio' ? (
                       <div className="space-y-1">
@@ -401,7 +401,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           // eslint-disable-next-line jsx-a11y/media-has-caption
                           <audio controls src={url} className="w-full mt-1" />
                         ) : (
-                          <p className="text-xs text-white/55">טוען קובץ...</p>
+                          <p className="text-xs text-white/55">{t('suggestion.loading_file')}</p>
                         )}
                       </div>
                     ) : s.suggestion_type === 'video' ? (
@@ -414,7 +414,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           // eslint-disable-next-line jsx-a11y/media-has-caption
                           <video controls src={url} className="w-full rounded-lg mt-1 max-h-72" />
                         ) : (
-                          <p className="text-xs text-white/55">טוען קובץ...</p>
+                          <p className="text-xs text-white/55">{t('suggestion.loading_file')}</p>
                         )}
                       </div>
                     ) : (

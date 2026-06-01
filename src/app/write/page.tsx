@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useId } from 'react'
 import { Save, Trash2, Plus, FileText, Clock } from 'lucide-react'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface Draft {
   id: string
@@ -24,6 +25,7 @@ function saveDrafts(drafts: Draft[]) {
 }
 
 export default function SongwritingPage() {
+  const { t, locale } = useTranslation()
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
@@ -66,7 +68,7 @@ export default function SongwritingPage() {
   function newDraft() {
     const draft: Draft = {
       id: Date.now().toString(),
-      title: 'שיר חדש',
+      title: t('write.default_title'),
       content: '',
       updatedAt: new Date().toISOString(),
     }
@@ -88,7 +90,7 @@ export default function SongwritingPage() {
   }
 
   function deleteDraft(id: string) {
-    if (!confirm('למחוק את הטיוטה?')) return
+    if (!confirm(t('write.confirm_delete'))) return
     const updated = drafts.filter((d) => d.id !== id)
     setDrafts(updated)
     saveDrafts(updated)
@@ -106,6 +108,8 @@ export default function SongwritingPage() {
 
   const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0
   const lineCount = content ? content.split('\n').length : 0
+  const untitled = t('write.untitled')
+  const dateLocale = locale === 'he' ? 'he-IL' : 'en-US'
 
   return (
     <div className="h-[calc(100vh-4rem)] flex overflow-hidden">
@@ -113,15 +117,15 @@ export default function SongwritingPage() {
       <aside
         className="w-60 flex-shrink-0 border-l flex flex-col"
         style={{ background: 'rgba(6,6,10,0.9)', borderColor: 'rgba(255,255,255,0.06)' }}
-        aria-label="רשימת טיוטות"
+        aria-label={t('write.drafts_aria')}
       >
         <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          <span className="text-sm font-semibold text-white/70">טיוטות</span>
+          <span className="text-sm font-semibold text-white/70">{t('write.drafts_label')}</span>
           <button
             type="button"
             onClick={newDraft}
-            aria-label="טיוטה חדשה"
-            title="טיוטה חדשה"
+            aria-label={t('write.new_draft')}
+            title={t('write.new_draft')}
             className="btn-ghost p-1.5"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -132,48 +136,44 @@ export default function SongwritingPage() {
           {drafts.length === 0 && (
             <div className="p-4 text-center text-white/65 text-sm">
               <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" aria-hidden="true" />
-              אין טיוטות
+              {t('write.no_drafts')}
             </div>
           )}
-          {drafts.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              role="listitem"
-              onClick={() => selectDraft(d)}
-              aria-current={selectedId === d.id ? 'true' : undefined}
-              aria-label={`טיוטה: ${d.title || 'ללא כותרת'}`}
-              className={`w-full text-right p-3 border-b group transition-colors ${
-                selectedId === d.id
-                  ? 'bg-cyan-400/10 border-l-2 border-l-cyan-400'
-                  : 'hover:bg-white/5'
-              }`}
-              style={{ borderBottomColor: 'rgba(255,255,255,0.04)' }}
-            >
-              <div className="flex items-start justify-between gap-1">
-                <p className="text-sm text-white truncate flex-1">{d.title || 'ללא כותרת'}</p>
-                {/*
-                  The delete affordance was visible only on hover, which
-                  hid it from keyboard users entirely. group-focus-within
-                  reveals it whenever any descendant of the draft button
-                  has focus, but we also expose it permanently to screen
-                  readers via the dedicated aria-label below.
-                */}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); deleteDraft(d.id) }}
-                  aria-label={`מחק את הטיוטה: ${d.title || 'ללא כותרת'}`}
-                  className="p-1 -m-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-white/65 hover:text-red-400 focus-visible:text-red-400 transition-all flex-shrink-0"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="text-xs text-white/65 mt-1 flex items-center gap-1">
-                <Clock className="w-2.5 h-2.5" aria-hidden="true" />
-                {new Date(d.updatedAt).toLocaleDateString('he-IL')}
-              </p>
-            </button>
-          ))}
+          {drafts.map((d) => {
+            const draftTitle = d.title || untitled
+            return (
+              <button
+                key={d.id}
+                type="button"
+                role="listitem"
+                onClick={() => selectDraft(d)}
+                aria-current={selectedId === d.id ? 'true' : undefined}
+                aria-label={t('write.draft_label_aria').replace('{title}', draftTitle)}
+                className={`w-full text-right p-3 border-b group transition-colors ${
+                  selectedId === d.id
+                    ? 'bg-cyan-400/10 border-l-2 border-l-cyan-400'
+                    : 'hover:bg-white/5'
+                }`}
+                style={{ borderBottomColor: 'rgba(255,255,255,0.04)' }}
+              >
+                <div className="flex items-start justify-between gap-1">
+                  <p className="text-sm text-white truncate flex-1">{draftTitle}</p>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); deleteDraft(d.id) }}
+                    aria-label={t('write.delete_draft_aria').replace('{title}', draftTitle)}
+                    className="p-1 -m-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-white/65 hover:text-red-400 focus-visible:text-red-400 transition-all flex-shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="text-xs text-white/65 mt-1 flex items-center gap-1">
+                  <Clock className="w-2.5 h-2.5" aria-hidden="true" />
+                  {new Date(d.updatedAt).toLocaleDateString(dateLocale)}
+                </p>
+              </button>
+            )
+          })}
         </div>
       </aside>
 
@@ -187,8 +187,8 @@ export default function SongwritingPage() {
               style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(6,6,10,0.7)' }}
             >
               <div className="flex items-center gap-4 text-xs text-white/65">
-                <span>{wordCount} מילים</span>
-                <span>{lineCount} שורות</span>
+                <span>{t('write.words').replace('{count}', String(wordCount))}</span>
+                <span>{t('write.lines').replace('{count}', String(lineCount))}</span>
                 {/* Save status — aria-live polite so SR users hear when
                     the autosaver finishes without it being intrusive. */}
                 <span
@@ -198,7 +198,7 @@ export default function SongwritingPage() {
                   className={`flex items-center gap-1 transition-colors ${saved ? 'text-white/65' : 'text-amber-400'}`}
                 >
                   <Save className="w-3 h-3" aria-hidden="true" />
-                  {saved ? 'שמור' : 'שמירה...'}
+                  {saved ? t('write.status_saved') : t('write.status_saving')}
                 </span>
               </div>
               <button
@@ -208,45 +208,27 @@ export default function SongwritingPage() {
                 className="btn-cyan py-1.5 px-4 text-sm flex items-center gap-2"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                שמור
+                {t('write.btn_save')}
               </button>
             </div>
 
-            {/*
-              Title input — the previous implementation had `outline-none
-              border-none` and no label, so keyboard users had no visible
-              focus indicator and screen-reader users had no field name.
-              v0.11.52: add an sr-only label, and bring back a focus ring
-              via a custom focus-visible (no border on idle, cyan ring on
-              focus) so the minimal "writer's surface" aesthetic survives.
-            */}
-            <label htmlFor={titleInputId} className="sr-only">שם השיר</label>
+            <label htmlFor={titleInputId} className="sr-only">{t('write.title_label')}</label>
             <input
               id={titleInputId}
               value={title}
               onChange={(e) => handleChange('title', e.target.value)}
-              placeholder="שם השיר..."
+              placeholder={t('write.title_placeholder')}
               aria-describedby={statusId}
               className="mx-6 mt-6 px-2 py-2 text-2xl font-bold bg-transparent text-white placeholder-white/55 border-b border-transparent rounded-sm focus:outline-none focus-visible:border-cyan-400/60 focus-visible:bg-white/[0.02] transition-colors"
               style={{ fontFamily: 'Heebo, sans-serif' }}
             />
 
-            {/* Content — same focus-state treatment as the title input. */}
-            <label htmlFor={contentInputId} className="sr-only">מילים, רעיונות, מבנה השיר</label>
+            <label htmlFor={contentInputId} className="sr-only">{t('write.content_label')}</label>
             <textarea
               id={contentInputId}
               value={content}
               onChange={(e) => handleChange('content', e.target.value)}
-              placeholder={`כתוב כאן את המילים, הרעיונות, המבנה...
-
-[בית 1]
-...
-
-[פזמון]
-...
-
-[בית 2]
-...`}
+              placeholder={t('write.content_placeholder').replace(/\\n/g, '\n')}
               className="flex-1 mx-6 mt-3 mb-6 px-2 py-2 bg-transparent text-white/85 placeholder-white/55 resize-none leading-relaxed text-base border border-transparent rounded-md focus:outline-none focus-visible:border-cyan-400/60 focus-visible:bg-white/[0.02] transition-colors"
               style={{ fontFamily: 'Heebo, sans-serif' }}
             />
@@ -254,10 +236,10 @@ export default function SongwritingPage() {
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-white/65 gap-4">
             <FileText className="w-16 h-16 opacity-30" aria-hidden="true" />
-            <p>צור טיוטה חדשה כדי להתחיל לכתוב</p>
+            <p>{t('write.empty_cta')}</p>
             <button type="button" onClick={newDraft} className="btn-cyan">
               <Plus className="w-4 h-4" aria-hidden="true" />
-              טיוטה חדשה
+              {t('write.new_draft')}
             </button>
           </div>
         )}
