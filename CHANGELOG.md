@@ -1,5 +1,49 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.50 | Project: gather-songs.com
+> Current version: 0.11.51 | Project: gather-songs.com
+
+---
+
+## [0.11.51] — 2026-06-01 — Suno song-page CTA is now a real button (and not a faint gray text link no one could find)
+
+### 🎯 Why this release
+
+After shipping 0.11.50, the maintainer reported that the embed (player) URL works great — the iframe plays the song — **but the song-page URL appeared to "do nothing"**. Clicking the SUNO wordmark *inside* the iframe player kept landing on Suno's generic homepage instead of the specific song page he'd uploaded.
+
+This is a UX bug, not a data bug. The page URL was correctly stored, correctly retrieved, correctly resolved through `getSunoPageUrl()`, and the `<a href={sunoPageUrl}>...</a>` element rendered as designed. The problem was that the link was styled as `text-xs text-white/40` (twelve-pixel font at 40% opacity) tucked under the iframe — visually invisible. Users instead clicked the Suno wordmark *inside* the iframe, which is part of Suno's own HTML and always points at Suno's homepage. That iframe-internal navigation is a Suno design decision; we cannot override links inside a cross-origin iframe.
+
+So filling in the song-page URL *did* change something — it changed the `href` of a link that was effectively invisible.
+
+### 💡 The fix
+
+Promote the link below the Suno iframe from a faint gray text link to a real CTA button: violet-tinted bordered pill, `text-sm font-medium`, ExternalLink icon, and explicit Hebrew wording **"פתח את עמוד השיר ב-Suno"** (instead of the ambiguous "פתח ב-Suno"). The same treatment is applied to the legacy CDN-fallback provenance link for pre-0.11.50 Suno songs.
+
+The Suno wordmark *inside* the iframe still goes to Suno's homepage. We can't change that. But now there's an unmissable button right below the iframe that says "open the song page on Suno" — so the user has a clear, owner-controlled entry point to the specific song.
+
+### 📝 Tooltip wording also clarified
+
+The `?` tooltip next to the "קישור לעמוד השיר ב-Suno" field on both upload and edit forms now explicitly tells the song owner two things:
+1. The URL drives the new button below the player.
+2. The Suno logo inside the iframe is Suno's own link and always goes to Suno's homepage — that's their behaviour, not a bug on our side. The button below the player is the only link to the specific song the owner pasted.
+
+### 📁 Files changed
+
+- **`src/c/sng/SongPlayer.tsx`** — both Suno-link blocks (iframe mode + CDN-fallback mode) restyled from a faint `text-xs text-white/40` text link to a prominent `border-violet-400/35 bg-violet-500/10 text-violet-100 text-sm font-medium` button. Wording updated to "פתח את עמוד השיר ב-Suno". Tooltip on the anchor explains where it leads.
+- **`src/c/sng/UploadSongForm.tsx`** — `?` tooltip text on the "קישור לעמוד השיר ב-Suno" field expanded with a note about the iframe's internal link behaviour.
+- **`src/c/sng/EditSongForm.tsx`** — same tooltip update mirrored on the edit form.
+
+### 🗄️ Manual ops on deploy
+
+**None.** This is a pure client-side cosmetic + microcopy patch. No DB migration, no env vars, no storage policy changes, no realtime publication changes. Pull, redeploy, done.
+
+### ✅ Verification checklist
+
+- [ ] Open a song uploaded with the 0.11.50 two-URL Suno flow. Below the iframe player there is now a visible bordered violet button reading **"פתח את עמוד השיר ב-Suno"** with an ExternalLink icon.
+- [ ] Hovering the button shows the title attribute "פתח את עמוד השיר באתר Suno".
+- [ ] Clicking the button opens (in a new tab) the exact song-page URL the owner pasted into the `suno_url` field — NOT Suno's homepage.
+- [ ] The SUNO wordmark inside the iframe still goes to Suno's homepage (Suno's behaviour — unchanged, and now expected).
+- [ ] On the upload form (`/songs/new` step 2), hover the `?` next to "קישור לעמוד השיר ב-Suno". The expanded tooltip now mentions both the button placement and the iframe-logo behaviour.
+- [ ] Same check on the edit form (`/songs/{id}/edit`).
+- [ ] For a pre-0.11.50 single-URL Suno song (only `suno_url`, no `suno_embed_url`), the legacy CDN-audio player now also shows a real "פתח את עמוד השיר ב-Suno" button below its controls — same treatment, consistent UX.
 
 ---
 

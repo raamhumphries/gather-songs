@@ -156,7 +156,14 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
 
       {/* Suno iframe embed — used when the user gave us a real Suno Embed URL.
           This is the most reliable way to play Suno tracks; CDN URLs come and go.
-          We also show the "open in Suno" link below it, using the page URL. */}
+          Below the iframe we render an explicit, prominent CTA to the song page
+          on Suno. NOTE on UX (added in 0.11.51): users were reporting that the
+          SUNO wordmark *inside* the iframe was leading them to Suno's homepage
+          instead of the song page. That's Suno's own iframe-internal navigation —
+          their HTML, their links, we can't override it. So we make OUR external
+          link unmissable: a real bordered button (not a faint gray text link)
+          with explicit Hebrew wording "פתח את עמוד השיר ב-Suno" so it's clear
+          where to click to land on the specific song page the owner pasted. */}
       {sunoEmbedSrc && sunoEmbedUrl && (
         <div className="space-y-2">
           <iframe
@@ -172,10 +179,11 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               href={sunoPageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-cyan-300 transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-violet-400/35 bg-violet-500/10 text-violet-100 hover:bg-violet-500/20 hover:text-white hover:border-violet-300/60 transition-colors text-sm font-medium"
+              title="פתח את עמוד השיר באתר Suno"
             >
-              <ExternalLink className="w-3 h-3" />
-              <span>פתח ב-Suno</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>פתח את עמוד השיר ב-Suno</span>
             </a>
           )}
         </div>
@@ -242,18 +250,22 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
             </div>
           </div>
 
-          {/* Provenance line — shown when the native player is streaming Suno's CDN
-              as a fallback (legacy single-URL songs only). */}
+          {/* Provenance link — shown when the native player is streaming Suno's CDN
+              as a fallback (legacy single-URL songs only). Promoted to a real button
+              in 0.11.51 to match the iframe-mode button styling — the legacy CDN
+              path is still a Suno song, the user should have the same one-click
+              path to the actual song page. */}
           {sunoCdnAudioUrl && sunoPageUrl && (
-            <div className="pt-1 border-t border-white/5">
+            <div className="pt-2 border-t border-white/5">
               <a
                 href={sunoPageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-cyan-300 transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-violet-400/35 bg-violet-500/10 text-violet-100 hover:bg-violet-500/20 hover:text-white hover:border-violet-300/60 transition-colors text-sm font-medium"
+                title="פתח את עמוד השיר באתר Suno"
               >
-                <ExternalLink className="w-3 h-3" />
-                <span>{audioUrl ? 'גם זמין ב-Suno' : 'מקור: Suno'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>{audioUrl ? 'פתח את עמוד השיר ב-Suno' : 'מקור: פתח את עמוד השיר ב-Suno'}</span>
               </a>
             </div>
           )}
