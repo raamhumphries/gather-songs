@@ -153,7 +153,7 @@ export function MapFilters({
             <label className="section-label mb-2 block">תחומי מומחיות</label>
             <div className="flex flex-wrap gap-2">
               {availableExpertiseTags.length === 0 ? (
-                <p className="text-xs text-white/30">אין תגיות זמינות</p>
+                <p className="text-xs text-white/55">אין תגיות זמינות</p>
               ) : (
                 availableExpertiseTags.map((tag) => (
                   <button
@@ -177,7 +177,7 @@ export function MapFilters({
             <label className="section-label mb-2 block">מחפש/ת</label>
             <div className="flex flex-wrap gap-2">
               {availableLookingForTags.length === 0 ? (
-                <p className="text-xs text-white/30">אין תגיות זמינות</p>
+                <p className="text-xs text-white/55">אין תגיות זמינות</p>
               ) : (
                 availableLookingForTags.map((tag) => (
                   <button
@@ -202,7 +202,7 @@ export function MapFilters({
               <Crosshair className="w-3.5 h-3.5 text-cyan-300" />
               סינון לפי מרחק
             </label>
-            <p className="text-[11px] text-white/40 leading-relaxed mb-3">
+            <p className="text-[11px] text-white/60 leading-relaxed mb-3">
               הצג רק יוצרים עד מרחק מסוים מנקודת ייחוס שתבחר/י.
             </p>
 
@@ -235,7 +235,7 @@ export function MapFilters({
                   distance.source === 'profile'
                     ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-200'
                     : !currentUserMapLocation
-                    ? 'bg-white/[0.02] border-white/5 text-white/25 cursor-not-allowed'
+                    ? 'bg-white/[0.02] border-white/5 text-white/55 cursor-not-allowed'
                     : 'bg-white/[0.03] border-white/5 text-white/60 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
@@ -243,7 +243,7 @@ export function MapFilters({
                 <span className="flex-1">
                   מהמיקום שלי בפרופיל
                   {!currentUserMapLocation && (
-                    <span className="block text-[10px] text-white/30 mt-0.5">
+                    <span className="block text-[10px] text-white/55 mt-0.5">
                       דקור/י את מיקומך על המפה כדי להפעיל
                     </span>
                   )}
@@ -304,7 +304,7 @@ export function MapFilters({
                   className="w-full accent-cyan-400 cursor-pointer"
                   aria-label="רדיוס מרחק בקילומטרים"
                 />
-                <div className="flex justify-between text-[10px] text-white/30">
+                <div className="flex justify-between text-[10px] text-white/55">
                   <span>{DISTANCE_RADIUS_MIN_KM} ק&quot;מ</span>
                   <span>{DISTANCE_RADIUS_MAX_KM} ק&quot;מ</span>
                 </div>

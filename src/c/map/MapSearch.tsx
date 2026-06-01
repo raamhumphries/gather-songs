@@ -112,7 +112,7 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
             {isSearching ? (
               <Loader2 className="w-4 h-4 text-cyan animate-spin" />
             ) : (
-              <Search className="w-4 h-4 text-white/40" />
+              <Search className="w-4 h-4 text-white/60" />
             )}
           </div>
           <input
@@ -123,7 +123,7 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
               if (results.length > 0) setIsOpen(true)
             }}
             placeholder="חפש עיר או כתובת בישראל..."
-            className="w-full pr-10 pl-4 py-2.5 bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/40"
+            className="w-full pr-10 pl-4 py-2.5 bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/60"
           />
         </div>
 

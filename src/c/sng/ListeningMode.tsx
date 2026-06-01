@@ -664,7 +664,7 @@ export function ListeningMode({
                   </Link>
                   <Link
                     href={`/songs/${currentSong.id}`}
-                    className="hidden sm:inline-flex text-white/40 hover:text-cyan-300 transition-colors"
+                    className="hidden sm:inline-flex text-white/60 hover:text-cyan-300 transition-colors"
                     title="פתח את דף השיר"
                     aria-label="פתח את דף השיר"
                   >
@@ -694,13 +694,13 @@ export function ListeningMode({
                   </span>
                   {currentSong.genre && (
                     <>
-                      <span className="text-white/30">·</span>
+                      <span className="text-white/55">·</span>
                       <span className="truncate">{currentSong.genre}</span>
                     </>
                   )}
                   {currentSong.readiness && (
                     <>
-                      <span className="text-white/30 hidden sm:inline">·</span>
+                      <span className="text-white/55 hidden sm:inline">·</span>
                       <span className="hidden sm:inline truncate">
                         {READINESS_LABELS[currentSong.readiness]}
                       </span>
@@ -741,7 +741,7 @@ export function ListeningMode({
                 'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
                 hasPlayableNow
                   ? 'bg-cyan-400 text-black shadow-[0_0_22px_rgba(0,229,255,0.45)] hover:brightness-110'
-                  : 'bg-white/10 text-white/30',
+                  : 'bg-white/10 text-white/55',
               )}
               aria-label={isPlaying ? 'השהה' : 'נגן'}
               title={isPlaying ? 'השהה' : 'נגן'}
@@ -810,7 +810,7 @@ export function ListeningMode({
         {/* ── Progress bar — shown when we have a track ─────── */}
         {hasPlayableNow && activeDriver !== 'spotify' && (
           <div className="px-3 sm:px-4 pb-1">
-            <div className="flex items-center gap-2 text-[10px] text-white/40" dir="ltr">
+            <div className="flex items-center gap-2 text-[10px] text-white/60" dir="ltr">
               <span className="font-mono w-10 text-right">
                 {formatDuration(Math.floor(currentTime))}
               </span>
@@ -946,7 +946,7 @@ export function ListeningMode({
           >
             {/* Sources */}
             <div>
-              <p className="text-[11px] text-white/45 mb-1.5 font-medium">
+              <p className="text-[11px] text-white/65 mb-1.5 font-medium">
                 מקור התור
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -955,7 +955,7 @@ export function ListeningMode({
                 <SourceChip s="creators" />
                 <SourceChip s="recommended" />
               </div>
-              <p className="text-[11px] text-white/40 mt-1.5 leading-relaxed">
+              <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
                 {LISTENING_SOURCE_DESCRIPTIONS[source]}
               </p>
             </div>
@@ -1036,7 +1036,7 @@ export function ListeningMode({
             {filtersOpen && !personalSourceBlocked && (
               <div className="space-y-2.5 pt-1">
                 <div>
-                  <p className="text-[11px] text-white/45 mb-1.5">ז&apos;אנר</p>
+                  <p className="text-[11px] text-white/65 mb-1.5">ז&apos;אנר</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -1056,7 +1056,7 @@ export function ListeningMode({
                   </div>
                 </div>
                 <div>
-                  <p className="text-[11px] text-white/45 mb-1.5">שלב הפקה</p>
+                  <p className="text-[11px] text-white/65 mb-1.5">שלב הפקה</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -1095,7 +1095,7 @@ export function ListeningMode({
                 {emptyMessage}
               </div>
             ) : !personalSourceBlocked ? (
-              <div className="flex items-center justify-between text-[11px] text-white/45 flex-wrap gap-2">
+              <div className="flex items-center justify-between text-[11px] text-white/65 flex-wrap gap-2">
                 <div className="inline-flex items-center gap-1.5">
                   <Music2 className="w-3.5 h-3.5" />
                   <span>
@@ -1103,7 +1103,7 @@ export function ListeningMode({
                   </span>
                   {currentSong && (
                     <>
-                      <span className="text-white/25 mx-1">·</span>
+                      <span className="text-white/55 mx-1">·</span>
                       <span>
                         כעת מתנגן{' '}
                         <span className="text-cyan-300 font-semibold">
@@ -1113,7 +1113,7 @@ export function ListeningMode({
                     </>
                   )}
                 </div>
-                <div className="inline-flex items-start gap-1.5 text-white/35">
+                <div className="inline-flex items-start gap-1.5 text-white/55">
                   <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <span className="text-[10px] leading-snug">
                     מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).

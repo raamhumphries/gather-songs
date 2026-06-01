@@ -13,7 +13,7 @@ export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage = '
     return (
       <div className="col-span-full py-20 text-center">
         <p className="text-4xl mb-4">🎵</p>
-        <p className="text-white/40">{emptyMessage}</p>
+        <p className="text-white/60">{emptyMessage}</p>
       </div>
     )
   }

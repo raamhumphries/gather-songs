@@ -1,7 +1,7 @@
 'use client'
 
 import { X, MapPin, Loader2 } from 'lucide-react'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { createClient } from '@/lib/sb/client'
 import { reverseGeocodeIsrael } from '@/lib/geo'
 
@@ -27,6 +27,22 @@ export function SetLocationModal({
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingAddress, setIsFetchingAddress] = useState(false)
   const [error, setError] = useState('')
+
+  const baseId = useId()
+  const titleId = `${baseId}-title`
+  const labelInputId = `${baseId}-label-input`
+  const labelHelpId = `${baseId}-label-help`
+  const errorId = `${baseId}-error`
+
+  // Close on Escape — WCAG 2.4.3 / standard modal expectation.
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
 
   const fetchAddressFromCoords = useCallback(async () => {
     setIsFetchingAddress(true)
@@ -91,25 +107,33 @@ export function SetLocationModal({
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
-      {/* Backdrop */}
+      {/* Backdrop — aria-hidden so AT skips it and just sees the dialog. */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       {/* Modal */}
-      <div className="glass-lg rounded-2xl p-6 w-full max-w-md relative z-10 space-y-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="glass-lg rounded-2xl p-6 w-full max-w-md relative z-10 space-y-4"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div className="flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-cyan" />
-            <h3 className="font-bold text-lg text-white">קביעת מיקום</h3>
+            <MapPin className="w-5 h-5 text-cyan" aria-hidden="true" />
+            <h3 id={titleId} className="font-bold text-lg text-white">קביעת מיקום</h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="סגור חלון"
             className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -121,19 +145,19 @@ export function SetLocationModal({
             </p>
             <div className="glass rounded-xl p-3 text-sm space-y-1">
               <div className="flex items-center gap-2">
-                <span className="text-white/50">קואורדינטות:</span>
-                <span className="text-cyan font-mono">
+                <span className="text-white/65">קואורדינטות:</span>
+                <span className="text-cyan font-mono" dir="ltr">
                   {lat.toFixed(5)}, {lng.toFixed(5)}
                 </span>
               </div>
               {isFetchingAddress ? (
-                <div className="flex items-center gap-2">
-                  <Loader2 className="w-3 h-3 text-cyan animate-spin" />
-                  <span className="text-white/50 text-xs">מחפש כתובת...</span>
+                <div className="flex items-center gap-2" role="status" aria-live="polite">
+                  <Loader2 className="w-3 h-3 text-cyan animate-spin" aria-hidden="true" />
+                  <span className="text-white/65 text-xs">מחפש כתובת...</span>
                 </div>
               ) : locationLabel ? (
                 <div className="flex items-start gap-2">
-                  <span className="text-white/50">כתובת:</span>
+                  <span className="text-white/65">כתובת:</span>
                   <span className="text-white/80 flex-1">{locationLabel}</span>
                 </div>
               ) : null}
@@ -142,23 +166,31 @@ export function SetLocationModal({
 
           {/* Custom Location Label */}
           <div>
-            <label className="section-label mb-2 block">תיאור מיקום (אופציונלי)</label>
+            <label htmlFor={labelInputId} className="section-label mb-2 block">תיאור מיקום (אופציונלי)</label>
             <input
+              id={labelInputId}
               type="text"
               value={locationLabel}
               onChange={(e) => setLocationLabel(e.target.value)}
               placeholder="לדוגמה: תל אביב, רמת גן..."
               className="input-glass"
               disabled={isLoading}
+              aria-describedby={labelHelpId}
+              aria-invalid={!!error}
             />
-            <p className="text-xs text-white/40 mt-1">
+            <p id={labelHelpId} className="text-xs text-white/65 mt-1">
               תיאור זה יוצג למשתמשים אחרים במפה
             </p>
           </div>
 
           {/* Error Message */}
           {error && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400">
+            <div
+              id={errorId}
+              role="alert"
+              aria-live="assertive"
+              className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400"
+            >
               {error}
             </div>
           )}

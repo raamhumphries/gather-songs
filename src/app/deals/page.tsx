@@ -114,7 +114,7 @@ export default function ContractsPage() {
                 <div className="space-y-2 mb-4">
                   {c.points.map((p, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-white/30 flex-shrink-0" />
+                      <CheckCircle className="w-4 h-4 text-white/55 flex-shrink-0" />
                       <span className="text-sm text-white/70">{p}</span>
                     </div>
                   ))}

@@ -338,7 +338,7 @@ export function TeamCard({
           flow in a single row until they fill the width. */}
       {team.members.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/10 px-4 py-5 text-center">
-          <UserCircle2 className="w-7 h-7 mx-auto text-white/20 mb-2" aria-hidden="true" />
+          <UserCircle2 className="w-7 h-7 mx-auto text-white/55 mb-2" aria-hidden="true" />
           <p className="text-xs text-white/50 leading-relaxed">
             אין יוצרים בצוות עדיין.
             <br />
@@ -387,7 +387,7 @@ export function TeamCard({
                         {name}
                       </span>
                       {profile.expertise_tags && profile.expertise_tags.length > 0 && (
-                        <span className="text-[10px] text-white/40 truncate max-w-[140px]">
+                        <span className="text-[10px] text-white/60 truncate max-w-[140px]">
                           {profile.expertise_tags.slice(0, 2).join(' · ')}
                         </span>
                       )}
@@ -400,7 +400,7 @@ export function TeamCard({
                   type="button"
                   onClick={() => void handleRemoveMember(m.creator_id)}
                   disabled={isBusy}
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-white/40 hover:text-rose-300 hover:bg-rose-500/15 transition-colors disabled:opacity-50"
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-white/60 hover:text-rose-300 hover:bg-rose-500/15 transition-colors disabled:opacity-50"
                   title={`הסר/י את ${name} מהצוות`}
                   aria-label={`הסר/י את ${name} מהצוות`}
                 >

@@ -56,7 +56,7 @@ export function SongFilters() {
 
       {/* Genre */}
       <div>
-        <p className="text-xs text-white/40 mb-2">ז'אנר</p>
+        <p className="text-xs text-white/60 mb-2">ז'אנר</p>
         <div className="flex flex-wrap gap-2">
           <Chip label="הכל" active={!get('genre')} onClick={() => update('genre', '')} />
           {GENRES.map((g) => (
@@ -67,7 +67,7 @@ export function SongFilters() {
 
       {/* Type */}
       <div>
-        <p className="text-xs text-white/40 mb-2">סוג שיר</p>
+        <p className="text-xs text-white/60 mb-2">סוג שיר</p>
         <div className="flex flex-wrap gap-2">
           <Chip label="הכל" active={!get('type')} onClick={() => update('type', '')} />
           {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => (
@@ -78,7 +78,7 @@ export function SongFilters() {
 
       {/* Readiness */}
       <div>
-        <p className="text-xs text-white/40 mb-2">שלב הפקה</p>
+        <p className="text-xs text-white/60 mb-2">שלב הפקה</p>
         <div className="flex flex-wrap gap-2">
           <Chip label="הכל" active={!get('readiness')} onClick={() => update('readiness', '')} />
           {Object.entries(READINESS_LABELS).map(([k, v]) => (
@@ -89,7 +89,7 @@ export function SongFilters() {
 
       {/* Contract */}
       <div>
-        <p className="text-xs text-white/40 mb-2">חוזה</p>
+        <p className="text-xs text-white/60 mb-2">חוזה</p>
         <div className="flex flex-wrap gap-2">
           <Chip label="הכל" active={!get('contract')} onClick={() => update('contract', '')} />
           {Object.entries(CONTRACT_LABELS).map(([k, v]) => (

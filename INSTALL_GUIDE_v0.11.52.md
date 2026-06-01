@@ -1,6 +1,12 @@
-# Installation and Setup Guide — Gather Songs v0.11.51
+# Installation and Setup Guide — Gather Songs v0.11.52
 
-> **0.11.51 requires ZERO manual ops.** Pure client-side cosmetic + microcopy patch — no DB migration, no env vars, no storage policies, no realtime publication changes. The 0.11.50 manual op (running `db/m016_song_suno_embed_url.sql`) still stands for environments upgrading from 0.11.49 or earlier; if you've already applied it for 0.11.50, you're done. Pull and redeploy.
+> **0.11.52 requires ZERO manual ops.** Pure accessibility patch (WCAG 2.2 AA Phase 1) — no DB migration, no env vars, no storage policies, no realtime publication changes, no new dependencies. The 0.11.50 manual op (running `db/m016_song_suno_embed_url.sql`) still stands for environments upgrading from 0.11.49 or earlier; if you've already applied it, you're done. Pull and redeploy.
+
+> **Visual note:** the patch lifts the contrast of every "dim/muted" text colour in the app — dates, tag chips, helper text, footer, section labels are all now clearly readable instead of barely visible. The neon palette, glassmorphic surfaces, and overall layout are unchanged. The first visible difference after deploy is that previously-invisible captions become legible.
+
+> **What changed under the hood:** see CHANGELOG.md `[0.11.52]` entry. The TL;DR is that `--text-muted` went from a 2.6:1 contrast ratio (a WCAG failure) to 9.2:1 (AAA), 33 component files had their `text-white/X` opacity classes lifted to `/55+` for AA compliance, every form gained `htmlFor`/`id` label-input pairing via `useId()`, every icon-only button gained an `aria-label`, `AuthModal` and `SetLocationModal` gained proper dialog semantics with Escape-to-close, `StarRating` and `SongPlayer` got hit areas resized to ≥24px (WCAG 2.5.8), and a global `prefers-reduced-motion` rule collapses animations for users who set that OS preference. The skip-to-content link in `<body>` is the first Tab stop on every page. Detailed convention guidelines for keeping future code accessible are added as Convention #11 in `.ai-context.md`.
+
+> **0.11.51 hotfix** (still applies): "פתח את עמוד השיר ב-Suno" — the Suno song-page link is now a real CTA button instead of a faint gray text label users couldn't find. The `?` tooltip on the Suno fields explains that the SUNO wordmark *inside* Suno's iframe always goes to Suno's homepage (their behaviour, not ours).
 
 ## 🩹 Hotfix 0.11.51 — Suno song-page CTA is now a real button
 

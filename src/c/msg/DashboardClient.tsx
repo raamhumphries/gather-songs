@@ -213,7 +213,7 @@ export function DashboardClient({
       </div>
 
       {notifications.length === 0 ? (
-        <div className="py-10 text-center text-white/40 text-sm flex flex-col items-center gap-2">
+        <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <Bell className="w-8 h-8 opacity-30" />
           אין התראות חדשות.
         </div>
@@ -261,9 +261,9 @@ export function DashboardClient({
                       )}
                     </div>
                     {n.body && (
-                      <p className="text-xs text-white/40 truncate mt-0.5">{n.body}</p>
+                      <p className="text-xs text-white/60 truncate mt-0.5">{n.body}</p>
                     )}
-                    <p className="text-[10px] text-white/30 mt-1">
+                    <p className="text-[10px] text-white/55 mt-1">
                       {formatRelativeDate(n.created_at)}
                     </p>
                   </div>

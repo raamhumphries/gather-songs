@@ -160,7 +160,7 @@ export default async function DashboardPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-white">{l.label}</p>
-                <p className="text-xs text-white/40">{l.desc}</p>
+                <p className="text-xs text-white/60">{l.desc}</p>
               </div>
             </Link>
           ))}
@@ -200,10 +200,10 @@ function RecentMessagesPanel({
       </div>
 
       {messages.length === 0 ? (
-        <div className="py-10 text-center text-white/40 text-sm flex flex-col items-center gap-2">
+        <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <MessageCircle className="w-8 h-8 opacity-30" />
           עוד אין הודעות.<br />
-          <span className="text-xs text-white/30">
+          <span className="text-xs text-white/55">
             פתח/י את "חפש שותפים" או "מפת יוצרים" כדי לפנות ליוצר.
           </span>
         </div>
@@ -267,7 +267,7 @@ function RecentMessagesPanel({
                       )}
                     </div>
                     <p className="text-xs text-white/50 truncate mt-0.5">{m.content}</p>
-                    <p className="text-[10px] text-white/30 mt-1">
+                    <p className="text-[10px] text-white/55 mt-1">
                       {formatRelativeDate(m.created_at)}
                     </p>
                   </div>

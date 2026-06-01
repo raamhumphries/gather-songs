@@ -88,9 +88,13 @@ export function HelpTooltip({ text, label = 'הסבר', className }: HelpTooltip
         aria-describedby={open ? tooltipId : undefined}
         aria-expanded={open}
         className={cn(
-          'inline-flex items-center justify-center w-4 h-4 rounded-full',
-          'text-white/45 hover:text-cyan-300 focus:text-cyan-300',
-          'transition-colors focus:outline-none focus:ring-1 focus:ring-cyan-400/40',
+          // Outer hit area is 24×24 (w-6 h-6) — WCAG 2.5.8 Target Size.
+          // The visible HelpCircle stays 14px so it doesn't dominate the
+          // form field it sits next to; the surrounding padding is what
+          // gives the touch/click target the needed minimum size.
+          'inline-flex items-center justify-center w-6 h-6 rounded-full',
+          'text-white/65 hover:text-cyan-300 focus:text-cyan-300',
+          'transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#06060A]',
           className,
         )}
       >

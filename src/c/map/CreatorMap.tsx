@@ -246,8 +246,8 @@ function buildPopupHtml(
     <div style="font-family:Heebo,sans-serif;direction:rtl;min-width:220px;max-width:280px">
       ${creator.avatar_url ? `<div style="width:100%;height:120px;background:url('${escapeHtml(creator.avatar_url)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
       <div style="font-weight:700;font-size:16px;color:#fff;margin-bottom:4px">${name}</div>
-      ${loc ? `<div style="color:rgba(255,255,255,0.5);font-size:12px;margin-bottom:8px">📍 ${escapeHtml(loc)}</div>` : ''}
-      ${bio ? `<div style="color:rgba(255,255,255,0.7);font-size:13px;margin-bottom:8px;line-height:1.4">${bio}</div>` : ''}
+      ${loc ? `<div style="color:rgba(255,255,255,0.7);font-size:12px;margin-bottom:8px">📍 ${escapeHtml(loc)}</div>` : ''}
+      ${bio ? `<div style="color:rgba(255,255,255,0.82);font-size:13px;margin-bottom:8px;line-height:1.4">${bio}</div>` : ''}
       ${expertise.length ? `
         <div style="margin-bottom:8px">
           <div style="color:rgba(0,229,255,0.8);font-size:10px;font-weight:600;margin-bottom:4px">מומחיות</div>
@@ -1226,7 +1226,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
               {filteredCreators.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-3">
-                  <Search className="w-8 h-8 text-white/20" />
+                  <Search className="w-8 h-8 text-white/55" />
                   <p className="text-sm text-white/50">
                     {creators.length === 0
                       ? 'עדיין אין יוצרים על המפה. היה/י הראשון/ה להופיע!'
@@ -1281,7 +1281,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                               {creator.display_name || creator.username}
                             </p>
                             {(creator.city || creator.map_location_label) && (
-                              <p className="text-xs text-white/40 flex items-center gap-1 truncate">
+                              <p className="text-xs text-white/60 flex items-center gap-1 truncate">
                                 <MapPin className="w-3 h-3 flex-shrink-0" />
                                 {creator.city || creator.map_location_label}
                               </p>
@@ -1360,7 +1360,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                             <a
                               href="/?auth=login&reason=team"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1.5 text-[11px] text-white/45 hover:text-cyan-300 transition-colors"
+                              className="inline-flex items-center gap-1.5 text-[11px] text-white/65 hover:text-cyan-300 transition-colors"
                               title="הירשמ/י כדי לבנות צוותים מהיוצרים על המפה — ההרשמה חינמית"
                               aria-label={`התחבר/י כדי להוסיף את ${creator.display_name || creator.username} לצוות`}
                             >

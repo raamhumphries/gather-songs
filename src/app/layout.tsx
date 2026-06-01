@@ -81,6 +81,22 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-background text-text-primary font-sans antialiased">
+        {/* Skip-to-content link — WCAG 2.4.1 Bypass Blocks. Hidden by
+            default; revealed when keyboard-focused so users who hit Tab
+            on page load can jump past the (long) header straight into
+            the main region. Mirrors the global focus-visible ring. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only z-[100] top-3 right-3 rounded-lg font-semibold text-sm"
+          style={{
+            background: 'var(--cyan)',
+            color: '#03161A',
+            boxShadow: '0 8px 24px rgba(0,229,255,0.45)',
+          }}
+        >
+          דלג לתוכן המרכזי
+        </a>
+
         {/* Background grid pattern */}
         <div
           className="fixed inset-0 pointer-events-none z-0"
@@ -107,7 +123,7 @@ export default async function RootLayout({
             unreadMessageCount={unreadMessageCount}
             unreadNotificationCount={unreadNotificationCount}
           />
-          <main className="flex-1">
+          <main id="main-content" tabIndex={-1} className="flex-1">
             {children}
           </main>
           <Footer />

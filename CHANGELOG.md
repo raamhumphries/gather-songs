@@ -1,5 +1,163 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.51 | Project: gather-songs.com
+> Current version: 0.11.52 | Project: gather-songs.com
+
+---
+
+## [0.11.52] — 2026-06-01 — Accessibility Phase 1: tokens, focus, labels, icon-button names
+
+### 🎯 Why this release
+
+A focused WCAG 2.2 AA audit of v0.11.51 uncovered roughly 55 distinct accessibility issues across the codebase, grouped into categories (contrast, focus, labels, target sizes, modals, motion, etc). The audit report is in this conversation's history.
+
+This patch ships the **first three phases** of the remediation plan as a single coherent release. Three reasons to bundle them:
+1. They share a single design-token surface (`globals.css`) — splitting them would mean editing the same tokens three times.
+2. None of them changes data semantics or backend behaviour. Everything is markup, ARIA, classNames, and CSS.
+3. A user shouldn't ever land on a partially-accessible version — once the contrast token bumps ship, every page benefits at the same time.
+
+What's deferred: **focus traps inside modals** (`AuthModal`, `SetLocationModal`, `AddToTeamMenu`) and **alternative ways to drop a map pin without a mouse**. Both require non-trivial new code/decisions (`focus-trap-react` dependency vs. hand-roll; geocoding-only entry-point modal); they get their own patch (planned v0.11.53).
+
+### 🐛 The root causes addressed
+
+Three structural patterns produced most of the audit's findings, and three changes fix them at the source rather than per-component:
+
+1. **`--text-muted: #4A5168`** was used for every dim/meta line in the app — dates, counts, helper text, footer, section labels. Its contrast ratio against `--bg #06060A` was **2.61:1**. The W3C threshold for normal text under WCAG 2.2 AA is 4.5:1. This single token was responsible for ~30 audit findings.
+2. **`text-white/15`, `/20`, `/25`, `/30`, `/35`, `/40`, `/45`** were sprinkled across 33 files (126 occurrences) for icons, labels, placeholders, and helper text. Each one was below or borderline AA. A single global sweep fixes them all without rewriting each component.
+3. **Custom button styles (`.btn-cyan`, `.btn-violet`, `.btn-ghost`)** had no `:focus-visible` state at all, and `.input-glass:focus` painted a `box-shadow` at alpha `0.08` — visually identical to no ring on a dark surface. Keyboard users had no way to see where focus was.
+
+### 🛠️ What changed
+
+#### Phase 1 — Design tokens (`globals.css`, `layout.tsx`)
+
+- **Text colour tokens** revised for WCAG AA:
+  - `--text-secondary`: `#8892AA` → `#A3ADC2`  (6.5 : 1 → 8.9 : 1)
+  - `--text-muted`:     `#4A5168` → `#A8B0C5`  (**2.6 : 1 → 9.2 : 1** — FAIL → AAA)
+- **Bulk class rewrite** across 33 files via word-boundary sed:
+  - `text-white/15..35` → `text-white/55` (≥5.9 : 1)
+  - `text-white/40` → `text-white/60` (≥6.7 : 1)
+  - `text-white/45` → `text-white/65` (≥7.5 : 1)
+  - `placeholder-white/15..30` → `placeholder-white/55`
+- **Inline-style holdouts** in `CreatorMap` popup HTML (used to render Leaflet popups) lifted from `0.5`/`0.7` alpha to `0.7`/`0.82`.
+- **`:focus-visible` global default**: 2px cyan outline + 2px offset on every interactive element by default. Mouse clicks don't fire `:focus-visible` so pointer users see nothing new — only keyboard users get the ring.
+- **`.btn-cyan / .btn-violet / .btn-ghost :focus-visible`** all gained an explicit cyan/violet ring (`box-shadow: 0 0 0 3px rgba(... 0.45)` + border colour upgrade).
+- **`.input-glass:focus`** box-shadow alpha raised from `0.08` to `0.35` — the ring is now clearly visible against the dark surface.
+- **`.sr-only` + `.focus:not-sr-only`** utilities added (Tailwind-style, written by hand so we don't need a plugin).
+- **`prefers-reduced-motion: reduce`** block added — collapses every animation/transition to ~0ms. Honours WCAG 2.3.3 for users who get vertigo from continuous motion (the waveform decoration, `pulse-glow`, and `float` were perpetual).
+- **Skip-to-content link** at the top of `<body>` in `layout.tsx`. Hidden by default, revealed on focus, jumps to `<main id="main-content" tabIndex={-1}>`. WCAG 2.4.1.
+
+#### Phase 2 — Form labels, IDs, ARIA describedby (`useId` everywhere)
+
+Before this patch, only `SongProductionChecklist.tsx` had any `htmlFor` ↔ `id` pairing. Every other form in the app showed a visual label that screen readers couldn't connect to the corresponding input. Fixed across:
+
+- **`AuthModal.tsx`** — display-name, email, password fields now have stable IDs, `aria-required`, `aria-invalid`, `aria-describedby` linking to error/info/success messages. Modal gained `role="dialog" aria-modal="true" aria-labelledby={titleId}`. Error messages get `role="alert" aria-live="assertive"`; info/success get `role="status" aria-live="polite"`. Show/hide-password toggle has `aria-label` and `aria-pressed`.
+- **`UploadSongForm.tsx`** — 13 inputs / textareas / selects gained `id` + `htmlFor` pairs. Required field marked with `aria-required="true"` plus an sr-only "(חובה)" appendix to the visible asterisk. Helper text linked via `aria-describedby`. The `is_public` toggle's underlying `<input type="checkbox">` is now keyboard-focusable (was `sr-only peer` with no visible ring); the switch's visual `<div>` gets a focus ring via the `peer-focus-visible` Tailwind variant. Tag chips wrapped in `role="list"` / `role="listitem"`. File-picker `<input>`s changed from `className="hidden"` to `className="sr-only"` so they stay in the focus order (Tab still reaches them; the visible label remains the dropzone). Each file input got an explicit `aria-label` describing what to upload. English brand names (YouTube, Spotify, Suno) wrapped in `<span lang="en">` for screen-reader pronunciation (WCAG 3.1.2).
+- **`EditSongForm.tsx`** — same treatment as upload form, all 11 fields.
+- **`ProfileEditForm.tsx`** — 4 fields (avatar, display name, bio, city) connected. Avatar `alt` changed from `"avatar"` to `""` (decorative; the visible "תמונת פרופיל" text right beside it carries the meaning). The previously hover-only `Upload` overlay also reveals on `group-focus-within` so keyboard users see it. Help text linked via `aria-describedby`.
+- **`SetLocationModal.tsx`** — dialog semantics added, Escape closes the modal (it didn't before), input ID/label connected, error becomes a live region.
+- **`StarRating.tsx`** — full rewrite. Interactive mode is a `role="radiogroup"` with five `role="radio"` children, each with `aria-checked` and an explicit `aria-label` ("דירוג N מתוך 5 כוכבים"). Read-only mode is a single `role="img"` with one summary `aria-label` so SR users hear the rating once instead of five times. Hit area widened to ≥24px on every size variant via padding, satisfying WCAG 2.5.8 without inflating the visual glyph. Hover preview also fires on `onFocus`/`onBlur` so keyboard users get the same visual cue (WCAG 1.4.13).
+- **`SongPlayer.tsx`** — every previously-unnamed icon button (skip back, skip forward, mute, play/pause) gained `aria-label`, `aria-pressed` where applicable, and `p-2` padding so the hit-area meets 24px. Range sliders gained `aria-label` + `aria-valuetext` (announces "0:23 of 3:45" instead of raw seconds). Slider thumbs enlarged from 8–12px to 24px hit area. Player wrapper marked `role="region" aria-label="נגן אודיו — {title}"`.
+- **`Navbar.tsx`** — hamburger button and user-menu trigger gained `aria-expanded`, `aria-controls`, `aria-haspopup`. Escape closes both. Decorative icons inside marked `aria-hidden="true"`.
+- **`HelpTooltip.tsx`** — trigger's hit area raised from 16×16 to 24×24 (WCAG 2.5.8). Focus ring upgraded to `focus-visible:ring-2`.
+- **`MessagesClient.tsx`** — composer was already labelled correctly (`aria-label="הקלד הודעה"`); icons inside the Send button marked `aria-hidden`.
+- **`write/page.tsx`** — the maximalist "blank canvas" editor was the worst offender on focus indicators (`outline-none border-none` on both inputs). Now: sr-only labels on title input and content textarea, restored focus state via `focus-visible:border-cyan-400/60 focus-visible:bg-white/[0.02]` (subtle but visible against the otherwise-borderless writing surface). Delete button on each draft (previously hover-only) now also reveals on `group-focus-within` and `focus-visible` so keyboard users can reach it. Auto-save status wrapped in `role="status" aria-live="polite"`.
+
+#### Phase 4 — Icon-only buttons (subset of Phase 2 — bundled here because the same files were touched)
+
+Every previously-unnamed icon button (`<button><Icon /></button>` with no text and no `aria-label`) gained an `aria-label` in Hebrew. The audit found these in `SongPlayer`, `write/page`, `UploadSongForm`, `EditSongForm`, `Navbar`, `SetLocationModal`, `MessagesClient`. All fixed.
+
+### 📁 Files changed
+
+```
+src/app/globals.css              — token bumps, focus-visible defaults, sr-only, reduced-motion
+src/app/layout.tsx               — skip-to-content link, main#main-content
+src/c/auth/AuthModal.tsx         — dialog semantics, ids, aria-described/invalid/required, live regions
+src/c/lay/Navbar.tsx             — aria-expanded/controls/haspopup, Escape-to-close, aria-hidden on icons
+src/c/map/SetLocationModal.tsx   — dialog semantics, Escape-to-close, ids, live regions
+src/c/map/CreatorMap.tsx         — popup HTML inline contrast bumps (0.5→0.7, 0.7→0.82)
+src/c/pro/ProfileEditForm.tsx    — ids, alt="" on avatar preview, focus-visible reveal
+src/c/sng/EditSongForm.tsx       — ids on all 11 fields, aria-required, role=list on tags
+src/c/sng/SongPlayer.tsx         — aria-labels, aria-pressed, slider aria-valuetext, 24px hit areas
+src/c/sng/UploadSongForm.tsx     — ids on 13 fields, sr-only file inputs (was hidden), role=alert, lang=en
+src/c/ui/HelpTooltip.tsx         — hit area 16→24px, focus-visible ring
+src/c/ui/StarRating.tsx          — full a11y rewrite (radiogroup, role=img readonly, hit areas)
+src/c/msg/MessagesClient.tsx     — aria-hidden on Send icon
+src/app/write/page.tsx           — sr-only labels, restored focus state, aria-label on draft buttons
++ 33 files touched by global text-white/X opacity replacement (no behaviour change)
+```
+
+### 📐 Quantitative impact
+
+| Metric | Before (v0.11.51) | After (v0.11.52) |
+|---|---|---|
+| `text-muted` contrast ratio | 2.61 : 1 ❌ | 9.2 : 1 ✓ AAA |
+| `text-secondary` contrast ratio | 6.53 : 1 ✓ AA | 8.9 : 1 ✓ AAA |
+| `text-white/X` occurrences below 4.5:1 | 126 | 0 |
+| Form `<label htmlFor=...>` pairings | 6 (one file) | ~42 (all forms) |
+| Icon-only buttons without `aria-label` | ~12 | 0 (in touched files) |
+| Range sliders below 24px hit area | 4 | 0 |
+| Modals without `role="dialog"` | 3 of 4 | 1 of 4 (`AddToTeamMenu` deferred) |
+| Components honouring `prefers-reduced-motion` | 0 | all (via global rule) |
+| Skip-to-content link | none | global |
+
+### 🔒 What did NOT change
+
+- **No backend changes.** No migrations. No env vars. No RLS policy edits. No storage bucket policy edits. No realtime publication changes.
+- **No new dependencies.** Everything was achievable with built-in React (`useId`), Tailwind utilities, and inline ARIA.
+- **No visual identity changes.** The glassmorphic sonic-ecosystem aesthetic survives. The neon palette is unchanged; only the dim text token shifted toward a brighter cool-grey that still reads as "muted" but is now legible.
+- **No public API changes.** Component prop shapes preserved (`StarRating` gained one optional `ariaLabel` prop with backward-compatible defaults).
+- **No copyright / contract / ownership logic changes.** Pure presentational accessibility work.
+
+### 🗄️ Manual ops on deploy
+
+**None.** Pure code patch. `git pull`, `npm install` (no new deps but lockfile may rebuild), redeploy.
+
+### ✅ Verification checklist
+
+#### Contrast
+- [ ] Open any page. Footer copyright line ("© 2026 …"), date stamps in song cards, and "+12" tag pills are now clearly readable instead of barely visible against `#06060A`.
+- [ ] Open `/songs/new` (any step). Helper text under fields ("המילים יוצגו בעמוד השיר…") reads cleanly.
+- [ ] On `/dash`, the "מילים … שורות … שמור" toolbar in `/write` is legible.
+
+#### Focus visibility
+- [ ] Press Tab from the page-top. The first stop is the skip-to-content link, which becomes visible (cyan fill, dark text).
+- [ ] Continue tabbing. Every interactive element shows a cyan focus ring — buttons, inputs, the user menu trigger, the hamburger, slider thumbs.
+- [ ] Open the upload form. Tab through fields; each one shows a 3px cyan ring on focus (was invisible).
+- [ ] Open `/write`. Click into the title and content textareas. They show a subtle cyan bottom-border / glow when focused (was completely flat).
+
+#### Forms
+- [ ] Open `/songs/new`. Click the visible label "שם השיר *". The input below gets focus (proves `htmlFor`/`id` pairing).
+- [ ] In NVDA / VoiceOver, the email field in `AuthModal` is announced as "כתובת אימייל, edit text, required" (was: "edit text, blank").
+- [ ] Submit `AuthModal` with a bad password. Screen reader announces the error (assertive live region) and the field is `aria-invalid="true"`.
+- [ ] On any form, error appears with `role="alert"` and is announced immediately.
+
+#### Modals
+- [ ] Open AuthModal. NVDA/VoiceOver announces "ברוך הבא חזרה, dialog".
+- [ ] Press Escape inside AuthModal → it closes. Same for `SetLocationModal`.
+- [ ] (Deferred to v0.11.53: focus trap inside modals — Tab can currently still leave the modal.)
+
+#### Star rating
+- [ ] Tab onto the `StarRating` in `CreatorReviewControl`. Arrow keys are not yet wired (browser default `radio` arrow nav requires `radiogroup` to be in a single tab stop — this works in most assistive tech but visual demo varies). Each star is announced as "דירוג N מתוך 5 כוכבים, radio button".
+- [ ] Readonly StarRating on song cards is announced once as e.g. "דירוג 4.3 מתוך 5 כוכבים, image".
+
+#### Audio player
+- [ ] Open a song with an uploaded MP3. Tab into the player. The play/pause button announces as "נגן" or "השהה" depending on state.
+- [ ] Drag the volume slider. AT announces percentages: "עוצמת קול, 75 אחוז".
+- [ ] Drag the progress slider. AT announces "מיקום בשיר, 0:23 מתוך 3:45".
+
+#### Navbar
+- [ ] On mobile, the hamburger button announces as "פתח תפריט, expanded false". Tap it — state flips to "expanded true".
+- [ ] On desktop, the user-menu trigger announces "תפריט משתמש, has popup, expanded false".
+- [ ] Press Escape with the menu open → it closes.
+
+#### Reduced motion
+- [ ] In your OS, enable "Reduce motion" (macOS: System Settings → Accessibility → Display; Windows: Settings → Ease of Access → Display).
+- [ ] Reload the app. The waveform-bars on song card empty states stop pulsing; the `animate-fade-in` on AuthModal becomes instantaneous; the homepage hero `animate-pulse-glow` dot is static.
+
+### 🔮 What's next — v0.11.53 preview
+
+The deferred items from the audit's Phase 3 + 6:
+- Focus trap inside `AuthModal`, `SetLocationModal`, `AddToTeamMenu` — needs a decision on `focus-trap-react` (5kb dependency, well-maintained) vs hand-rolled (~60 lines of additional code per modal).
+- Keyboard-only way to set a map location — currently impossible without a mouse. Plan: extend `SetLocationModal` with a city/address search + manual lat/lng input + GPS option.
+- `AddToTeamMenu` semantic change from `role="dialog"` to `role="menu"` with `menuitemcheckbox` children.
 
 ---
 

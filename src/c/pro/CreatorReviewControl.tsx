@@ -197,7 +197,7 @@ export function CreatorReviewControl({
                   className={`w-6 h-6 transition-colors ${
                     filled
                       ? 'fill-amber-400 text-amber-400'
-                      : 'text-white/20 hover:text-amber-400/60'
+                      : 'text-white/55 hover:text-amber-400/60'
                   }`}
                 />
               </button>
@@ -226,7 +226,7 @@ export function CreatorReviewControl({
         <div className="flex justify-end">
           <span
             className={`text-xs ${
-              remaining < 50 ? 'text-amber-300' : 'text-white/30'
+              remaining < 50 ? 'text-amber-300' : 'text-white/55'
             }`}
           >
             נותרו {remaining} תווים

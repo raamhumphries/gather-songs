@@ -180,7 +180,7 @@ export function AddToTeamMenu({
       {/* Teams list */}
       <div className="flex-1 overflow-y-auto space-y-1 -mx-1 px-1">
         {teams.length === 0 ? (
-          <div className="px-2 py-3 text-center text-xs text-white/40">
+          <div className="px-2 py-3 text-center text-xs text-white/60">
             <Users className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
             עדיין אין לך צוותים. צור/י צוות חדש למטה.
           </div>
@@ -208,7 +208,7 @@ export function AddToTeamMenu({
                   aria-hidden="true"
                 />
                 <span className="flex-1 min-w-0 truncate">{team.name}</span>
-                <span className="text-[10px] text-white/40 tabular-nums">
+                <span className="text-[10px] text-white/60 tabular-nums">
                   {team.members.length}
                 </span>
                 {isBusy ? (
@@ -216,7 +216,7 @@ export function AddToTeamMenu({
                 ) : isMember ? (
                   <Check className="w-4 h-4 text-cyan-300 flex-shrink-0" />
                 ) : (
-                  <Plus className="w-4 h-4 text-white/40 flex-shrink-0" />
+                  <Plus className="w-4 h-4 text-white/60 flex-shrink-0" />
                 )}
               </button>
             )

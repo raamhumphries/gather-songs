@@ -399,7 +399,7 @@ export function SongProductionChecklist({
             צ&apos;קליסט הפקה
           </h3>
           {totalCount > 0 && (
-            <p className="text-xs text-white/40 mt-1">
+            <p className="text-xs text-white/60 mt-1">
               {doneCount} מתוך {totalCount} משימות הושלמו
               {openCount > 0 && (
                 <>
@@ -489,7 +489,7 @@ export function SongProductionChecklist({
 
       {/* List */}
       {loading ? (
-        <div className="flex items-center justify-center py-8 text-white/40 text-sm">
+        <div className="flex items-center justify-center py-8 text-white/60 text-sm">
           <Loader2
             className="w-4 h-4 animate-spin me-2"
             aria-hidden="true"
@@ -645,7 +645,7 @@ function ChecklistRow({
         )}
 
         {/* Meta row: role / assignee / due_date */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-white/45">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-white/65">
           {item.role && (
             <span className="inline-flex items-center gap-1">
               <FileText className="w-3 h-3" aria-hidden="true" />
@@ -667,7 +667,7 @@ function ChecklistRow({
         </div>
 
         {item.notes && (
-          <p className="text-white/40 text-xs mt-2 leading-relaxed whitespace-pre-wrap border-r-2 border-white/10 pr-2">
+          <p className="text-white/60 text-xs mt-2 leading-relaxed whitespace-pre-wrap border-r-2 border-white/10 pr-2">
             {item.notes}
           </p>
         )}

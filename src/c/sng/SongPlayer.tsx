@@ -192,10 +192,18 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
       {/* Native audio player — streams either our uploaded MP3 or (legacy fallback,
           when no suno_embed_url is set) Suno's CDN MP3. */}
       {showNativePlayer && (
-        <div className="glass rounded-2xl p-4 space-y-3">
+        <div
+          className="glass rounded-2xl p-4 space-y-3"
+          role="region"
+          aria-label={`נגן אודיו — ${title}`}
+        >
           <audio ref={audioRef} src={effectiveAudioUrl ?? undefined} preload="metadata" />
 
-          {/* Progress */}
+          {/* Progress slider — thumb is 24px hit-area (transparent ring
+              around a 12px visible dot) so it meets WCAG 2.5.8 without
+              the dot itself becoming oversized. aria-valuetext is in
+              mm:ss so SR users hear "0:23 of 3:45" instead of raw
+              seconds. The aria-label provides the slider's role. */}
           <div className="space-y-1">
             <input
               type="range"
@@ -203,40 +211,68 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               max={duration || 100}
               value={currentTime}
               onChange={seek}
-              className="w-full h-1 appearance-none bg-white/10 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-cyan-400 [&::-webkit-slider-thumb]:rounded-full"
+              aria-label="מיקום בשיר"
+              aria-valuetext={`${formatDuration(currentTime)} מתוך ${formatDuration(duration)}`}
+              className="w-full h-1 appearance-none bg-white/15 rounded-full cursor-pointer
+                [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6
+                [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400
+                [&::-webkit-slider-thumb]:shadow-[0_0_0_8px_rgba(6,6,10,0.001),0_0_12px_rgba(0,229,255,0.55)]
+                [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cyan-300
+                [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:bg-cyan-400
+                [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cyan-300 [&::-moz-range-thumb]:rounded-full"
             />
-            <div className="flex justify-between text-xs text-white/40" dir="ltr">
+            <div className="flex justify-between text-xs text-white/65" dir="ltr">
               <span>{formatDuration(currentTime)}</span>
               <span>{formatDuration(duration)}</span>
             </div>
           </div>
 
-          {/* Controls */}
+          {/* Controls — every icon button now has padding (p-2) so the
+              hit area is ≥32px regardless of the icon's visual size,
+              plus an explicit aria-label so screen reader users hear
+              what each control does. */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={() => { if (audioRef.current) audioRef.current.currentTime -= 10 }}
-                className="text-white/40 hover:text-white transition-colors"
+                aria-label="חזרה אחורה 10 שניות"
+                className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
               >
-                <SkipBack className="w-4 h-4" />
-              </button>
-              <button onClick={toggle} className="btn-cyan w-10 h-10 flex items-center justify-center rounded-full p-0">
-                {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 mr-[-2px]" />}
+                <SkipBack className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
-                onClick={() => { if (audioRef.current) audioRef.current.currentTime += 10 }}
-                className="text-white/40 hover:text-white transition-colors"
+                type="button"
+                onClick={toggle}
+                aria-label={playing ? 'השהה' : 'נגן'}
+                aria-pressed={playing}
+                className="btn-cyan w-10 h-10 flex items-center justify-center rounded-full p-0"
               >
-                <SkipForward className="w-4 h-4" />
+                {playing
+                  ? <Pause className="w-4 h-4" aria-hidden="true" />
+                  : <Play className="w-4 h-4 mr-[-2px]" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (audioRef.current) audioRef.current.currentTime += 10 }}
+                aria-label="קפיצה קדימה 10 שניות"
+                className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <SkipForward className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="flex items-center gap-2" dir="ltr">
               <button
+                type="button"
                 onClick={() => { setMuted(!muted); if (audioRef.current) audioRef.current.muted = !muted }}
-                className="text-white/40 hover:text-white transition-colors"
+                aria-label={muted ? 'בטל השתקה' : 'השתק'}
+                aria-pressed={muted}
+                className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
               >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {muted
+                  ? <VolumeX className="w-4 h-4" aria-hidden="true" />
+                  : <Volume2 className="w-4 h-4" aria-hidden="true" />}
               </button>
               <input
                 type="range"
@@ -245,7 +281,14 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
                 step={0.01}
                 value={volume}
                 onChange={changeVolume}
-                className="w-20 h-1 appearance-none bg-white/10 rounded-full cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:h-2 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full"
+                aria-label="עוצמת קול"
+                aria-valuetext={`${Math.round(volume * 100)} אחוז`}
+                className="w-20 h-1 appearance-none bg-white/15 rounded-full cursor-pointer
+                  [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6
+                  [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white
+                  [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white/80
+                  [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:bg-white
+                  [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white/80 [&::-moz-range-thumb]:rounded-full"
               />
             </div>
           </div>
@@ -264,7 +307,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-violet-400/35 bg-violet-500/10 text-violet-100 hover:bg-violet-500/20 hover:text-white hover:border-violet-300/60 transition-colors text-sm font-medium"
                 title="פתח את עמוד השיר באתר Suno"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{audioUrl ? 'פתח את עמוד השיר ב-Suno' : 'מקור: פתח את עמוד השיר ב-Suno'}</span>
               </a>
             </div>
@@ -274,7 +317,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
 
       {/* Empty state — fires only when there is genuinely no playable source. */}
       {!hasAnything && (
-        <div className="glass rounded-2xl p-8 text-center text-white/40">
+        <div className="glass rounded-2xl p-8 text-center text-white/60">
           <p>אין קובץ אודיו זמין להאזנה</p>
         </div>
       )}

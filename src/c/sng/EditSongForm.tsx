@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
@@ -38,6 +38,25 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+
+  const baseId = useId()
+  const id = {
+    title: `${baseId}-title`,
+    description: `${baseId}-description`,
+    lyrics: `${baseId}-lyrics`,
+    songType: `${baseId}-song-type`,
+    genre: `${baseId}-genre`,
+    readiness: `${baseId}-readiness`,
+    contract: `${baseId}-contract`,
+    youtube: `${baseId}-youtube`,
+    spotify: `${baseId}-spotify`,
+    suno: `${baseId}-suno`,
+    sunoEmbed: `${baseId}-suno-embed`,
+    sunoEmbedHelp: `${baseId}-suno-embed-help`,
+    tagInput: `${baseId}-tag-input`,
+    isPublic: `${baseId}-is-public`,
+    error: `${baseId}-error`,
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
@@ -84,56 +103,93 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
-      {error && <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm">{error}</div>}
+      {error && (
+        <div
+          id={id.error}
+          role="alert"
+          aria-live="assertive"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm"
+        >
+          {error}
+        </div>
+      )}
 
       <div>
-        <label className="block text-sm text-white/60 mb-1">שם השיר *</label>
-        <input value={form.title} onChange={(e) => set('title', e.target.value)} className={inputClass} />
+        <label htmlFor={id.title} className="block text-sm text-white/65 mb-1">
+          שם השיר <span aria-hidden="true">*</span>
+          <span className="sr-only">(חובה)</span>
+        </label>
+        <input
+          id={id.title}
+          value={form.title}
+          onChange={(e) => set('title', e.target.value)}
+          className={inputClass}
+          required
+          aria-required="true"
+        />
       </div>
       <div>
-        <label className="block text-sm text-white/60 mb-1">תיאור</label>
-        <textarea value={form.description || ''} onChange={(e) => set('description', e.target.value)} rows={3} className={`${inputClass} resize-none`} />
+        <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">תיאור</label>
+        <textarea
+          id={id.description}
+          value={form.description || ''}
+          onChange={(e) => set('description', e.target.value)}
+          rows={3}
+          className={`${inputClass} resize-none`}
+        />
       </div>
       <div>
-        <label className="block text-sm text-white/60 mb-1">מילות השיר</label>
-        <textarea value={form.lyrics || ''} onChange={(e) => set('lyrics', e.target.value)} rows={6} placeholder="מילות השיר (לא חובה)..." className={`${inputClass} resize-none`} dir="rtl" />
+        <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">מילות השיר</label>
+        <textarea
+          id={id.lyrics}
+          value={form.lyrics || ''}
+          onChange={(e) => set('lyrics', e.target.value)}
+          rows={6}
+          placeholder="מילות השיר (לא חובה)..."
+          className={`${inputClass} resize-none`}
+          dir="rtl"
+        />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-white/60 mb-1">סוג שיר</label>
-          <select value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
+          <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">סוג שיר</label>
+          <select id={id.songType} value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
             {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-sm text-white/60 mb-1">ז'אנר</label>
-          <select value={form.genre || ''} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
-            <option value="">בחר ז'אנר</option>
+          <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">ז&apos;אנר</label>
+          <select id={id.genre} value={form.genre || ''} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
+            <option value="">בחר ז&apos;אנר</option>
             {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-white/60 mb-1">שלב הפקה</label>
-          <select value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
+          <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">שלב הפקה</label>
+          <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
             {Object.entries(READINESS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-sm text-white/60 mb-1">סוג חוזה</label>
-          <select value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
+          <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">סוג חוזה</label>
+          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
             {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
       </div>
       <div>
-        <label className="block text-sm text-white/60 mb-1">YouTube URL</label>
-        <input value={form.youtube_url || ''} onChange={(e) => set('youtube_url', e.target.value)} className={inputClass} />
+        <label htmlFor={id.youtube} className="block text-sm text-white/65 mb-1">
+          <span lang="en">YouTube</span> URL
+        </label>
+        <input id={id.youtube} value={form.youtube_url || ''} onChange={(e) => set('youtube_url', e.target.value)} className={inputClass} dir="ltr" />
       </div>
       <div>
-        <label className="block text-sm text-white/60 mb-1">Spotify URL</label>
-        <input value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} />
+        <label htmlFor={id.spotify} className="block text-sm text-white/65 mb-1">
+          <span lang="en">Spotify</span> URL
+        </label>
+        <input id={id.spotify} value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} dir="ltr" />
       </div>
 
       {/* v0.11.50: Suno now has TWO separate fields. Suno's "Share -> Embed" dialog gives
@@ -144,7 +200,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
           clean, reliable path going forward. */}
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-white/80">Suno</h3>
+          <h3 className="text-sm font-semibold text-white/80" lang="en">Suno</h3>
           <HelpTooltip
             label="הסבר על שדות Suno"
             text={
@@ -157,8 +213,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         </div>
 
         <div>
-          <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
-            <span>קישור לעמוד השיר ב-Suno</span>
+          <label htmlFor={id.suno} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
+            <span>קישור לעמוד השיר ב-<span lang="en">Suno</span></span>
             <HelpTooltip
               label="הסבר — קישור לעמוד השיר ב-Suno"
               text={
@@ -170,6 +226,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
             />
           </label>
           <input
+            id={id.suno}
             value={form.suno_url || ''}
             onChange={(e) => set('suno_url', e.target.value)}
             placeholder="https://suno.com/song/..."
@@ -179,8 +236,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         </div>
 
         <div>
-          <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
-            <span>קישור Embed של Suno</span>
+          <label htmlFor={id.sunoEmbed} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
+            <span>קישור Embed של <span lang="en">Suno</span></span>
             <HelpTooltip
               label="הסבר — קישור Embed של Suno"
               text={
@@ -191,13 +248,15 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
             />
           </label>
           <input
+            id={id.sunoEmbed}
             value={form.suno_embed_url || ''}
             onChange={(e) => set('suno_embed_url', e.target.value)}
             placeholder='https://suno.com/embed/...  או   <iframe src="..."></iframe>'
+            aria-describedby={id.sunoEmbedHelp}
             className={inputClass}
             dir="ltr"
           />
-          <p className="text-[11px] text-white/30 mt-1">
+          <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
             ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
           </p>
         </div>
@@ -205,35 +264,69 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
       {/* Tags */}
       <div>
-        <label className="block text-sm text-white/60 mb-1">תגיות</label>
+        <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">תגיות</label>
         <div className="flex gap-2 mb-2">
-          <input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="הוסף תגית..." className="input-glass flex-1" />
-          <button onClick={addTag} className="btn-ghost p-2"><Plus className="w-4 h-4" /></button>
+          <input
+            id={id.tagInput}
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+            placeholder="הוסף תגית..."
+            className="input-glass flex-1"
+          />
+          <button
+            type="button"
+            onClick={addTag}
+            aria-label="הוסף תגית"
+            className="btn-ghost p-2"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="list" aria-label="תגיות שנבחרו">
           {tags.map((t) => (
-            <span key={t} className="badge flex items-center gap-1">{t}
-              <button onClick={() => setTags(tags.filter((x) => x !== t))}><X className="w-3 h-3" /></button>
+            <span key={t} className="badge flex items-center gap-1" role="listitem">
+              {t}
+              <button
+                type="button"
+                onClick={() => setTags(tags.filter((x) => x !== t))}
+                aria-label={`הסר את התגית ${t}`}
+                className="p-1 -m-1 rounded inline-flex items-center justify-center"
+              >
+                <X className="w-3 h-3" aria-hidden="true" />
+              </button>
             </span>
           ))}
         </div>
       </div>
 
       <div className="flex items-center gap-3">
-        <label className="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" checked={form.is_public} onChange={(e) => set('is_public', e.target.checked)} className="sr-only peer" />
-          <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+        <label htmlFor={id.isPublic} className="relative inline-flex items-center cursor-pointer">
+          <input
+            id={id.isPublic}
+            type="checkbox"
+            checked={form.is_public}
+            onChange={(e) => set('is_public', e.target.checked)}
+            className="sr-only peer"
+            aria-label={form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}
+          />
+          <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
         </label>
-        <span className="text-sm text-white/60">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
+        <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
       </div>
 
       <div className="flex gap-3 pt-2">
-        <button onClick={deleteSong} disabled={deleting} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors text-sm">
-          <Trash2 className="w-4 h-4" />
+        <button
+          type="button"
+          onClick={deleteSong}
+          disabled={deleting}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors text-sm"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
           מחק שיר
         </button>
-        <button onClick={() => router.back()} className="btn-ghost flex-1">ביטול</button>
-        <button onClick={save} disabled={loading} className="btn-cyan flex-1">
+        <button type="button" onClick={() => router.back()} className="btn-ghost flex-1">ביטול</button>
+        <button type="button" onClick={save} disabled={loading} className="btn-cyan flex-1">
           {loading ? 'שומר...' : 'שמור שינויים'}
         </button>
       </div>

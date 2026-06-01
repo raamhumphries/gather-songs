@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Plus, Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
@@ -38,6 +38,20 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile.avatar_url || null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Stable ids — see UploadSongForm for the same pattern. Lets every
+  // <label htmlFor> point at a real input id without colliding when
+  // multiple ProfileEditForms render on the same page (e.g. an admin
+  // tooling page in the future).
+  const baseId = useId()
+  const id = {
+    avatar: `${baseId}-avatar`,
+    displayName: `${baseId}-display-name`,
+    bio: `${baseId}-bio`,
+    city: `${baseId}-city`,
+    cityHelp: `${baseId}-city-help`,
+    error: `${baseId}-error`,
+  }
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -126,43 +140,84 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
 
   return (
     <div className="glass rounded-2xl p-6 space-y-5">
-      {error && <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm">{error}</div>}
+      {error && (
+        <div
+          id={id.error}
+          role="alert"
+          aria-live="assertive"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm"
+        >
+          {error}
+        </div>
+      )}
 
       {/* Avatar */}
       <div className="flex items-center gap-4">
-        <label className="cursor-pointer group relative">
+        <label htmlFor={id.avatar} className="cursor-pointer group relative">
           {avatarPreview ? (
-            <img src={avatarPreview} alt="avatar" className="w-16 h-16 rounded-2xl object-cover" />
+            <img src={avatarPreview} alt="" className="w-16 h-16 rounded-2xl object-cover" />
           ) : (
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-xl font-bold text-white">
+            <div
+              className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-xl font-bold text-white"
+              aria-hidden="true"
+            >
               {(form.display_name || profile.username)?.[0]?.toUpperCase()}
             </div>
           )}
-          <div className="absolute inset-0 rounded-2xl bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+          <div
+            className="absolute inset-0 rounded-2xl bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center"
+            aria-hidden="true"
+          >
             <Upload className="w-5 h-5 text-white" />
           </div>
-          <input type="file" accept="image/*" onChange={handleAvatar} className="hidden" />
+          <input
+            id={id.avatar}
+            type="file"
+            accept="image/*"
+            onChange={handleAvatar}
+            className="sr-only"
+            aria-label="העלאת תמונת פרופיל"
+          />
         </label>
         <div>
           <p className="text-sm text-white">תמונת פרופיל</p>
-          <p className="text-xs text-white/40">לחץ לשינוי</p>
+          <p className="text-xs text-white/65">לחץ או הקש Enter על התמונה לשינוי</p>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm text-white/60 mb-1">שם תצוגה</label>
-        <input value={form.display_name} onChange={(e) => set('display_name', e.target.value)} className="input-glass w-full" />
+        <label htmlFor={id.displayName} className="block text-sm text-white/65 mb-1">שם תצוגה</label>
+        <input
+          id={id.displayName}
+          value={form.display_name}
+          onChange={(e) => set('display_name', e.target.value)}
+          className="input-glass w-full"
+        />
       </div>
 
       <div>
-        <label className="block text-sm text-white/60 mb-1">ביוגרפיה</label>
-        <textarea value={form.bio} onChange={(e) => set('bio', e.target.value)} rows={3} className="input-glass w-full resize-none" placeholder="ספר על עצמך..." />
+        <label htmlFor={id.bio} className="block text-sm text-white/65 mb-1">ביוגרפיה</label>
+        <textarea
+          id={id.bio}
+          value={form.bio}
+          onChange={(e) => set('bio', e.target.value)}
+          rows={3}
+          className="input-glass w-full resize-none"
+          placeholder="ספר על עצמך..."
+        />
       </div>
 
       <div>
-        <label className="block text-sm text-white/60 mb-1">עיר</label>
-        <input value={form.city} onChange={(e) => set('city', e.target.value)} className="input-glass w-full" placeholder="תל אביב, ירושלים..." />
-        <p className="text-[11px] text-white/40 mt-1">
+        <label htmlFor={id.city} className="block text-sm text-white/65 mb-1">עיר</label>
+        <input
+          id={id.city}
+          value={form.city}
+          onChange={(e) => set('city', e.target.value)}
+          className="input-glass w-full"
+          placeholder="תל אביב, ירושלים..."
+          aria-describedby={id.cityHelp}
+        />
+        <p id={id.cityHelp} className="text-xs text-white/65 mt-1">
           מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.
         </p>
       </div>

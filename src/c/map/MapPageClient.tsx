@@ -437,7 +437,7 @@ function TeamsPanel({
         </button>
       </header>
 
-      <p className="text-xs text-white/45 leading-relaxed flex items-start gap-1.5">
+      <p className="text-xs text-white/65 leading-relaxed flex items-start gap-1.5">
         <Info
           className="w-3.5 h-3.5 text-cyan-300/70 flex-shrink-0 mt-0.5"
           aria-hidden="true"
@@ -461,7 +461,7 @@ function TeamsPanel({
       {teams.length === 0 ? (
         <div className="glass-lg rounded-2xl p-6 text-center">
           <Users
-            className="w-10 h-10 mx-auto text-white/20 mb-3"
+            className="w-10 h-10 mx-auto text-white/55 mb-3"
             aria-hidden="true"
           />
           <h3 className="text-sm font-semibold text-white mb-1">

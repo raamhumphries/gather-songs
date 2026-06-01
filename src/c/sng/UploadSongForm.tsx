@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload, Link, Music2, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
@@ -21,6 +21,31 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Stable ids for label↔input pairing across the multi-step form.
+  // All step-1 / step-2 / step-3 inputs derive their id from this
+  // base so screen readers can announce each label correctly.
+  const baseId = useId()
+  const id = {
+    title: `${baseId}-title`,
+    description: `${baseId}-description`,
+    lyrics: `${baseId}-lyrics`,
+    songType: `${baseId}-song-type`,
+    genre: `${baseId}-genre`,
+    readiness: `${baseId}-readiness`,
+    contract: `${baseId}-contract`,
+    tagInput: `${baseId}-tag-input`,
+    cover: `${baseId}-cover`,
+    audio: `${baseId}-audio`,
+    youtube: `${baseId}-youtube`,
+    spotify: `${baseId}-spotify`,
+    suno: `${baseId}-suno`,
+    sunoEmbed: `${baseId}-suno-embed`,
+    isPublic: `${baseId}-is-public`,
+    lyricsHelp: `${baseId}-lyrics-help`,
+    sunoEmbedHelp: `${baseId}-suno-embed-help`,
+    error: `${baseId}-error`,
+  }
 
   const [form, setForm] = useState({
     title: '',
@@ -218,7 +243,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                   ? 'bg-cyan-400 border-cyan-400 text-black'
                   : step > s
                   ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-400'
-                  : 'bg-white/5 border-white/10 text-white/30'
+                  : 'bg-white/5 border-white/10 text-white/55'
               )}
             >
               {s}
@@ -229,7 +254,12 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400 text-sm">
+        <div
+          id={id.error}
+          role="alert"
+          aria-live="assertive"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400 text-sm"
+        >
           <p className="font-semibold mb-1">שגיאה:</p>
           <p>{error}</p>
         </div>
@@ -241,32 +271,62 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           <h2 className="text-lg font-semibold text-white">פרטי השיר</h2>
 
           <div>
-            <label className="block text-sm text-white/60 mb-1">שם השיר *</label>
-            <input value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="שם השיר..." className={inputClass} />
+            <label htmlFor={id.title} className="block text-sm text-white/65 mb-1">
+              שם השיר <span aria-hidden="true">*</span>
+              <span className="sr-only">(חובה)</span>
+            </label>
+            <input
+              id={id.title}
+              value={form.title}
+              onChange={(e) => set('title', e.target.value)}
+              placeholder="שם השיר..."
+              required
+              aria-required="true"
+              aria-invalid={!!error && !form.title.trim()}
+              className={inputClass}
+            />
           </div>
 
           <div>
-            <label className="block text-sm text-white/60 mb-1">תיאור</label>
-            <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} placeholder="ספר על השיר..." className={`${inputClass} resize-none`} />
+            <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">תיאור</label>
+            <textarea
+              id={id.description}
+              value={form.description}
+              onChange={(e) => set('description', e.target.value)}
+              rows={3}
+              placeholder="ספר על השיר..."
+              className={`${inputClass} resize-none`}
+            />
           </div>
 
           <div>
-            <label className="block text-sm text-white/60 mb-1">מילות השיר</label>
-            <textarea value={form.lyrics} onChange={(e) => set('lyrics', e.target.value)} rows={6} placeholder="כתוב או הדבק כאן את מילות השיר (לא חובה)..." className={`${inputClass} resize-none`} dir="rtl" />
-            <p className="text-[11px] text-white/30 mt-1">המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.</p>
+            <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">מילות השיר</label>
+            <textarea
+              id={id.lyrics}
+              value={form.lyrics}
+              onChange={(e) => set('lyrics', e.target.value)}
+              rows={6}
+              placeholder="כתוב או הדבק כאן את מילות השיר (לא חובה)..."
+              aria-describedby={id.lyricsHelp}
+              className={`${inputClass} resize-none`}
+              dir="rtl"
+            />
+            <p id={id.lyricsHelp} className="text-xs text-white/65 mt-1">
+              המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-white/60 mb-1">סוג שיר</label>
-              <select value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
+              <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">סוג שיר</label>
+              <select id={id.songType} value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
                 {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm text-white/60 mb-1">ז'אנר</label>
-              <select value={form.genre} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
-                <option value="">בחר ז'אנר</option>
+              <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">ז&apos;אנר</label>
+              <select id={id.genre} value={form.genre} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
+                <option value="">בחר ז&apos;אנר</option>
                 {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
@@ -274,14 +334,14 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-white/60 mb-1">שלב הפקה</label>
-              <select value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
+              <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">שלב הפקה</label>
+              <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
                 {Object.entries(READINESS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm text-white/60 mb-1">סוג חוזה</label>
-              <select value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
+              <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">סוג חוזה</label>
+              <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
                 {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
@@ -289,27 +349,55 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
           {/* Tags */}
           <div>
-            <label className="block text-sm text-white/60 mb-1">תגיות</label>
+            <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">תגיות</label>
             <div className="flex gap-2 mb-2">
-              <input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="הוסף תגית..." className="input-glass flex-1" />
-              <button onClick={addTag} className="btn-ghost p-2"><Plus className="w-4 h-4" /></button>
+              <input
+                id={id.tagInput}
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                placeholder="הוסף תגית..."
+                className="input-glass flex-1"
+              />
+              <button
+                type="button"
+                onClick={addTag}
+                aria-label="הוסף תגית"
+                className="btn-ghost p-2"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2" role="list" aria-label="תגיות שנבחרו">
               {tags.map((t) => (
-                <span key={t} className="badge flex items-center gap-1">
+                <span key={t} className="badge flex items-center gap-1" role="listitem">
                   {t}
-                  <button onClick={() => setTags(tags.filter((x) => x !== t))}><X className="w-3 h-3" /></button>
+                  <button
+                    type="button"
+                    onClick={() => setTags(tags.filter((x) => x !== t))}
+                    aria-label={`הסר את התגית ${t}`}
+                    className="p-1 -m-1 rounded inline-flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
                 </span>
               ))}
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" checked={form.is_public} onChange={(e) => set('is_public', e.target.checked)} className="sr-only peer" />
-              <div className="w-10 h-5 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
+            <label htmlFor={id.isPublic} className="relative inline-flex items-center cursor-pointer">
+              <input
+                id={id.isPublic}
+                type="checkbox"
+                checked={form.is_public}
+                onChange={(e) => set('is_public', e.target.checked)}
+                className="sr-only peer"
+                aria-label={form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}
+              />
+              <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-5 peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
             </label>
-            <span className="text-sm text-white/60">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
+            <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
           </div>
 
           <button onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">הבא →</button>
@@ -321,52 +409,105 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         <div className="glass rounded-2xl p-6 space-y-4">
           <h2 className="text-lg font-semibold text-white">מדיה</h2>
 
-          {/* Cover */}
+          {/* Cover — the visible label intentionally wraps the dropzone:
+              clicking anywhere in the dotted-border area opens the file
+              picker. The actual <input type="file"> is sr-only (not
+              `hidden`) so it remains in the focus order for keyboard
+              users; Tab lands on it and Space/Enter opens the picker. */}
           <div>
-            <label className="block text-sm text-white/60 mb-2">תמונת כריכה</label>
-            <label className={cn('flex flex-col items-center justify-center border-2 border-dashed rounded-xl cursor-pointer transition-colors', coverPreview ? 'border-cyan-400/50 bg-cyan-400/5' : 'border-white/10 bg-white/5 hover:border-white/30')}>
+            <label htmlFor={id.cover} className="block text-sm text-white/65 mb-2">תמונת כריכה</label>
+            <label
+              htmlFor={id.cover}
+              className={cn(
+                'flex flex-col items-center justify-center border-2 border-dashed rounded-xl cursor-pointer transition-colors',
+                coverPreview ? 'border-cyan-400/50 bg-cyan-400/5' : 'border-white/10 bg-white/5 hover:border-white/30',
+              )}
+            >
               {coverPreview ? (
-                <img src={coverPreview} alt="preview" className="w-full h-40 object-cover rounded-xl" />
+                <img src={coverPreview} alt="" className="w-full h-40 object-cover rounded-xl" />
               ) : (
                 <div className="py-8 text-center">
-                  <Upload className="w-8 h-8 text-white/30 mx-auto mb-2" />
-                  <p className="text-sm text-white/40">העלה תמונה (JPG, PNG, עד 5MB)</p>
+                  <Upload className="w-8 h-8 text-white/65 mx-auto mb-2" aria-hidden="true" />
+                  <p className="text-sm text-white/65">העלה תמונה (JPG, PNG, עד 5MB)</p>
                 </div>
               )}
-              <input type="file" accept="image/*" onChange={handleCover} className="hidden" />
+              <input
+                id={id.cover}
+                type="file"
+                accept="image/*"
+                onChange={handleCover}
+                className="sr-only"
+                aria-label="העלאת תמונת כריכה (JPG או PNG, עד 5MB)"
+              />
             </label>
           </div>
 
           {/* Audio file */}
           <div>
-            <label className="block text-sm text-white/60 mb-2">קובץ אודיו</label>
-            <label className={cn('flex items-center gap-3 p-4 border-2 border-dashed rounded-xl cursor-pointer transition-colors', audioFile ? 'border-cyan-400/50 bg-cyan-400/5' : 'border-white/10 bg-white/5 hover:border-white/30')}>
-              <Music2 className={cn('w-5 h-5 flex-shrink-0', audioFile ? 'text-cyan-400' : 'text-white/30')} />
-              <span className="text-sm text-white/60 truncate">{audioFile ? audioFile.name : 'העלה MP3, WAV, FLAC (עד 50MB)'}</span>
-              <input type="file" accept="audio/*" onChange={handleAudio} className="hidden" />
+            <label htmlFor={id.audio} className="block text-sm text-white/65 mb-2">קובץ אודיו</label>
+            <label
+              htmlFor={id.audio}
+              className={cn(
+                'flex items-center gap-3 p-4 border-2 border-dashed rounded-xl cursor-pointer transition-colors',
+                audioFile ? 'border-cyan-400/50 bg-cyan-400/5' : 'border-white/10 bg-white/5 hover:border-white/30',
+              )}
+            >
+              <Music2
+                className={cn('w-5 h-5 flex-shrink-0', audioFile ? 'text-cyan-400' : 'text-white/65')}
+                aria-hidden="true"
+              />
+              <span className="text-sm text-white/65 truncate">
+                {audioFile ? audioFile.name : `העלה MP3, WAV, FLAC (עד ${FILE_LIMITS.AUDIO_MAX_MB}MB)`}
+              </span>
+              <input
+                id={id.audio}
+                type="file"
+                accept="audio/*"
+                onChange={handleAudio}
+                className="sr-only"
+                aria-label={`העלאת קובץ אודיו (MP3, WAV, FLAC, עד ${FILE_LIMITS.AUDIO_MAX_MB}MB)`}
+              />
             </label>
           </div>
 
           {/* Or links */}
           <div className="relative flex items-center gap-4">
             <div className="flex-1 h-px bg-white/10" />
-            <span className="text-xs text-white/30">או לינקים</span>
+            <span className="text-xs text-white/65">או לינקים</span>
             <div className="flex-1 h-px bg-white/10" />
           </div>
 
           <div>
-            <label className="block text-sm text-white/60 mb-1">YouTube</label>
+            <label htmlFor={id.youtube} className="block text-sm text-white/65 mb-1">
+              <span lang="en">YouTube</span>
+            </label>
             <div className="relative">
-              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-              <input value={form.youtube_url} onChange={(e) => set('youtube_url', e.target.value)} placeholder="https://youtube.com/watch?v=..." className={`${inputClass} pr-9`} />
+              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/65" aria-hidden="true" />
+              <input
+                id={id.youtube}
+                value={form.youtube_url}
+                onChange={(e) => set('youtube_url', e.target.value)}
+                placeholder="https://youtube.com/watch?v=..."
+                className={`${inputClass} pr-9`}
+                dir="ltr"
+              />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm text-white/60 mb-1">Spotify</label>
+            <label htmlFor={id.spotify} className="block text-sm text-white/65 mb-1">
+              <span lang="en">Spotify</span>
+            </label>
             <div className="relative">
-              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-              <input value={form.spotify_url} onChange={(e) => set('spotify_url', e.target.value)} placeholder="https://open.spotify.com/track/..." className={`${inputClass} pr-9`} />
+              <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/65" aria-hidden="true" />
+              <input
+                id={id.spotify}
+                value={form.spotify_url}
+                onChange={(e) => set('spotify_url', e.target.value)}
+                placeholder="https://open.spotify.com/track/..."
+                className={`${inputClass} pr-9`}
+                dir="ltr"
+              />
             </div>
           </div>
 
@@ -384,7 +525,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
               gives the best UX. */}
           <div className="space-y-3">
             <div className="text-sm font-medium text-white/70 inline-flex items-center gap-1.5">
-              <span>Suno</span>
+              <span lang="en">Suno</span>
               <HelpTooltip
                 label="הסבר על השדות של Suno"
                 text={
@@ -397,8 +538,8 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
-                <span>קישור לעמוד השיר ב-Suno</span>
+              <label htmlFor={id.suno} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
+                <span>קישור לעמוד השיר ב-<span lang="en">Suno</span></span>
                 <HelpTooltip
                   label="הסבר — קישור לעמוד השיר ב-Suno"
                   text={
@@ -410,8 +551,9 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 />
               </label>
               <div className="relative">
-                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/65" aria-hidden="true" />
                 <input
+                  id={id.suno}
                   value={form.suno_url}
                   onChange={(e) => set('suno_url', e.target.value)}
                   placeholder="https://suno.com/song/..."
@@ -422,8 +564,8 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-sm text-white/60 mb-1">
-                <span>קישור Embed של Suno</span>
+              <label htmlFor={id.sunoEmbed} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
+                <span>קישור Embed של <span lang="en">Suno</span></span>
                 <HelpTooltip
                   label="הסבר — קישור Embed של Suno"
                   text={
@@ -434,16 +576,18 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 />
               </label>
               <div className="relative">
-                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                <Link className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/65" aria-hidden="true" />
                 <input
+                  id={id.sunoEmbed}
                   value={form.suno_embed_url}
                   onChange={(e) => set('suno_embed_url', e.target.value)}
                   placeholder="https://suno.com/embed/... או הדבק/י את כל ה-<iframe …>"
+                  aria-describedby={id.sunoEmbedHelp}
                   className={`${inputClass} pr-9`}
                   dir="ltr"
                 />
               </div>
-              <p className="text-[11px] text-white/30 mt-1">
+              <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
                 ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
               </p>
             </div>

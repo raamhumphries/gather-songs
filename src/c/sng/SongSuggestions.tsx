@@ -254,7 +254,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
           {/* Optional link input */}
           {showLink && (
             <div className="relative">
-              <Link2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+              <Link2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/55" />
               <input
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
@@ -272,14 +272,14 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
               <span className="flex items-center gap-2 text-sm text-white/70 truncate">
                 <Paperclip className="w-4 h-4 text-cyan-400 flex-shrink-0" />
                 <span className="truncate">{file.name}</span>
-                <span className="text-white/30 text-xs flex-shrink-0">
+                <span className="text-white/55 text-xs flex-shrink-0">
                   ({formatFileSize(file.size)})
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => setFile(null)}
-                className="text-white/40 hover:text-white"
+                className="text-white/60 hover:text-white"
                 aria-label="הסר קובץ"
               >
                 <X className="w-4 h-4" />
@@ -328,7 +328,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
               {sending ? 'שולח...' : 'שלח הצעה'}
             </button>
           </div>
-          <p className="text-[11px] text-white/30">
+          <p className="text-[11px] text-white/55">
             מגבלות: אודיו עד {FILE_LIMITS.AUDIO_MAX_MB}MB · וידאו עד {FILE_LIMITS.VIDEO_MAX_MB}MB ·
             מסמך עד {FILE_LIMITS.TEXT_MAX_MB}MB
           </p>
@@ -351,7 +351,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
           ))}
         </div>
       ) : suggestions.length === 0 ? (
-        <p className="text-white/40 text-center py-8">אין הצעות עדיין — היה/י הראשון/ה!</p>
+        <p className="text-white/60 text-center py-8">אין הצעות עדיין — היה/י הראשון/ה!</p>
       ) : (
         <div className="space-y-3">
           {suggestions.map((s) => {
@@ -371,7 +371,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                       {TYPE_LABELS[s.suggestion_type] || s.suggestion_type}
                     </span>
                   </div>
-                  <span className="text-xs text-white/30">{formatRelativeDate(s.created_at)}</span>
+                  <span className="text-xs text-white/55">{formatRelativeDate(s.created_at)}</span>
                 </div>
 
                 {s.content && (
@@ -401,7 +401,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           // eslint-disable-next-line jsx-a11y/media-has-caption
                           <audio controls src={url} className="w-full mt-1" />
                         ) : (
-                          <p className="text-xs text-white/30">טוען קובץ...</p>
+                          <p className="text-xs text-white/55">טוען קובץ...</p>
                         )}
                       </div>
                     ) : s.suggestion_type === 'video' ? (
@@ -414,7 +414,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           // eslint-disable-next-line jsx-a11y/media-has-caption
                           <video controls src={url} className="w-full rounded-lg mt-1 max-h-72" />
                         ) : (
-                          <p className="text-xs text-white/30">טוען קובץ...</p>
+                          <p className="text-xs text-white/55">טוען קובץ...</p>
                         )}
                       </div>
                     ) : (
@@ -423,14 +423,14 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`flex items-center justify-between gap-2 text-sm ${
-                          url ? 'text-cyan-300 hover:text-cyan-200' : 'text-white/40 pointer-events-none'
+                          url ? 'text-cyan-300 hover:text-cyan-200' : 'text-white/60 pointer-events-none'
                         }`}
                       >
                         <span className="flex items-center gap-2 truncate">
                           <FileText className="w-4 h-4 flex-shrink-0" />
                           <span className="truncate">{s.file_name}</span>
                           {s.file_size_bytes ? (
-                            <span className="text-white/30 text-xs flex-shrink-0">
+                            <span className="text-white/55 text-xs flex-shrink-0">
                               ({formatFileSize(s.file_size_bytes)})
                             </span>
                           ) : null}

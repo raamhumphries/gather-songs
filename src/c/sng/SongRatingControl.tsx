@@ -60,7 +60,7 @@ export function SongRatingControl({
         className={`w-4 h-4 ${
           value >= star
             ? 'fill-amber-400 text-amber-400'
-            : 'text-white/20'
+            : 'text-white/55'
         }`}
         aria-hidden="true"
       />
@@ -98,7 +98,7 @@ export function SongRatingControl({
     return (
       <div className="flex items-center gap-2" dir="ltr">
         <div className="flex gap-0.5">{renderReadonlyStars(averageRating)}</div>
-        <span className="text-white/40 text-xs">({ratingCount})</span>
+        <span className="text-white/60 text-xs">({ratingCount})</span>
       </div>
     )
   }
@@ -109,7 +109,7 @@ export function SongRatingControl({
       <div className="space-y-2">
         <div className="flex items-center gap-2" dir="ltr">
           <div className="flex gap-0.5">{renderReadonlyStars(averageRating)}</div>
-          <span className="text-white/40 text-xs">({ratingCount})</span>
+          <span className="text-white/60 text-xs">({ratingCount})</span>
         </div>
         <GuestPrompt action="לדרג את השיר" />
       </div>
@@ -140,14 +140,14 @@ export function SongRatingControl({
                   className={`w-5 h-5 transition-colors ${
                     filled
                       ? 'fill-amber-400 text-amber-400'
-                      : 'text-white/20 hover:text-amber-400/60'
+                      : 'text-white/55 hover:text-amber-400/60'
                   }`}
                 />
               </button>
             )
           })}
         </div>
-        <span className="text-white/40 text-xs">
+        <span className="text-white/60 text-xs">
           ({ratingCount}
           {averageRating > 0 ? ` · ${averageRating.toFixed(1)}` : ''})
         </span>

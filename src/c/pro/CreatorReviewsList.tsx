@@ -31,7 +31,7 @@ function renderReadonlyStars(value: number) {
     <Star
       key={star}
       className={`w-3.5 h-3.5 ${
-        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/15'
+        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/55'
       }`}
       aria-hidden="true"
     />
@@ -152,14 +152,14 @@ export function CreatorReviewsList({
         <h2 className="text-base font-semibold text-white flex items-center gap-2">
           <MessageCircle className="w-4 h-4 text-violet-400" />
           ביקורות יוצרים
-          <span className="text-xs font-normal text-white/40">
+          <span className="text-xs font-normal text-white/60">
             ({reviews.length})
           </span>
         </h2>
       </header>
 
       {reviews.length === 0 ? (
-        <div className="py-10 text-center text-white/40 text-sm flex flex-col items-center gap-2">
+        <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <Star className="w-8 h-8 opacity-30" />
           עוד אין ביקורות. היה/י הראשון/ה לכתוב ביקורת.
         </div>
@@ -214,7 +214,7 @@ export function CreatorReviewsList({
                       </p>
                     )}
 
-                    <p className="text-[10px] text-white/30 mt-2 flex items-center gap-1">
+                    <p className="text-[10px] text-white/55 mt-2 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       {formatRelativeDate(rv.created_at)}
                       {rv.updated_at !== rv.created_at && ' · עודכן'}

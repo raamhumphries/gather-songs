@@ -148,7 +148,7 @@ export default async function SongDetailPage({ params }: PageProps) {
             </div>
           ) : (
             <div className="aspect-[16/9] rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 border border-white/5 flex items-center justify-center">
-              <Music2 className="w-16 h-16 text-white/20" />
+              <Music2 className="w-16 h-16 text-white/55" />
             </div>
           )}
 
@@ -280,7 +280,7 @@ export default async function SongDetailPage({ params }: PageProps) {
               can rewrite this date.
             */}
             <div
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/40 pt-1"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60 pt-1"
               title={`תאריך העלאה אוטומטי, נוצר ע"י המערכת ולא ניתן לעריכה — ${formatAbsoluteDateTimeIL(song.created_at)}`}
             >
               <Calendar className="w-3.5 h-3.5 text-cyan-400/70" />
@@ -290,8 +290,8 @@ export default async function SongDetailPage({ params }: PageProps) {
                   {formatAbsoluteDateIL(song.created_at)}
                 </span>
               </span>
-              <span className="text-white/20">·</span>
-              <span className="text-white/40">{formatRelativeDate(song.created_at)}</span>
+              <span className="text-white/55">·</span>
+              <span className="text-white/60">{formatRelativeDate(song.created_at)}</span>
             </div>
           </div>
 
@@ -319,7 +319,7 @@ export default async function SongDetailPage({ params }: PageProps) {
                 <p className="font-medium text-white text-sm">
                   {profile.display_name || profile.username}
                 </p>
-                <p className="text-white/40 text-xs">@{profile.username}</p>
+                <p className="text-white/60 text-xs">@{profile.username}</p>
               </div>
             </Link>
             {profile.bio && (
@@ -332,7 +332,7 @@ export default async function SongDetailPage({ params }: PageProps) {
           {/* Tags */}
           {song.song_tags && song.song_tags.length > 0 && (
             <div className="glass rounded-2xl p-4">
-              <div className="flex items-center gap-1 text-xs text-white/40 mb-2">
+              <div className="flex items-center gap-1 text-xs text-white/60 mb-2">
                 <Tag className="w-3 h-3" />
                 תגיות
               </div>

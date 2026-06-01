@@ -20,7 +20,7 @@ export function PageLoader() {
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="text-center space-y-4">
         <LoadingSpinner size="lg" className="mx-auto" />
-        <p className="text-white/40 text-sm">טוען...</p>
+        <p className="text-white/60 text-sm">טוען...</p>
       </div>
     </div>
   )

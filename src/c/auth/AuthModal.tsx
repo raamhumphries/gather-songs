@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { X, MicVocal, Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
@@ -27,6 +27,18 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
   const [error, setError] = useState<string | null>(initialError)
   const [info, setInfo] = useState<string | null>(initialInfo)
   const [success, setSuccess] = useState<string | null>(null)
+
+  // Stable ids for label↔input pairing and aria-describedby targets.
+  // Using useId so two AuthModals on the same page (rare, but possible
+  // via concurrent rendering) don't collide on element ids.
+  const baseId = useId()
+  const titleId = `${baseId}-title`
+  const displayNameId = `${baseId}-name`
+  const emailId = `${baseId}-email`
+  const passwordId = `${baseId}-password`
+  const errorId = `${baseId}-error`
+  const infoId = `${baseId}-info`
+  const successId = `${baseId}-success`
 
   // Keep the visible error in sync if a new reason arrives while the modal
   // is already mounted (e.g. a second failed callback).
@@ -150,6 +162,9 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
           className="w-full max-w-md animate-fade-in"
           style={{
             background: 'rgba(10, 10, 18, 0.97)',
@@ -164,10 +179,10 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center"
                 style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.25)' }}>
-                <MicVocal className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
+                <MicVocal className="w-4 h-4" style={{ color: 'var(--cyan)' }} aria-hidden="true" />
               </div>
               <div>
-                <h2 className="font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
+                <h2 id={titleId} className="font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
                   {mode === 'login' ? 'ברוך הבא חזרה' :
                    mode === 'register' ? 'הצטרפות חינם' :
                    'שחזור סיסמה'}
@@ -175,9 +190,14 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Gather Songs</p>
               </div>
             </div>
-            <button onClick={onClose} className="p-2 rounded-lg transition-colors hover:bg-white/5"
-              style={{ color: 'var(--text-muted)' }}>
-              <X className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="סגור חלון"
+              className="p-2 rounded-lg transition-colors hover:bg-white/5"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -217,17 +237,21 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             {/* Display name (register only) */}
             {mode === 'register' && (
               <div>
-                <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                <label htmlFor={displayNameId} className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   שם תצוגה
                 </label>
                 <div className="relative">
-                  <User className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} />
+                  <User className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                   <input
+                    id={displayNameId}
                     type="text"
                     value={displayName}
                     onChange={e => setDisplayName(e.target.value)}
                     placeholder="השם שיוצג לאחרים"
                     required
+                    aria-required="true"
+                    aria-invalid={!!error}
+                    aria-describedby={error ? errorId : undefined}
                     className="input-glass pr-10 text-right"
                     style={{ paddingRight: '38px' }}
                   />
@@ -237,17 +261,21 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <label htmlFor={emailId} className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                 כתובת אימייל
               </label>
               <div className="relative">
-                <Mail className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} />
+                <Mail className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                 <input
+                  id={emailId}
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
+                  aria-required="true"
+                  aria-invalid={!!error}
+                  aria-describedby={error ? errorId : undefined}
                   className="input-glass pr-10 text-right"
                   dir="ltr"
                   style={{ paddingRight: '38px', textAlign: 'left', direction: 'ltr' }}
@@ -259,25 +287,29 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             {mode !== 'forgot' && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  <label htmlFor={passwordId} className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
                     סיסמה
                   </label>
                   {mode === 'login' && (
                     <button type="button" onClick={() => { setMode('forgot'); setError(null) }}
-                      className="text-xs" style={{ color: 'var(--cyan)' }}>
+                      className="text-xs underline-offset-2 hover:underline" style={{ color: 'var(--cyan)' }}>
                       שכחת סיסמה?
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} />
+                  <Lock className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                   <input
+                    id={passwordId}
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder={mode === 'register' ? 'לפחות 6 תווים' : '••••••••'}
                     required
+                    aria-required="true"
                     minLength={6}
+                    aria-invalid={!!error}
+                    aria-describedby={error ? errorId : undefined}
                     className="input-glass pr-10"
                     dir="ltr"
                     style={{ paddingRight: '38px', paddingLeft: '38px', direction: 'ltr' }}
@@ -285,10 +317,12 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute top-1/2 -translate-y-1/2"
+                    aria-label={showPassword ? 'הסתר סיסמה' : 'הצג סיסמה'}
+                    aria-pressed={showPassword}
+                    className="absolute top-1/2 -translate-y-1/2 p-1 rounded"
                     style={{ left: '12px', color: 'var(--text-muted)' }}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -298,6 +332,9 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 an error. Cyan/violet styling matches the rest of the design. */}
             {info && !error && !success && (
               <div
+                id={infoId}
+                role="status"
+                aria-live="polite"
                 className="rounded-xl px-4 py-3 text-sm text-right leading-relaxed"
                 style={{
                   background: 'rgba(0,229,255,0.08)',
@@ -311,12 +348,24 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
 
             {/* Error / Success messages */}
             {error && (
-              <div className="rounded-xl px-4 py-3 text-sm text-right" style={{ background: 'rgba(255,80,80,0.1)', border: '1px solid rgba(255,80,80,0.25)', color: '#FF6B6B' }}>
+              <div
+                id={errorId}
+                role="alert"
+                aria-live="assertive"
+                className="rounded-xl px-4 py-3 text-sm text-right"
+                style={{ background: 'rgba(255,80,80,0.1)', border: '1px solid rgba(255,80,80,0.25)', color: '#FF6B6B' }}
+              >
                 {error}
               </div>
             )}
             {success && (
-              <div className="rounded-xl px-4 py-3 text-sm text-right" style={{ background: 'var(--lime-dim)', border: '1px solid rgba(170,255,0,0.25)', color: 'var(--lime)' }}>
+              <div
+                id={successId}
+                role="status"
+                aria-live="polite"
+                className="rounded-xl px-4 py-3 text-sm text-right"
+                style={{ background: 'var(--lime-dim)', border: '1px solid rgba(170,255,0,0.25)', color: 'var(--lime)' }}
+              >
                 {success}
               </div>
             )}

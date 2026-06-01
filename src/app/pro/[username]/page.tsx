@@ -49,7 +49,7 @@ function renderReadonlyStars(value: number) {
     <Star
       key={star}
       className={`w-4 h-4 ${
-        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/15'
+        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/55'
       }`}
       aria-hidden="true"
     />
@@ -157,7 +157,7 @@ export default async function ProfilePage({ params }: PageProps) {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h1 className="text-2xl font-bold text-white">{displayName}</h1>
-                <p className="text-white/40 text-sm">@{profile.username}</p>
+                <p className="text-white/60 text-sm">@{profile.username}</p>
               </div>
               {isOwnProfile && (
                 <Link href={`/pro/${profile.username}/edit`} className="btn-ghost flex items-center gap-2 text-sm">
@@ -184,7 +184,7 @@ export default async function ProfilePage({ params }: PageProps) {
                 <span className="text-white/80 font-semibold">
                   {avgReview !== null ? avgReview.toFixed(1) : '—'}
                 </span>
-                <span className="text-white/40 text-xs">
+                <span className="text-white/60 text-xs">
                   ({reviewCount} {reviewCount === 1 ? 'ביקורת' : 'ביקורות'})
                 </span>
               </a>
@@ -210,7 +210,7 @@ export default async function ProfilePage({ params }: PageProps) {
               )}
               {lookingForTags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  <span className="text-xs text-white/30">מחפש:</span>
+                  <span className="text-xs text-white/55">מחפש:</span>
                   {lookingForTags.map((t) => (
                     <span key={t} className="badge bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
                   ))}

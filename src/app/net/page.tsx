@@ -75,9 +75,9 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
         )}
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-white truncate">{creator.display_name || creator.username}</p>
-          <p className="text-white/40 text-xs truncate">@{creator.username}</p>
+          <p className="text-white/60 text-xs truncate">@{creator.username}</p>
           {creator.city && (
-            <p className="text-white/40 text-xs flex items-center gap-1 mt-0.5">
+            <p className="text-white/60 text-xs flex items-center gap-1 mt-0.5">
               <MapPin className="w-2.5 h-2.5" />
               {creator.city}
             </p>
@@ -95,14 +95,14 @@ function CreatorCard({ creator, isLoggedIn }: { creator: Creator; isLoggedIn: bo
             <span key={t} className="badge text-xs bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{t}</span>
           ))}
           {expertiseTags.length > 4 && (
-            <span className="badge text-xs text-white/30">+{expertiseTags.length - 4}</span>
+            <span className="badge text-xs text-white/55">+{expertiseTags.length - 4}</span>
           )}
         </div>
       )}
 
       {lookingTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center">
-          <span className="text-xs text-white/30">מחפש:</span>
+          <span className="text-xs text-white/55">מחפש:</span>
           {lookingTags.slice(0, 3).map((t) => (
             <span key={t} className="badge text-xs bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
           ))}
@@ -155,9 +155,9 @@ export default async function NetworkPage({ searchParams }: PageProps) {
         </aside>
 
         <main className="flex-1 min-w-0">
-          <p className="text-sm text-white/40 mb-4">{creators.length} יוצרים</p>
+          <p className="text-sm text-white/60 mb-4">{creators.length} יוצרים</p>
           {creators.length === 0 ? (
-            <div className="text-center py-20 text-white/30">
+            <div className="text-center py-20 text-white/55">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p>לא נמצאו יוצרים</p>
             </div>

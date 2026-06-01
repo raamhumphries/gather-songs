@@ -111,6 +111,21 @@ export function Navbar({
     setMobileOpen(false)
   }
 
+  // Close the user menu / hamburger on Escape — standard expectation
+  // for disclosure menus, and required for keyboard users to escape
+  // without tabbing through every item.
+  useEffect(() => {
+    if (!userMenuOpen && !mobileOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setUserMenuOpen(false)
+        setMobileOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [userMenuOpen, mobileOpen])
+
   const navLinks = [
     { href: '/songs',     label: 'גלה שירים',    icon: Music2 },
     { href: '/net',   label: 'חפש שותפים',   icon: Users },
@@ -212,23 +227,33 @@ export function Navbar({
                   {/* User menu */}
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => setUserMenuOpen(!userMenuOpen)}
+                      aria-haspopup="menu"
+                      aria-expanded={userMenuOpen}
+                      aria-controls="user-menu-dropdown"
+                      aria-label={
+                        hasAnyUnread
+                          ? `תפריט משתמש — יש לך ${msgCount + notifCount} עדכונים חדשים`
+                          : 'תפריט משתמש'
+                      }
                       className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150 relative"
                       style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                      aria-label={hasAnyUnread ? `יש לך ${msgCount + notifCount} עדכונים חדשים` : undefined}
                     >
                       {profile.avatar_url ? (
                         <img src={profile.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
                       ) : (
                         <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                          style={{ background: 'var(--violet-dim)', color: 'var(--violet)' }}>
+                          style={{ background: 'var(--violet-dim)', color: 'var(--violet)' }}
+                          aria-hidden="true"
+                        >
                           {(profile.display_name || profile.username || 'U')[0]}
                         </div>
                       )}
                       <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                         {profile.display_name || profile.username}
                       </span>
-                      <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+                      <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
                       {/* Unread dot — sits on the avatar, visible without
                           opening the menu. Hidden as soon as both counters
                           are zero. */}
@@ -247,6 +272,9 @@ export function Navbar({
                     {/* Dropdown */}
                     {userMenuOpen && (
                       <div
+                        id="user-menu-dropdown"
+                        role="menu"
+                        aria-label="תפריט משתמש"
                         className="absolute left-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
                         style={{ background: '#111118', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 16px 48px rgba(0,0,0,0.5)' }}
                       >
@@ -324,12 +352,17 @@ export function Navbar({
 
             {/* Mobile hamburger */}
             <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-menu"
+              aria-label={mobileOpen ? 'סגור תפריט' : 'פתח תפריט'}
               className="md:hidden p-2 rounded-lg relative"
               style={{ color: 'var(--text-secondary)' }}
-              aria-label="תפריט"
             >
-              {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileOpen
+                ? <X className="w-6 h-6" aria-hidden="true" />
+                : <Menu className="w-6 h-6" aria-hidden="true" />}
               {/* Unread dot — also surfaces on the hamburger icon when the
                   user menu is collapsed, so notifications aren't hidden
                   behind a closed tray on mobile. */}
@@ -350,6 +383,7 @@ export function Navbar({
         {/* Mobile menu */}
         {mobileOpen && (
           <div
+            id="mobile-nav-menu"
             className="md:hidden border-t"
             style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(6,6,10,0.98)' }}
           >

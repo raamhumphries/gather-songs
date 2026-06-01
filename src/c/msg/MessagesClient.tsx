@@ -294,7 +294,7 @@ export function MessagesClient({
           </div>
           <div className="flex-1 overflow-y-auto">
             {conversations.length === 0 && (
-              <div className="p-6 text-center text-white/30 text-sm leading-relaxed">
+              <div className="p-6 text-center text-white/55 text-sm leading-relaxed">
                 אין שיחות עדיין.<br />
                 לחצ/י על "שלח הודעה" אצל יוצר במפה או בעמוד שותפי יצירה כדי להתחיל.
               </div>
@@ -327,7 +327,7 @@ export function MessagesClient({
                     </p>
                     <p
                       className={`text-xs truncate ${
-                        isDraft ? 'text-cyan-300/70 italic' : 'text-white/40'
+                        isDraft ? 'text-cyan-300/70 italic' : 'text-white/60'
                       }`}
                     >
                       {isDraft ? 'התחל/י שיחה חדשה...' : last.content}
@@ -379,7 +379,7 @@ export function MessagesClient({
                   </p>
                   <a
                     href={`/pro/${encodeURIComponent(selectedUser.username)}`}
-                    className="text-[11px] text-white/40 hover:text-cyan-300 truncate"
+                    className="text-[11px] text-white/60 hover:text-cyan-300 truncate"
                   >
                     @{selectedUser.username}
                   </a>
@@ -389,7 +389,7 @@ export function MessagesClient({
               {/* Thread */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {thread.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2 text-white/40">
+                  <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2 text-white/60">
                     <MessageSquare className="w-10 h-10 opacity-40" />
                     <p className="text-sm leading-relaxed">
                       זו התחלה של שיחה חדשה.<br />
@@ -409,7 +409,7 @@ export function MessagesClient({
                           }`}
                         >
                           <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                          <p className="text-[10px] text-white/40 mt-1">
+                          <p className="text-[10px] text-white/60 mt-1">
                             {formatRelativeDate(m.created_at)}
                           </p>
                         </div>
@@ -446,22 +446,25 @@ export function MessagesClient({
                     aria-label="הקלד הודעה"
                   />
                   <button
+                    type="button"
                     onClick={send}
                     disabled={!content.trim() || sending}
                     className="btn-cyan p-2 disabled:opacity-50"
                     aria-label="שלח הודעה"
                   >
-                    {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    {sending
+                      ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      : <Send className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-white/30 gap-3 px-6 text-center">
+            <div className="flex-1 flex flex-col items-center justify-center text-white/55 gap-3 px-6 text-center">
               <MessageSquare className="w-12 h-12 opacity-40" />
               <p className="text-sm leading-relaxed">
                 בחר/י שיחה כדי להתחיל.<br />
-                <span className="text-white/40 text-xs">
+                <span className="text-white/60 text-xs">
                   טיפ: מצא/י יוצר במפה או בעמוד שותפי יצירה ולחצ/י "שלח הודעה".
                 </span>
               </p>

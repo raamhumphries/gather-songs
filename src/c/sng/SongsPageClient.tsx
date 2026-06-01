@@ -25,7 +25,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
     <>
       {/* Toolbar — listening + mobile filters */}
       <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
-        <p className="text-sm text-white/40">{songs.length} שירים</p>
+        <p className="text-sm text-white/60">{songs.length} שירים</p>
         <div className="flex items-center gap-2">
           {/* Listening Mode toggle — visible on all viewport sizes */}
           <button
@@ -92,7 +92,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
 
         {/* Grid */}
         <main className="flex-1 min-w-0">
-          <div className="hidden lg:block mb-4 text-sm text-white/40">
+          <div className="hidden lg:block mb-4 text-sm text-white/60">
             {songs.length} שירים נמצאו
           </div>
           <SongGrid

@@ -37,7 +37,7 @@ export default function TermsPage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-3xl">
       <h1 className="text-3xl font-bold text-white mb-2">תנאי שימוש</h1>
-      <p className="text-white/40 text-sm mb-10">עדכון אחרון: ינואר 2025</p>
+      <p className="text-white/60 text-sm mb-10">עדכון אחרון: ינואר 2025</p>
 
       <div className="space-y-6">
         {sections.map((s) => (
@@ -48,7 +48,7 @@ export default function TermsPage() {
         ))}
       </div>
 
-      <div className="mt-8 glass rounded-2xl p-4 text-center text-white/40 text-sm">
+      <div className="mt-8 glass rounded-2xl p-4 text-center text-white/60 text-sm">
         לשאלות ופניות: raamhumphries@gmail.com
       </div>
     </div>

@@ -41,7 +41,7 @@ export function PartnerFilters() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs text-white/40 mb-2">מומחיות</p>
+        <p className="text-xs text-white/60 mb-2">מומחיות</p>
         <div className="flex flex-col gap-1.5">
           <Chip label="הכל" active={!get('expertise')} onClick={() => update('expertise', '')} />
           {EXPERTISE_TAGS.map((t) => (
