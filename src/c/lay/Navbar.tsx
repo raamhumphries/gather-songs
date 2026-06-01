@@ -11,6 +11,8 @@ import {
 import { createClient } from '@/lib/sb/client'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/t/database'
+import { LanguageSelector } from '@/i18n/LanguageSelector'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface NavbarProps {
   user: User | null
@@ -29,6 +31,7 @@ export function Navbar({
   unreadMessageCount = 0,
   unreadNotificationCount = 0,
 }: NavbarProps) {
+  const { t } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   // Live unread counters. Initialised from server-rendered props; bumped by
@@ -126,11 +129,16 @@ export function Navbar({
     return () => window.removeEventListener('keydown', onKey)
   }, [userMenuOpen, mobileOpen])
 
+  // v0.11.54 — labels routed through the i18n dictionary as a smoke test
+  // for the new infrastructure. The keys live in src/i18n/translations.csv;
+  // adding more languages or editing wording is a CSV-only change, no code
+  // touch needed. We deliberately did NOT localize every visible string in
+  // this patch — the infrastructure task scope was infrastructure only.
   const navLinks = [
-    { href: '/songs',     label: 'גלה שירים',    icon: Music2 },
-    { href: '/net',   label: 'חפש שותפים',   icon: Users },
-    { href: '/map',       label: 'מפת יוצרים',   icon: Map },
-    { href: '/deals', label: 'מדריך חוזים',  icon: BookOpen },
+    { href: '/songs',     label: t('nav.discover_songs'),  icon: Music2 },
+    { href: '/net',       label: t('nav.find_partners'),   icon: Users },
+    { href: '/map',       label: t('nav.creator_map'),     icon: Map },
+    { href: '/deals',     label: t('nav.contracts_guide'), icon: BookOpen },
   ]
 
   // Each auth link can carry an unread badge value. `badge` is computed
@@ -334,17 +342,26 @@ export function Navbar({
                 </>
               ) : (
                 <>
+                  {/* v0.11.54 — language selector sits BEFORE the auth
+                      CTAs so it's visible to guests without scrolling.
+                      For logged-in users we omit it from the desktop
+                      navbar to save horizontal space and rely on the
+                      mobile menu / a future profile-settings panel
+                      instead — that decision is easy to reverse, just
+                      lift this <LanguageSelector /> out of the guest
+                      branch. */}
+                  <LanguageSelector />
                   <Link
                     href="/?auth=login"
                     className="btn-ghost text-sm px-4 py-2 rounded-lg"
                   >
-                    כניסה
+                    {t('nav.login')}
                   </Link>
                   <Link
                     href="/?auth=register"
                     className="btn-cyan text-sm px-4 py-2 rounded-lg"
                   >
-                    הצטרפות חינם
+                    {t('nav.register_free')}
                   </Link>
                 </>
               )}
@@ -388,6 +405,20 @@ export function Navbar({
             style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(6,6,10,0.98)' }}
           >
             <div className="px-4 py-4 space-y-1">
+              {/* v0.11.54 — language selector at the top of the mobile
+                  menu so it's reachable regardless of auth state. Wrapped
+                  in a labelled row so the purpose is obvious; the
+                  selector itself has aria-label, but the visible label
+                  helps low-vision sighted users too. */}
+              <div className="flex items-center justify-between px-4 pb-3 mb-2"
+                   style={{ borderBottom: '1px solid var(--border)' }}>
+                <span className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--text-muted)' }}>
+                  {t('language.label')}
+                </span>
+                <LanguageSelector />
+              </div>
+
               {navLinks.map(link => (
                 <Link
                   key={link.href}
@@ -454,14 +485,14 @@ export function Navbar({
                       onClick={() => setMobileOpen(false)}
                       className="btn-ghost w-full text-center py-3 rounded-xl text-base"
                     >
-                      כניסה
+                      {t('nav.login')}
                     </Link>
                     <Link
                       href="/?auth=register"
                       onClick={() => setMobileOpen(false)}
                       className="btn-cyan w-full text-center py-3 rounded-xl text-base"
                     >
-                      הצטרפות חינם
+                      {t('nav.register_free')}
                     </Link>
                   </div>
                 )}

@@ -5,6 +5,10 @@ import { Navbar } from '@/c/lay/Navbar'
 import { Footer } from '@/c/lay/Footer'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
 import { createClient } from '@/lib/sb/server'
+import { I18nProvider } from '@/i18n/I18nProvider'
+import { getAllDictionaries, getDictionary } from '@/i18n/load'
+import { getCurrentLocale } from '@/i18n/getLocale'
+import { getLocaleMeta } from '@/i18n/config'
 
 export const metadata: Metadata = {
   title: 'Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית',
@@ -25,6 +29,27 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  // ─── i18n bootstrap (v0.11.54) ──────────────────────────────────────
+  // Resolve the active locale from the `gather_locale` cookie (or fall
+  // back to the default — Hebrew). We use it twice:
+  //   1. To set <html lang dir>, so the document-level attributes match
+  //      the user's chosen language for the first paint.
+  //   2. As the `initialLocale` prop on <I18nProvider>, so client
+  //      components reading useTranslation() see the same value.
+  // The dictionaries are read from disk once per process (cached inside
+  // getAllDictionaries) and sent down to the client as a JSON payload —
+  // no client-side fetch, no client-side parse, no flash.
+  const locale = await getCurrentLocale()
+  const dictionaries = getAllDictionaries()
+  const { dir } = getLocaleMeta(locale)
+  // We also keep a server-side dictionary slice for the few strings the
+  // layout itself renders (the skip-to-content link below). Those are
+  // rendered before the client provider mounts, so they have to be
+  // server-side looked up.
+  const layoutDict = getDictionary(locale)
+  const skipLinkLabel =
+    layoutDict['a11y.skip_to_content'] || 'דלג לתוכן המרכזי'
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -58,7 +83,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="he" dir="rtl" suppressHydrationWarning>
+    <html lang={locale} dir={dir} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -84,7 +109,15 @@ export default async function RootLayout({
         {/* Skip-to-content link — WCAG 2.4.1 Bypass Blocks. Hidden by
             default; revealed when keyboard-focused so users who hit Tab
             on page load can jump past the (long) header straight into
-            the main region. Mirrors the global focus-visible ring. */}
+            the main region. Mirrors the global focus-visible ring.
+            v0.11.54: label sourced from the i18n dictionary so it flips
+            with the active locale. Falls back to the original Hebrew
+            string if the key is somehow missing. The visual side of the
+            "right-side anchor" still uses `right-3` which is fine in
+            both directions — `right` in RTL is the leading edge, and
+            in LTR it's the trailing edge; either way the link is on
+            screen at a comfortable location for the user who just hit
+            Tab on page load. */}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only z-[100] top-3 right-3 rounded-lg font-semibold text-sm"
@@ -94,7 +127,7 @@ export default async function RootLayout({
             boxShadow: '0 8px 24px rgba(0,229,255,0.45)',
           }}
         >
-          דלג לתוכן המרכזי
+          {skipLinkLabel}
         </a>
 
         {/* Background grid pattern */}
@@ -116,28 +149,30 @@ export default async function RootLayout({
           }}
         />
 
-        <div className="relative z-10 min-h-screen flex flex-col">
-          <Navbar
-            user={user}
-            profile={profile}
-            unreadMessageCount={unreadMessageCount}
-            unreadNotificationCount={unreadNotificationCount}
-          />
-          <main id="main-content" tabIndex={-1} className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </div>
+        <I18nProvider initialLocale={locale} dictionaries={dictionaries}>
+          <div className="relative z-10 min-h-screen flex flex-col">
+            <Navbar
+              user={user}
+              profile={profile}
+              unreadMessageCount={unreadMessageCount}
+              unreadNotificationCount={unreadNotificationCount}
+            />
+            <main id="main-content" tabIndex={-1} className="flex-1">
+              {children}
+            </main>
+            <Footer />
+          </div>
 
-        {/* Global auth modal trigger — listens for `?auth=login|register` and
-            optional `&reason=…` on any route, so a redirect like
-            `/?auth=login&reason=contact` opens the modal with the right
-            informational banner no matter which page rendered it. */}
-        {!user && (
-          <Suspense fallback={null}>
-            <AuthModalTrigger />
-          </Suspense>
-        )}
+          {/* Global auth modal trigger — listens for `?auth=login|register` and
+              optional `&reason=…` on any route, so a redirect like
+              `/?auth=login&reason=contact` opens the modal with the right
+              informational banner no matter which page rendered it. */}
+          {!user && (
+            <Suspense fallback={null}>
+              <AuthModalTrigger />
+            </Suspense>
+          )}
+        </I18nProvider>
       </body>
     </html>
   )

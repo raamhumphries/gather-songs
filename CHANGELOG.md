@@ -1,5 +1,159 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.53 | Project: gather-songs.com
+> Current version: 0.11.54 | Project: gather-songs.com
+
+---
+
+## [0.11.54] — 2026-06-01 — Localization infrastructure: CSV-driven i18n + language selector
+
+### 🎯 Why this release
+
+The platform is Hebrew-first and Hebrew-only today, but the long-term plan calls for at least English support (Israeli artists working with international collaborators, diaspora audiences, partners considering integration). Adding strings in two places, hand-keeping JSON files in sync, or wiring up `next-intl` for what is currently a 38-key vocabulary would all be overkill. This release lays the **infrastructure** for translation — a single CSV source of truth, a server-rendered active locale, a React Context for client lookups, and a UI selector — without doing a wholesale UI rewrite. Only ~10 strings (navbar links, login/register CTAs, skip-to-content link) are routed through the new system as a working demonstration; everything else still renders the same hardcoded Hebrew it did in v0.11.53.
+
+### 🛠️ What changed — infrastructure (all new code, NO existing strings rewritten beyond the demonstration set)
+
+#### New folder: `src/i18n/`
+
+```
+src/i18n/
+├── translations.csv         SOURCE OF TRUTH — one row per key, one column per language
+├── parseCsv.ts              RFC 4180-ish parser, ~80 lines, zero deps
+├── config.ts                LOCALES array, DEFAULT_LOCALE, LOCALE_COOKIE_NAME, helpers
+├── types.ts                 LocaleDictionary, AllDictionaries, ParsedCsvSnapshot
+├── load.ts                  SERVER-ONLY — fs.readFileSync + parse + module-level cache
+├── getLocale.ts             SERVER-ONLY — reads `gather_locale` cookie
+├── setLocale.ts             Server Action — writes cookie + revalidatePath('/', 'layout')
+├── I18nProvider.tsx         React Context + useTranslation() hook
+├── LanguageSelector.tsx     Segmented-control client component
+└── README.md                Translator + developer documentation for the folder
+```
+
+#### CSV format and key conventions
+
+- **Header row**: first column is `key`; subsequent columns are ISO 639-1 lowercase locale codes (`he`, `en`, future `ar`/`ru`/…).
+- **Keys** are dot-separated namespaces (`nav.discover_songs`, `common.save`, `language.label`) — flat, not nested. O(1) lookup via plain object access.
+- **RFC 4180 quoting** — fields containing commas, newlines, or double-quotes are double-quoted; embedded `"` is escaped as `""`. The parser also strips a leading UTF-8 BOM (common when Excel/Sheets exports a CSV) so the first key never becomes `"\uFEFFcommon.app_name"`.
+- **Empty cells** = "not translated yet". The runtime falls back per the chain below.
+
+> 📝 **Encoding note (added intra-release):** `translations.csv` is saved **with** a UTF-8 BOM (bytes `EF BB BF`). This is the Excel-on-Windows trigger that makes the file open as UTF-8 — without it, Excel falls back to the local codepage and Hebrew rows appear as mojibake (`×¤×œ×˜×¤×•×¨×ž×ª`). The runtime parser already strips the BOM (see `parseCsv.ts`), so adding it is invisible at the application layer. When editing the CSV in Excel and saving back, the operator must pick **"CSV UTF-8 (Comma delimited)"** in the Save As dialog — plain "CSV (Comma delimited)" would re-save in the local codepage and corrupt every Hebrew cell. Google Sheets, VS Code, and LibreOffice Calc are safe UTF-8 by default. The encoding caveat is now documented in `src/i18n/README.md` and in `INSTALL_GUIDE_v0.11.54.md`.
+
+Seeded v0.11.54 vocabulary: 36 keys grouped under `common.*`, `language.*`, `nav.*`, `a11y.*`. Enough to localize the demonstration surfaces and demonstrate every fallback path in tests; far short of the full UI.
+
+#### Fallback chain in `t()`
+
+`t('some.key')` does, in order:
+
+1. Lookup in the active locale's dictionary. If the value is present AND non-empty → return.
+2. Lookup in the **default locale** (`he`). If present AND non-empty → return.
+3. Return the literal string `'some.key'` (visible to dev/QA, never silently empty).
+
+The empty-string-as-missing rule means a translator who explicitly wants a blank value should know that it'll fall through. We chose that policy because in practice 99%+ of empty cells in a translation CSV are "not done yet", not "intentionally blank" — and if a future use-case needs intentional blanks the place to change is `I18nProvider.t()`, not the loader.
+
+#### Active-locale resolution
+
+- Source of truth = the `gather_locale` cookie (the value is the literal locale code).
+- If the cookie is missing or contains an unsupported code → `DEFAULT_LOCALE` (Hebrew).
+- We deliberately do NOT auto-detect from `Accept-Language`. Many Israeli users browse with `en-US` defaults on work laptops; flipping them to English without consent would worsen their experience, not improve it. The user's explicit choice in the LanguageSelector is the only signal we trust.
+
+#### How locale flows through the request
+
+```
+src/app/layout.tsx (Server Component, per request)
+  ├── locale       = await getCurrentLocale()         (reads cookie)
+  ├── dictionaries = getAllDictionaries()             (module-cached after first call)
+  ├── dir          = getLocaleMeta(locale).dir        ('rtl' | 'ltr')
+  └── <html lang={locale} dir={dir}>
+        <body>
+          {/* skip-to-content link rendered via getDictionary(locale)
+              — server-side because it's outside the provider */}
+          <I18nProvider initialLocale={locale} dictionaries={dictionaries}>
+            {children}
+          </I18nProvider>
+        </body>
+      </html>
+```
+
+Client components call `useTranslation()` → `{ t, locale, setLocale, dir, isChangingLocale }`.
+
+#### Switching locales — the Server Action path
+
+`LanguageSelector` calls `setLocale('en')` → `I18nProvider` wraps it in `startTransition` → invokes the `setLocaleAction` Server Action → writes the cookie + `revalidatePath('/', 'layout')` → `router.refresh()` on the client requests the new tree. The result: `<html lang dir>` flips, every server-rendered string re-renders, every client `t()` consumer re-reads from the new active dictionary — all in one re-render, no flash, no page reload. The `'layout'` argument to `revalidatePath` is the critical bit: without it, only the page tree refreshes and `<html>` stays stuck on the previous locale.
+
+#### Cross-platform CSV loading
+
+The loader uses `fs.readFileSync(path.join(process.cwd(), 'src', 'i18n', 'translations.csv'), 'utf-8')`. This works:
+
+- **Vercel / Node.js**: native, no setup.
+- **Cloudflare Workers via OpenNext**: the `nodejs_compat` compatibility flag (already set in `wrangler.jsonc`) makes `node:fs` available, and OpenNext bundles files referenced by literal-path `fs.readFileSync` calls into the Worker bundle. The path resolves at runtime to the bundled location.
+- **Next dev**: native; module-level cache is invalidated automatically when the file changes because Next blows away the module graph on save.
+
+If a future platform doesn't support `node:fs` at all, only `load.ts` needs to change (e.g. swap to a `?raw` import). Nothing else in the system would.
+
+### 🎨 What changed in existing files (small, surgical)
+
+#### `src/app/layout.tsx`
+
+Was `<html lang="he" dir="rtl">` hardcoded; now `<html lang={locale} dir={dir}>` driven by the cookie. Two new module imports (`I18nProvider`, three i18n helpers), one new `<I18nProvider>` wrapper around the existing `<div className="relative z-10 …">`. The skip-to-content link's label now reads from the server-side `getDictionary()` (with a hardcoded Hebrew fallback so the page still works if the dictionary file is somehow missing). No other strings touched.
+
+#### `src/c/lay/Navbar.tsx`
+
+- Two new imports (`LanguageSelector`, `useTranslation`).
+- One new hook call at the top of the component (`const { t } = useTranslation()`).
+- Four `navLinks` labels switched from literals to `t('nav.discover_songs')` etc.
+- The desktop guest CTAs (כניסה / הצטרפות חינם) switched to `t('nav.login')` / `t('nav.register_free')` and got a `<LanguageSelector />` placed just before them.
+- The mobile menu gained a labelled row at the top — `שפה` label (also via `t('language.label')`) + `<LanguageSelector />` — and its guest CTAs switched to the same `t()` calls.
+- Everything else — auth-link labels in the dropdown, the upload-song CTA, the user-menu profile/logout buttons, the badges — remains hardcoded Hebrew. Localizing the rest is a CSV-only change (add rows + replace literals with `t()`) and will happen incrementally in follow-up patches.
+
+### 🌍 Adding a new language later
+
+Three steps. No code changes outside `src/i18n/`.
+
+1. Add a column to `translations.csv` with the locale code as the header. Fill in the cells you have; leave the rest empty (they'll fall back to Hebrew automatically).
+2. Add an entry to `LOCALES` in `config.ts`:
+   ```ts
+   { code: 'ar', label: 'العربية', nativeLabel: 'العربية', dir: 'rtl' },
+   ```
+3. `npm run build`. Done. The LanguageSelector picks the new language up, the layout's `<html dir>` switches with it, and the fallback chain handles untranslated keys until a translator fills them in.
+
+If the new language should become the first-paint default, also flip `DEFAULT_LOCALE` in `config.ts`.
+
+### ✅ Verification ran on this patch
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean. All 18 pages compile. `/` First Load JS: 191 KB → 200 KB (+9 KB for the i18n bundle, mostly the parser, config, and seed dictionaries serialized into the SSR payload).
+- CSV parser unit tests (8 cases via `npx tsx`): all pass — basic rows, quoted commas, escaped quotes, BOM, CRLF, no-trailing-newline, empty cells, multiline-quoted fields.
+- End-to-end loader + fallback test: confirmed that `t('en', 'nav.login')` returns `"Sign in"`, `t('he', 'nav.login')` returns `"כניסה"`, `t('en', untranslated_key)` falls back through `he` to the literal key, and empty cells trigger the fallback as intended.
+- Cross-cutting greps all zero: no `useRef<T>()` empty, no `useState(() => …)` with side effects, no `console.log`. No `.update/.insert/.upsert` calls added (i18n is read-only), so the `as never` convention is not exercised.
+
+### 📦 What did NOT change
+
+- **No DB migration.** The locale is a browser cookie, not a profile column. If we ever want server-side per-user locale persistence (e.g. so the user's chosen language carries over to a fresh device after login), we'll add a `profiles.preferred_locale TEXT` column then — but that's deliberately out of scope here. Cookies cover 99% of the use case.
+- **No new RLS policies, no new storage buckets, no env-var changes, no realtime publication changes.**
+- **No new npm dependencies.** The parser is zero-dependency by design.
+- **No visual identity changes.** Glassmorphic dark palette unchanged; the LanguageSelector reuses the existing `--surface` / `--border` / `--cyan` tokens.
+- **No accessibility regressions.** The v0.11.52/v0.11.53 work — focus traps, keyboard map pin placement, AddToTeamMenu semantics, focus rings, sr-only utilities — is all intact. The LanguageSelector itself is keyboard-reachable, has `aria-pressed` on each option, and disables during the locale transition to prevent double-clicks.
+
+### 🧰 Manual op
+
+**NONE.** Pull, redeploy. The CSV is bundled into the build via `fs.readFileSync` and OpenNext's asset bundling; no extra step required on Vercel or Cloudflare. No DB migration, no env-var, no storage policy, no Supabase dashboard touch.
+
+### 📁 Files changed
+
+NEW:
+- `src/i18n/translations.csv`
+- `src/i18n/parseCsv.ts`
+- `src/i18n/config.ts`
+- `src/i18n/types.ts`
+- `src/i18n/load.ts`
+- `src/i18n/getLocale.ts`
+- `src/i18n/setLocale.ts`
+- `src/i18n/I18nProvider.tsx`
+- `src/i18n/LanguageSelector.tsx`
+- `src/i18n/README.md`
+
+MODIFIED:
+- `src/app/layout.tsx` — `<html lang dir>` dynamic; `<I18nProvider>` wraps body content; skip-to-content link routed through `getDictionary()`.
+- `src/c/lay/Navbar.tsx` — `useTranslation()` hook; 4 navLinks + 4 auth CTA labels via `t()`; `<LanguageSelector />` in desktop right + mobile menu header.
+- `package.json` — version 0.11.53 → 0.11.54.
 
 ---
 

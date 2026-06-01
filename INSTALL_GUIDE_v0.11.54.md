@@ -1,17 +1,118 @@
-# Installation and Setup Guide — Gather Songs v0.11.53
+# Installation and Setup Guide — Gather Songs v0.11.54
 
-> **0.11.53 requires ONE manual op: `npm install`** after pulling, because this release adds the runtime dependency `focus-trap-react@^11.0.6` (~5KB minified, MIT). CI/CD that runs `npm ci` will pick it up automatically. **No DB migration, no env vars, no storage policies, no RLS, no realtime publication changes.** The 0.11.50 manual op (running `db/m016_song_suno_embed_url.sql`) still stands for environments upgrading from 0.11.49 or earlier.
+> **0.11.54 requires NO manual ops.** Pull, redeploy, done. No DB migration, no `npm install` (no new dependencies), no env-var changes, no storage policy changes, no RLS changes, no realtime publication changes, no Supabase dashboard touch.
 
-> **What this release closes:** the three accessibility items that were deliberately deferred from v0.11.52. After installing the dependency and redeploying, three things become available that weren't before:
-> 1. **Modals trap focus.** Press Tab inside AuthModal or SetLocationModal — focus cycles inside the dialog instead of leaking to the navbar / page content behind the backdrop. Closing the dialog returns focus to the element that opened it.
-> 2. **The Creator Map can be operated without a mouse.** Logged-in users see a new "הוסף אותי למפה בלי קליק על המפה" / "עדכן את המיקום שלי בלי קליק על המפה" button in the right-side stack. Clicking it (or Tabbing+Entering) opens SetLocationModal with three input methods — address search (geocodes via Nominatim), GPS (with Israel-bbox validation), or manual lat/lng entry. Save is disabled until coordinates are picked.
-> 3. **AddToTeamMenu announces correctly to screen readers.** What was `role="dialog"` is now `role="menu"` with `menuitemcheckbox` rows. NVDA / VoiceOver say "כלים יצירתיים — חבר בצוות, checkbox checked" instead of "button pressed". Arrow keys cycle between team rows.
+> **What this release adds:** end-to-end localization infrastructure. The platform stays Hebrew-first for users (the visible UI is essentially unchanged), but the **mechanism** for translating it to any number of additional languages is now in place and exercised by a small demonstration set (4 navigation links + 4 auth CTAs + the skip-to-content link). The infrastructure consists of:
+>
+> 1. **A single CSV file** at `src/i18n/translations.csv` — header row is `key,he,en`, one row per translation key. To add or change a string, edit this file.
+> 2. **A CSV-driven loader** (`src/i18n/load.ts`) that reads the file once per server process, parses it via a zero-dependency RFC 4180-ish parser, and builds per-locale frozen dictionaries.
+> 3. **A `gather_locale` cookie** that holds the user's chosen language code (`he` / `en`). Default is Hebrew.
+> 4. **A React Context provider** (`src/i18n/I18nProvider.tsx`) that exposes a `useTranslation()` hook → `{ t, locale, setLocale, dir, isChangingLocale }` to every client component.
+> 5. **A LanguageSelector** (`src/i18n/LanguageSelector.tsx`) — a segmented-control with one button per supported locale. Placed in the desktop navbar (guest branch) and at the top of the mobile menu.
+> 6. **Fallback behaviour:** any key missing from the active locale falls back to the default locale, then to the literal key text (so missing translations are immediately visible to developers and QA).
+> 7. **Per-locale direction:** `<html dir>` flips between `rtl` and `ltr` automatically. Hebrew = RTL; English = LTR; future Arabic = RTL; future Russian = LTR.
 
-> **What this release does NOT change:** the mouse-click flows are unchanged. Clicking the map still drops a pin and opens the modal. AuthModal opens, validates, and submits exactly the same. AddToTeamMenu still adds and removes creators with one click. All the additions are additive.
+> **What this release does NOT change:**
+> - **Existing Hebrew UI strings.** ~99% of the visible strings remain hardcoded in their components exactly as they were in v0.11.53. Routing them through the new system is a CSV-only change (add a row, replace the literal with `t('the.key')`) and will happen incrementally in follow-up patches.
+> - **No new dependencies.** The parser is hand-written and ~80 lines. No `i18next`, no `next-intl`, no `papaparse`.
+> - **No DB schema, RLS, storage, env, realtime, or auth changes.** The locale is a browser cookie, not a profile column. (If we ever want server-side per-user persistence so the language carries across devices on login, that becomes a small future migration adding `profiles.preferred_locale TEXT` — explicitly out of scope here.)
+> - **No accessibility regression.** All v0.11.52 / v0.11.53 work (focus traps, keyboard map-pin placement, AddToTeamMenu menu semantics, focus rings, sr-only utilities, ARIA labels) remains intact. The LanguageSelector itself is keyboard-reachable, uses real `<button>` elements with `aria-pressed`, and is disabled during the locale-change transition to prevent double-clicks.
 
-> **0.11.52 accessibility note** (still applies): the design tokens were lifted to WCAG AA across the board — `--text-muted` from 2.6:1 (FAIL) to 9.2:1 (AAA); 126 `text-white/X` opacity violations across 33 files rewritten; global `:focus-visible` rings on every interactive element; `prefers-reduced-motion` honoured globally; skip-to-content link in `<body>`. Forms gained `htmlFor`/`id` pairing, `aria-required`, `aria-describedby`, `role="alert"` on errors. Icon-only buttons all gained `aria-label`. Range slider thumbs widened to ≥24px hit areas. See the v0.11.52 entry in CHANGELOG.md for the complete list.
+## 🌐 0.11.54 — Localization infrastructure walkthrough
 
-> **0.11.51 hotfix** (still applies): "פתח את עמוד השיר ב-Suno" is now a real CTA button.
+> **NO new DB migration. NO env changes. NO deploy-pipeline change. NO new storage buckets. NO new RLS policies. NO realtime publication change. NO new dependencies.**
+> Pull the new code, redeploy. That's it.
+
+### The file map
+
+```
+src/i18n/
+├── translations.csv         ← the SOURCE OF TRUTH for every string
+├── parseCsv.ts              CSV parser (zero dependencies, ~80 lines)
+├── config.ts                LOCALES array + DEFAULT_LOCALE + cookie name
+├── types.ts                 TypeScript shapes
+├── load.ts                  SERVER-ONLY — reads + parses + caches the CSV
+├── getLocale.ts             SERVER-ONLY — reads the gather_locale cookie
+├── setLocale.ts             Server Action — writes the cookie + revalidates layout
+├── I18nProvider.tsx         React Context + useTranslation() hook
+├── LanguageSelector.tsx     Segmented-control client component
+└── README.md                Translator-facing + developer-facing reference
+```
+
+### CSV format
+
+```csv
+key,he,en
+common.app_name,Gather Songs,Gather Songs
+common.save,שמור,Save
+nav.discover_songs,גלה שירים,Discover Songs
+```
+
+- Column 1 is always `key`. Subsequent columns are ISO 639-1 lowercase locale codes (`he`, `en`, future `ar` / `ru` / …).
+- Keys are dot-separated namespaces — flat lookup table, not nested objects.
+- Values that contain commas, double-quotes, or newlines must be RFC 4180-quoted (`"value, with, commas"`; embedded `"` is escaped as `""`).
+- Empty cells = "not translated yet" — runtime falls back to the default locale, then to the literal key.
+
+> ⚠️ **The file is saved as UTF-8 with a BOM** (the bytes `EF BB BF` at the very start). The BOM is what lets Excel auto-detect UTF-8 when opening the file — without it, Excel on Windows opens the file in the local ANSI codepage (Windows-1252 / Windows-1255) and Hebrew shows as mojibake (`×¤×œ×˜×¤×•×¨×ž×ª`). **When editing in Excel, you must Save As → "CSV UTF-8 (Comma delimited)"**, not plain "CSV (Comma delimited)" — the latter would silently re-save in the local codepage and corrupt every Hebrew cell. Google Sheets, VS Code, and LibreOffice Calc are all safe UTF-8 by default. The runtime parser strips the BOM automatically so its presence is invisible to lookup code.
+
+### How a request flows through the system
+
+```
+                              ┌── reads cookie ──────► getCurrentLocale()
+src/app/layout.tsx ───────────┤
+   (Server Component)         ├── reads + parses ────► getAllDictionaries()
+                              │       CSV (cached)
+                              │
+                              └── sets <html lang dir>
+                                  + wraps body in <I18nProvider initialLocale={locale} dictionaries={dictionaries}>
+                                                                │
+                                                                ▼
+                                  Client tree, useTranslation() returns
+                                  { t, locale, setLocale, dir, isChangingLocale }
+                                                                │
+                                                                ▼
+                                  Components call t('some.key')
+                                                                │
+                                  Fallback chain:               │
+                                    1. active locale dict       │
+                                    2. default locale dict      │
+                                    3. raw key (visible)        │
+```
+
+### Switching language at runtime
+
+`LanguageSelector` calls `setLocale('en')` → wrapped in `startTransition` → invokes the `setLocaleAction` Server Action → writes the `gather_locale` cookie + `revalidatePath('/', 'layout')` → `router.refresh()` requests the new tree. Result: `<html lang dir>` flips, every server-rendered string re-renders, every client `t()` consumer re-reads from the new active dictionary — all in one re-render, no flash, no page reload.
+
+### Adding a new language
+
+Three steps. No code changes outside `src/i18n/`.
+
+1. **Add a column to `src/i18n/translations.csv`** whose header is the new locale code (e.g. `ar`). Fill in as many cells as you have ready; leave the rest empty (they fall back automatically).
+2. **Add an entry to `LOCALES` in `src/i18n/config.ts`**:
+   ```ts
+   { code: 'ar', label: 'العربية', nativeLabel: 'العربية', dir: 'rtl' },
+   ```
+3. **Redeploy.** The LanguageSelector picks the new language up. `<html dir>` switches with it. Untranslated keys fall back to Hebrew until a translator fills them in.
+
+If the new language should become the first-paint default for new visitors, also flip `DEFAULT_LOCALE` in `config.ts`.
+
+### Verifying the system end-to-end in dev
+
+```bash
+npm install      # no new deps, but bring the lockfile current
+npm run dev      # localhost:3000
+```
+
+1. Page loads in Hebrew (default). `<html lang="he" dir="rtl">` in the page source.
+2. Click the `EN` button in the navbar's language selector.
+3. URL bar doesn't change. The page re-renders almost instantly. `<html lang="en" dir="ltr">` in the page source. The four navbar links and the login/register CTAs are now in English. The skip-to-content link (Tab from any focusable element) shows "Skip to main content". Everything else stays in Hebrew (intentional — only the demonstration set is localised in this patch).
+4. Open DevTools → Application → Cookies → your origin. There's a `gather_locale=en` cookie.
+5. Hard refresh. The page stays in English (cookie wins).
+6. Click `HE` in the language selector. Back to Hebrew, cookie now `gather_locale=he`.
+
+If step 3 doesn't update `<html lang dir>`, it almost always means `revalidatePath('/', 'layout')` in `setLocale.ts` got changed and dropped its `'layout'` argument — without that, only the page subtree refreshes and `<html>` stays stuck on the previous locale.
+
+> **0.11.53 accessibility note** (still applies): focus traps in modals via `focus-trap-react`, keyboard-only map-pin placement in SetLocationModal, AddToTeamMenu semantics flipped from `role="dialog"` to `role="menu"`. See the v0.11.53 entry in CHANGELOG.md for the complete list.
 
 ## 🩹 Hotfix 0.11.51 — Suno song-page CTA is now a real button
 
