@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { MapPageClient } from '@/c/map/MapPageClient'
 import { getServerT } from '@/i18n/serverT'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor } from '@/t/database'
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.map.title') }
+}
 
 // Type definition for the raw creators query result
 type ProfileMapData = {

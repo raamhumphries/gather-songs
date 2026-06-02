@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Users, MessageCircle } from 'lucide-react'
@@ -8,6 +9,12 @@ import { getServerT } from '@/i18n/serverT'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
+}
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.net.title') }
 }
 
 async function getCreators(params: Record<string, string>) {

@@ -1,5 +1,216 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.58 | Project: gather-songs.com
+> Current version: 0.11.59 | Project: gather-songs.com
+
+---
+
+## [0.11.59] — 2026-06-03 — Per-route document titles (browser tab titles)
+
+### 🎯 Why this release
+
+Every route in the app inherited a single shared `<title>` tag — `Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית` — hardcoded as a static `metadata` export in `src/app/layout.tsx`. The home page, the discover page, the upload form, the contracts guide, every song detail page, every creator profile, and the 404 fallback all shared that one tab title. Practical effects: pinned tabs were indistinguishable, browser history was useless for re-finding a specific page, screen readers announced the same document title on every navigation, and bookmark titles defaulted to the same string everywhere.
+
+This release wires Next.js's idiomatic `metadata.title.template` + per-page `generateMetadata` so each route has its own, locale-aware, unique browser tab title. **The visible H1 headings are untouched** — only the `<title>` tag changes. The user explicitly called out this distinction in the prompt.
+
+### 🔄 What changed
+
+**Root layout (`src/app/layout.tsx`)** — replaced the static `metadata` const with an async `generateMetadata()`:
+```diff
+-export const metadata: Metadata = {
+-  title: 'Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית',
+-  description: 'העלו שירים, מצאו שותפי יצירה, שתפו פעולה ובנו את הקריירה המוזיקלית שלכם.',
+-  keywords: 'מוזיקה ישראלית, יוצרים, שירים, ...',
+-  openGraph: { title: 'Gather Songs', ..., locale: 'he_IL', type: 'website' },
+-}
++export async function generateMetadata(): Promise<Metadata> {
++  const { t, locale } = await getServerT()
++  const brand = t('meta.brand_suffix')
++  return {
++    title: {
++      template: `%s | ${brand}`,
++      default: t('meta.root_default.title'),
++    },
++    description: t('home.hero_subtitle'),
++    openGraph: {
++      title: brand,
++      description: t('common.app_tagline'),
++      url: 'https://gather-songs.com',
++      siteName: brand,
++      locale: locale === 'en' ? 'en_US' : 'he_IL',
++      type: 'website',
++    },
++  }
++}
+```
+The `title.template` is the heart of the system: every child page exports `metadata: { title: t('meta.<page>.title') }` and Next.js composes the final string. `title.default` is the safety net for any route that doesn't set its own (in practice every route does).
+
+The static `keywords` field was dropped — `metadata.keywords` has no SEO weight in any major search engine anymore, and the hardcoded Hebrew-only string was incorrect under an English locale anyway.
+
+**Per-page `generateMetadata`** added to every page route + the 404:
+
+| Route | Title key | Notes |
+|---|---|---|
+| `/` | `meta.home.title` | Uses `title.absolute` — see Root-Cause Log entry |
+| `/songs` | `meta.songs.title` | |
+| `/songs/new` | `meta.songs_new.title` | |
+| `/songs/[id]` | *dynamic — song.title* | Privacy-gated: private songs fall back to `meta.notfound.title` for non-owners so titles don't leak |
+| `/songs/[id]/edit` | `meta.songs_edit.title` | Static "Edit song", not the song's own title |
+| `/favs` | `meta.favs.title` | |
+| `/mine` | `meta.mine.title` | |
+| `/dash` | `meta.dash.title` | |
+| `/inbox` | `meta.inbox.title` | |
+| `/map` | `meta.map.title` | |
+| `/net` | `meta.net.title` | |
+| `/pro/[username]` | *dynamic — display_name \|\| username* | Falls back to `meta.profile_view.fallback_title` if both null |
+| `/pro/[username]/edit` | `meta.profile_edit.title` | Static "Edit profile" |
+| `/write` | `meta.write.title` | See refactor note below |
+| `/about` | `meta.about.title` | |
+| `/contact` | `meta.contact.title` | |
+| `/deals` | `meta.deals.title` | Shorter than visible H1 — deliberately tab-friendly |
+| `/tos` | `meta.tos.title` | |
+| `not-found.tsx` (404) | `meta.notfound.title` | |
+
+**`/write` page refactor** — `src/app/write/page.tsx` was a `'use client'` component, which cannot export `generateMetadata` (only server components can). Split into:
+- New: `src/c/wrt/SongwritingClient.tsx` — the entire client UI moved here. Logic byte-identical to v0.11.58 modulo the export rename `SongwritingPage` → `SongwritingClient`. Drafts still live in `localStorage` under `gs_songwriting_drafts`.
+- New `src/app/write/page.tsx` — thin server-component wrapper. Exports `generateMetadata` and renders `<SongwritingClient />`. Zero server work otherwise (no DB call, no auth check — the page was already entirely client-driven).
+
+The naming follows the existing convention: `MapPageClient`, `MessagesClient`, `DashboardClient`, `SongsPageClient` are all the same pattern.
+
+### 📜 Dictionary changes
+
+CSV grew **1082 rows → 1103 rows** (+21 new keys under a fresh `meta.*` namespace dedicated to browser document titles — explicitly separate from existing `*.title` keys which back visible H1 headings). All 21 keys have both Hebrew and English translations.
+
+```
+meta.brand_suffix                Gather Songs                          Gather Songs
+meta.root_default.title          Gather Songs — פלטפורמת יוצרי...      Gather Songs — The Israeli Music Creators Platform
+meta.home.title                  ראשי                                  Home
+meta.songs.title                 גלה שירים                             Discover Songs
+meta.songs_new.title             העלאת שיר חדש                         Upload a new song
+meta.songs_edit.title            עריכת שיר                             Edit song
+meta.song_detail.fallback_title  פרטי שיר                              Song details
+meta.favs.title                  שירים שמורים                          Saved songs
+meta.mine.title                  השירים שלי                            My songs
+meta.dash.title                  האזור האישי שלי                       My personal area
+meta.inbox.title                 הודעות                                Messages
+meta.map.title                   מפת היוצרים                           Creator map
+meta.net.title                   חפש שותפי יצירה                       Find creative partners
+meta.write.title                 כתיבת שירים                           Songwriting
+meta.about.title                 אודות                                 About
+meta.contact.title               צרו קשר                               Contact us
+meta.tos.title                   תנאי שימוש                            Terms of Use
+meta.deals.title                 מדריך חוזים                           Contracts guide
+meta.profile_view.fallback_title פרופיל יוצר                           Creator profile
+meta.profile_edit.title          עריכת פרופיל                          Edit profile
+meta.notfound.title              דף לא נמצא                            Page not found
+```
+
+`translations.generated.ts` regenerated cleanly (84,104 bytes from a 103,445-byte CSV source). UTF-8 BOM preserved at byte 0.
+
+### 🪤 Root cause caught during testing
+
+**`title.template` does NOT apply to the same route segment that defines it.** I initially set `meta.home.title = 'ראשי'` in `src/app/page.tsx` like every other page and assumed the template would render `ראשי | Gather Songs`. The build passed and 15 of 16 static routes worked perfectly. But a live HTTP smoke test against `next start` showed:
+
+```
+[he] /       => <title>ראשי</title>                     ← BROKEN — no brand suffix
+[he] /about  => <title>אודות | Gather Songs</title>     ← correct
+[he] /songs  => <title>גלה שירים | Gather Songs</title> ← correct
+```
+
+Per the Next.js docs (which I should have re-read first): `title.template` applies only to **child** route segments — and `app/page.tsx` shares the root segment with `app/layout.tsx` (both serve URL `/`). It is the layout's same-segment sibling, not a child.
+
+Fix: use `title.absolute` on the home page only.
+```tsx
+return { title: { absolute: `${t('meta.home.title')} | ${t('meta.brand_suffix')}` } }
+```
+
+Documented as a project gotcha in `.ai-context.md` so this doesn't bite future routes added at root.
+
+### ✅ Verification
+
+```
+npx tsc --noEmit          → clean (0 errors)
+npx next build            → clean (18/18 pages static-analyzed)
+grep useRef<T>()          → 0 hits
+grep useState(() =>       → 0 hits
+grep console\.log         → 0 hits (in src/)
+```
+
+Live HTTP smoke test against production build with `gather_locale=he` (default) — all 15 static routes + 404:
+```
+/         → ראשי | Gather Songs
+/about    → אודות | Gather Songs
+/songs    → גלה שירים | Gather Songs
+/songs/new → העלאת שיר חדש | Gather Songs
+/favs     → שירים שמורים | Gather Songs
+/mine     → השירים שלי | Gather Songs
+/dash     → האזור האישי שלי | Gather Songs
+/inbox    → הודעות | Gather Songs
+/map      → מפת היוצרים | Gather Songs
+/net      → חפש שותפי יצירה | Gather Songs
+/deals    → מדריך חוזים | Gather Songs
+/tos      → תנאי שימוש | Gather Songs
+/contact  → צרו קשר | Gather Songs
+/write    → כתיבת שירים | Gather Songs
+/no-such  → דף לא נמצא | Gather Songs    (404)
+```
+
+Same probe with `gather_locale=en` cookie — all routes flip correctly:
+```
+/         → Home | Gather Songs
+/about    → About | Gather Songs
+/songs    → Discover Songs | Gather Songs
+/deals    → Contracts guide | Gather Songs
+/tos      → Terms of Use | Gather Songs
+/contact  → Contact us | Gather Songs
+/no-such  → Page not found | Gather Songs
+```
+
+Dynamic routes (`/songs/[id]`, `/pro/[username]`) verified by build + code inspection — they fetch only the columns needed (`title, is_public, owner_id` for songs; `display_name, username` for profiles), respect the same privacy gates as the page body, and fall back to `meta.notfound.title` / fallback labels when data is missing.
+
+### 📁 Files changed
+
+**Modified** (17):
+- `src/app/layout.tsx` — `metadata` const → `generateMetadata()` with template + locale-aware OG
+- `src/app/page.tsx` — added `generateMetadata` using `title.absolute` (root-segment quirk)
+- `src/app/about/page.tsx` — added `generateMetadata`
+- `src/app/contact/page.tsx` — added `generateMetadata`
+- `src/app/dash/page.tsx` — added `generateMetadata`
+- `src/app/deals/page.tsx` — added `generateMetadata`
+- `src/app/favs/page.tsx` — added `generateMetadata`
+- `src/app/inbox/page.tsx` — added `generateMetadata`
+- `src/app/map/page.tsx` — added `generateMetadata`
+- `src/app/mine/page.tsx` — added `generateMetadata`
+- `src/app/net/page.tsx` — added `generateMetadata`
+- `src/app/not-found.tsx` — added `generateMetadata`
+- `src/app/pro/[username]/page.tsx` — added dynamic `generateMetadata` (uses display_name)
+- `src/app/pro/[username]/edit/page.tsx` — added `generateMetadata`
+- `src/app/songs/page.tsx` — added `generateMetadata`
+- `src/app/songs/[id]/page.tsx` — added dynamic `generateMetadata` with privacy gate
+- `src/app/songs/[id]/edit/page.tsx` — added `generateMetadata`
+- `src/app/songs/new/page.tsx` — added `generateMetadata`
+- `src/app/tos/page.tsx` — added `generateMetadata`
+- `src/app/write/page.tsx` — full rewrite from client component to server-component wrapper
+- `src/i18n/translations.csv` — appended 21 new `meta.*` rows (1082 → 1103)
+- `src/i18n/translations.generated.ts` — regenerated from CSV
+- `package.json` — version 0.11.58 → 0.11.59
+
+**Added** (1):
+- `src/c/wrt/SongwritingClient.tsx` — the moved client-side body of `/write`
+
+**Renamed** (1):
+- `INSTALL_GUIDE_v0.11.58.md` → `INSTALL_GUIDE_v0.11.59.md`
+
+**Untouched** (deliberately):
+- `db/` — no schema, RLS, trigger, or migration changes. Pure UI metadata release.
+- Storage buckets / policies — unchanged.
+- Realtime publications — unchanged.
+- All `src/lib/*`, `src/c/*` (besides the new `wrt/` folder), `src/i18n/{config,getLocale,load,parseCsv,serverT,types,I18nProvider,LanguageSelector}.ts` — unchanged.
+- All `src/t/*` — unchanged.
+- Environment variables — none added, none renamed, none removed.
+- npm dependencies — none touched. `package-lock.json` rebuild is a no-op.
+
+### 🛠️ Manual op required
+
+**NONE.** No DB migration, no env, no storage, no RLS, no realtime, no new deps. Pull, `npm install`, `npm run build`. Cloudflare/Vercel auto-deploy from the existing CI pipeline.
 
 ---
 

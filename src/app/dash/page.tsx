@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   Music2, Heart, MessageSquare, TrendingUp, Upload, Settings,
@@ -10,6 +11,15 @@ import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import type { Profile } from '@/t/database'
+
+// Per-route browser title — v0.11.59. The dashboard is gated; guests are
+// redirected via the page body. Metadata still resolves before the
+// redirect runs, so we set a title regardless — Next.js discards the
+// metadata when the response becomes a redirect anyway.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.dash.title') }
+}
 
 // ────────────────────────────────────────────────────────────
 // Local types for joined query shapes. The Supabase typed client can

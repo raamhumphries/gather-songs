@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Upload, Map, Search, TrendingUp, Users, Music2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
@@ -7,6 +8,22 @@ import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
+
+// Per-route browser title — v0.11.59.
+//
+// Subtle Next.js quirk: `title.template` set in `app/layout.tsx` is
+// applied only to CHILD SEGMENTS, not to the page in the same segment
+// as the layout. `app/page.tsx` and `app/layout.tsx` share the root
+// segment, so the home page would render `<title>ראשי</title>` without
+// the brand suffix if we used the plain template form. Using
+// `title.absolute` forces the final string verbatim and skips the
+// (non-applied) template.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return {
+    title: { absolute: `${t('meta.home.title')} | ${t('meta.brand_suffix')}` },
+  }
+}
 
 async function getRecentSongs(): Promise<SongWithProfile[]> {
   const supabase = await createClient()

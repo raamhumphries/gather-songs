@@ -1,10 +1,17 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.mine.title') }
+}
 
 export default async function MySongsPage() {
   const supabase = await createClient()

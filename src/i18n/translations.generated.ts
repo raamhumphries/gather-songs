@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-02T03:12:08.203Z
-// Source size:     102260 bytes
-// Source SHA-256:  00405bd76e058be3ef49a69a51bb63fc3b724f9a407621434fce67cbd2069921
+// Generated at:    2026-06-02T21:45:52.969Z
+// Source size:     103445 bytes
+// Source SHA-256:  28f060596a3609f95925379a9058f8fb9ec07e594d79fcff2b18bd2b4693a001
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1096,4 +1096,25 @@ media.err_youtube_load,טעינת נגן YouTube נכשלה. ייתכן שיש �
 media.err_spotify_unavail,Spotify: השיר לא זמין כעת. עוברים לשיר הבא.,Spotify: this song isn't available right now. Skipping to the next.
 media.err_spotify_load,טעינת נגן Spotify נכשלה. ייתכן שיש חסימת תוכן צד שלישי.,Spotify player failed to load. Third-party content may be blocked.
 media.err_audio_file,קובץ אודיו: לא ניתן לטעון. עוברים לשיר הבא.,Audio file: couldn't load. Skipping to the next.
+meta.brand_suffix,Gather Songs,Gather Songs
+meta.home.title,ראשי,Home
+meta.songs.title,גלה שירים,Discover Songs
+meta.songs_new.title,העלאת שיר חדש,Upload a new song
+meta.songs_edit.title,עריכת שיר,Edit song
+meta.song_detail.fallback_title,פרטי שיר,Song details
+meta.favs.title,שירים שמורים,Saved songs
+meta.mine.title,השירים שלי,My songs
+meta.dash.title,האזור האישי שלי,My personal area
+meta.inbox.title,הודעות,Messages
+meta.map.title,מפת היוצרים,Creator map
+meta.net.title,חפש שותפי יצירה,Find creative partners
+meta.write.title,כתיבת שירים,Songwriting
+meta.about.title,אודות,About
+meta.contact.title,צרו קשר,Contact us
+meta.tos.title,תנאי שימוש,Terms of Use
+meta.deals.title,מדריך חוזים,Contracts guide
+meta.profile_view.fallback_title,פרופיל יוצר,Creator profile
+meta.profile_edit.title,עריכת פרופיל,Edit profile
+meta.notfound.title,דף לא נמצא,Page not found
+meta.root_default.title,Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית,Gather Songs — The Israeli Music Creators Platform
 `

@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid, SongGridSkeleton } from '@/c/sng/SongGrid'
 import { SongFilters } from '@/c/sng/SongFilters'
@@ -8,6 +9,12 @@ import type { SongWithProfile } from '@/t/database'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
+}
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.songs.title') }
 }
 
 async function getSongs(params: Record<string, string>): Promise<SongWithProfile[]> {

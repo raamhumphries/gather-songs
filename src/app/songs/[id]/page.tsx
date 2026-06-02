@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Edit, Music2, Calendar, Tag } from 'lucide-react'
@@ -26,6 +27,50 @@ import type { SongWithDetails } from '@/t/database'
 
 interface PageProps {
   params: Promise<{ id: string }>
+}
+
+/**
+ * Per-route browser title — v0.11.59.
+ *
+ * Dynamic: pulls the song's title straight from the DB so each song
+ * gets a unique tab title like "My Song Name | Gather Songs".
+ *
+ * Privacy: respects the same public/owner rule that the page body uses.
+ * If a guest (or non-owner) hits a private song's URL, the metadata
+ * returns the generic "Page not found" label — never the title — so the
+ * URL doesn't leak song titles via tab text or browser history.
+ *
+ * Cost: one extra small DB roundtrip per render (3 columns, no joins).
+ * Cheap. If we ever want to dedupe with the page's own `getSong()`,
+ * wrap that helper in React's `cache()` — for now the small query is
+ * fine and keeps the metadata function self-contained.
+ */
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params
+  const { t } = await getServerT()
+  const supabase = await createClient()
+
+  const { data } = await supabase
+    .from('songs')
+    .select('title, is_public, owner_id')
+    .eq('id', id)
+    .maybeSingle()
+
+  const song = data as { title: string | null; is_public: boolean; owner_id: string } | null
+  if (!song) {
+    return { title: t('meta.notfound.title') }
+  }
+
+  // Mirror the page's privacy check — don't leak titles of private songs
+  // to anyone but the owner.
+  if (!song.is_public) {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (song.owner_id !== user?.id) {
+      return { title: t('meta.notfound.title') }
+    }
+  }
+
+  return { title: song.title?.trim() || t('meta.song_detail.fallback_title') }
 }
 
 async function getSong(id: string): Promise<SongWithDetails | null> {

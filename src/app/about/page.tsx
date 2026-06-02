@@ -1,6 +1,15 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Music2, Users, Map, FileText, Heart } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
+
+// Per-route browser title — v0.11.59. The visible H1 is the brand
+// wordmark "Gather Songs"; the document title uses `meta.about.title`
+// so the tab reads "אודות | Gather Songs" (he) / "About | Gather Songs" (en).
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.about.title') }
+}
 
 export default async function AboutPage() {
   const { t } = await getServerT()

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Mail, MessageCircle, FileText, HelpCircle, Shield } from 'lucide-react'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
@@ -8,9 +9,15 @@ import { getServerT } from '@/i18n/serverT'
  *
  * v0.11.56 — strings routed through the i18n dictionary. Email address
  * stays hardcoded (it's a proper noun / contact endpoint, not a UI label).
+ * v0.11.59 — added `generateMetadata` for a unique <title>.
  */
 
 const CONTACT_EMAIL = 'raamhumphries@gmail.com'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.contact.title') }
+}
 
 export default async function ContactPage() {
   const { t } = await getServerT()

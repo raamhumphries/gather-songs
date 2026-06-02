@@ -1080,3 +1080,24 @@ media.err_youtube_load,טעינת נגן YouTube נכשלה. ייתכן שיש �
 media.err_spotify_unavail,Spotify: השיר לא זמין כעת. עוברים לשיר הבא.,Spotify: this song isn't available right now. Skipping to the next.
 media.err_spotify_load,טעינת נגן Spotify נכשלה. ייתכן שיש חסימת תוכן צד שלישי.,Spotify player failed to load. Third-party content may be blocked.
 media.err_audio_file,קובץ אודיו: לא ניתן לטעון. עוברים לשיר הבא.,Audio file: couldn't load. Skipping to the next.
+meta.brand_suffix,Gather Songs,Gather Songs
+meta.home.title,ראשי,Home
+meta.songs.title,גלה שירים,Discover Songs
+meta.songs_new.title,העלאת שיר חדש,Upload a new song
+meta.songs_edit.title,עריכת שיר,Edit song
+meta.song_detail.fallback_title,פרטי שיר,Song details
+meta.favs.title,שירים שמורים,Saved songs
+meta.mine.title,השירים שלי,My songs
+meta.dash.title,האזור האישי שלי,My personal area
+meta.inbox.title,הודעות,Messages
+meta.map.title,מפת היוצרים,Creator map
+meta.net.title,חפש שותפי יצירה,Find creative partners
+meta.write.title,כתיבת שירים,Songwriting
+meta.about.title,אודות,About
+meta.contact.title,צרו קשר,Contact us
+meta.tos.title,תנאי שימוש,Terms of Use
+meta.deals.title,מדריך חוזים,Contracts guide
+meta.profile_view.fallback_title,פרופיל יוצר,Creator profile
+meta.profile_edit.title,עריכת פרופיל,Edit profile
+meta.notfound.title,דף לא נמצא,Page not found
+meta.root_default.title,Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית,Gather Songs — The Israeli Music Creators Platform

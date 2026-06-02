@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { FileText, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
 
@@ -13,7 +14,16 @@ import { getServerT } from '@/i18n/serverT'
  * The "חוזה X" badge is composed at render time from `deals.badge_prefix`
  * plus the literal letter, so swapping the prefix to "Contract" in English
  * Just Works without touching the per-contract rows.
+ *
+ * v0.11.59 — `meta.deals.title` is shorter than the visible H1
+ * ("מדריך חוזי שיתוף פעולה") so the browser tab stays readable when
+ * truncated. Document title intentionally differs from the H1.
  */
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.deals.title') }
+}
 
 export default async function ContractsPage() {
   const { t } = await getServerT()

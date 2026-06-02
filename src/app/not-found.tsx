@@ -1,5 +1,12 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getServerT } from '@/i18n/serverT'
+
+// Per-route browser title — v0.11.59. Distinct from the visible 404 H1.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.notfound.title') }
+}
 
 export default async function NotFound() {
   const { t } = await getServerT()

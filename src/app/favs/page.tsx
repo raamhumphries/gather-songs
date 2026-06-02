@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
@@ -6,6 +7,13 @@ import type { SongWithProfile } from '@/t/database'
 
 type SavedSongRow = {
   songs: SongWithProfile | null
+}
+
+// Per-route browser title — v0.11.59. Guests are redirected by the body;
+// the title resolves but is discarded when the response becomes a redirect.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.favs.title') }
 }
 
 export default async function SavedPage() {

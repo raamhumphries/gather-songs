@@ -1,10 +1,19 @@
 import { redirect, notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
 
 interface PageProps {
   params: Promise<{ username: string }>
+}
+
+// Per-route browser title — v0.11.59. Static "Edit profile" label,
+// not the user's display_name (the page is the editor; the H1 inside
+// the form names the user being edited).
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.profile_edit.title') }
 }
 
 // Type definition for the profile query result

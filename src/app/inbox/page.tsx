@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
 import { getServerT } from '@/i18n/serverT'
@@ -6,6 +7,12 @@ import { getServerT } from '@/i18n/serverT'
 interface InboxPageProps {
   // Next.js 15 — searchParams is a Promise that must be awaited.
   searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.inbox.title') }
 }
 
 export default async function MessagesPage({ searchParams }: InboxPageProps) {

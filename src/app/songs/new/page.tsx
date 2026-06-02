@@ -1,8 +1,15 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { UploadSongForm } from '@/c/sng/UploadSongForm'
 import { getServerT } from '@/i18n/serverT'
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.songs_new.title') }
+}
 
 export default async function UploadSongPage() {
   const supabase = await createClient()

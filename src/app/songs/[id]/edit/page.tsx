@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
 import { getServerT } from '@/i18n/serverT'
@@ -10,6 +11,13 @@ interface PageProps {
 
 type SongEditData = Song & {
   song_tags: { tag: string }[]
+}
+
+// Per-route browser title — v0.11.59. Static "Edit song" label, not the
+// song's own title; the song title is shown in the H1 inside the page.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.songs_edit.title') }
 }
 
 export default async function EditSongPage({ params }: PageProps) {

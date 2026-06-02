@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Music2, Edit, Star } from 'lucide-react'
@@ -12,6 +13,42 @@ import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
   params: Promise<{ username: string }>
+}
+
+/**
+ * Per-route browser title — v0.11.59.
+ *
+ * Dynamic: uses the creator's display_name (or username as fallback) so
+ * each profile tab reads "Display Name | Gather Songs".
+ *
+ * No privacy gate: profiles are public-by-default in this app (the
+ * page itself doesn't auth-check before rendering), so the metadata
+ * function doesn't either. Private profile fields (email, phone) live
+ * on the profile row but are gated by RLS at the field-select level —
+ * the metadata query reads only the public-safe columns.
+ */
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { username } = await params
+  const { t } = await getServerT()
+  const supabase = await createClient()
+
+  const { data } = await supabase
+    .from('profiles')
+    .select('display_name, username')
+    .eq('username', username)
+    .maybeSingle()
+
+  const profile = data as { display_name: string | null; username: string } | null
+  if (!profile) {
+    return { title: t('meta.notfound.title') }
+  }
+
+  const titleText =
+    profile.display_name?.trim() ||
+    profile.username?.trim() ||
+    t('meta.profile_view.fallback_title')
+
+  return { title: titleText }
 }
 
 // Type definition for the profile query result.

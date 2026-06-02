@@ -9,19 +9,53 @@ import { I18nProvider } from '@/i18n/I18nProvider'
 import { getAllDictionaries, getDictionary } from '@/i18n/load'
 import { getCurrentLocale } from '@/i18n/getLocale'
 import { getLocaleMeta } from '@/i18n/config'
+import { getServerT } from '@/i18n/serverT'
 
-export const metadata: Metadata = {
-  title: 'Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית',
-  description: 'העלו שירים, מצאו שותפי יצירה, שתפו פעולה ובנו את הקריירה המוזיקלית שלכם.',
-  keywords: 'מוזיקה ישראלית, יוצרים, שירים, שיתוף פעולה, זמרים, מפיקים, כותבי שירים',
-  openGraph: {
-    title: 'Gather Songs',
-    description: 'פלטפורמת יוצרי המוזיקה הישראלית',
-    url: 'https://gather-songs.com',
-    siteName: 'Gather Songs',
-    locale: 'he_IL',
-    type: 'website',
-  },
+/**
+ * Root metadata — v0.11.59
+ *
+ * The layout now uses `title.template` so every page that exports its own
+ * `metadata` / `generateMetadata` only has to supply its UNIQUE segment
+ * (e.g. "השירים שלי") and Next.js composes the final document title as
+ * `"השירים שלי | Gather Songs"` automatically.
+ *
+ * `title.default` is the fallback that renders on any route that does NOT
+ * export its own title — primarily a safety net; in practice every public
+ * page exports its own `generateMetadata`.
+ *
+ * Why `generateMetadata` (async) instead of the old `const metadata`:
+ *   - The default title, description, and OG locale all depend on the
+ *     active locale (read from the `gather_locale` cookie). A static
+ *     `const` cannot read cookies.
+ *   - `getServerT()` is cheap (single cookie read + cached dictionary
+ *     lookup) and already used throughout the app's server components,
+ *     so there is no new request-time cost.
+ *
+ * NOTE on `metadataBase`: we deliberately do NOT set it here. The site
+ * runs on `https://gather-songs.com` in production; setting metadataBase
+ * eagerly without an env-driven value would bake a hardcoded origin into
+ * every preview deployment too. If/when canonical URLs become important
+ * for SEO, add metadataBase via `new URL(process.env.NEXT_PUBLIC_SITE_URL)`
+ * — server-only.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getServerT()
+  const brand = t('meta.brand_suffix')
+  return {
+    title: {
+      template: `%s | ${brand}`,
+      default: t('meta.root_default.title'),
+    },
+    description: t('home.hero_subtitle'),
+    openGraph: {
+      title: brand,
+      description: t('common.app_tagline'),
+      url: 'https://gather-songs.com',
+      siteName: brand,
+      locale: locale === 'en' ? 'en_US' : 'he_IL',
+      type: 'website',
+    },
+  }
 }
 
 export default async function RootLayout({

@@ -1,4 +1,11 @@
+import type { Metadata } from 'next'
 import { getServerT } from '@/i18n/serverT'
+
+// Per-route browser title — v0.11.59.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getServerT()
+  return { title: t('meta.tos.title') }
+}
 
 export default async function TermsPage() {
   const { t } = await getServerT()
