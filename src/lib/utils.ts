@@ -18,7 +18,38 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function formatRelativeDate(dateString: string): string {
+// v0.11.58 — relative-date strings split per locale. The function
+// stays single-arg backward-compatible (defaulting to Hebrew so any
+// caller that still uses `formatRelativeDate(date)` keeps working)
+// AND accepts an optional `locale` so callers with access to the
+// active locale (via useTranslation() / getServerT()) can render
+// in the user's language.
+const RELATIVE_DATE_STRINGS = {
+  he: {
+    now:           'עכשיו',
+    minutesAgo:    (n: number) => `לפני ${n} דקות`,
+    hoursAgo:      (n: number) => `לפני ${n} שעות`,
+    yesterday:     'אתמול',
+    daysAgo:       (n: number) => `לפני ${n} ימים`,
+    weeksAgo:      (n: number) => `לפני ${n} שבועות`,
+    monthsAgo:     (n: number) => `לפני ${n} חודשים`,
+    yearsAgo:      (n: number) => `לפני ${n} שנים`,
+  },
+  en: {
+    now:           'just now',
+    // English uses Intl.PluralRules behaviour implicitly via the
+    // ternary — for 1 we say "1 minute ago", otherwise "N minutes ago".
+    minutesAgo:    (n: number) => (n === 1 ? '1 minute ago' : `${n} minutes ago`),
+    hoursAgo:      (n: number) => (n === 1 ? '1 hour ago' : `${n} hours ago`),
+    yesterday:     'yesterday',
+    daysAgo:       (n: number) => (n === 1 ? '1 day ago' : `${n} days ago`),
+    weeksAgo:      (n: number) => (n === 1 ? '1 week ago' : `${n} weeks ago`),
+    monthsAgo:     (n: number) => (n === 1 ? '1 month ago' : `${n} months ago`),
+    yearsAgo:      (n: number) => (n === 1 ? '1 year ago' : `${n} years ago`),
+  },
+} as const
+
+export function formatRelativeDate(dateString: string, locale: 'he' | 'en' = 'he'): string {
   const date = new Date(dateString)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
@@ -26,32 +57,45 @@ export function formatRelativeDate(dateString: string): string {
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
   const diffMinutes = Math.floor(diffMs / (1000 * 60))
 
-  if (diffMinutes < 1) return 'עכשיו'
-  if (diffMinutes < 60) return `לפני ${diffMinutes} דקות`
-  if (diffHours < 24) return `לפני ${diffHours} שעות`
-  if (diffDays === 1) return 'אתמול'
-  if (diffDays < 7) return `לפני ${diffDays} ימים`
-  if (diffDays < 30) return `לפני ${Math.floor(diffDays / 7)} שבועות`
-  if (diffDays < 365) return `לפני ${Math.floor(diffDays / 30)} חודשים`
-  return `לפני ${Math.floor(diffDays / 365)} שנים`
+  const s = RELATIVE_DATE_STRINGS[locale]
+
+  if (diffMinutes < 1) return s.now
+  if (diffMinutes < 60) return s.minutesAgo(diffMinutes)
+  if (diffHours < 24) return s.hoursAgo(diffHours)
+  if (diffDays === 1) return s.yesterday
+  if (diffDays < 7) return s.daysAgo(diffDays)
+  if (diffDays < 30) return s.weeksAgo(Math.floor(diffDays / 7))
+  if (diffDays < 365) return s.monthsAgo(Math.floor(diffDays / 30))
+  return s.yearsAgo(Math.floor(diffDays / 365))
 }
 
 // ──────────────────────────────────────────────────────────────
-// Absolute date helpers (Israeli convention: DD/MM/YYYY)
+// Absolute date helpers — Asia/Jerusalem timezone always
+// (the platform is Israeli, the upload timestamp is part of the
+// song's copyright record, and that record IS in Israeli civil time
+// regardless of where the viewer is). Display LOCALE flips:
+// `he-IL` for Hebrew users (DD.MM.YYYY) and `en-GB` for English
+// users (DD/MM/YYYY — same date order, Western numerals, English
+// month names where applicable). We deliberately don't use `en-US`
+// (MM/DD/YYYY) because the audience is Israeli; even when the UI
+// is English, the conventions surrounding the date should match
+// the country the platform serves (UK / EU format).
 //
-// Used for the visible, system-generated UPLOAD DATE on song pages —
-// the relative "לפני 3 ימים" form is friendly but ambiguous about
-// the actual day, and the upload date is part of the song's
-// copyright-proof record so it deserves a precise rendering too.
-// Both helpers use `he-IL` locale + the Asia/Jerusalem timezone so
-// the date a user sees matches the date in the Israeli civil sense
-// regardless of where the browser is.
+// v0.11.58 — both helpers now accept an optional `locale` param
+// (defaults to 'he' for backward-compat). The function names keep
+// the `IL` suffix because the *timezone* is the IL bit, not the
+// locale tag.
 // ──────────────────────────────────────────────────────────────
 
-export function formatAbsoluteDateIL(dateString: string): string {
+const ABSOLUTE_DATE_LOCALE_TAG: Record<'he' | 'en', string> = {
+  he: 'he-IL',
+  en: 'en-GB',
+}
+
+export function formatAbsoluteDateIL(dateString: string, locale: 'he' | 'en' = 'he'): string {
   const date = new Date(dateString)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('he-IL', {
+  return new Intl.DateTimeFormat(ABSOLUTE_DATE_LOCALE_TAG[locale], {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -59,10 +103,10 @@ export function formatAbsoluteDateIL(dateString: string): string {
   }).format(date)
 }
 
-export function formatAbsoluteDateTimeIL(dateString: string): string {
+export function formatAbsoluteDateTimeIL(dateString: string, locale: 'he' | 'en' = 'he'): string {
   const date = new Date(dateString)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('he-IL', {
+  return new Intl.DateTimeFormat(ABSOLUTE_DATE_LOCALE_TAG[locale], {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

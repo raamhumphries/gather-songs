@@ -34,6 +34,7 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import { Plus, Check, Loader2, Users } from 'lucide-react'
 import type { CreatorTeamWithMembers } from '@/t/database'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface AddToTeamMenuProps {
   /** The creator being added/removed. */
@@ -63,6 +64,10 @@ export function AddToTeamMenu({
   onCreateTeamAndAdd,
   anchorRect,
 }: AddToTeamMenuProps) {
+  // v0.11.58 — all visible labels + aria-labels + error messages routed
+  // through the dictionary. `{name}`/`{role}` interpolation is done at
+  // call site via `.replace()`.
+  const { t } = useTranslation()
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const newTeamInputRef = useRef<HTMLInputElement | null>(null)
   // Refs to each focusable menuitem in DOM order. Used by the arrow-key
@@ -143,7 +148,7 @@ export function AddToTeamMenu({
       }
       onClose()
     } catch (e) {
-      setError((e as Error).message || 'אירעה שגיאה בעת עדכון הצוות')
+      setError((e as Error).message || t('teammenu.error_update'))
     } finally {
       setBusyTeamId(null)
     }
@@ -153,11 +158,11 @@ export function AddToTeamMenu({
     e.preventDefault()
     const trimmed = newTeamName.trim()
     if (!trimmed) {
-      setError('הזינ/י שם לצוות החדש')
+      setError(t('teammenu.error_name_missing'))
       return
     }
     if (trimmed.length > 60) {
-      setError('שם הצוות ארוך מדי (עד 60 תווים)')
+      setError(t('teammenu.error_name_long'))
       return
     }
     setIsCreating(true)
@@ -166,7 +171,7 @@ export function AddToTeamMenu({
       await onCreateTeamAndAdd(trimmed, creatorId)
       onClose()
     } catch (err) {
-      setError((err as Error).message || 'אירעה שגיאה ביצירת הצוות')
+      setError((err as Error).message || t('teammenu.error_create_fb'))
     } finally {
       setIsCreating(false)
     }
@@ -247,7 +252,7 @@ export function AddToTeamMenu({
       style={menuStyle}
     >
       <div id={titleId} className="px-1 pb-2 border-b border-white/10">
-        <p className="text-xs text-white/65">הוספה לצוות</p>
+        <p className="text-xs text-white/65">{t('teammenu.add_short')}</p>
         <p className="text-sm font-semibold text-white truncate">{creatorName}</p>
       </div>
 
@@ -258,7 +263,7 @@ export function AddToTeamMenu({
         {teams.length === 0 ? (
           <div className="px-2 py-3 text-center text-xs text-white/65" role="none">
             <Users className="w-5 h-5 mx-auto mb-1.5 opacity-60" aria-hidden="true" />
-            עדיין אין לך צוותים. צור/י צוות חדש למטה.
+            {t('teammenu.empty_create_hint')}
           </div>
         ) : (
           teams.map((team, idx) => {
@@ -275,15 +280,17 @@ export function AddToTeamMenu({
                 onClick={() => handleToggleTeam(team)}
                 onFocus={() => setFocusedIndex(idx)}
                 disabled={!!busyTeamId}
-                className={`w-full text-right flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors border ${
+                className={`w-full text-start flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors border ${
                   isMember
                     ? 'bg-cyan-400/10 border-cyan-400/30 text-cyan-100 hover:bg-cyan-400/15'
                     : 'bg-white/[0.03] border-white/5 text-white/85 hover:bg-white/[0.07] hover:text-white'
                 } disabled:opacity-50 disabled:cursor-not-allowed`}
                 aria-label={
-                  isMember
-                    ? `${team.name} — חבר בצוות. הקש Enter כדי להסיר את ${creatorName}.`
-                    : `${team.name} — לא בצוות. הקש Enter כדי להוסיף את ${creatorName}.`
+                  (isMember
+                    ? t('teammenu.member_added_aria')
+                    : t('teammenu.member_absent_aria'))
+                    .replace('{role}', team.name)
+                    .replace('{name}', creatorName)
                 }
               >
                 <span
@@ -316,7 +323,7 @@ export function AddToTeamMenu({
         {showNewTeamInput ? (
           <form onSubmit={handleCreateTeam} className="space-y-2">
             <label htmlFor={`${baseId}-new-team`} className="block text-[11px] text-white/65">
-              שם הצוות החדש
+              {t('teammenu.new_name_label')}
             </label>
             <input
               id={`${baseId}-new-team`}
@@ -324,7 +331,7 @@ export function AddToTeamMenu({
               type="text"
               value={newTeamName}
               onChange={(e) => setNewTeamName(e.target.value)}
-              placeholder="לדוגמה: להקה ראשית"
+              placeholder={t('teammenu.new_name_placeholder')}
               maxLength={60}
               disabled={isCreating}
               className="input-glass text-sm py-2"
@@ -338,12 +345,12 @@ export function AddToTeamMenu({
                 {isCreating ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    יוצר...
+                    {t('teammenu.creating')}
                   </>
                 ) : (
                   <>
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    צור והוסף
+                    {t('teammenu.create_and_add')}
                   </>
                 )}
               </button>
@@ -357,7 +364,7 @@ export function AddToTeamMenu({
                 disabled={isCreating}
                 className="btn-ghost text-xs py-2 px-3"
               >
-                ביטול
+                {t('teammenu.new_team_cancel')}
               </button>
             </div>
           </form>
@@ -372,7 +379,7 @@ export function AddToTeamMenu({
             className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-violet-200 hover:text-violet-100 bg-violet-400/5 hover:bg-violet-400/10 border border-violet-400/20 hover:border-violet-400/40 transition-colors"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>צוות חדש</span>
+            <span>{t('teammenu.new_team')}</span>
           </button>
         )}
       </div>

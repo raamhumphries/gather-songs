@@ -6,6 +6,8 @@ import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
+import { getServerT } from '@/i18n/serverT'
+import { localizeRole } from '@/lib/constants'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
@@ -60,6 +62,9 @@ export default async function ProfilePage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  // v0.11.58 — all visible strings localized + locale used to localize
+  // each expertise / looking-for tag via `localizeRole()`.
+  const { t, locale } = await getServerT()
 
   // ── Fetch profile + tags ────────────────────────────────────────────
   const { data: profile } = await supabase
@@ -162,7 +167,7 @@ export default async function ProfilePage({ params }: PageProps) {
               {isOwnProfile && (
                 <Link href={`/pro/${profile.username}/edit`} className="btn-ghost flex items-center gap-2 text-sm">
                   <Edit className="w-4 h-4" />
-                  עריכה
+                  {t('profile.edit_short')}
                 </Link>
               )}
             </div>
@@ -174,8 +179,8 @@ export default async function ProfilePage({ params }: PageProps) {
                 className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-white transition-colors"
                 title={
                   reviewCount > 0
-                    ? `ממוצע דירוג היוצר/ת על בסיס ${reviewCount} ביקורות`
-                    : 'אין עדיין ביקורות על היוצר/ת'
+                    ? t('profile.review_title_with').replace('{count}', String(reviewCount))
+                    : t('profile.review_title_none')
                 }
               >
                 <span className="flex items-center gap-0.5" dir="ltr">
@@ -185,7 +190,7 @@ export default async function ProfilePage({ params }: PageProps) {
                   {avgReview !== null ? avgReview.toFixed(1) : '—'}
                 </span>
                 <span className="text-white/60 text-xs">
-                  ({reviewCount} {reviewCount === 1 ? 'ביקורת' : 'ביקורות'})
+                  ({(reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many')).replace('{n}', String(reviewCount))})
                 </span>
               </a>
             </div>
@@ -203,16 +208,16 @@ export default async function ProfilePage({ params }: PageProps) {
             <div className="mt-4 space-y-2">
               {expertiseTags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {expertiseTags.map((t) => (
-                    <span key={t} className="badge bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{t}</span>
+                  {expertiseTags.map((tag) => (
+                    <span key={tag} className="badge bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{localizeRole(tag, locale)}</span>
                   ))}
                 </div>
               )}
               {lookingForTags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  <span className="text-xs text-white/55">מחפש:</span>
-                  {lookingForTags.map((t) => (
-                    <span key={t} className="badge bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
+                  <span className="text-xs text-white/55">{t('profile.looking_for_label')}</span>
+                  {lookingForTags.map((tag) => (
+                    <span key={tag} className="badge bg-violet-400/10 text-violet-300 border-violet-400/20">{localizeRole(tag, locale)}</span>
                   ))}
                 </div>
               )}
@@ -225,12 +230,12 @@ export default async function ProfilePage({ params }: PageProps) {
       <div className="mb-8">
         <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
           <Music2 className="w-5 h-5 text-cyan-400" />
-          שירים ({songs?.length ?? 0})
+          {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}
         </h2>
         <SongGrid
           songs={songs ?? []}
           currentUserId={user?.id}
-          emptyMessage="אין שירים ציבוריים עדיין"
+          emptyMessage={t('profile.songs_empty')}
         />
       </div>
 

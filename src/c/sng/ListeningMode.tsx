@@ -84,11 +84,21 @@ import {
   LISTENING_SOURCE_EMPTY_MESSAGES,
   MEDIA_SOURCE_TOOLTIPS,
   SPOTIFY_PREVIEW_NOTICE,
+  localizeGenre,
+  localizeReadiness,
+  localizeListeningSourceLabel,
+  localizeListeningSourceShortLabel,
+  localizeListeningSourceDescription,
+  localizeListeningSourceEmpty,
+  localizeListeningGuestBlock,
+  localizeMediaSourceTooltip,
+  localizeSpotifyPreviewNotice,
   type ListeningSource,
 } from '@/lib/constants'
 import { cn, formatDuration, shuffle } from '@/lib/utils'
 import { resolveSource, isPlayable, type ResolvedSource } from '@/lib/media/resolveSource'
 import { useMediaController } from '@/lib/media/useMediaController'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile, ReadinessType } from '@/t/database'
 
 // ─── Component ─────────────────────────────────────────────
@@ -118,6 +128,16 @@ export function ListeningMode({
   currentUserId,
   onClose,
 }: ListeningModeProps) {
+  // v0.11.58 — every visible label + every aria-label + status copy
+  // routed through the dictionary. The source-picker labels + tooltips
+  // + empty messages + the Spotify-preview banner + the
+  // media-source-unavailable tooltip all derive from the
+  // `localizeListening*` / `localizeMediaSourceTooltip` /
+  // `localizeSpotifyPreviewNotice` helpers in `lib/constants.ts` so the
+  // text flips per locale even though the underlying enum/source value
+  // is the canonical English code.
+  const { t, locale } = useTranslation()
+
   // ── State ──────────────────────────────────────────────
   const [source, setSource] = useState<ListeningSource>('current')
   const [genreFilter, setGenreFilter] = useState<string>('')
@@ -319,7 +339,7 @@ export function ListeningMode({
       } catch (e) {
         if (cancelled) return
         const msg =
-          e instanceof Error ? e.message : 'שגיאה בטעינת השירים'
+          e instanceof Error ? e.message : t('listening.err_load')
         setSourceError(msg)
         setPoolBySource((prev) => ({ ...prev, [source]: [] }))
       } finally {
@@ -429,6 +449,19 @@ export function ListeningMode({
     setToast({ msg, ts: Date.now() })
   }, [])
 
+  // v0.11.58 — localized error sentences threaded into the media
+  // controller. `useMemo` so the object identity is stable per locale,
+  // matching the hook's `useEffect(..., [opts.errorMessages])` dep.
+  const mediaErrorMessages = useMemo(() => ({
+    notReady:           t('media.err_not_ready'),
+    noAudioUrl:         t('media.err_no_audio_url'),
+    youtubeUnavailable: t('media.err_youtube_unavail'),
+    youtubeLoadFailed:  t('media.err_youtube_load'),
+    spotifyUnavailable: t('media.err_spotify_unavail'),
+    spotifyLoadFailed:  t('media.err_spotify_load'),
+    audioFileFailed:    t('media.err_audio_file'),
+  }), [t])
+
   const { play, pause, seek, isPlaying, currentTime, duration, isLoading } =
     useMediaController(resolvedSource, {
       audioRef,
@@ -436,6 +469,7 @@ export function ListeningMode({
       spotifyMountRef,
       onEnded:           handleEnded,
       onError:           handleError,
+      errorMessages:     mediaErrorMessages,
       volume,
       muted,
       hasUserInteracted,
@@ -506,11 +540,11 @@ export function ListeningMode({
             'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
             'border-cyan-400/30 bg-cyan-400/5 text-white/55 hover:text-cyan-300 hover:border-cyan-400/60',
           )}
-          title={LISTENING_SOURCE_DESCRIPTIONS[s] + ' — דורש התחברות.'}
+          title={localizeListeningSourceDescription(s, locale) + t('listening.source_signin_suffix')}
         >
           <Icon className="w-3.5 h-3.5" />
-          {LISTENING_SOURCE_SHORT_LABELS[s]}
-          <span className="text-[10px] text-cyan-300/70">(התחברות)</span>
+          {localizeListeningSourceShortLabel(s, locale)}
+          <span className="text-[10px] text-cyan-300/70">{t('listening.signin_marker')}</span>
         </Link>
       )
     }
@@ -525,10 +559,10 @@ export function ListeningMode({
             : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:border-white/30',
         )}
         aria-pressed={active}
-        title={LISTENING_SOURCE_DESCRIPTIONS[s]}
+        title={localizeListeningSourceDescription(s, locale)}
       >
         <Icon className="w-3.5 h-3.5" />
-        {LISTENING_SOURCE_SHORT_LABELS[s]}
+        {localizeListeningSourceShortLabel(s, locale)}
       </button>
     )
   }
@@ -561,7 +595,7 @@ export function ListeningMode({
           : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
       )}
     >
-      {READINESS_LABELS[k]}
+      {localizeReadiness(k, locale)}
     </button>
   )
 
@@ -572,7 +606,7 @@ export function ListeningMode({
     personalSourceBlocked
       ? null
       : songCount === 0
-        ? LISTENING_SOURCE_EMPTY_MESSAGES[source]
+        ? localizeListeningSourceEmpty(source, locale)
         : null
 
   // For the source badge and conditional UI bits.
@@ -588,7 +622,7 @@ export function ListeningMode({
     <div
       className="fixed bottom-0 left-0 right-0 z-40 px-2 sm:px-4 pb-2 sm:pb-4 pointer-events-none"
       role="region"
-      aria-label="מצב האזנה"
+      aria-label={t('listening.mode_aria')}
     >
       {/* Native audio element. Hidden — its UI is rendered by our chrome below.
           The `src` attribute is bound through the controller via audioRef. */}
@@ -665,8 +699,8 @@ export function ListeningMode({
                   <Link
                     href={`/songs/${currentSong.id}`}
                     className="hidden sm:inline-flex text-white/60 hover:text-cyan-300 transition-colors"
-                    title="פתח את דף השיר"
-                    aria-label="פתח את דף השיר"
+                    title={t('listening.open_song_title')}
+                    aria-label={t('listening.open_song_title')}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
@@ -680,7 +714,7 @@ export function ListeningMode({
                         sourceLabel === 'YouTube' && 'bg-red-400/10 border-red-400/40 text-red-200',
                         sourceLabel === 'Spotify' && 'bg-lime-400/10 border-lime-400/40 text-lime-200',
                       )}
-                      title={MEDIA_SOURCE_TOOLTIPS[sourceLabel]}
+                      title={localizeMediaSourceTooltip(sourceLabel, locale)}
                     >
                       {sourceLabel}
                     </span>
@@ -690,7 +724,7 @@ export function ListeningMode({
                   <span className="truncate">
                     {currentSong.profiles?.display_name ||
                       currentSong.profiles?.username ||
-                      'יוצר/ת'}
+                      t('listening.creator_fallback')}
                   </span>
                   {currentSong.genre && (
                     <>
@@ -702,7 +736,7 @@ export function ListeningMode({
                     <>
                       <span className="text-white/55 hidden sm:inline">·</span>
                       <span className="hidden sm:inline truncate">
-                        {READINESS_LABELS[currentSong.readiness]}
+                        {localizeReadiness(currentSong.readiness, locale)}
                       </span>
                     </>
                   )}
@@ -711,12 +745,12 @@ export function ListeningMode({
             ) : (
               <div className="text-sm text-white/55 truncate">
                 {loadingSource
-                  ? 'טוען מאגר שירים…'
+                  ? t('listening.loading_library')
                   : resolving
-                    ? 'מכין את השיר…'
+                    ? t('listening.preparing_song')
                     : sourceError
                       ? sourceError
-                      : 'אין שיר בתור — בחר/י מקור או בטל סינון.'}
+                      : t('listening.no_song')}
               </div>
             )}
           </div>
@@ -728,8 +762,8 @@ export function ListeningMode({
               onClick={prev}
               disabled={songCount === 0}
               className="text-white/55 hover:text-white disabled:opacity-30 disabled:hover:text-white/55 transition-colors p-1.5"
-              aria-label="שיר קודם"
-              title="שיר קודם"
+              aria-label={t('listening.prev_aria')}
+              title={t('listening.prev_aria')}
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -743,8 +777,8 @@ export function ListeningMode({
                   ? 'bg-cyan-400 text-black shadow-[0_0_22px_rgba(0,229,255,0.45)] hover:brightness-110'
                   : 'bg-white/10 text-white/55',
               )}
-              aria-label={isPlaying ? 'השהה' : 'נגן'}
-              title={isPlaying ? 'השהה' : 'נגן'}
+              aria-label={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
+              title={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
             >
               {(resolving || isLoading) ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -759,8 +793,8 @@ export function ListeningMode({
               onClick={next}
               disabled={songCount === 0}
               className="text-white/55 hover:text-white disabled:opacity-30 disabled:hover:text-white/55 transition-colors p-1.5"
-              aria-label="שיר הבא"
-              title="שיר הבא"
+              aria-label={t('listening.next_aria')}
+              title={t('listening.next_aria')}
             >
               <SkipForward className="w-4 h-4" />
             </button>
@@ -769,8 +803,8 @@ export function ListeningMode({
               onClick={reshuffle}
               disabled={songCount <= 1}
               className="hidden sm:inline-flex text-white/55 hover:text-violet-300 disabled:opacity-30 disabled:hover:text-white/55 transition-colors p-1.5"
-              aria-label="ערבל מחדש"
-              title="ערבל מחדש את התור"
+              aria-label={t('listening.shuffle_aria')}
+              title={t('listening.shuffle_title')}
             >
               <Shuffle className="w-4 h-4" />
             </button>
@@ -785,9 +819,9 @@ export function ListeningMode({
               type="button"
               onClick={() => setExpanded((v) => !v)}
               className="text-white/55 hover:text-white transition-colors p-1.5"
-              aria-label={expanded ? 'מזער נגן' : 'הרחב נגן'}
+              aria-label={expanded ? t('listening.minimize_aria') : t('listening.expand_aria')}
               aria-expanded={expanded}
-              title={expanded ? 'מזער את הנגן' : 'הרחב את הנגן'}
+              title={expanded ? t('listening.minimize_title') : t('listening.expand_title')}
             >
               {expanded ? (
                 <ChevronDown className="w-4 h-4" />
@@ -799,8 +833,8 @@ export function ListeningMode({
               type="button"
               onClick={onClose}
               className="text-white/55 hover:text-red-400 transition-colors p-1.5"
-              aria-label="סגור מצב האזנה"
-              title="סגור מצב האזנה"
+              aria-label={t('listening.close_aria')}
+              title={t('listening.close_title')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -821,7 +855,7 @@ export function ListeningMode({
                 step={0.1}
                 value={currentTime}
                 onChange={onSeekRange}
-                aria-label="מיקום בשיר"
+                aria-label={t('listening.position_aria')}
                 className="flex-1 h-1 appearance-none bg-white/10 rounded-full cursor-pointer
                   [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3
                   [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-cyan-400
@@ -865,7 +899,7 @@ export function ListeningMode({
                 ? { background: 'rgba(0,0,0,0.40)' }
                 : { width: 1, height: 1 }
             }
-            aria-label="נגן Spotify"
+            aria-label={t('listening.spotify_player_aria')}
           />
           {activeDriver === 'spotify' && (
             <div
@@ -873,7 +907,7 @@ export function ListeningMode({
               role="note"
             >
               <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-              <span>{SPOTIFY_PREVIEW_NOTICE}</span>
+              <span>{localizeSpotifyPreviewNotice(locale)}</span>
             </div>
           )}
         </div>
@@ -916,7 +950,7 @@ export function ListeningMode({
                     ? { width: 240, height: 135, background: '#000' }
                     : { width: 1, height: 1 }
                 }
-                aria-label="נגן YouTube"
+                aria-label={t('listening.youtube_player_aria')}
               />
             </div>
           )
@@ -930,10 +964,10 @@ export function ListeningMode({
               onClick={() => setShowVideo((v) => !v)}
               className="inline-flex items-center gap-1.5 text-[11px] text-white/55 hover:text-white transition-colors px-2 py-1 rounded-md border border-white/10 hover:border-white/30"
               aria-pressed={showVideo}
-              title={showVideo ? 'הסתר את הוידאו' : 'הצג את הוידאו'}
+              title={showVideo ? t('listening.video_hide_title') : t('listening.video_show_title')}
             >
               {showVideo ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              {showVideo ? 'הסתר וידאו' : 'הצג וידאו'}
+              {showVideo ? t('listening.video_hide_btn') : t('listening.video_show_btn')}
             </button>
           </div>
         )}
@@ -947,7 +981,7 @@ export function ListeningMode({
             {/* Sources */}
             <div>
               <p className="text-[11px] text-white/65 mb-1.5 font-medium">
-                מקור התור
+                {t('listening.queue_source_heading')}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <SourceChip s="current" />
@@ -956,14 +990,14 @@ export function ListeningMode({
                 <SourceChip s="recommended" />
               </div>
               <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
-                {LISTENING_SOURCE_DESCRIPTIONS[source]}
+                {localizeListeningSourceDescription(source, locale)}
               </p>
             </div>
 
             {/* Personal source blocked → GuestPrompt */}
             {personalSourceBlocked && (
               <GuestPrompt
-                action='להאזין למקור אישי כמו "השמורים שלי" או "מומלץ עבורי"'
+                action={t('listening.guest_action')}
                 variant="banner"
               />
             )}
@@ -991,10 +1025,10 @@ export function ListeningMode({
                   aria-expanded={filtersOpen}
                 >
                   <ListFilter className="w-3.5 h-3.5" />
-                  סינון נוסף
+                  {t('listening.filter_more')}
                   {(genreFilter || readinessFilter) && (
                     <span className="text-[10px] bg-cyan-400/20 text-cyan-300 border border-cyan-400/40 rounded-full px-2 py-0.5">
-                      {[genreFilter, readinessFilter && READINESS_LABELS[readinessFilter]]
+                      {[genreFilter, readinessFilter && localizeReadiness(readinessFilter, locale)]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -1007,7 +1041,7 @@ export function ListeningMode({
                     type="button"
                     onClick={() => setMuted((m) => !m)}
                     className="text-white/55 hover:text-white transition-colors p-1"
-                    aria-label={muted ? 'בטל השתקה' : 'השתק'}
+                    aria-label={muted ? t('listening.unmute_aria') : t('listening.mute_aria')}
                   >
                     {muted ? (
                       <VolumeX className="w-3.5 h-3.5" />
@@ -1022,7 +1056,7 @@ export function ListeningMode({
                     step={0.01}
                     value={volume}
                     onChange={(e) => setVolume(Number(e.target.value))}
-                    aria-label="עוצמת קול"
+                    aria-label={t('listening.volume_aria')}
                     className="w-20 h-1 appearance-none bg-white/10 rounded-full cursor-pointer
                       [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5
                       [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:bg-white
@@ -1036,7 +1070,7 @@ export function ListeningMode({
             {filtersOpen && !personalSourceBlocked && (
               <div className="space-y-2.5 pt-1">
                 <div>
-                  <p className="text-[11px] text-white/65 mb-1.5">ז&apos;אנר</p>
+                  <p className="text-[11px] text-white/65 mb-1.5">{t('listening.genre_label')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -1048,7 +1082,7 @@ export function ListeningMode({
                           : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
                       )}
                     >
-                      הכל
+                      {t('listening.all')}
                     </button>
                     {GENRES.map((g) => (
                       <GenreChip key={g} g={g} />
@@ -1056,7 +1090,7 @@ export function ListeningMode({
                   </div>
                 </div>
                 <div>
-                  <p className="text-[11px] text-white/65 mb-1.5">שלב הפקה</p>
+                  <p className="text-[11px] text-white/65 mb-1.5">{t('listening.readiness_label')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -1068,7 +1102,7 @@ export function ListeningMode({
                           : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
                       )}
                     >
-                      הכל
+                      {t('listening.all')}
                     </button>
                     {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => (
                       <ReadinessChip key={k} k={k} />
@@ -1082,7 +1116,7 @@ export function ListeningMode({
             {loadingSource ? (
               <div className="text-xs text-white/50 inline-flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                טוען מאגר שירים…
+                {t('listening.loading_library_short')}
               </div>
             ) : emptyMessage ? (
               <div
@@ -1099,13 +1133,13 @@ export function ListeningMode({
                 <div className="inline-flex items-center gap-1.5">
                   <Music2 className="w-3.5 h-3.5" />
                   <span>
-                    בתור: <span className="text-white/80 font-semibold">{songCount}</span> שירים
+                    <span dangerouslySetInnerHTML={{ __html: t('listening.queue_size').replace('{count}', String(songCount)) }} />
                   </span>
                   {currentSong && (
                     <>
                       <span className="text-white/55 mx-1">·</span>
                       <span>
-                        כעת מתנגן{' '}
+                        {t('listening.now_playing_label')}{' '}
                         <span className="text-cyan-300 font-semibold">
                           {currentIndex + 1}/{songCount}
                         </span>
@@ -1116,7 +1150,7 @@ export function ListeningMode({
                 <div className="inline-flex items-start gap-1.5 text-white/55">
                   <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <span className="text-[10px] leading-snug">
-                    מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).
+                    {t('listening.help_blurb')}
                   </span>
                 </div>
               </div>

@@ -4,17 +4,35 @@ import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { Upload, Link, Music2, X, Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
-import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS, FILE_LIMITS } from '@/lib/constants'
+import {
+  GENRES,
+  SONG_TYPE_LABELS,
+  READINESS_LABELS,
+  CONTRACT_LABELS,
+  FILE_LIMITS,
+  localizeGenre,
+  localizeSongType,
+  localizeReadiness,
+  localizeContractLabel,
+} from '@/lib/constants'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { generateStoragePath, normalizeSunoEmbedInput } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface UploadSongFormProps {
   userId: string
 }
 
 export function UploadSongForm({ userId }: UploadSongFormProps) {
+  // v0.11.58 — all visible strings + every aria-label + Suno help body
+  // routed through the dictionary. The select options for song_type /
+  // readiness / contract / genre render via `localize*()` helpers so
+  // they swap between Hebrew and English without changing the underlying
+  // VALUE that goes into Supabase (the option `value=` attribute stays
+  // the canonical enum code or Hebrew genre string).
+  const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = createClient()
 
@@ -86,13 +104,13 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     
     // Validate file size (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setError('קובץ התמונה גדול מדי (מקסימום 5MB)')
+      setError(t('upload.err_cover_too_big'))
       return
     }
     
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      setError('יש להעלות קובץ תמונה בלבד')
+      setError(t('upload.err_cover_not_image'))
       return
     }
     
@@ -106,13 +124,13 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
     // Validate file size (20MB per platform rules)
     if (file.size > FILE_LIMITS.AUDIO_MAX_BYTES) {
-      setError(`קובץ האודיו גדול מדי (מקסימום ${FILE_LIMITS.AUDIO_MAX_MB}MB)`)
+      setError(t('upload.err_audio_too_big').replace('{mb}', String(FILE_LIMITS.AUDIO_MAX_MB)))
       return
     }
 
     // Validate file type
     if (!file.type.startsWith('audio/')) {
-      setError('יש להעלות קובץ אודיו בלבד')
+      setError(t('upload.err_audio_not_audio'))
       return
     }
 
@@ -122,7 +140,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
   async function submit() {
     if (!form.title.trim()) {
-      setError('שם השיר הוא שדה חובה')
+      setError(t('upload.err_title_required'))
       return
     }
 
@@ -145,7 +163,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             ignoreDuplicates: true,
           })
         if (profileError) {
-          throw new Error(`נכשל ביצירת פרופיל משתמש: ${profileError.message}. אנא נסה להתחבר מחדש.`)
+          throw new Error(t('upload.err_profile_create').replace('{message}', profileError.message))
         }
       }
 
@@ -157,7 +175,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           .from('song-covers')
           .upload(path, coverFile, { upsert: true })
         if (uploadError) {
-          throw new Error(`שגיאה בהעלאת תמונת הכיסוי: ${uploadError.message}`)
+          throw new Error(t('upload.err_cover_upload').replace('{message}', uploadError.message))
         }
         const { data: urlData } = supabase.storage.from('song-covers').getPublicUrl(path)
         cover_url = urlData.publicUrl
@@ -186,10 +204,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
         .single()) as { data: { id: string } | null; error: { message: string } | null }
 
       if (songError) {
-        throw new Error(`שגיאה ביצירת השיר: ${songError.message}`)
+        throw new Error(t('upload.err_song_create').replace('{message}', songError.message))
       }
       if (!song?.id) {
-        throw new Error('נכשל ביצירת השיר — לא התקבל מזהה שיר')
+        throw new Error(t('upload.err_song_no_id'))
       }
 
       // Step 3: Upload audio file if provided (non-fatal if it fails).
@@ -220,7 +238,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
       router.push(`/songs/${song.id}`)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'אירעה שגיאה לא צפויה. אנא נסה שוב.')
+      setError(e instanceof Error ? e.message : t('upload.err_unexpected'))
     } finally {
       setLoading(false)
     }
@@ -260,7 +278,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           aria-live="assertive"
           className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400 text-sm"
         >
-          <p className="font-semibold mb-1">שגיאה:</p>
+          <p className="font-semibold mb-1">{t('upload.error_label')}</p>
           <p>{error}</p>
         </div>
       )}
@@ -268,18 +286,18 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       {/* Step 1: Basic Info */}
       {step === 1 && (
         <div className="glass rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">פרטי השיר</h2>
+          <h2 className="text-lg font-semibold text-white">{t('upload.step1_heading')}</h2>
 
           <div>
             <label htmlFor={id.title} className="block text-sm text-white/65 mb-1">
-              שם השיר <span aria-hidden="true">*</span>
-              <span className="sr-only">(חובה)</span>
+              {t('upload.field_title_short')} <span aria-hidden="true">*</span>
+              <span className="sr-only">{t('upload.required_marker')}</span>
             </label>
             <input
               id={id.title}
               value={form.title}
               onChange={(e) => set('title', e.target.value)}
-              placeholder="שם השיר..."
+              placeholder={t('upload.field_title_ph')}
               required
               aria-required="true"
               aria-invalid={!!error && !form.title.trim()}
@@ -288,94 +306,94 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           </div>
 
           <div>
-            <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">תיאור</label>
+            <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">{t('upload.field_description_short')}</label>
             <textarea
               id={id.description}
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
               rows={3}
-              placeholder="ספר על השיר..."
+              placeholder={t('upload.field_description_ph')}
               className={`${inputClass} resize-none`}
             />
           </div>
 
           <div>
-            <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">מילות השיר</label>
+            <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">{t('upload.field_lyrics_short')}</label>
             <textarea
               id={id.lyrics}
               value={form.lyrics}
               onChange={(e) => set('lyrics', e.target.value)}
               rows={6}
-              placeholder="כתוב או הדבק כאן את מילות השיר (לא חובה)..."
+              placeholder={t('upload.field_lyrics_ph')}
               aria-describedby={id.lyricsHelp}
               className={`${inputClass} resize-none`}
               dir="rtl"
             />
             <p id={id.lyricsHelp} className="text-xs text-white/65 mt-1">
-              המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.
+              {t('upload.lyrics_help_full')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">סוג שיר</label>
+              <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">{t('upload.field_song_type_short')}</label>
               <select id={id.songType} value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
-                {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {(Object.keys(SONG_TYPE_LABELS) as SongType[]).map((k) => <option key={k} value={k}>{localizeSongType(k, locale)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">ז&apos;אנר</label>
+              <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">{t('upload.field_genre_short')}</label>
               <select id={id.genre} value={form.genre} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
-                <option value="">בחר ז&apos;אנר</option>
-                {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+                <option value="">{t('upload.genre_pick')}</option>
+                {GENRES.map((g) => <option key={g} value={g}>{localizeGenre(g, locale)}</option>)}
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">שלב הפקה</label>
+              <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('upload.field_readiness_short')}</label>
               <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
-                {Object.entries(READINESS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">סוג חוזה</label>
+              <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('upload.field_contract_short')}</label>
               <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
-                {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
               </select>
             </div>
           </div>
 
           {/* Tags */}
           <div>
-            <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">תגיות</label>
+            <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">{t('upload.field_tags_short')}</label>
             <div className="flex gap-2 mb-2">
               <input
                 id={id.tagInput}
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                placeholder="הוסף תגית..."
+                placeholder={t('upload.tag_add_ph')}
                 className="input-glass flex-1"
               />
               <button
                 type="button"
                 onClick={addTag}
-                aria-label="הוסף תגית"
+                aria-label={t('upload.tag_add_aria')}
                 className="btn-ghost p-2"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="flex flex-wrap gap-2" role="list" aria-label="תגיות שנבחרו">
-              {tags.map((t) => (
-                <span key={t} className="badge flex items-center gap-1" role="listitem">
-                  {t}
+            <div className="flex flex-wrap gap-2" role="list" aria-label={t('upload.tags_selected_aria')}>
+              {tags.map((tag) => (
+                <span key={tag} className="badge flex items-center gap-1" role="listitem">
+                  {tag}
                   <button
                     type="button"
-                    onClick={() => setTags(tags.filter((x) => x !== t))}
-                    aria-label={`הסר את התגית ${t}`}
+                    onClick={() => setTags(tags.filter((x) => x !== tag))}
+                    aria-label={t('upload.tag_remove_aria').replace('{tag}', tag)}
                     className="p-1 -m-1 rounded inline-flex items-center justify-center"
                   >
                     <X className="w-3 h-3" aria-hidden="true" />
@@ -393,21 +411,47 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 checked={form.is_public}
                 onChange={(e) => set('is_public', e.target.checked)}
                 className="sr-only peer"
-                aria-label={form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}
+                aria-label={form.is_public ? t('upload.toggle_public') : t('upload.toggle_private')}
               />
-              <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-5 peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
+              {/*
+                v0.11.58 — toggle switch is now direction-aware.
+                Previously the thumb used `after:right-0.5` (start
+                edge in RTL — top-right of the track when off) AND
+                `peer-checked:after:translate-x-5` (a +20px PHYSICAL
+                translate-x). That positive translate would move the
+                thumb 20px to the screen-right regardless of page
+                direction, which means in RTL the on-state thumb
+                rendered OFF the track to the right (the track is
+                only 40px wide and the thumb already sat with its
+                right edge 2px in from the right). The bug was
+                visible-by-careful-inspection in production; users
+                noticed the on-state was "missing" the thumb.
+
+                Fix: use the logical `after:start-0.5` for the off
+                position (= right-0.5 in RTL, left-0.5 in LTR) and
+                add an `rtl:` variant that flips the translate
+                direction. Net behaviour:
+                  • LTR off → thumb at left edge.
+                  • LTR on  → thumb slides right (translate-x +5).
+                  • RTL off → thumb at right edge.
+                  • RTL on  → thumb slides left (translate-x -5).
+                Both directions now slide the thumb TOWARD the
+                track's trailing edge when checked, which is the
+                universal on-state convention.
+              */}
+              <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5 peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
             </label>
-            <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
+            <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? t('upload.toggle_public') : t('upload.toggle_private')}</span>
           </div>
 
-          <button onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">הבא →</button>
+          <button onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">{t('upload.next_btn')}</button>
         </div>
       )}
 
       {/* Step 2: Media */}
       {step === 2 && (
         <div className="glass rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">מדיה</h2>
+          <h2 className="text-lg font-semibold text-white">{t('upload.step2_heading')}</h2>
 
           {/* Cover — the visible label intentionally wraps the dropzone:
               clicking anywhere in the dotted-border area opens the file
@@ -415,7 +459,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
               `hidden`) so it remains in the focus order for keyboard
               users; Tab lands on it and Space/Enter opens the picker. */}
           <div>
-            <label htmlFor={id.cover} className="block text-sm text-white/65 mb-2">תמונת כריכה</label>
+            <label htmlFor={id.cover} className="block text-sm text-white/65 mb-2">{t('upload.cover_section')}</label>
             <label
               htmlFor={id.cover}
               className={cn(
@@ -428,7 +472,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
               ) : (
                 <div className="py-8 text-center">
                   <Upload className="w-8 h-8 text-white/65 mx-auto mb-2" aria-hidden="true" />
-                  <p className="text-sm text-white/65">העלה תמונה (JPG, PNG, עד 5MB)</p>
+                  <p className="text-sm text-white/65">{t('upload.cover_upload_hint')}</p>
                 </div>
               )}
               <input
@@ -437,14 +481,14 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 accept="image/*"
                 onChange={handleCover}
                 className="sr-only"
-                aria-label="העלאת תמונת כריכה (JPG או PNG, עד 5MB)"
+                aria-label={t('upload.cover_input_aria')}
               />
             </label>
           </div>
 
           {/* Audio file */}
           <div>
-            <label htmlFor={id.audio} className="block text-sm text-white/65 mb-2">קובץ אודיו</label>
+            <label htmlFor={id.audio} className="block text-sm text-white/65 mb-2">{t('upload.audio_section')}</label>
             <label
               htmlFor={id.audio}
               className={cn(
@@ -457,7 +501,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 aria-hidden="true"
               />
               <span className="text-sm text-white/65 truncate">
-                {audioFile ? audioFile.name : `העלה MP3, WAV, FLAC (עד ${FILE_LIMITS.AUDIO_MAX_MB}MB)`}
+                {audioFile ? audioFile.name : t('upload.audio_upload_hint').replace('{mb}', String(FILE_LIMITS.AUDIO_MAX_MB))}
               </span>
               <input
                 id={id.audio}
@@ -465,7 +509,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                 accept="audio/*"
                 onChange={handleAudio}
                 className="sr-only"
-                aria-label={`העלאת קובץ אודיו (MP3, WAV, FLAC, עד ${FILE_LIMITS.AUDIO_MAX_MB}MB)`}
+                aria-label={t('upload.audio_input_aria').replace('{mb}', String(FILE_LIMITS.AUDIO_MAX_MB))}
               />
             </label>
           </div>
@@ -473,7 +517,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           {/* Or links */}
           <div className="relative flex items-center gap-4">
             <div className="flex-1 h-px bg-white/10" />
-            <span className="text-xs text-white/65">או לינקים</span>
+            <span className="text-xs text-white/65">{t('upload.or_links')}</span>
             <div className="flex-1 h-px bg-white/10" />
           </div>
 
@@ -527,27 +571,17 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             <div className="text-sm font-medium text-white/70 inline-flex items-center gap-1.5">
               <span lang="en">Suno</span>
               <HelpTooltip
-                label="הסבר על השדות של Suno"
-                text={
-                  'Suno מספקת לכל שיר שני קישורים שונים:\n' +
-                  '• קישור לעמוד השיר — לכפתור "פתח ב-Suno".\n' +
-                  '• קישור Embed — לנגן המוטמע בעמוד השיר אצלנו.\n' +
-                  'מומלץ להזין את שניהם.'
-                }
+                label={t('upload.suno_explain_aria')}
+                text={t('upload.suno_explain_body')}
               />
             </div>
 
             <div>
               <label htmlFor={id.suno} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
-                <span>קישור לעמוד השיר ב-<span lang="en">Suno</span></span>
+                <span>{t('upload.suno_page_field')}<span lang="en">Suno</span></span>
                 <HelpTooltip
-                  label="הסבר — קישור לעמוד השיר ב-Suno"
-                  text={
-                    'הקישור שמופיע בשורת הכתובת כשפתוח עמוד השיר באתר Suno.\n' +
-                    'משמש לכפתור "פתח את עמוד השיר ב-Suno" שמופיע מתחת לנגן בעמוד השיר אצלנו.\n\n' +
-                    'הערה: לחיצה על הלוגו של Suno בתוך הנגן עצמו מובילה תמיד לעמוד הראשי של Suno (זו ההתנהגות שלהם — אי אפשר לשנותה מבחוץ). הכפתור שמתחת לנגן הוא זה שמוביל לעמוד השיר הספציפי שלך.\n\n' +
-                    'דוגמה:\nhttps://suno.com/song/abcd1234-5678-…'
-                  }
+                  label={t('upload.suno_page_help_aria')}
+                  text={t('upload.suno_page_help_body')}
                 />
               </label>
               <div className="relative">
@@ -565,14 +599,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
 
             <div>
               <label htmlFor={id.sunoEmbed} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
-                <span>קישור Embed של <span lang="en">Suno</span></span>
+                <span>{t('upload.suno_embed_field')}<span lang="en">Suno</span></span>
                 <HelpTooltip
-                  label="הסבר — קישור Embed של Suno"
-                  text={
-                    'הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).\n' +
-                    'משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).\n\n' +
-                    'דוגמה:\nhttps://suno.com/embed/abcd1234-5678-…'
-                  }
+                  label={t('upload.suno_embed_help_aria')}
+                  text={t('upload.suno_embed_help_body')}
                 />
               </label>
               <div className="relative">
@@ -581,21 +611,21 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
                   id={id.sunoEmbed}
                   value={form.suno_embed_url}
                   onChange={(e) => set('suno_embed_url', e.target.value)}
-                  placeholder="https://suno.com/embed/... או הדבק/י את כל ה-<iframe …>"
+                  placeholder={t('upload.suno_embed_ph')}
                   aria-describedby={id.sunoEmbedHelp}
                   className={`${inputClass} pr-9`}
                   dir="ltr"
                 />
               </div>
               <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
-                ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
+                {t('upload.suno_embed_help_below')}
               </p>
             </div>
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => setStep(1)} className="btn-ghost flex-1">← חזור</button>
-            <button onClick={() => setStep(3)} className="btn-cyan flex-1">הבא →</button>
+            <button onClick={() => setStep(1)} className="btn-ghost flex-1">{t('upload.back_btn')}</button>
+            <button onClick={() => setStep(3)} className="btn-cyan flex-1">{t('upload.next_btn')}</button>
           </div>
         </div>
       )}
@@ -603,43 +633,43 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       {/* Step 3: Review */}
       {step === 3 && (
         <div className="glass rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">סקירה וסיום</h2>
+          <h2 className="text-lg font-semibold text-white">{t('upload.step3_heading')}</h2>
 
           <div className="space-y-2 text-sm">
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">שם</span>
+              <span className="text-white/50">{t('upload.review_name')}</span>
               <span className="text-white">{form.title}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">סוג</span>
-              <span className="text-white">{SONG_TYPE_LABELS[form.song_type] || form.song_type}</span>
+              <span className="text-white/50">{t('upload.review_type')}</span>
+              <span className="text-white">{localizeSongType(form.song_type, locale)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">ז'אנר</span>
+              <span className="text-white/50">{t('upload.review_genre')}</span>
               <span className="text-white">{form.genre || '—'}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">שלב הפקה</span>
-              <span className="text-white">{READINESS_LABELS[form.readiness] || form.readiness}</span>
+              <span className="text-white/50">{t('upload.review_readiness')}</span>
+              <span className="text-white">{localizeReadiness(form.readiness, locale)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">חוזה</span>
-              <span className="text-white">{CONTRACT_LABELS[form.contract_type] || form.contract_type}</span>
+              <span className="text-white/50">{t('upload.review_contract')}</span>
+              <span className="text-white">{localizeContractLabel(form.contract_type, locale)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/5">
-              <span className="text-white/50">קובץ אודיו</span>
+              <span className="text-white/50">{t('upload.review_audio')}</span>
               <span className="text-white">{audioFile ? '✓ ' + audioFile.name : '—'}</span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="text-white/50">פרסום</span>
-              <span className="text-white">{form.is_public ? 'ציבורי' : 'פרטי'}</span>
+              <span className="text-white/50">{t('upload.review_visibility')}</span>
+              <span className="text-white">{form.is_public ? t('upload.review_visibility_pub') : t('upload.review_visibility_priv')}</span>
             </div>
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => setStep(2)} className="btn-ghost flex-1">← חזור</button>
+            <button onClick={() => setStep(2)} className="btn-ghost flex-1">{t('upload.back_btn')}</button>
             <button onClick={submit} disabled={loading} className="btn-cyan flex-1">
-              {loading ? 'מעלה...' : '🎵 פרסם שיר'}
+              {loading ? t('upload.submitting') : t('upload.submit_btn')}
             </button>
           </div>
         </div>

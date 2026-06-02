@@ -2,6 +2,7 @@
 
 import { Search, MapPin, Loader2 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface SearchResult {
   display_name: string
@@ -15,6 +16,12 @@ interface MapSearchProps {
 }
 
 export function MapSearch({ onLocationSelect }: MapSearchProps) {
+  // v0.11.58 — placeholder routed through the dictionary, and the
+  // `Accept-Language` header on the Nominatim request now flips with the
+  // active locale so the autocomplete returns Hebrew names ("תל אביב")
+  // for Hebrew users and English transliterations ("Tel Aviv") for
+  // English users. The dataset is the same; only the labels swap.
+  const { t, locale } = useTranslation()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
   const [isSearching, setIsSearching] = useState(false)
@@ -53,7 +60,10 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
           }),
         {
           headers: {
-            'Accept-Language': 'he',
+            // Nominatim honors `Accept-Language` for the labels it
+            // returns. Hebrew users get "תל אביב"; English users get
+            // "Tel Aviv". The underlying coordinates are identical.
+            'Accept-Language': locale === 'he' ? 'he' : 'en',
           },
         }
       )
@@ -104,11 +114,22 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
   }
 
   return (
+    // v0.11.57 — outer wrapper stays at the PHYSICAL `top-4 right-4`
+    // corner of the map. Leaflet's built-in zoom controls
+    // (`zoomControl: true`, see CreatorMap init effect) live at
+    // top-left in BOTH directions (Leaflet does not auto-flip), so
+    // anchoring this search box on the opposite physical corner
+    // keeps the two overlays from overlapping regardless of language.
+    // Only the contents of the search box (icon position, input
+    // padding, dropdown text alignment) use logical properties.
     <div ref={wrapperRef} className="absolute top-4 right-4 z-[1000] w-80">
       <div className="relative">
         {/* Search Input */}
         <div className="relative glass rounded-xl overflow-hidden">
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+          {/* v0.11.57 — `right-3` → `start-3` (Tailwind logical property).
+              The icon belongs at the leading edge of the input regardless
+              of locale: in RTL that's the right side, in LTR the left. */}
+          <div className="absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">
             {isSearching ? (
               <Loader2 className="w-4 h-4 text-cyan animate-spin" />
             ) : (
@@ -122,8 +143,8 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
             onFocus={() => {
               if (results.length > 0) setIsOpen(true)
             }}
-            placeholder="חפש עיר או כתובת בישראל..."
-            className="w-full pr-10 pl-4 py-2.5 bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/60"
+            placeholder={t('map.search_placeholder')}
+            className="w-full ps-10 pe-4 py-2.5 bg-transparent border-none outline-none text-sm font-medium text-white placeholder:text-white/60"
           />
         </div>
 
@@ -134,7 +155,7 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
               <button
                 key={index}
                 onClick={() => handleResultClick(result)}
-                className="w-full px-4 py-3 text-right hover:bg-white/5 transition-colors border-b border-white/5 last:border-b-0 flex items-start gap-3"
+                className="w-full px-4 py-3 text-start hover:bg-white/5 transition-colors border-b border-white/5 last:border-b-0 flex items-start gap-3"
               >
                 <MapPin className="w-4 h-4 text-cyan flex-shrink-0 mt-0.5" />
                 <span className="text-sm text-white/80 leading-tight">

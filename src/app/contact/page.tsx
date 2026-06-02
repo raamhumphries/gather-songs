@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Mail, MessageCircle, FileText, ArrowLeft, HelpCircle, Shield } from 'lucide-react'
+import { Mail, MessageCircle, FileText, HelpCircle, Shield } from 'lucide-react'
+import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
 
 /**
@@ -113,7 +114,10 @@ export default async function ContactPage() {
               href="/map"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300 hover:text-violet-200 transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              {/* v0.11.57 — "Go to creator map" is a FORWARD navigation
+                  (proceed to another page), so the arrow direction flips
+                  with the active locale. */}
+              <DirectionalIcon intent="forward" className="w-3.5 h-3.5" />
               {t('contact.user_to_user_cta')}
             </Link>
           </div>
@@ -126,7 +130,9 @@ export default async function ContactPage() {
           href="/"
           className="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white/80 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          {/* v0.11.57 — "Back to home" is a BACK action — direction
+              flips with locale (left in LTR, right in RTL). */}
+          <DirectionalIcon intent="back" className="w-4 h-4" />
           {t('contact.back_home')}
         </Link>
       </div>

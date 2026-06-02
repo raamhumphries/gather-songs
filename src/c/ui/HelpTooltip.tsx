@@ -104,11 +104,22 @@ export function HelpTooltip({ text, label = 'הסבר', className }: HelpTooltip
         <span
           id={tooltipId}
           role="tooltip"
-          // Positioned below-and-left in RTL (left in visual terms is
-          // where the eye is heading); shifts to right if the viewport
-          // edge is near. We use right-0 as the default anchor.
-          className="absolute z-50 top-full mt-1.5 right-0 w-64 sm:w-72 max-w-[18rem] text-right pointer-events-none"
-          style={{ direction: 'rtl' }}
+          // v0.11.57 — tooltip positioning made direction-aware:
+          //   • `right-0` → `end-0`. The tooltip's TRAILING edge aligns
+          //     with the trigger's trailing edge so the tooltip extends
+          //     toward the LEADING edge of reading. In RTL that means
+          //     the tooltip opens to the LEFT of the trigger (where the
+          //     user's eye is already moving after reading the label).
+          //     In LTR it opens to the RIGHT (same logic, mirrored). The
+          //     old hardcoded `right-0` only worked correctly in RTL.
+          //   • `text-right` → `text-start` so the tooltip body reads in
+          //     the natural alignment for the active language.
+          //   • Removed `style={{ direction: 'rtl' }}`. The tooltip body
+          //     now inherits direction from the page; with a Hebrew page
+          //     the text is rendered RTL, and with an English page it's
+          //     rendered LTR. Forcing RTL was producing punctuation
+          //     misalignment on the English UI.
+          className="absolute z-50 top-full mt-1.5 end-0 w-64 sm:w-72 max-w-[18rem] text-start pointer-events-none"
         >
           <span
             className="block rounded-lg px-3 py-2 text-[11.5px] leading-relaxed text-white/90 whitespace-pre-line"

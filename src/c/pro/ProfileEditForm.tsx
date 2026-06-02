@@ -4,9 +4,10 @@ import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Plus, Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
-import { EXPERTISE_TAGS, LOOKING_FOR_TAGS } from '@/lib/constants'
+import { EXPERTISE_TAGS, LOOKING_FOR_TAGS, localizeRole } from '@/lib/constants'
 import { generateAvatarPath } from '@/lib/utils'
 import { geocodeIsrael } from '@/lib/geo'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface ProfileEditFormProps {
   profile: {
@@ -24,6 +25,13 @@ interface ProfileEditFormProps {
 }
 
 export function ProfileEditForm({ profile, expertiseTags: initExpertise, lookingForTags: initLooking }: ProfileEditFormProps) {
+  // v0.11.58 — every visible string + every aria-label routed through
+  // the dictionary; `locale` flows into `localizeRole()` so tag pickers
+  // render Hebrew tags in Hebrew UI and the English aliases in English
+  // UI WITHOUT changing what the form actually persists (which is still
+  // the Hebrew canonical, by design — see `lib/constants.ts` localize
+  // helpers and the v0.11.58 design note about not migrating storage).
+  const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = createClient()
 
@@ -117,7 +125,7 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
 
       router.push(`/pro/${profile.username}`)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'שגיאה בשמירה')
+      setError(e instanceof Error ? e.message : t('profile_edit.error_save_fallback'))
     } finally { setLoading(false) }
   }
 
@@ -125,13 +133,19 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
     <div>
       <p className="text-sm text-white/60 mb-2">{label}</p>
       <div className="flex flex-wrap gap-2">
-        {tags.map((t) => (
+        {tags.map((tag) => (
           <button
-            key={t}
-            onClick={() => onToggle(t)}
-            className={`px-3 py-1 rounded-full text-xs border transition-all ${selected.includes(t) ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-300' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30'}`}
+            key={tag}
+            onClick={() => onToggle(tag)}
+            className={`px-3 py-1 rounded-full text-xs border transition-all ${selected.includes(tag) ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-300' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30'}`}
           >
-            {t}
+            {/* v0.11.58 — DISPLAY value is the localized form
+                (`localizeRole('מפיק/ה מוזיקלי/ת', 'en') === 'Music producer'`),
+                but the underlying `tag` we pass to `onToggle` stays
+                the Hebrew canonical so the DB column remains stable.
+                See `lib/constants.ts` `localizeRole` + the explanation
+                in the section banner of that file. */}
+            {localizeRole(tag, locale)}
           </button>
         ))}
       </div>
@@ -176,17 +190,17 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
             accept="image/*"
             onChange={handleAvatar}
             className="sr-only"
-            aria-label="העלאת תמונת פרופיל"
+            aria-label={t('profile_edit.avatar_aria')}
           />
         </label>
         <div>
-          <p className="text-sm text-white">תמונת פרופיל</p>
-          <p className="text-xs text-white/65">לחץ או הקש Enter על התמונה לשינוי</p>
+          <p className="text-sm text-white">{t('profile_edit.field_avatar')}</p>
+          <p className="text-xs text-white/65">{t('profile_edit.avatar_hint')}</p>
         </div>
       </div>
 
       <div>
-        <label htmlFor={id.displayName} className="block text-sm text-white/65 mb-1">שם תצוגה</label>
+        <label htmlFor={id.displayName} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_display_name')}</label>
         <input
           id={id.displayName}
           value={form.display_name}
@@ -196,50 +210,50 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
       </div>
 
       <div>
-        <label htmlFor={id.bio} className="block text-sm text-white/65 mb-1">ביוגרפיה</label>
+        <label htmlFor={id.bio} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_bio')}</label>
         <textarea
           id={id.bio}
           value={form.bio}
           onChange={(e) => set('bio', e.target.value)}
           rows={3}
           className="input-glass w-full resize-none"
-          placeholder="ספר על עצמך..."
+          placeholder={t('profile_edit.field_bio_placeholder')}
         />
       </div>
 
       <div>
-        <label htmlFor={id.city} className="block text-sm text-white/65 mb-1">עיר</label>
+        <label htmlFor={id.city} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_city')}</label>
         <input
           id={id.city}
           value={form.city}
           onChange={(e) => set('city', e.target.value)}
           className="input-glass w-full"
-          placeholder="תל אביב, ירושלים..."
+          placeholder={t('profile_edit.field_city_placeholder')}
           aria-describedby={id.cityHelp}
         />
         <p id={id.cityHelp} className="text-xs text-white/65 mt-1">
-          מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.
+          {t('profile_edit.field_city_help')}
         </p>
       </div>
 
       <TagPicker
-        label="המומחיות שלי (עד 8)"
+        label={t('profile_edit.expertise_label')}
         tags={EXPERTISE_TAGS}
         selected={expertiseTags}
         onToggle={(t) => toggleTag(t, expertiseTags, setExpertiseTags)}
       />
 
       <TagPicker
-        label="מחפש שיתוף עם (עד 6)"
+        label={t('profile_edit.looking_for_label')}
         tags={LOOKING_FOR_TAGS}
         selected={lookingForTags}
         onToggle={(t) => toggleTag(t, lookingForTags, setLookingForTags, 6)}
       />
 
       <div className="flex gap-3 pt-2">
-        <button onClick={() => router.back()} className="btn-ghost flex-1">ביטול</button>
+        <button onClick={() => router.back()} className="btn-ghost flex-1">{t('profile_edit.cancel_btn')}</button>
         <button onClick={save} disabled={loading} className="btn-cyan flex-1">
-          {loading ? 'שומר...' : 'שמור פרופיל'}
+          {loading ? t('profile_edit.submitting') : t('profile_edit.submit_btn')}
         </button>
       </div>
     </div>

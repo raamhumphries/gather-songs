@@ -2,6 +2,8 @@
 
 import { X, Filter, Crosshair, MapPin, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from '@/i18n/I18nProvider'
+import { localizeRole } from '@/lib/constants'
 
 // ───── Distance filter — types & constants ─────
 // The distance filter chooses an OPTIONAL geographic reference point and
@@ -78,6 +80,11 @@ export function MapFilters({
   onStartPickingCenter,
   isPickingCenter,
 }: MapFiltersProps) {
+  // v0.11.58 — every visible string + every aria-label + every title
+  // tooltip routed through the dictionary. `locale` flows into
+  // `localizeRole()` so tag pills render the localized form while still
+  // toggling the Hebrew canonical (see lib/constants.ts).
+  const { t, locale } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
 
   const toggleExpertiseTag = (tag: string) => {
@@ -120,7 +127,7 @@ export function MapFilters({
         }`}
       >
         <Filter className="w-4 h-4" />
-        <span>סינון יוצרים</span>
+        <span>{t('map.filters_title')}</span>
         {activeFilterCount > 0 && (
           <span className="bg-cyan text-black px-2 py-0.5 rounded-full text-xs font-bold">
             {activeFilterCount}
@@ -134,15 +141,17 @@ export function MapFilters({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
-              <h3 className="font-bold text-white">סינון יוצרים</h3>
+              <h3 className="font-bold text-white">{t('map.filters_title')}</h3>
               <p className="text-xs text-white/50 mt-0.5">
-                מציג {filteredCount} מתוך {totalCount} יוצרים
+                {t('map.filters_subtitle')
+                  .replace('{filtered}', String(filteredCount))
+                  .replace('{total}', String(totalCount))}
               </p>
             </div>
             <button
               onClick={() => setIsOpen(false)}
               className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
-              aria-label="סגור סינון"
+              aria-label={t('map.filters_close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -150,10 +159,10 @@ export function MapFilters({
 
           {/* Expertise tags */}
           <div>
-            <label className="section-label mb-2 block">תחומי מומחיות</label>
+            <label className="section-label mb-2 block">{t('map.filters_expertise_section_full')}</label>
             <div className="flex flex-wrap gap-2">
               {availableExpertiseTags.length === 0 ? (
-                <p className="text-xs text-white/55">אין תגיות זמינות</p>
+                <p className="text-xs text-white/55">{t('map.filters_no_tags')}</p>
               ) : (
                 availableExpertiseTags.map((tag) => (
                   <button
@@ -165,7 +174,8 @@ export function MapFilters({
                         : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    {tag}
+                    {/* DISPLAY localized, TOGGLE the Hebrew canonical. */}
+                    {localizeRole(tag, locale)}
                   </button>
                 ))
               )}
@@ -174,10 +184,10 @@ export function MapFilters({
 
           {/* "Looking for" tags */}
           <div>
-            <label className="section-label mb-2 block">מחפש/ת</label>
+            <label className="section-label mb-2 block">{t('map.filters_looking_for_section')}</label>
             <div className="flex flex-wrap gap-2">
               {availableLookingForTags.length === 0 ? (
-                <p className="text-xs text-white/55">אין תגיות זמינות</p>
+                <p className="text-xs text-white/55">{t('map.filters_no_tags')}</p>
               ) : (
                 availableLookingForTags.map((tag) => (
                   <button
@@ -189,7 +199,7 @@ export function MapFilters({
                         : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    {tag}
+                    {localizeRole(tag, locale)}
                   </button>
                 ))
               )}
@@ -200,10 +210,10 @@ export function MapFilters({
           <div className="border-t border-white/10 pt-4">
             <label className="section-label mb-2 block flex items-center gap-1.5">
               <Crosshair className="w-3.5 h-3.5 text-cyan-300" />
-              סינון לפי מרחק
+              {t('map.filters_distance_section_full')}
             </label>
             <p className="text-[11px] text-white/60 leading-relaxed mb-3">
-              הצג רק יוצרים עד מרחק מסוים מנקודת ייחוס שתבחר/י.
+              {t('map.filters_distance_help')}
             </p>
 
             {/* Source selector — radio-like buttons */}
@@ -211,13 +221,13 @@ export function MapFilters({
               {/* None */}
               <button
                 onClick={() => onDistanceSourceChange('none')}
-                className={`w-full text-right rounded-xl px-3 py-2 text-xs border transition-colors ${
+                className={`w-full text-start rounded-xl px-3 py-2 text-xs border transition-colors ${
                   distance.source === 'none'
                     ? 'bg-white/10 border-white/20 text-white'
                     : 'bg-white/[0.03] border-white/5 text-white/60 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
-                ללא סינון לפי מרחק
+                {t('map.filters_distance_off')}
               </button>
 
               {/* From my profile location */}
@@ -228,10 +238,10 @@ export function MapFilters({
                 disabled={!currentUserMapLocation}
                 title={
                   currentUserMapLocation
-                    ? 'השתמש במיקום השמור בפרופיל שלך כנקודת ייחוס'
-                    : 'אינך מופיע/ה על המפה — דקור/י את מיקומך תחילה כדי להשתמש באפשרות זו'
+                    ? t('map.filters_distance_profile_title_ok')
+                    : t('map.filters_distance_profile_title_no')
                 }
-                className={`w-full text-right rounded-xl px-3 py-2 text-xs border transition-colors flex items-center gap-2 ${
+                className={`w-full text-start rounded-xl px-3 py-2 text-xs border transition-colors flex items-center gap-2 ${
                   distance.source === 'profile'
                     ? 'bg-cyan-400/10 border-cyan-400/40 text-cyan-200'
                     : !currentUserMapLocation
@@ -241,10 +251,10 @@ export function MapFilters({
               >
                 <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
                 <span className="flex-1">
-                  מהמיקום שלי בפרופיל
+                  {t('map.filters_distance_profile_btn')}
                   {!currentUserMapLocation && (
                     <span className="block text-[10px] text-white/55 mt-0.5">
-                      דקור/י את מיקומך על המפה כדי להפעיל
+                      {t('map.filters_distance_profile_hint_no')}
                     </span>
                   )}
                   {currentUserMapLocation?.label && distance.source === 'profile' && (
@@ -264,7 +274,7 @@ export function MapFilters({
                   if (distance.source !== 'picked') onDistanceSourceChange('picked')
                   onStartPickingCenter()
                 }}
-                className={`w-full text-right rounded-xl px-3 py-2 text-xs border transition-colors flex items-center gap-2 ${
+                className={`w-full text-start rounded-xl px-3 py-2 text-xs border transition-colors flex items-center gap-2 ${
                   distance.source === 'picked'
                     ? isPickingCenter
                       ? 'bg-violet-400/15 border-violet-400/60 text-violet-200 animate-pulse'
@@ -276,11 +286,11 @@ export function MapFilters({
                 <span className="flex-1">
                   {distance.source === 'picked' && distance.center
                     ? isPickingCenter
-                      ? 'בחירת נקודה על המפה... לחצ/י על מיקום'
-                      : 'נקודה נבחרה — לחצ/י לבחירה מחדש'
+                      ? t('map.filters_distance_picked_picking')
+                      : t('map.filters_distance_picked_chosen')
                     : isPickingCenter
-                    ? 'לחצ/י על המפה כדי לסמן נקודה'
-                    : 'בחר/י נקודה על המפה'}
+                    ? t('map.filters_distance_picked_prompt')
+                    : t('map.filters_distance_picked_idle')}
                 </span>
               </button>
             </div>
@@ -289,9 +299,9 @@ export function MapFilters({
             {distance.source !== 'none' && (
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-white/60">רדיוס:</span>
+                  <span className="text-white/60">{t('map.filters_distance_radius_label')}</span>
                   <span className="text-cyan-300 font-semibold tabular-nums">
-                    עד {distance.radiusKm} ק&quot;מ
+                    {t('map.filters_distance_radius_value').replace('{km}', String(distance.radiusKm))}
                   </span>
                 </div>
                 <input
@@ -302,22 +312,22 @@ export function MapFilters({
                   value={distance.radiusKm}
                   onChange={(e) => onDistanceRadiusChange(Number(e.target.value))}
                   className="w-full accent-cyan-400 cursor-pointer"
-                  aria-label="רדיוס מרחק בקילומטרים"
+                  aria-label={t('map.filters_distance_radius_aria')}
                 />
                 <div className="flex justify-between text-[10px] text-white/55">
-                  <span>{DISTANCE_RADIUS_MIN_KM} ק&quot;מ</span>
-                  <span>{DISTANCE_RADIUS_MAX_KM} ק&quot;מ</span>
+                  <span>{DISTANCE_RADIUS_MIN_KM} {t('map.filters_distance_km_unit')}</span>
+                  <span>{DISTANCE_RADIUS_MAX_KM} {t('map.filters_distance_km_unit')}</span>
                 </div>
 
                 {/* Helpful state lines */}
                 {distance.source === 'picked' && !distance.center && (
                   <p className="text-[11px] text-violet-300/80 leading-relaxed">
-                    בחר/י נקודה על המפה כדי שהסינון יחול.
+                    {t('map.filters_distance_picked_empty')}
                   </p>
                 )}
                 {distance.source === 'profile' && !distance.center && (
                   <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                    לא נמצא מיקום שמור בפרופיל. דקור/י את מיקומך על המפה כדי להפעיל אפשרות זו.
+                    {t('map.filters_distance_profile_empty')}
                   </p>
                 )}
               </div>
@@ -331,7 +341,7 @@ export function MapFilters({
               className="w-full btn-ghost text-sm py-2 flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>נקה את כל הסינונים</span>
+              <span>{t('map.filters_clear_all')}</span>
             </button>
           )}
         </div>

@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useId, useRef } from 'react'
 import FocusTrap from 'focus-trap-react'
 import { createClient } from '@/lib/sb/client'
 import { reverseGeocodeIsrael, geocodeIsrael } from '@/lib/geo'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 /**
  * SetLocationModal — set a user's "approximate location" on the creator map.
@@ -65,6 +66,13 @@ export function SetLocationModal({
   userId,
   onSuccess,
 }: SetLocationModalProps) {
+  // v0.11.58 — every visible string + every aria-label + every error
+  // message routed through the dictionary. `locale` flows into the
+  // Nominatim Accept-Language header so search results return in the
+  // active language (Hebrew names for HE users, English transliterations
+  // for EN users).
+  const { t, locale } = useTranslation()
+
   // Whether the modal was opened with usable pre-supplied coordinates
   // (CLICK mode). `Number.isFinite` excludes NaN, which CreatorMap uses
   // as a sentinel when opening the modal from the keyboard-accessible
@@ -184,7 +192,7 @@ export function SetLocationModal({
   const handleSearch = useCallback(async () => {
     const q = searchQuery.trim()
     if (q.length < 2) {
-      setSearchError('יש להזין לפחות שני תווים')
+      setSearchError(t('setloc.search_error_too_short'))
       return
     }
     setSearchError('')
@@ -192,7 +200,7 @@ export function SetLocationModal({
     try {
       const result = await geocodeIsrael(q)
       if (!result) {
-        setSearchError('הכתובת לא נמצאה. נסה ניסוח אחר.')
+        setSearchError(t('setloc.search_error_not_found'))
         return
       }
       setCurrentLat(result.lat)
@@ -200,7 +208,7 @@ export function SetLocationModal({
       setLocationLabel(result.label || q)
       setDetectedCity(result.city ?? null)
     } catch {
-      setSearchError('שגיאה בחיפוש. נסה שוב.')
+      setSearchError(t('setloc.search_error_generic'))
     } finally {
       setIsSearching(false)
     }
@@ -208,7 +216,7 @@ export function SetLocationModal({
 
   const handleGps = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setGpsError('הדפדפן שלך לא תומך באיתור מיקום')
+      setGpsError(t('setloc.gps_unsupported'))
       return
     }
     setGpsError('')
@@ -221,7 +229,7 @@ export function SetLocationModal({
           // Honest UX: tell the user, don't silently use a coordinate
           // that violates the Israel-only assumption the whole platform
           // is built around. They can still use search or manual entry.
-          setGpsError('המיקום שזוהה אינו בישראל. נסה חיפוש כתובת או הזנה ידנית.')
+          setGpsError(t('setloc.gps_outside_israel'))
           setIsFindingGps(false)
           return
         }
@@ -235,12 +243,12 @@ export function SetLocationModal({
         // by far the most common cause we'll see.
         const msg =
           err.code === err.PERMISSION_DENIED
-            ? 'הגישה למיקום נדחתה. ניתן לאשר בהגדרות הדפדפן ולנסות שוב.'
+            ? t('setloc.gps_denied')
             : err.code === err.POSITION_UNAVAILABLE
-              ? 'המיקום אינו זמין כרגע. נסה שוב או השתמש בחיפוש כתובת.'
+              ? t('setloc.gps_unavailable_short')
               : err.code === err.TIMEOUT
-                ? 'תם הזמן לזיהוי המיקום. נסה שוב או השתמש בחיפוש כתובת.'
-                : 'שגיאה בזיהוי המיקום.'
+                ? t('setloc.gps_timeout_short')
+                : t('setloc.gps_error_generic')
         setGpsError(msg)
         setIsFindingGps(false)
       },
@@ -252,11 +260,11 @@ export function SetLocationModal({
     const la = parseFloat(manualLat.replace(',', '.'))
     const ln = parseFloat(manualLng.replace(',', '.'))
     if (!Number.isFinite(la) || !Number.isFinite(ln)) {
-      setManualError('יש להזין מספרים תקינים בשני השדות')
+      setManualError(t('setloc.manual_invalid_numbers'))
       return
     }
     if (!withinIsrael(la, ln)) {
-      setManualError('הקואורדינטות מחוץ לגבולות ישראל')
+      setManualError(t('setloc.manual_out_of_israel_short'))
       return
     }
     setManualError('')
@@ -271,7 +279,7 @@ export function SetLocationModal({
 
   const handleSaveLocation = async () => {
     if (currentLat === null || currentLng === null) {
-      setError('בחר/י מיקום לפני השמירה')
+      setError(t('setloc.error_no_location'))
       return
     }
     setIsLoading(true)
@@ -297,7 +305,7 @@ export function SetLocationModal({
       onSuccess?.()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'שגיאה בשמירת המיקום')
+      setError(err instanceof Error ? err.message : t('setloc.error_save_fb'))
     } finally {
       setIsLoading(false)
     }
@@ -329,7 +337,7 @@ export function SetLocationModal({
             // (less intrusive; the coordinates are already filled in).
             const root = document.getElementById(id.title)?.closest('[role="dialog"]') as HTMLElement | null
             const target = openedWithCoords
-              ? root?.querySelector<HTMLElement>('button[aria-label="סגור חלון"]')
+              ? root?.querySelector<HTMLElement>(`button[aria-label="${t('setloc.close_window_aria')}"]`)
               : root?.querySelector<HTMLElement>(`#${CSS.escape(id.search)}`)
             return target || (root ?? false)
           },
@@ -346,12 +354,12 @@ export function SetLocationModal({
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
             <div className="flex items-center gap-2">
               <MapPin className="w-5 h-5 text-cyan" aria-hidden="true" />
-              <h3 id={id.title} className="font-bold text-lg text-white">קביעת מיקום</h3>
+              <h3 id={id.title} className="font-bold text-lg text-white">{t('setloc.title_setting')}</h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="סגור חלון"
+              aria-label={t('setloc.close_window_aria')}
               className="w-8 h-8 rounded-lg glass flex items-center justify-center hover:bg-white/10 transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -362,14 +370,14 @@ export function SetLocationModal({
           <div>
             <p className="text-sm text-white/70 mb-2">
               {openedWithCoords
-                ? 'הנקודה שבחרת במפה תוצג כמיקום שלך. ניתן גם לעדכן באמצעות חיפוש כתובת, GPS, או הזנה ידנית.'
-                : 'בחר/י מיקום באחת השיטות למטה. המיקום יוצג למשתמשים אחרים במפת היוצרים.'}
+                ? t('setloc.help_existing')
+                : t('setloc.help_initial')}
             </p>
             <div className="glass rounded-xl p-3 text-sm space-y-1" role="status" aria-live="polite">
               {hasCoords ? (
                 <>
                   <div className="flex items-center gap-2">
-                    <span className="text-white/65">קואורדינטות:</span>
+                    <span className="text-white/65">{t('setloc.coords_label')}</span>
                     <span className="text-cyan font-mono" dir="ltr">
                       {currentLat!.toFixed(5)}, {currentLng!.toFixed(5)}
                     </span>
@@ -377,17 +385,17 @@ export function SetLocationModal({
                   {isFetchingAddress ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-3 h-3 text-cyan animate-spin" aria-hidden="true" />
-                      <span className="text-white/65 text-xs">מחפש כתובת...</span>
+                      <span className="text-white/65 text-xs">{t('setloc.address_loading')}</span>
                     </div>
                   ) : locationLabel ? (
                     <div className="flex items-start gap-2">
-                      <span className="text-white/65">כתובת:</span>
+                      <span className="text-white/65">{t('setloc.address_label')}</span>
                       <span className="text-white/80 flex-1">{locationLabel}</span>
                     </div>
                   ) : null}
                 </>
               ) : (
-                <span className="text-white/65 text-xs">לא נבחר מיקום עדיין</span>
+                <span className="text-white/65 text-xs">{t('setloc.no_location_yet')}</span>
               )}
             </div>
           </div>
@@ -402,7 +410,7 @@ export function SetLocationModal({
               aria-controls={`${baseId}-alternatives`}
               className="text-xs text-cyan/85 hover:text-cyan transition-colors"
             >
-              {showAlternatives ? 'הסתר אפשרויות שינוי מיקום' : 'שנה מיקום באמצעות חיפוש / GPS / הזנה ידנית'}
+              {showAlternatives ? t('setloc.toggle_hide_alts') : t('setloc.toggle_show_alts')}
             </button>
           )}
 
@@ -411,14 +419,14 @@ export function SetLocationModal({
               {/* Method tabs */}
               <div
                 role="tablist"
-                aria-label="שיטת בחירת מיקום"
+                aria-label={t('setloc.tab_methods_aria')}
                 className="flex gap-1 rounded-xl p-1"
                 style={{ background: 'rgba(255,255,255,0.04)' }}
               >
                 {([
-                  { k: 'search', icon: Search, label: 'חיפוש כתובת' },
+                  { k: 'search', icon: Search, label: t('setloc.tab_search_label') },
                   { k: 'gps', icon: Locate, label: 'GPS' },
-                  { k: 'manual', icon: Sliders, label: 'הזנה ידנית' },
+                  { k: 'manual', icon: Sliders, label: t('setloc.tab_manual_label') },
                 ] as const).map(({ k, icon: Icon, label }) => {
                   const selected = activeMethod === k
                   return (
@@ -448,7 +456,7 @@ export function SetLocationModal({
                 <div id={`${baseId}-method-search`} role="tabpanel" className="space-y-2">
                   <div>
                     <label htmlFor={id.search} className="block text-xs text-white/65 mb-1">
-                      חיפוש כתובת / עיר
+                      {t('setloc.search_heading')}
                     </label>
                     <div className="flex gap-2">
                       <input
@@ -462,7 +470,7 @@ export function SetLocationModal({
                             handleSearch()
                           }
                         }}
-                        placeholder="לדוגמה: דיזנגוף 1, תל אביב"
+                        placeholder={t('setloc.search_placeholder_short')}
                         className="input-glass flex-1"
                         disabled={isSearching}
                         aria-describedby={id.searchHelp + (searchError ? ' ' + id.searchError : '')}
@@ -473,7 +481,7 @@ export function SetLocationModal({
                         onClick={handleSearch}
                         disabled={isSearching || searchQuery.trim().length < 2}
                         className="btn-cyan px-3"
-                        aria-label="חפש כתובת"
+                        aria-label={t('setloc.search_aria')}
                       >
                         {isSearching ? (
                           <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -483,7 +491,7 @@ export function SetLocationModal({
                       </button>
                     </div>
                     <p id={id.searchHelp} className="text-xs text-white/65 mt-1">
-                      רחוב, שכונה, עיר. ישראל בלבד.
+                      {t('setloc.search_help')}
                     </p>
                     {searchError && (
                       <p
@@ -502,7 +510,7 @@ export function SetLocationModal({
               {activeMethod === 'gps' && (
                 <div id={`${baseId}-method-gps`} role="tabpanel" className="space-y-2">
                   <p className="text-xs text-white/65">
-                    שימוש במיקום המכשיר שלך. הדפדפן יבקש אישור בפעם הראשונה.
+                    {t('setloc.gps_help')}
                   </p>
                   <button
                     type="button"
@@ -514,12 +522,12 @@ export function SetLocationModal({
                     {isFindingGps ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                        <span>מאתר מיקום...</span>
+                        <span>{t('setloc.gps_locating_short')}</span>
                       </>
                     ) : (
                       <>
                         <Locate className="w-4 h-4" aria-hidden="true" />
-                        <span>השתמש במיקום הנוכחי</span>
+                        <span>{t('setloc.gps_use_current')}</span>
                       </>
                     )}
                   </button>
@@ -539,12 +547,12 @@ export function SetLocationModal({
               {activeMethod === 'manual' && (
                 <div id={`${baseId}-method-manual`} role="tabpanel" className="space-y-2">
                   <p id={id.manualHelp} className="text-xs text-white/65">
-                    הזנת קואורדינטות גיאוגרפיות. תחום מותר: קווי רוחב {IL_LAT_MIN}–{IL_LAT_MAX}, קווי אורך {IL_LNG_MIN}–{IL_LNG_MAX}.
+                    ${t('setloc.manual_help').replace('{minLat}', String(IL_LAT_MIN)).replace('{maxLat}', String(IL_LAT_MAX)).replace('{minLng}', String(IL_LNG_MIN)).replace('{maxLng}', String(IL_LNG_MAX))}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label htmlFor={id.manualLat} className="block text-xs text-white/65 mb-1">
-                        קו רוחב (lat)
+                        {t('setloc.manual_lat_label')}
                       </label>
                       <input
                         id={id.manualLat}
@@ -561,7 +569,7 @@ export function SetLocationModal({
                     </div>
                     <div>
                       <label htmlFor={id.manualLng} className="block text-xs text-white/65 mb-1">
-                        קו אורך (lng)
+                        {t('setloc.manual_lng_label')}
                       </label>
                       <input
                         id={id.manualLng}
@@ -583,7 +591,7 @@ export function SetLocationModal({
                     disabled={!manualLat.trim() || !manualLng.trim()}
                     className="btn-cyan w-full justify-center"
                   >
-                    החל את הקואורדינטות
+                    {t('setloc.manual_apply')}
                   </button>
                   {manualError && (
                     <p
@@ -602,20 +610,20 @@ export function SetLocationModal({
           {/* Optional human-readable label for the selected location */}
           <div>
             <label htmlFor={id.label} className="section-label mb-2 block">
-              תיאור מיקום (אופציונלי)
+              {t('setloc.label_optional_heading')}
             </label>
             <input
               id={id.label}
               type="text"
               value={locationLabel}
               onChange={(e) => setLocationLabel(e.target.value)}
-              placeholder="לדוגמה: תל אביב, רמת גן..."
+              placeholder={t('setloc.label_optional_placeholder')}
               className="input-glass"
               disabled={isLoading}
               aria-describedby={id.labelHelp}
             />
             <p id={id.labelHelp} className="text-xs text-white/65 mt-1">
-              תיאור זה יוצג למשתמשים אחרים במפה
+              {t('setloc.label_optional_help')}
             </p>
           </div>
 
@@ -639,7 +647,7 @@ export function SetLocationModal({
               disabled={isLoading}
               className="flex-1 btn-ghost py-2.5"
             >
-              ביטול
+              {t('setloc.btn_cancel')}
             </button>
             <button
               type="button"
@@ -651,10 +659,10 @@ export function SetLocationModal({
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>שומר...</span>
+                  <span>{t('setloc.saving_short')}</span>
                 </>
               ) : (
-                'שמור מיקום'
+                t('setloc.save_btn_short')
               )}
             </button>
           </div>

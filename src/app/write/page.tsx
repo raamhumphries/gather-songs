@@ -113,9 +113,18 @@ export default function SongwritingPage() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex overflow-hidden">
-      {/* Drafts sidebar */}
+      {/* Drafts sidebar
+          v0.11.57 — `border-l` → `border-e`. The aside contains the
+          drafts list and sits next to the editor pane; the dividing
+          border belongs on the side of the aside that faces the
+          editor. In RTL the aside is on the right and the editor on
+          the left, so the divider is on the LEFT (border-e = left in
+          RTL). In LTR the aside is on the left and the editor on the
+          right, so the divider is on the RIGHT (border-e = right in
+          LTR). The old hardcoded `border-l` was correct in RTL but
+          put the divider on the outer screen edge in LTR. */}
       <aside
-        className="w-60 flex-shrink-0 border-l flex flex-col"
+        className="w-60 flex-shrink-0 border-e flex flex-col"
         style={{ background: 'rgba(6,6,10,0.9)', borderColor: 'rgba(255,255,255,0.06)' }}
         aria-label={t('write.drafts_aria')}
       >
@@ -149,9 +158,12 @@ export default function SongwritingPage() {
                 onClick={() => selectDraft(d)}
                 aria-current={selectedId === d.id ? 'true' : undefined}
                 aria-label={t('write.draft_label_aria').replace('{title}', draftTitle)}
-                className={`w-full text-right p-3 border-b group transition-colors ${
+                className={`w-full text-start p-3 border-b group transition-colors ${
                   selectedId === d.id
-                    ? 'bg-cyan-400/10 border-l-2 border-l-cyan-400'
+                    // v0.11.57 — accent stripe moved from `border-l-2` →
+                    // `border-e-2`. The accent sits on the side of the
+                    // button closest to the editor in both directions.
+                    ? 'bg-cyan-400/10 border-e-2 border-e-cyan-400'
                     : 'hover:bg-white/5'
                 }`}
                 style={{ borderBottomColor: 'rgba(255,255,255,0.04)' }}

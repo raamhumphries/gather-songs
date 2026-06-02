@@ -126,7 +126,14 @@ body {
   background-color: var(--bg);
   color: var(--text-primary);
   font-family: 'Heebo', system-ui, sans-serif;
-  direction: rtl;
+  /* Direction is set on <html dir="…"> by the server layout based on the
+     active locale (he → rtl, en → ltr). Hardcoding `direction: rtl` here
+     was overriding that for the English UI and producing subtle
+     misalignments. Removed in v0.11.57.
+     History: was `direction: rtl` from v0.1 (Hebrew-only era), survived
+     the v0.11.54 i18n infra rollout because nothing visibly broke when
+     the body was forced RTL while <html> was LTR — until users noticed
+     icons, badges, dropdowns, and back-arrows pointing the wrong way. */
   min-height: 100vh;
   overflow-x: hidden;
 }
@@ -441,7 +448,10 @@ body {
   border-radius: 12px !important;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
   color: #F0F4FF !important;
-  direction: rtl;
+  /* Inherit direction from <html> so popups read RTL in Hebrew UI and
+     LTR in English UI. v0.11.57 — was hardcoded `direction: rtl`, which
+     mirrored cluster popups awkwardly when the UI was switched to English. */
+  direction: inherit;
 }
 .leaflet-popup-tip {
   background: #111118 !important;
@@ -492,3 +502,40 @@ audio::-webkit-media-controls-panel {
     border-radius: 12px;
   }
 }
+
+/* ============================================================
+   RTL / LTR HELPERS — v0.11.57
+   ------------------------------------------------------------
+   Most of the project's bidirectional alignment uses Tailwind's
+   logical properties (`start-*`, `end-*`, `ps-*`, `pe-*`, `ms-*`,
+   `me-*`, `border-s`, `border-e`, `text-start`, `text-end` — all
+   available out-of-the-box in Tailwind 3.4). The class helpers
+   below cover the few cases where we need a CSS-only equivalent:
+   inline-style props, third-party-rendered HTML (Leaflet popups,
+   audio control panels), and content from outside our React tree.
+
+   Use these sparingly. Reach for Tailwind's logical-property
+   utilities first; this stylesheet is the fallback. */
+
+/* Direction-agnostic margins for a single line of mixed-language
+   content (e.g. a Hebrew label next to an English service name
+   like "YouTube"). Equivalent to Tailwind's `ms-*` / `me-*`. */
+.ms-px-1 { margin-inline-start: 0.25rem; }
+.me-px-1 { margin-inline-end: 0.25rem; }
+.ms-px-2 { margin-inline-start: 0.5rem; }
+.me-px-2 { margin-inline-end: 0.5rem; }
+
+/* Forces a child element to display LTR regardless of the page
+   direction. Used inside RTL pages for content that must read
+   left-to-right even on a Hebrew page (URLs, emails, code, IDs).
+   Pair with `lang="en"` on the same element if the content is
+   actually English so screen readers pick the correct voice. */
+.force-ltr { direction: ltr !important; }
+/* Forces a child element to display RTL — the reverse case, used
+   when an English page embeds a Hebrew sentence. */
+.force-rtl { direction: rtl !important; }
+
+/* Inline-block bidi isolation. Prevents the bidirectional
+   algorithm from reordering adjacent mixed-script runs in
+   confusing ways. Browsers honor this on inline children. */
+.bidi-isolate { unicode-bidi: isolate; }

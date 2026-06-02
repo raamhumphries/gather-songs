@@ -1,13 +1,14 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, Edit, Music2, Calendar, Tag } from 'lucide-react'
+import { Edit, Music2, Calendar, Tag } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongPlayer } from '@/c/sng/SongPlayer'
 import { SongSuggestions } from '@/c/sng/SongSuggestions'
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongDownloadButton } from '@/c/sng/SongDownloadButton'
 import { SongProductionChecklist } from '@/c/sng/SongProductionChecklist'
+import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
 import {
   SONG_TYPE_LABELS,
@@ -15,6 +16,10 @@ import {
   READINESS_LABELS,
   CONTRACT_LABELS,
   CONTRACT_COLORS,
+  localizeSongType,
+  localizeReadiness,
+  localizeContractLabel,
+  localizeGenre,
 } from '@/lib/constants'
 import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL } from '@/lib/utils'
 import type { SongWithDetails } from '@/t/database'
@@ -82,7 +87,7 @@ export default async function SongDetailPage({ params }: PageProps) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
   const song = await getSong(id)
   if (!song) notFound()
 
@@ -130,7 +135,10 @@ export default async function SongDetailPage({ params }: PageProps) {
         href="/songs"
         className="inline-flex items-center gap-2 text-white/50 hover:text-white mb-6 transition-colors text-sm"
       >
-        <ArrowRight className="w-4 h-4" />
+        {/* v0.11.57 — was hardcoded `ArrowRight` (correct in RTL where
+            "back" points right because reading flows right-to-left). In
+            LTR, "back" points left, so the icon now flips automatically. */}
+        <DirectionalIcon intent="back" className="w-4 h-4" />
         {t('songs.back_to_songs')}
       </Link>
 
@@ -240,14 +248,14 @@ export default async function SongDetailPage({ params }: PageProps) {
 
             <div className="flex flex-wrap gap-2">
               <span className={`badge ${readinessColor}`}>
-                {READINESS_LABELS[song.readiness as keyof typeof READINESS_LABELS]}
+                {localizeReadiness(song.readiness, locale)}
               </span>
               <span className={`badge ${contractColor}`}>
-                {CONTRACT_LABELS[song.contract_type as keyof typeof CONTRACT_LABELS]}
+                {localizeContractLabel(song.contract_type, locale)}
               </span>
-              {song.genre && <span className="badge">{song.genre}</span>}
+              {song.genre && <span className="badge">{localizeGenre(song.genre, locale)}</span>}
               <span className="badge">
-                {SONG_TYPE_LABELS[song.song_type as keyof typeof SONG_TYPE_LABELS]}
+                {localizeSongType(song.song_type, locale)}
               </span>
             </div>
 
@@ -283,17 +291,17 @@ export default async function SongDetailPage({ params }: PageProps) {
             */}
             <div
               className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60 pt-1"
-              title={`${t('songs.uploaded_tooltip')} — ${formatAbsoluteDateTimeIL(song.created_at)}`}
+              title={`${t('songs.uploaded_tooltip')} — ${formatAbsoluteDateTimeIL(song.created_at, locale)}`}
             >
               <Calendar className="w-3.5 h-3.5 text-cyan-400/70" />
               <span className="text-white/60">
                 {t('songs.uploaded_on')}{' '}
                 <span className="font-semibold text-white/85">
-                  {formatAbsoluteDateIL(song.created_at)}
+                  {formatAbsoluteDateIL(song.created_at, locale)}
                 </span>
               </span>
               <span className="text-white/55">·</span>
-              <span className="text-white/60">{formatRelativeDate(song.created_at)}</span>
+              <span className="text-white/60">{formatRelativeDate(song.created_at, locale)}</span>
             </div>
           </div>
 

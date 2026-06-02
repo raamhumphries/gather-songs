@@ -42,6 +42,7 @@ import { useRouter } from 'next/navigation'
 import { Star, Trash2, Loader2, Save, MessageSquarePlus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 const MAX_REVIEW_LENGTH = 1000
 
@@ -69,6 +70,10 @@ export function CreatorReviewControl({
   existingReview,
 }: CreatorReviewControlProps) {
   // ── Hooks (always called, in a stable order) ────────────────────────
+  // v0.11.58 — every visible string + every aria-label + every confirm()
+  // prompt routed through the dictionary. `{name}` and `{max}` tokens
+  // are interpolated via `.replace('{token}', value)`.
+  const { t } = useTranslation()
   const [rating, setRating] = useState<number>(existingReview?.rating ?? 0)
   const [hovered, setHovered] = useState<number>(0)
   const [text, setText] = useState<string>(existingReview?.review_text ?? '')
@@ -81,12 +86,12 @@ export function CreatorReviewControl({
     setError(null)
     setInfo(null)
     if (rating < 1 || rating > 5) {
-      setError('יש לבחור דירוג בין 1 ל-5 כוכבים.')
+      setError(t('reviews.error_rating_range'))
       return
     }
     const trimmed = text.trim()
     if (trimmed.length > MAX_REVIEW_LENGTH) {
-      setError(`טקסט הביקורת ארוך מדי (מקסימום ${MAX_REVIEW_LENGTH} תווים).`)
+      setError(t('reviews.error_too_long').replace('{max}', String(MAX_REVIEW_LENGTH)))
       return
     }
 
@@ -109,23 +114,23 @@ export function CreatorReviewControl({
         )
 
       if (upErr) {
-        setError('שמירת הביקורת נכשלה. נסה/י שוב.')
+        setError(t('reviews.error_save_retry'))
         return
       }
       setInfo(
         existingReview
-          ? 'הביקורת עודכנה.'
-          : `תודה! הביקורת שלך על ${reviewee_name} פורסמה.`,
+          ? t('reviews.success_updated')
+          : t('reviews.success_published').replace('{name}', reviewee_name),
       )
       // Refresh the server-rendered profile so the new average +
       // review-count badges + the reviews-list rerender.
       router.refresh()
     })
-  }, [rating, text, reviewee_id, reviewee_name, currentUserId, existingReview, router])
+  }, [rating, text, reviewee_id, reviewee_name, currentUserId, existingReview, router, t])
 
   const remove = useCallback(() => {
     if (!existingReview) return
-    if (!confirm(`למחוק את הביקורת שלך על ${reviewee_name}?`)) return
+    if (!confirm(t('reviews.confirm_delete_named').replace('{name}', reviewee_name))) return
     setError(null)
     setInfo(null)
     const supabase = createClient()
@@ -135,15 +140,15 @@ export function CreatorReviewControl({
         .delete()
         .eq('id', existingReview.id)
       if (delErr) {
-        setError('מחיקת הביקורת נכשלה. נסה/י שוב.')
+        setError(t('reviews.error_delete_retry'))
         return
       }
       setRating(0)
       setText('')
-      setInfo('הביקורת נמחקה.')
+      setInfo(t('reviews.success_deleted'))
       router.refresh()
     })
-  }, [existingReview, reviewee_name, router])
+  }, [existingReview, reviewee_name, router, t])
 
   // ── Render branches (all hooks already ran) ────────────────────────
 
@@ -157,9 +162,9 @@ export function CreatorReviewControl({
     return (
       <div className="space-y-2">
         <p className="text-sm text-white/60">
-          הוסף ביקורת על {reviewee_name} — דירוג מ-1 עד 5 כוכבים, עם טקסט קצר אם תרצ/י.
+          {t('reviews.guest_intro').replace('{name}', reviewee_name)}
         </p>
-        <GuestPrompt action={`לכתוב ביקורת על ${reviewee_name}`} />
+        <GuestPrompt action={t('reviews.guest_action').replace('{name}', reviewee_name)} />
       </div>
     )
   }
@@ -173,7 +178,10 @@ export function CreatorReviewControl({
       <div className="flex items-center gap-2">
         <MessageSquarePlus className="w-4 h-4 text-cyan-400" />
         <h3 className="text-sm font-semibold text-white">
-          {existingReview ? `הביקורת שלך על ${reviewee_name}` : `כתיבת ביקורת על ${reviewee_name}`}
+          {(existingReview
+            ? t('reviews.heading_existing')
+            : t('reviews.heading_new')
+          ).replace('{name}', reviewee_name)}
         </h3>
       </div>
 
@@ -191,7 +199,7 @@ export function CreatorReviewControl({
                 onMouseEnter={() => setHovered(star)}
                 onMouseLeave={() => setHovered(0)}
                 className="transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-wait"
-                aria-label={`דירוג ${star} מתוך 5 כוכבים`}
+                aria-label={t('reviews.star_aria').replace('{n}', String(star))}
               >
                 <Star
                   className={`w-6 h-6 transition-colors ${
@@ -205,7 +213,12 @@ export function CreatorReviewControl({
           })}
         </div>
         {rating > 0 && (
-          <span className="text-sm text-white/60 mr-2" dir="rtl">
+          // v0.11.58 — the `mr-2` is a logical inline-end nudge applied
+          // unconditionally; the score text is direction-neutral (digits + slash)
+          // so leaving it as `mr-2` doesn't hurt either direction, but we
+          // also drop `dir="rtl"` on this span since the content has no
+          // strong directionality of its own.
+          <span className="text-sm text-white/60 ms-2">
             {rating}/5
           </span>
         )}
@@ -216,12 +229,14 @@ export function CreatorReviewControl({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`כתב/י כמה מילים על החוויה שלך עם ${reviewee_name} (אופציונלי, עד ${MAX_REVIEW_LENGTH} תווים)…`}
+          placeholder={t('reviews.textarea_placeholder')
+            .replace('{name}', reviewee_name)
+            .replace('{max}', String(MAX_REVIEW_LENGTH))}
           rows={4}
           maxLength={MAX_REVIEW_LENGTH}
           disabled={isPending}
           className="input-glass w-full resize-y"
-          aria-label="תוכן הביקורת"
+          aria-label={t('reviews.textarea_aria')}
         />
         <div className="flex justify-end">
           <span
@@ -229,7 +244,7 @@ export function CreatorReviewControl({
               remaining < 50 ? 'text-amber-300' : 'text-white/55'
             }`}
           >
-            נותרו {remaining} תווים
+            {t('reviews.chars_remaining').replace('{n}', String(remaining))}
           </span>
         </div>
       </div>
@@ -249,7 +264,7 @@ export function CreatorReviewControl({
           ) : (
             <MessageSquarePlus className="w-4 h-4" />
           )}
-          {existingReview ? 'עדכן ביקורת' : 'פרסם ביקורת'}
+          {existingReview ? t('reviews.update_btn') : t('reviews.publish_btn')}
         </button>
 
         {existingReview && (
@@ -260,7 +275,7 @@ export function CreatorReviewControl({
             className="btn-ghost text-red-300 hover:bg-red-500/10 border-red-500/20 flex items-center gap-2 disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
-            מחק
+            {t('reviews.delete_short')}
           </button>
         )}
       </div>

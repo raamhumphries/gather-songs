@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-01T15:26:34.748Z
-// Source size:     37517 bytes
-// Source SHA-256:  b381ed1ad57e920b7953461865e5eda1b56f561dd9eb40ddcbe7a3082aff6e6f
+// Generated at:    2026-06-02T03:12:08.203Z
+// Source size:     102260 bytes
+// Source SHA-256:  00405bd76e058be3ef49a69a51bb63fc3b724f9a407621434fce67cbd2069921
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -377,4 +377,723 @@ suggestion.type_link,קישור,Link
 suggestion.type_file,קובץ,File
 notfound.message,הדף שחיפשת לא נמצא,The page you were looking for was not found
 notfound.back_home,חזור לדף הבית,Back to home
+map.popup_expertise,מומחיות,Expertise
+map.popup_looking_for,מחפש/ת,Looking for
+map.popup_profile,פרופיל,Profile
+map.popup_send_message,שלח הודעה,Send message
+map.popup_sign_in_to_contact,התחבר/י ליצירת קשר,Sign in to contact
+map.popup_sign_in_to_contact_tooltip,התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה,Sign in to send a message — registration is free and removes the restriction
+map.filters_title,סינון יוצרים,Filter creators
+map.filters_close,סגור,Close
+map.filters_clear,נקה הכל,Clear all
+map.filters_expertise_section,מומחיות,Expertise
+map.filters_looking_for_section,מחפש/ת שותף ל,Looking for
+map.filters_distance_section,מרחק,Distance
+map.filters_distance_off,ללא סינון לפי מרחק,No distance filter
+map.filters_distance_from_me,ממיקומי האישי,From my location
+map.filters_distance_from_pin,ממיקום שאבחר על המפה,From a pin I drop on the map
+map.filters_distance_radius,"רדיוס: {km} ק""מ",Radius: {km} km
+map.filters_distance_pick_on_map,לחץ/י על המפה כדי לבחור נקודת ייחוס,Click the map to choose a reference point
+map.filters_distance_needs_location,צריך לקבוע מיקום אישי בפרופיל קודם,You need to set a personal location in your profile first
+map.filters_count,{count} פעיל,{count} active
+map.filters_results_count,{count} יוצרים מתאימים,{count} creators match
+map.search_placeholder,חפש עיר או כתובת בישראל...,Search for an Israeli city or address...
+map.search_loading,מחפש...,Searching...
+map.search_no_results,לא נמצאו תוצאות,No results found
+map.legend_title,מקרא,Legend
+map.legend_singer,זמר/ת,Singer
+map.legend_writer,כותב/ת,Writer
+map.legend_musician,נגן/ית,Musician
+map.legend_producer,מפיק/ה,Producer
+map.legend_other,אחר,Other
+map.self_marker_label,אני,Me
+map.self_controls_add_me,הוסף אותי למפה,Add me to the map
+map.self_controls_update_me,עדכן את המיקום שלי,Update my location
+map.self_controls_remove_me,הסר אותי מהמפה,Remove me from the map
+map.self_controls_keyboard_add,הוסף אותי למפה בלי קליק על המפה,Add me to the map without clicking the map
+map.self_controls_keyboard_update,עדכן את המיקום שלי בלי קליק על המפה,Update my location without clicking the map
+map.click_to_pin_hint,לחץ/י על המפה כדי לבחור מיקום,Click anywhere on the map to set your location
+map.distance_pin_hint,לחץ/י על המפה כדי לבחור נקודת ייחוס למרחק,Click the map to set a reference point for the distance filter
+map.removing_self,מסיר/ה מהמפה...,Removing you from the map...
+map.remove_self_confirm,להסיר את המיקום שלך מהמפה?,Remove your location from the map?
+map.remove_self_error,הסרה מהמפה נכשלה. נסה/י שוב.,Removing your pin failed. Please try again.
+setloc.title_add,הוסף אותי למפה,Add me to the map
+setloc.title_update,עדכן את המיקום שלי,Update my location
+setloc.tab_search,חיפוש כתובת,Address search
+setloc.tab_gps,מיקום נוכחי (GPS),Current location (GPS)
+setloc.tab_manual,הזנת קואורדינטות,Manual coordinates
+setloc.search_placeholder,"הכנס/י עיר, רחוב או כתובת מלאה בישראל","Enter an Israeli city, street, or full address"
+setloc.search_btn,חפש,Search
+setloc.search_no_results,לא נמצאו תוצאות עבור החיפוש הזה.,No results found for this search.
+setloc.gps_btn,אתר את המיקום שלי,Locate me
+setloc.gps_locating,מאתר/ת מיקום...,Locating...
+setloc.gps_error_permission,הדפדפן חסם גישה למיקום. אפשר/י את הרשאת המיקום ונסה/י שוב.,Your browser blocked location access. Allow location permission and try again.
+setloc.gps_error_unavailable,לא ניתן לקבל מיקום נוכחי כרגע. נסה/י שוב או הזן/י קואורדינטות ידנית.,Could not get your current location right now. Try again or enter coordinates manually.
+setloc.gps_error_timeout,בקשת המיקום לקחה יותר מדי זמן. נסה/י שוב.,Location request timed out. Please try again.
+setloc.gps_error_outside_israel,המיקום שלך לא נמצא בישראל. הפלטפורמה כוללת רק יוצרים מישראל — נסה/י להזין כתובת ישראלית.,Your location isn't in Israel. The platform lists Israeli creators only — please enter an Israeli address.
+setloc.manual_label_lat,קו רוחב (Latitude),Latitude
+setloc.manual_label_lng,קו אורך (Longitude),Longitude
+setloc.manual_placeholder_lat,לדוגמה: 32.0853,Example: 32.0853
+setloc.manual_placeholder_lng,לדוגמה: 34.7818,Example: 34.7818
+setloc.manual_error_invalid,קואורדינטות לא תקינות. בדוק/י את הערכים.,Invalid coordinates. Please check the values.
+setloc.manual_error_outside_israel,הקואורדינטות שהזנת לא בישראל. רק מיקומים בישראל מתקבלים.,The coordinates you entered are not in Israel. Only Israeli locations are accepted.
+setloc.coords_summary,"נבחר: {lat}, {lng}","Selected: {lat}, {lng}"
+setloc.label_section,תווית מיקום (אופציונלי),Location label (optional)
+setloc.label_placeholder,"תל אביב · יפו, צפון העיר","Tel Aviv-Yafo, north side"
+setloc.label_help,תיאור קצר שאחרים יראו ליד הסיכה שלך במפה.,Short description others see next to your pin on the map.
+setloc.btn_save,שמור מיקום,Save location
+setloc.btn_saving,שומר...,Saving...
+setloc.btn_cancel,ביטול,Cancel
+setloc.error_save,שמירת המיקום נכשלה. נסה/י שוב.,Saving the location failed. Please try again.
+setloc.success,המיקום נשמר בהצלחה!,Location saved!
+team.menu_aria,פעולות על הצוות,Team actions
+team.menu_rename,שינוי שם,Rename
+team.menu_recolor,צבע הצוות,Team color
+team.menu_delete,מחק צוות,Delete team
+team.rename_placeholder,שם חדש לצוות,New team name
+team.rename_save,שמור,Save
+team.rename_cancel,ביטול,Cancel
+team.confirm_delete,למחוק את הצוות הזה? הפעולה בלתי הפיכה.,Delete this team? This action cannot be undone.
+team.member_count,{count} חברים,{count} members
+team.no_members,אין חברים בצוות הזה עדיין,No members in this team yet
+team.remove_member,הסר/י {name} מהצוות,Remove {name} from team
+team.add_creator,הוסף יוצר/ת לצוות הזה,Add a creator to this team
+teammenu.title,הוסף את {name} לצוות,Add {name} to a team
+teammenu.no_teams,אין לך עדיין צוותים. צור/י צוות ראשון.,You don't have any teams yet. Create your first team.
+teammenu.new_team,צוות חדש,New team
+teammenu.new_team_placeholder,שם צוות חדש,New team name
+teammenu.new_team_create,צור,Create
+teammenu.new_team_cancel,ביטול,Cancel
+teammenu.member_added_aria,{role} — חבר בצוות. הקש Enter כדי להסיר את {name},{role} — member of the team. Press Enter to remove {name}.
+teammenu.member_absent_aria,{role} — לא חבר בצוות. הקש Enter כדי להוסיף את {name},{role} — not in the team. Press Enter to add {name}.
+teammenu.error_create,יצירת הצוות נכשלה. נסה/י שוב.,Failed to create the team. Please try again.
+teammenu.error_toggle,עדכון חברות בצוות נכשל. נסה/י שוב.,Updating team membership failed. Please try again.
+mappage.teams_title,הצוותים שלי,My teams
+mappage.teams_subtitle,אסוף יוצרים לקבוצות פרטיות. נשמרים רק אצלך.,Group creators into private collections. Saved only to you.
+mappage.teams_new_btn,צוות חדש,New team
+mappage.teams_empty,"עוד לא יצרת צוותים. לחץ/י על ""צוות חדש"" כדי להתחיל.","No teams yet. Click ""New team"" to start."
+mappage.team_new_placeholder,שם הצוות,Team name
+mappage.team_new_save,שמור,Save
+mappage.team_new_cancel,ביטול,Cancel
+mappage.error_create_team,יצירת הצוות נכשלה.,Failed to create the team.
+mappage.error_rename_team,שינוי שם הצוות נכשל.,Failed to rename the team.
+mappage.error_recolor_team,שינוי צבע הצוות נכשל.,Failed to recolor the team.
+mappage.error_delete_team,מחיקת הצוות נכשלה.,Failed to delete the team.
+mappage.error_load_teams,טעינת הצוותים נכשלה.,Failed to load teams.
+inbox.sidebar_header,שיחות,Conversations
+inbox.no_conversations,אין שיחות עדיין.,No conversations yet.
+inbox.no_conversations_hint,"לחצ/י על ""שלח הודעה"" אצל יוצר במפה או בעמוד שותפי יצירה כדי להתחיל.","Click ""Send message"" on a creator in the map or partner-search page to start one."
+inbox.draft_indicator,התחל/י שיחה חדשה...,Start a new conversation...
+inbox.back_to_list,חזרה לרשימה,Back to list
+inbox.thread_empty_title,זו התחלה של שיחה חדשה.,This is the start of a new conversation.
+inbox.thread_empty_with,כתב/י הודעה ראשונה ל-{name}.,Write the first message to {name}.
+inbox.composer_placeholder,כתוב הודעה...,Type a message...
+inbox.composer_aria,הקלד הודעה,Type a message
+inbox.send_btn,שלח הודעה,Send message
+inbox.send_error,שליחת ההודעה נכשלה. בדוק/י את החיבור ונסה/י שוב.,Sending the message failed. Check your connection and try again.
+inbox.no_thread_selected_title,בחר/י שיחה כדי להתחיל.,Pick a conversation to start.
+inbox.no_thread_selected_hint,"טיפ: מצא/י יוצר במפה או בעמוד שותפי יצירה ולחצ/י ""שלח הודעה"".","Tip: find a creator in the map or partner-search page and click ""Send message""."
+dashboard.no_notifications,אין התראות עדיין,No notifications yet
+dashboard.no_notifications_hint,"כאשר משהו חדש יקרה — דירוג, הצעה, ביקורת או הודעה — זה יופיע כאן.","When something new happens — a rating, a suggestion, a review, or a message — it'll show up here."
+dashboard.mark_all_read,סמן הכל כנקרא,Mark all as read
+dashboard.marking_read,מסמן...,Marking...
+upload.step1_title,פרטי השיר,Song details
+upload.step2_title,מדיה,Media
+upload.step3_title,חוזה ופרטים נוספים,Contract & extras
+upload.field_title,שם השיר,Song title
+upload.field_title_placeholder,הזן/י את שם השיר,Enter the song title
+upload.field_song_type,סוג השיר,Song type
+upload.field_description,תיאור (אופציונלי),Description (optional)
+upload.field_description_placeholder,תאר/י את השיר בקצרה,Briefly describe the song
+upload.field_lyrics,מילים (אופציונלי),Lyrics (optional)
+upload.field_lyrics_placeholder,הדבק/י את מילות השיר כאן,Paste the song lyrics here
+upload.lyrics_help,המילים יוצגו לציבור כשהשיר ציבורי.,Lyrics are visible to the public when the song is public.
+upload.field_genre,ז'אנר,Genre
+upload.field_genre_placeholder,בחר/י ז'אנר,Pick a genre
+upload.field_readiness,רמת מוכנות,Readiness level
+upload.field_tags,תגיות,Tags
+upload.field_tags_placeholder,הוסף/י תגית ולחץ/י Enter (עד 10),Add a tag and press Enter (up to 10)
+upload.tags_count,{count}/10,{count}/10
+upload.field_contract,סוג חוזה,Contract type
+upload.field_cover,תמונת קאבר (אופציונלי),Cover image (optional)
+upload.field_cover_select,בחר/י תמונה,Choose image
+upload.field_cover_change,החלף תמונה,Change image
+upload.field_audio,"קובץ אודיו (אופציונלי, עד {mb}MB)","Audio file (optional, up to {mb}MB)"
+upload.field_audio_select,בחר/י קובץ אודיו,Choose audio file
+upload.field_audio_change,החלף קובץ,Change file
+upload.field_youtube,קישור YouTube (אופציונלי),YouTube URL (optional)
+upload.field_spotify,קישור Spotify (אופציונלי),Spotify URL (optional)
+upload.field_suno_section,Suno (אופציונלי),Suno (optional)
+upload.field_suno_url,קישור לעמוד השיר ב-Suno,Suno song page URL
+upload.field_suno_url_placeholder,https://suno.com/song/...,https://suno.com/song/...
+upload.field_suno_url_help,"הקישור לעמוד השיר ב-Suno. משמש לכפתור ""פתח ב-Suno"" מתחת לנגן.","The URL of the song page on Suno. Used for the ""Open in Suno"" button below the player."
+upload.field_suno_embed,קישור הטמעה של Suno (Embed URL),Suno Embed URL
+upload.field_suno_embed_placeholder,https://suno.com/embed/... או הדבק את ה-iframe המלא,https://suno.com/embed/... or paste the full <iframe>
+upload.field_suno_embed_help,מתוך Suno → Share → Embed. ניתן להדביק את הקישור או את ה-iframe המלא — המערכת תחלץ את הכתובת.,From Suno → Share → Embed. Paste the URL or the full <iframe> — the system will extract the URL.
+upload.field_public_label,שיר ציבורי,Public song
+upload.field_private_label,שיר פרטי,Private song
+upload.next_btn,הבא,Next
+upload.back_btn,חזור,Back
+upload.submit_btn,העלה שיר,Upload song
+upload.submitting,מעלה...,Uploading...
+upload.error_title_required,שם השיר הוא שדה חובה.,Song title is required.
+upload.error_audio_too_big,קובץ האודיו גדול מדי. מקסימום {mb}MB.,Audio file is too big. Maximum {mb}MB.
+upload.error_audio_wrong_type,סוג קובץ אודיו לא נתמך.,Unsupported audio file type.
+upload.error_cover_too_big,תמונת הקאבר גדולה מדי. מקסימום {mb}MB.,Cover image is too big. Maximum {mb}MB.
+upload.error_cover_wrong_type,סוג תמונה לא נתמך.,Unsupported image type.
+upload.error_upload,העלאת השיר נכשלה: {message},Uploading the song failed: {message}
+upload.title_page,העלאת שיר חדש,Upload a new song
+upload.subtitle_page,תהליך מהיר בשלושה שלבים. השיר נשמר עם חותמת זמן ובעלות ברורה.,A quick three-step flow. Your song is saved with a timestamp and clear ownership.
+edit.title_page,עריכת שיר,Edit song
+edit.subtitle_page,ערוך/י את פרטי השיר. שדות מסוימים נעולים אחרי ההעלאה (בעלות וזמן יצירה).,Edit the song's details. Some fields are locked after upload (ownership and creation time).
+edit.field_locked_note,שדה זה נעול. תאריך היצירה והבעלות שמורים מההעלאה המקורית.,This field is locked. Creation date and ownership are preserved from the original upload.
+edit.submit_btn,שמור שינויים,Save changes
+edit.submitting,שומר...,Saving...
+edit.delete_btn,מחק שיר,Delete song
+edit.delete_confirm,למחוק את השיר? הפעולה בלתי הפיכה ותסיר את כל הקבצים והדירוגים.,Delete this song? This is permanent and removes all files and ratings.
+edit.deleting,מוחק...,Deleting...
+edit.error_save,שמירה נכשלה: {message},Save failed: {message}
+edit.error_delete,מחיקה נכשלה: {message},Delete failed: {message}
+edit.cover_remove,הסר תמונה,Remove image
+edit.audio_remove,הסר קובץ,Remove file
+profile_edit.title_page,עריכת פרופיל,Edit profile
+profile_edit.field_display_name,שם תצוגה,Display name
+profile_edit.field_username,שם משתמש,Username
+profile_edit.field_bio,אודות (אופציונלי),About (optional)
+profile_edit.field_bio_placeholder,"כתב/י קצת על עצמך, המוזיקה שלך והשותפויות שאתה מחפש","Write a bit about yourself, your music, and the collaborations you seek"
+profile_edit.field_avatar,תמונת פרופיל,Profile picture
+profile_edit.field_avatar_select,העלה/י תמונה,Upload an image
+profile_edit.field_avatar_change,החלף תמונה,Change image
+profile_edit.field_email_public,הצג אימייל בפרופיל הציבורי,Show email on public profile
+profile_edit.field_phone,"טלפון (אופציונלי, פרטי כברירת מחדל)","Phone (optional, private by default)"
+profile_edit.field_phone_public,הצג טלפון בפרופיל הציבורי,Show phone on public profile
+profile_edit.field_expertise,המומחיות שלי,My expertise
+profile_edit.field_looking_for,אני מחפש/ת,I am looking for
+profile_edit.tags_help,בחר/י עד 10 תגיות,Pick up to 10 tags
+profile_edit.submit_btn,שמור פרופיל,Save profile
+profile_edit.submitting,שומר...,Saving...
+profile_edit.error_save,שמירה נכשלה: {message},Save failed: {message}
+profile_edit.success_save,הפרופיל נשמר.,Profile saved.
+reviews.section_title,ביקורות יוצרים ({count}),Creator reviews ({count})
+reviews.empty,עוד אין ביקורות. היה/י הראשון/ה לכתוב.,No reviews yet. Be the first to write one.
+reviews.write_btn,כתוב/י ביקורת,Write a review
+reviews.edit_btn,ערוך את הביקורת שלי,Edit my review
+reviews.delete_btn,מחק ביקורת,Delete review
+reviews.placeholder,מה אתה חושב על שיתוף פעולה איתו/איתה? בלי לעלוב.,"What's working with this person like? Be honest, not insulting."
+reviews.rating_label,דירוג כללי,Overall rating
+reviews.submit_btn,שלח ביקורת,Submit review
+reviews.update_btn,עדכן ביקורת,Update review
+reviews.cancel_btn,ביטול,Cancel
+reviews.error_empty,יש לכתוב לפחות מילה אחת בביקורת.,The review must contain at least one word.
+reviews.error_save,שמירת הביקורת נכשלה.,Saving the review failed.
+reviews.error_delete,מחיקת הביקורת נכשלה.,Deleting the review failed.
+reviews.confirm_delete,למחוק את הביקורת שלך?,Delete your review?
+reviews.you_wrote,הביקורת שלך,Your review
+reviews.self_review_blocked,אי אפשר לכתוב ביקורת על עצמך.,You can't review yourself.
+player.no_source,לשיר זה אין מקור השמעה.,This song has no playable source.
+player.open_youtube,פתח ב-YouTube,Open in YouTube
+player.open_spotify,פתח ב-Spotify,Open in Spotify
+player.open_suno,פתח את עמוד השיר ב-Suno,Open the song page on Suno
+player.suno_help_below,הקישור הזה מוביל לעמוד השיר ב-Suno (מקור היצירה).,This link opens the song page on Suno (the source of the work).
+player.muted_aria,מצב מוחלש,Muted
+player.unmuted_aria,הסר השתקה,Unmute
+player.play_aria,נגן,Play
+player.pause_aria,השהה,Pause
+player.show_video,הצג וידאו,Show video
+player.hide_video,הסתר וידאו,Hide video
+player.time_aria,{current} מתוך {total},{current} of {total}
+listening.toggle_title,מצב האזנה,Listening mode
+listening.toggle_subtitle,נגן רצף של שירים — כמו רדיו אישי שלך,Play songs as a queue — like your personal radio
+listening.toggle_off_btn,הפעל מצב האזנה,Turn on listening mode
+listening.toggle_on_btn,כבה מצב האזנה,Turn off listening mode
+listening.source_label,מקור,Source
+listening.genre_filter_label,ז'אנר,Genre
+listening.readiness_filter_label,רמת מוכנות,Readiness
+listening.empty_queue,אין שירים בתור.,No songs in the queue.
+listening.next_btn_aria,השיר הבא,Next song
+listening.prev_btn_aria,השיר הקודם,Previous song
+listening.skip_to_song,דלג לשיר,Skip to song
+listening.up_next,הבא בתור,Up next
+listening.now_playing,מתנגן עכשיו,Now playing
+listening.queue_count,{count} שירים,{count} songs
+listening.shuffle_btn,ערבב מחדש,Shuffle
+listening.close_player,סגור נגן,Close player
+listening.error_unavailable,{label}: השיר לא זמין כעת. עוברים לשיר הבא.,{label}: this song isn't available right now. Skipping to the next.
+checklist.section_title,רשימת הפקה,Production checklist
+checklist.add_task,הוסף משימה,Add task
+checklist.task_placeholder,"תיאור המשימה (למשל ""מאסטרינג סופי"")","Task description (e.g. ""Final mastering"")"
+checklist.role_placeholder,"תפקיד (אופציונלי, בחר/י מהרשימה או הקלד/י)","Role (optional, pick from list or type)"
+checklist.save_task,שמור,Save
+checklist.cancel_task,ביטול,Cancel
+checklist.delete_task,מחק משימה,Delete task
+checklist.move_up,הזז למעלה,Move up
+checklist.move_down,הזז למטה,Move down
+checklist.edit_task,ערוך משימה,Edit task
+checklist.empty,אין עדיין משימות. הוסף/י משימה ראשונה.,No tasks yet. Add your first task.
+checklist.confirm_delete,למחוק את המשימה?,Delete this task?
+checklist.error_save,שמירת המשימה נכשלה.,Saving the task failed.
+checklist.error_delete,מחיקת המשימה נכשלה.,Deleting the task failed.
+checklist.error_reorder,שינוי סדר המשימות נכשל.,Reordering tasks failed.
+checklist.error_status,עדכון סטטוס המשימה נכשל.,Updating the task status failed.
+profile.section_expertise,מומחיות,Expertise
+profile.section_looking_for,מחפש/ת,Looking for
+profile.section_about,אודות,About
+profile.section_songs,השירים של {name},{name}'s songs
+profile.section_reviews,ביקורות,Reviews
+profile.contact_email,אימייל,Email
+profile.contact_phone,טלפון,Phone
+profile.send_message,שלח הודעה,Send message
+profile.edit_profile,ערוך פרופיל,Edit profile
+profile.no_songs,עוד אין שירים פומביים.,No public songs yet.
+profile.location_label,מיקום,Location
+profile.show_on_map,הצג במפה,Show on map
+mappage.title,מפת היוצרים,Creator map
+mappage.subtitle,"גלה יוצרים בכל רחבי הארץ. סנן/י לפי מומחיות, מה הם מחפשים, או מרחק ממך.","Discover creators across the country. Filter by expertise, what they're looking for, or distance from you."
+mappage.signin_to_join,התחבר/י כדי להופיע על המפה,Sign in to appear on the map
+songs_new.title,העלאת שיר חדש,Upload a new song
+songs_edit.title,עריכת שיר,Edit song
+media.error_youtube_not_ready,הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.,The player is not ready yet. Try again in a moment.
+media.error_youtube_unavailable,הסרטון בלתי זמין או הוסר. עוברים לשיר הבא.,The video isn't available or has been removed. Skipping to the next song.
+media.error_youtube_embed_disabled,הסרטון לא מאפשר השמעה מחוץ ל-YouTube. עוברים לשיר הבא.,The video doesn't allow playback outside YouTube. Skipping to the next song.
+media.error_spotify_unavailable,הטראק לא נמצא ב-Spotify. עוברים לשיר הבא.,The track wasn't found on Spotify. Skipping to the next song.
+media.error_load_generic,טעינת הנגן נכשלה. נסה/י שוב.,Loading the player failed. Please try again.
+dash.recent_notifications,התראות,Notifications
+reviews.rating_aria,דירוג {n} מתוך 5,Rating {n} out of 5
+reviews.updated_suffix,· עודכן,· edited
+reviews.error_rating_range,יש לבחור דירוג בין 1 ל-5 כוכבים.,Please choose a rating between 1 and 5 stars.
+reviews.error_too_long,טקסט הביקורת ארוך מדי (מקסימום {max} תווים).,Review text is too long (max {max} characters).
+reviews.error_save_retry,שמירת הביקורת נכשלה. נסה/י שוב.,Saving the review failed. Try again.
+reviews.success_updated,הביקורת עודכנה.,Review updated.
+reviews.success_published,תודה! הביקורת שלך על {name} פורסמה.,Thanks! Your review of {name} has been published.
+reviews.success_deleted,הביקורת נמחקה.,Review deleted.
+reviews.confirm_delete_named,למחוק את הביקורת שלך על {name}?,Delete your review of {name}?
+reviews.error_delete_retry,מחיקת הביקורת נכשלה. נסה/י שוב.,Deleting the review failed. Try again.
+reviews.guest_intro,"הוסף ביקורת על {name} — דירוג מ-1 עד 5 כוכבים, עם טקסט קצר אם תרצ/י.","Add a review for {name} — a 1–5 star rating, with a short note if you like."
+reviews.guest_action,לכתוב ביקורת על {name},to write a review of {name}
+reviews.heading_existing,הביקורת שלך על {name},Your review of {name}
+reviews.heading_new,כתיבת ביקורת על {name},Write a review of {name}
+reviews.star_aria,דירוג {n} מתוך 5 כוכבים,Rating {n} out of 5 stars
+reviews.textarea_placeholder,"כתב/י כמה מילים על החוויה שלך עם {name} (אופציונלי, עד {max} תווים)…","A few words about your experience with {name} (optional, up to {max} characters)…"
+reviews.textarea_aria,תוכן הביקורת,Review text
+reviews.chars_remaining,נותרו {n} תווים,{n} characters remaining
+reviews.publish_btn,פרסם ביקורת,Publish review
+reviews.delete_short,מחק,Delete
+profile_edit.error_save_fallback,שגיאה בשמירה,Save failed
+profile_edit.avatar_aria,העלאת תמונת פרופיל,Upload profile picture
+profile_edit.avatar_hint,לחץ או הקש Enter על התמונה לשינוי,Click or press Enter on the picture to change it
+profile_edit.field_city,עיר,City
+profile_edit.field_city_placeholder,"תל אביב, ירושלים...","Tel Aviv, Jerusalem…"
+profile_edit.field_city_help,מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.,Filling in the city auto-places you on the creator map at its approximate location. You can also drop an exact pin on the map.
+profile_edit.expertise_label,המומחיות שלי (עד 8),My expertise (up to 8)
+profile_edit.looking_for_label,מחפש שיתוף עם (עד 6),Looking for collaboration with (up to 6)
+profile_edit.cancel_btn,ביטול,Cancel
+map.filters_subtitle,מציג {filtered} מתוך {total} יוצרים,Showing {filtered} of {total} creators
+map.filters_no_tags,אין תגיות זמינות,No tags available
+map.filters_expertise_section_full,תחומי מומחיות,Expertise areas
+map.filters_distance_section_full,סינון לפי מרחק,Filter by distance
+map.filters_distance_help,הצג רק יוצרים עד מרחק מסוים מנקודת ייחוס שתבחר/י.,Show only creators within a chosen radius of a reference point.
+map.filters_distance_profile_title_ok,השתמש במיקום השמור בפרופיל שלך כנקודת ייחוס,Use the location saved on your profile as the reference point
+map.filters_distance_profile_title_no,אינך מופיע/ה על המפה — דקור/י את מיקומך תחילה כדי להשתמש באפשרות זו,You are not on the map — drop your pin first to use this option
+map.filters_distance_profile_btn,מהמיקום שלי בפרופיל,From my profile location
+map.filters_distance_profile_hint_no,דקור/י את מיקומך על המפה כדי להפעיל,Drop your pin on the map to enable
+map.filters_distance_picked_picking,בחירת נקודה על המפה... לחצ/י על מיקום,Picking a point on the map… click a location
+map.filters_distance_picked_chosen,נקודה נבחרה — לחצ/י לבחירה מחדש,Point chosen — click to pick again
+map.filters_distance_picked_prompt,לחצ/י על המפה כדי לסמן נקודה,Click the map to mark a point
+map.filters_distance_picked_idle,בחר/י נקודה על המפה,Choose a point on the map
+map.filters_distance_radius_label,רדיוס:,Radius:
+map.filters_distance_radius_value,"עד {km} ק""מ",up to {km} km
+map.filters_distance_radius_aria,רדיוס מרחק בקילומטרים,Distance radius in kilometers
+map.filters_distance_picked_empty,בחר/י נקודה על המפה כדי שהסינון יחול.,Choose a point on the map for the filter to apply.
+map.filters_distance_profile_empty,לא נמצא מיקום שמור בפרופיל. דקור/י את מיקומך על המפה כדי להפעיל אפשרות זו.,No saved profile location found. Drop your pin on the map to enable this option.
+map.filters_distance_km_unit,"ק""מ",km
+map.filters_clear_all,נקה את כל הסינונים,Clear all filters
+team.color_cyan,טורקיז,Cyan
+team.color_violet,סגול,Violet
+team.color_lime,ליים,Lime
+team.color_amber,ענבר,Amber
+team.color_pink,ורוד,Pink
+team.confirm_delete_named,"למחוק את הצוות ""{name}""? פעולה זו תסיר את כל {count} החברים מהצוות. ניתן ליצור צוות חדש אחר כך בכל עת.","Delete the team ""{name}""? This will remove all {count} members. You can create a new team afterwards anytime."
+team.rename_aria,שנה/י את שם הצוות,Rename the team
+team.rename_label,שינוי שם,Rename
+team.recolor_label,צבע הצוות,Team color
+team.delete_label,מחיקת הצוות,Delete team
+team.create_new,צור צוות חדש,Create a new team
+team.empty_members_main,אין יוצרים בצוות עדיין.,No creators in this team yet.
+team.empty_members_hint,"פתח/י את רשימת היוצרים ולחצ/י על ""הוסף לצוות"" ליד יוצר.","Open the creators list and tap ""Add to team"" next to a creator."
+team.member_list_aria,חברי הצוות {name},Team {name} members
+team.creator_fallback,יוצר/ת,creator
+team.creator_unavailable,יוצר/ת (לא זמין/ה),creator (unavailable)
+team.profile_link_title,פתח/י את הפרופיל של {name},Open {name}'s profile
+team.remove_member_title,הסר/י את {name} מהצוות,Remove {name} from the team
+teammenu.add_short,הוספה לצוות,Add to a team
+teammenu.empty_create_hint,עדיין אין לך צוותים. צור/י צוות חדש למטה.,You have no teams yet. Create a new one below.
+teammenu.new_name_label,שם הצוות החדש,New team name
+teammenu.new_name_placeholder,לדוגמה: להקה ראשית,For example: Main band
+teammenu.creating,יוצר...,Creating…
+teammenu.create_and_add,צור והוסף,Create & add
+teammenu.error_update,אירעה שגיאה בעת עדכון הצוות,An error occurred while updating the team
+teammenu.error_name_missing,הזינ/י שם לצוות החדש,Please enter a name for the new team
+teammenu.error_name_long,שם הצוות ארוך מדי (עד 60 תווים),Team name is too long (up to 60 characters)
+teammenu.error_create_fb,אירעה שגיאה ביצירת הצוות,An error occurred while creating the team
+setloc.search_error_too_short,יש להזין לפחות שני תווים,Please enter at least two characters
+setloc.search_error_not_found,הכתובת לא נמצאה. נסה ניסוח אחר.,Address not found. Try a different wording.
+setloc.search_error_generic,שגיאה בחיפוש. נסה שוב.,Search error. Please try again.
+setloc.gps_unsupported,הדפדפן שלך לא תומך באיתור מיקום,Your browser does not support geolocation
+setloc.gps_outside_israel,המיקום שזוהה אינו בישראל. נסה חיפוש כתובת או הזנה ידנית.,The detected location isn't in Israel. Try the address search or manual entry.
+setloc.gps_denied,הגישה למיקום נדחתה. ניתן לאשר בהגדרות הדפדפן ולנסות שוב.,Location access was denied. You can allow it in your browser settings and try again.
+setloc.gps_unavailable_short,המיקום אינו זמין כרגע. נסה שוב או השתמש בחיפוש כתובת.,Location is unavailable right now. Try again or use the address search.
+setloc.gps_timeout_short,תם הזמן לזיהוי המיקום. נסה שוב או השתמש בחיפוש כתובת.,Geolocation timed out. Try again or use the address search.
+setloc.gps_error_generic,שגיאה בזיהוי המיקום.,Geolocation failed.
+setloc.manual_invalid_numbers,יש להזין מספרים תקינים בשני השדות,Please enter valid numbers in both fields
+setloc.manual_out_of_israel_short,הקואורדינטות מחוץ לגבולות ישראל,Coordinates are outside Israel
+setloc.error_no_location,בחר/י מיקום לפני השמירה,Please choose a location before saving
+setloc.error_save_fb,שגיאה בשמירת המיקום,Failed to save the location
+setloc.close_window_aria,סגור חלון,Close window
+setloc.title_setting,קביעת מיקום,Set location
+setloc.help_existing,"הנקודה שבחרת במפה תוצג כמיקום שלך. ניתן גם לעדכן באמצעות חיפוש כתובת, GPS, או הזנה ידנית.","The point you chose on the map will be displayed as your location. You can also update it via address search, GPS, or manual entry."
+setloc.help_initial,בחר/י מיקום באחת השיטות למטה. המיקום יוצג למשתמשים אחרים במפת היוצרים.,Pick a location using one of the methods below. It will be shown to other users on the creator map.
+setloc.coords_label,קואורדינטות:,Coordinates:
+setloc.address_loading,מחפש כתובת...,Looking up address…
+setloc.address_label,כתובת:,Address:
+setloc.no_location_yet,לא נבחר מיקום עדיין,No location chosen yet
+setloc.toggle_hide_alts,הסתר אפשרויות שינוי מיקום,Hide alternative methods
+setloc.toggle_show_alts,שנה מיקום באמצעות חיפוש / GPS / הזנה ידנית,Change via search / GPS / manual entry
+setloc.tab_methods_aria,שיטת בחירת מיקום,Location method
+setloc.tab_search_label,חיפוש כתובת,Address search
+setloc.tab_manual_label,הזנה ידנית,Manual entry
+setloc.search_heading,חיפוש כתובת / עיר,Address / city search
+setloc.search_placeholder_short,"לדוגמה: דיזנגוף 1, תל אביב","For example: 1 Dizengoff St, Tel Aviv"
+setloc.search_aria,חפש כתובת,Search address
+setloc.search_help,"רחוב, שכונה, עיר. ישראל בלבד.","Street, neighborhood, city. Israel only."
+setloc.gps_help,שימוש במיקום המכשיר שלך. הדפדפן יבקש אישור בפעם הראשונה.,Use your device location. Your browser will ask for permission the first time.
+setloc.gps_locating_short,מאתר מיקום...,Locating…
+setloc.gps_use_current,השתמש במיקום הנוכחי,Use current location
+setloc.manual_help,"הזנת קואורדינטות גיאוגרפיות. תחום מותר: קווי רוחב {minLat}–{maxLat}, קווי אורך {minLng}–{maxLng}.","Enter geographic coordinates. Allowed range: latitudes {minLat}–{maxLat}, longitudes {minLng}–{maxLng}."
+setloc.manual_lat_label,קו רוחב (lat),Latitude (lat)
+setloc.manual_lng_label,קו אורך (lng),Longitude (lng)
+setloc.manual_apply,החל את הקואורדינטות,Apply coordinates
+setloc.label_optional_heading,תיאור מיקום (אופציונלי),Location description (optional)
+setloc.label_optional_placeholder,"לדוגמה: תל אביב, רמת גן...","For example: Tel Aviv, Ramat Gan…"
+setloc.label_optional_help,תיאור זה יוצג למשתמשים אחרים במפה,This description will be shown to other users on the map
+setloc.save_btn_short,שמור מיקום,Save location
+setloc.saving_short,שומר...,Saving…
+mappage.team_default_first,הצוות שלי,My team
+mappage.team_default_n,צוות {n},Team {n}
+mappage.guest_intro,"אחרי הרשמה תוכל/י לאסוף יוצרים מהמפה לכרטיסי צוות פרטיים — לדוגמה רשימת מועמדים להקלטה, חברי להקה פוטנציאליים, או צוות לפרויקט חד-פעמי. הצוותים נשמרים אצלך בלבד ואינם נחשפים ליוצרים שנוספו.","Once signed in you can collect creators from the map into private team cards — e.g. recording-session shortlists, potential band members, or one-off project teams. Teams are saved only to you and never exposed to the creators added."
+mappage.guest_cta,לבנות צוות יוצרים,build a creator team
+mappage.team_count_aria,{count} צוותים,{count} teams
+mappage.section_help,"ליד כל יוצר ברשימת המפה יש כפתור ""+ לצוות"" שמאפשר להוסיף אותו לאחד מהצוותים שלך, או ליצור צוות חדש בזריזות. החברים לא מקבלים התראה — זו רשימה פרטית שלך בלבד.","Next to each creator on the map list there's a ""+ to team"" button that lets you add them to one of your teams, or quickly create a new one. Members are not notified — this is your private list."
+mappage.empty_title,עוד אין לך צוותים,You don't have any teams yet
+mappage.empty_hint,"צור/י צוות ראשון כדי להתחיל לאסוף יוצרים מהמפה. תוכל/י לתת לצוות שם, לשנות לו צבע ולהוסיף יוצרים ב-+ אחד מהרשימה.","Create your first team to start collecting creators from the map. You can name the team, change its color, and add creators with a single + from the list."
+mappage.empty_create_btn,צור את הצוות הראשון,Create the first team
+map.cat_singer,זמרים,Singers
+map.cat_producer,מפיקים,Producers
+map.cat_musician,נגנים,Musicians
+map.cat_writer,כותבים,Writers
+map.cat_other,אחר,Other
+map.self_marker_label,אני,Me
+map.confirm_remove_self,להסיר את עצמך ממפת היוצרים? המיקום שלך יוסר. תוכל/י להוסיף אותו שוב בכל עת.,Remove yourself from the creator map? Your location will be removed. You can re-add it anytime.
+map.pickref_hover_tip,לחצ/י כדי לקבוע נקודת ייחוס למרחק,Click to set a reference point for distance
+map.placeself_hover_tip,לחץ/י כדי לדקור את מיקומך כאן,Click to drop your pin here
+map.pickref_banner,לחצ/י על המפה כדי לקבוע נקודת ייחוס למרחק,Click the map to set a reference point for distance
+map.pickref_cancel_aria,ביטול בחירת נקודה,Cancel point picking
+map.pickref_cancel_btn,ביטול,Cancel
+map.legend_aria,מקרא,Legend
+map.legend_my_location,המיקום שלי,My location
+map.update_pin_tooltip,לחץ/י על המפה כדי לשנות את מיקומך,Click the map to change your location
+map.add_pin_tooltip,לחץ/י על המפה כדי להעלות את עצמך,Click the map to add yourself
+map.update_pin_keyboard_btn,עדכן את המיקום שלי בלי קליק על המפה,Update my location without clicking the map
+map.add_pin_keyboard_btn,הוסף אותי למפה בלי קליק על המפה,Add me to the map without clicking the map
+map.removing_self,מסיר...,Removing…
+map.remove_self_btn,הסר אותי מהמפה,Remove me from the map
+map.guest_join_tooltip,הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית,Sign up to appear on the map and contact creators — it's free
+map.guest_join_btn,✨ הירשמ/י כדי להופיע על המפה,✨ Sign up to appear on the map
+map.list_count_one,{n} יוצר,{n} creator
+map.list_count_many,{n} יוצרים,{n} creators
+map.list_clear_filters,נקה סינון,Clear filter
+map.list_empty_no_creators,עדיין אין יוצרים על המפה. היה/י הראשון/ה להופיע!,No creators on the map yet. Be the first to appear!
+map.list_empty_no_match,אין יוצרים שתואמים את הסינון. נסה/י להרחיב את החיפוש.,No creators match the filter. Try broadening your search.
+map.list_focus_aria,התמקד ב-{name} על המפה,Focus on {name} on the map
+map.list_looking_for,מחפש/ת:,Looking for:
+map.team_in_team_title,{name} כבר בצוות שלך — לחצ/י לעריכה,{name} is already in your team — click to edit
+map.team_add_title,הוסף/י את {name} לאחד הצוותים שלך,Add {name} to one of your teams
+map.team_manage_aria,נהל את החברות של {name} בצוותים שלך,Manage {name}'s team memberships
+map.team_add_aria,הוסף את {name} לצוות,Add {name} to a team
+map.team_in_team_btn,בצוות שלך,In your team
+map.team_add_btn,הוסף לצוות,Add to team
+map.team_guest_title,הירשמ/י כדי לבנות צוותים מהיוצרים על המפה — ההרשמה חינמית,Sign up to build teams from creators on the map — it's free
+map.team_guest_aria,התחבר/י כדי להוסיף את {name} לצוות,Sign in to add {name} to a team
+map.team_guest_btn,התחבר/י לבניית צוותים,Sign in to build teams
+map.help_title,איך משתמשים במפת היוצרים?,How do I use the creator map?
+map.help_section_join,איך מעלים את עצמך,How to add yourself
+map.help_join_authed,"לחצ/י בכל מקום על המפה כדי לדקור את מיקומך, או עדכנ/י את שדה ""עיר"" בפרטי הפרופיל — ותופיע/י על המפה אוטומטית.","Click anywhere on the map to drop your pin, or update the ""City"" field in your profile details — and you'll appear on the map automatically."
+map.help_join_guest,"הירשמ/י (חינם) ואז לחצ/י על המפה כדי לדקור מיקום, או מלא/י את שדה ""עיר"" בפרופיל — ותעלה/י למפה אוטומטית.","Sign up (free) and then click the map to drop a pin, or fill in your profile's ""City"" field — and you'll be added to the map automatically."
+map.help_section_modify,איך משנים או מסירים מיקום,How to change or remove your location
+map.help_modify_body,"כדי לשנות — לחצ/י שוב על המפה במיקום החדש. כדי לרדת מהמפה — לחצ/י על ""הסר אותי מהמפה"" (מופיע כשאת/ה כבר על המפה). שינוי העיר בפרופיל יעדכן גם הוא את המיקום.","To change — click again on the map at the new location. To get off the map — click ""Remove me from the map"" (shown when you're already on the map). Changing the city in your profile updates the location too."
+map.help_section_find,איך מוצאים ויוצרים קשר,How to find creators and reach out
+map.help_find_body,"סננ/י לפי מומחיות או ""מחפש/ת"", או חפש/י עיר בתיבת החיפוש. צבירת סמנים מרובה (cluster) מתפצלת אוטומטית בהגדלת התצוגה. לחיצה על סמן או על שורה ברשימה תפתח כרטיס עם פרטי היוצר — ומשם ""שלח הודעה"" (דורש התחברות).","Filter by expertise or ""looking for"", or search a city in the search box. Crowded marker clusters split automatically as you zoom in. Clicking a marker or list row opens a card with the creator's info — and from there ""Send message"" (requires sign-in)."
+map.help_section_distance,סינון לפי מרחק,Filter by distance
+map.help_distance_body,"פתח/י את ""סינון יוצרים"" ובחר/י נקודת ייחוס — או המיקום השמור בפרופיל שלך, או נקודה שתסמנ/י על המפה. הזיז/י את הסליידר לרדיוס הרצוי (1–50 ק""מ) — המפה והרשימה יציגו רק יוצרים בתוך העיגול.","Open ""Filter creators"" and pick a reference point — either your saved profile location, or a point you mark on the map. Move the slider to the desired radius (1–50 km) — the map and the list will show only creators within the circle."
+songs_new.title_short,העלה שיר,Upload song
+songs_new.subtitle,שתף את היצירה שלך עם הקהילה,Share your work with the community
+songs_edit.title,עריכת שיר,Edit song
+songs_edit.subtitle,עדכן את פרטי השיר,Update song details
+songs_edit.not_found,השיר לא נמצא,Song not found
+songs_edit.no_permission,אין לך הרשאה לערוך שיר זה,You don't have permission to edit this song
+songs_edit.back_to_song,חזור לשיר,Back to song
+profile_edit_page.title,עריכת פרופיל,Edit profile
+profile_edit_page.subtitle,עדכן את הפרטים שלך,Update your details
+profile.edit_short,עריכה,Edit
+profile.review_title_with,ממוצע דירוג היוצר/ת על בסיס {count} ביקורות,Average creator rating based on {count} reviews
+profile.review_title_none,אין עדיין ביקורות על היוצר/ת,No reviews yet for this creator
+profile.review_count_one,{n} ביקורת,{n} review
+profile.review_count_many,{n} ביקורות,{n} reviews
+profile.looking_for_label,מחפש:,Looking for:
+profile.songs_heading,שירים ({count}),Songs ({count})
+profile.songs_empty,אין שירים ציבוריים עדיין,No public songs yet
+player.open_suno_title,פתח את עמוד השיר באתר Suno,Open the song page on Suno
+player.audio_aria,נגן אודיו — {title},Audio player — {title}
+player.position_aria,מיקום בשיר,Position in song
+player.seek_back_aria,חזרה אחורה 10 שניות,Skip back 10 seconds
+player.seek_fwd_aria,קפיצה קדימה 10 שניות,Skip forward 10 seconds
+player.volume_aria,עוצמת קול,Volume
+player.volume_valuetext,{percent} אחוז,{percent} percent
+player.open_suno_source,מקור: פתח את עמוד השיר ב-Suno,Source: open the song page on Suno
+player.no_audio,אין קובץ אודיו זמין להאזנה,No audio file available for playback
+edit.error_save_fb,שגיאה בשמירה,Save failed
+edit.confirm_delete_simple,האם אתה בטוח שברצונך למחוק את השיר?,Are you sure you want to delete this song?
+edit.field_title,שם השיר,Song title
+edit.required_marker,(חובה),(required)
+edit.field_description,תיאור,Description
+edit.field_lyrics,מילות השיר,Lyrics
+edit.field_lyrics_placeholder,מילות השיר (לא חובה)...,Lyrics (optional)…
+edit.field_song_type,סוג שיר,Song type
+edit.field_genre,ז'אנר,Genre
+edit.genre_pick,בחר ז'אנר,Pick a genre
+edit.field_readiness,שלב הפקה,Production stage
+edit.field_contract,סוג חוזה,Contract type
+edit.suno_explain_aria,הסבר על שדות Suno,Suno fields explanation
+edit.suno_explain_body,"Suno מספקת לכל שיר שני קישורים שונים, ושניהם נחוצים:
+• קישור לעמוד השיר — לכפתור ""פתח ב-Suno"".
+• קישור Embed — לנגן המוטמע באתר.
+
+אם חסר אחד מהם, המערכת תנסה לגזור אותו אוטומטית — אך מומלץ להזין את שניהם.","Suno provides two different URLs for each song, and both are needed:
+• Song page URL — for the ""Open on Suno"" button.
+• Embed URL — for the embedded player on our site.
+
+If one is missing, the system will try to derive it automatically — but it's recommended to enter both."
+edit.suno_page_field,קישור לעמוד השיר ב-,Song page URL on 
+edit.suno_page_help_aria,הסבר — קישור לעמוד השיר ב-Suno,Help — Song page URL on Suno
+edit.suno_page_help_body,"הקישור שמופיע בשורת הכתובת בדפדפן כשפתוח עמוד השיר באתר Suno.
+משמש לכפתור ""פתח את עמוד השיר ב-Suno"" שמופיע מתחת לנגן בעמוד השיר אצלנו.
+
+הערה: לחיצה על הלוגו של Suno בתוך הנגן עצמו מובילה תמיד לעמוד הראשי של Suno (זו ההתנהגות שלהם — אי אפשר לשנותה מבחוץ). הכפתור שמתחת לנגן הוא זה שמשתמש בקישור הזה.
+
+דוגמה:
+https://suno.com/song/abcd1234-5678-…","The URL shown in the browser address bar when you have the song page open on Suno.
+Used for the ""Open the song page on Suno"" button shown below the player on our song page.
+
+Note: clicking the Suno logo inside the player itself always leads to the Suno homepage (that's their behaviour — we can't override it). The button below the player is the one that uses this URL.
+
+Example:
+https://suno.com/song/abcd1234-5678-…"
+edit.suno_embed_field,קישור Embed של ,Embed URL of 
+edit.suno_embed_help_aria,הסבר — קישור Embed של Suno,Help — Suno Embed URL
+edit.suno_embed_help_body,"הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).
+
+משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).
+
+דוגמה:
+https://suno.com/embed/abcd1234-5678-…","The URL for embedding the player on another page. On Suno: open the song → Share → Embed, and copy the iframe URL (or the entire iframe code — we'll extract the URL automatically).
+
+Used for the embedded player on our song page (not for the link).
+
+Example:
+https://suno.com/embed/abcd1234-5678-…"
+edit.suno_embed_placeholder,"https://suno.com/embed/...  או   <iframe src=""...""></iframe>","https://suno.com/embed/…  or   <iframe src=""…""></iframe>"
+edit.suno_embed_help_below,ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.,You can paste here the Embed URL or the entire iframe code — we'll extract the URL automatically.
+edit.field_tags,תגיות,Tags
+edit.tag_add_placeholder,הוסף תגית...,Add tag…
+edit.tag_add_aria,הוסף תגית,Add tag
+edit.tags_selected_aria,תגיות שנבחרו,Selected tags
+edit.tag_remove_aria,הסר את התגית {tag},Remove tag {tag}
+edit.toggle_public,שיר ציבורי,Public song
+edit.toggle_private,שיר פרטי,Private song
+edit.cancel_btn,ביטול,Cancel
+upload.err_cover_too_big,קובץ התמונה גדול מדי (מקסימום 5MB),Cover image is too big (max 5MB)
+upload.err_cover_not_image,יש להעלות קובץ תמונה בלבד,Please upload an image file
+upload.err_audio_too_big,קובץ האודיו גדול מדי (מקסימום {mb}MB),Audio file is too big (max {mb}MB)
+upload.err_audio_not_audio,יש להעלות קובץ אודיו בלבד,Please upload an audio file
+upload.err_title_required,שם השיר הוא שדה חובה,Song title is required
+upload.err_profile_create,נכשל ביצירת פרופיל משתמש: {message}. אנא נסה להתחבר מחדש.,Failed to create user profile: {message}. Please try signing in again.
+upload.err_cover_upload,שגיאה בהעלאת תמונת הכיסוי: {message},Cover image upload error: {message}
+upload.err_song_create,שגיאה ביצירת השיר: {message},Error creating the song: {message}
+upload.err_song_no_id,נכשל ביצירת השיר — לא התקבל מזהה שיר,Failed to create the song — no song ID returned
+upload.err_unexpected,אירעה שגיאה לא צפויה. אנא נסה שוב.,An unexpected error occurred. Please try again.
+upload.error_label,שגיאה:,Error:
+upload.step1_heading,פרטי השיר,Song details
+upload.required_marker,(חובה),(required)
+upload.field_title_short,שם השיר,Song title
+upload.field_title_ph,שם השיר...,Song title…
+upload.field_description_short,תיאור,Description
+upload.field_description_ph,ספר על השיר...,Tell us about the song…
+upload.field_lyrics_short,מילות השיר,Lyrics
+upload.field_lyrics_ph,כתוב או הדבק כאן את מילות השיר (לא חובה)...,Write or paste the lyrics here (optional)…
+upload.lyrics_help_full,המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.,Lyrics will be displayed on the song page. You can leave it empty for melody-only songs.
+upload.field_song_type_short,סוג שיר,Song type
+upload.field_genre_short,ז'אנר,Genre
+upload.genre_pick,בחר ז'אנר,Pick a genre
+upload.field_readiness_short,שלב הפקה,Production stage
+upload.field_contract_short,סוג חוזה,Contract type
+upload.field_tags_short,תגיות,Tags
+upload.tag_add_ph,הוסף תגית...,Add a tag…
+upload.tag_add_aria,הוסף תגית,Add tag
+upload.tags_selected_aria,תגיות שנבחרו,Selected tags
+upload.tag_remove_aria,הסר את התגית {tag},Remove tag {tag}
+upload.toggle_public,שיר ציבורי,Public song
+upload.toggle_private,שיר פרטי,Private song
+upload.next_btn,הבא ←,Next →
+upload.step2_heading,מדיה,Media
+upload.cover_section,תמונת כריכה,Cover image
+upload.cover_upload_hint,"העלה תמונה (JPG, PNG, עד 5MB)","Upload an image (JPG, PNG, up to 5MB)"
+upload.cover_input_aria,"העלאת תמונת כריכה (JPG או PNG, עד 5MB)","Upload cover image (JPG or PNG, up to 5MB)"
+upload.audio_section,קובץ אודיו,Audio file
+upload.audio_upload_hint,"העלה MP3, WAV, FLAC (עד {mb}MB)","Upload MP3, WAV, FLAC (up to {mb}MB)"
+upload.audio_input_aria,"העלאת קובץ אודיו (MP3, WAV, FLAC, עד {mb}MB)","Upload audio file (MP3, WAV, FLAC, up to {mb}MB)"
+upload.or_links,או לינקים,Or links
+upload.suno_explain_aria,הסבר על השדות של Suno,About the Suno fields
+upload.suno_explain_body,"Suno מספקת לכל שיר שני קישורים שונים:
+• קישור לעמוד השיר — לכפתור ""פתח ב-Suno"".
+• קישור Embed — לנגן המוטמע בעמוד השיר אצלנו.
+מומלץ להזין את שניהם.","Suno provides two different URLs for each song:
+• Song page URL — for the ""Open in Suno"" button.
+• Embed URL — for the player embedded on our song page.
+It's recommended to enter both."
+upload.suno_page_field,קישור לעמוד השיר ב-,Song page URL on 
+upload.suno_page_help_aria,הסבר — קישור לעמוד השיר ב-Suno,Help — Song page URL on Suno
+upload.suno_page_help_body,"הקישור שמופיע בשורת הכתובת כשפתוח עמוד השיר באתר Suno.
+משמש לכפתור ""פתח את עמוד השיר ב-Suno"" שמופיע מתחת לנגן בעמוד השיר אצלנו.
+
+הערה: לחיצה על הלוגו של Suno בתוך הנגן עצמו מובילה תמיד לעמוד הראשי של Suno (זו ההתנהגות שלהם — אי אפשר לשנותה מבחוץ). הכפתור שמתחת לנגן הוא זה שמוביל לעמוד השיר עצמו.
+
+דוגמה:
+https://suno.com/song/abcd1234-5678-…","The URL shown in the browser address bar when the song page is open on Suno.
+Used for the ""Open the song page on Suno"" button below the player on our song page.
+
+Note: clicking the Suno logo inside the player itself always leads to the Suno homepage (that's their behaviour — we can't override it). The button below the player is the one that links to the song page itself.
+
+Example:
+https://suno.com/song/abcd1234-5678-…"
+upload.suno_embed_field,קישור Embed של ,Embed URL of 
+upload.suno_embed_help_aria,הסבר — קישור Embed של Suno,Help — Suno Embed URL
+upload.suno_embed_help_body,"הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).
+
+משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).
+
+דוגמה:
+https://suno.com/embed/abcd1234-5678-…","The URL for embedding the player on another page. On Suno: open the song → Share → Embed, and copy the iframe URL (or the entire iframe code — we'll extract the URL automatically).
+
+Used for the embedded player on our song page (not for the link).
+
+Example:
+https://suno.com/embed/abcd1234-5678-…"
+upload.suno_embed_ph,https://suno.com/embed/... או הדבק/י את כל ה-<iframe …>,https://suno.com/embed/… or paste the entire <iframe …>
+upload.suno_embed_help_below,ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.,You can paste the Embed URL or the entire iframe code here — we'll extract the URL automatically.
+upload.back_btn,→ חזור,← Back
+upload.step3_heading,סקירה וסיום,Review & finish
+upload.review_name,שם,Name
+upload.review_type,סוג,Type
+upload.review_genre,ז'אנר,Genre
+upload.review_readiness,שלב הפקה,Production stage
+upload.review_contract,חוזה,Contract
+upload.review_audio,קובץ אודיו,Audio file
+upload.review_visibility,פרסום,Publication
+upload.review_visibility_pub,ציבורי,Public
+upload.review_visibility_priv,פרטי,Private
+upload.submit_btn,🎵 פרסם שיר,🎵 Publish song
+upload.submitting,מעלה...,Uploading…
+checklist.err_load,שגיאה בטעינת צ'קליסט ההפקה.,Failed to load the production checklist.
+checklist.err_title_required,יש להוסיף כותרת למשימה.,A task title is required.
+checklist.err_save_retry,שמירה נכשלה. נסה/י שוב.,Save failed. Please try again.
+checklist.err_title_empty,הכותרת לא יכולה להיות ריקה.,Title cannot be empty.
+checklist.err_status_update,עדכון הסטטוס נכשל.,Updating the status failed.
+checklist.confirm_delete_named,"למחוק את המשימה ""{title}""?","Delete the task ""{title}""?"
+checklist.err_delete_short,מחיקה נכשלה.,Delete failed.
+checklist.err_reorder_short,שינוי הסדר נכשל.,Reorder failed.
+checklist.heading,צ'קליסט הפקה,Production checklist
+checklist.progress,{done} מתוך {total} משימות הושלמו,{done} of {total} tasks completed
+checklist.open_count,{n} פתוחות,{n} open
+checklist.add_new_aria,הוסף משימה חדשה,Add a new task
+checklist.intro,"רכז/י כאן את כל המשימות והאנשים הדרושים כדי להפוך את השיר ליצירה גמורה לשחרור — מהקלטה והפקה ועד עיצוב קאבר, קליפ וידאו, שיווק, יחסי ציבור והפצה. רק את/ה (בעלי השיר) רואים את כפתורי העריכה.","Gather here all the tasks and people needed to turn the song into a finished release — from recording and production to cover art, music video, marketing, PR, and distribution. Only you (the song owner) see the edit controls."
+checklist.new_task_heading,משימה חדשה,New task
+checklist.cancel,ביטול,Cancel
+checklist.saving,שומר...,Saving…
+checklist.save_new,שמור משימה,Save task
+checklist.loading,טוען צ'קליסט...,Loading checklist…
+checklist.edit_heading,עריכת משימה,Edit task
+checklist.save_edit,שמור שינויים,Save changes
+checklist.status_change_aria,שנה סטטוס — נוכחי: {label},Change status — current: {label}
+checklist.status_change_title,לחץ/י לשינוי סטטוס · נוכחי: {label},Click to change status · current: {label}
+checklist.status_label_aria,סטטוס: {label},Status: {label}
+checklist.due_date_prefix,עד {date},Due {date}
+checklist.profile_link_title,פרופיל של {name},{name}'s profile
+checklist.field_title,כותרת,Title
+checklist.field_title_ph,לדוגמה: מאסטרינג סופי לסינגל,For example: Final mastering for the single
+checklist.field_role,תפקיד נדרש,Required role
+checklist.field_role_ph,לדוגמה: עורך/ת וידאו,For example: Video editor
+checklist.field_assignee,שם האחראי/ת,Assignee name
+checklist.field_assignee_ph,שם או כינוי,Name or handle
+checklist.field_due,תאריך יעד,Due date
+checklist.field_description,תיאור המשימה,Task description
+checklist.field_description_ph,פרטים על מה צריך להיעשות...,Details about what needs to be done…
+checklist.field_internal_notes,הערות פנימיות,Internal notes
+checklist.field_internal_notes_ph,"תזכורות לעצמך, פרטי קשר, קישורים...","Reminders for yourself, contacts, links…"
+listening.err_load,שגיאה בטעינת השירים,Failed to load songs
+listening.source_signin_suffix, — דורש התחברות., — sign-in required.
+listening.signin_marker,(התחברות),(sign in)
+listening.mode_aria,מצב האזנה,Listening mode
+listening.open_song_title,פתח את דף השיר,Open the song page
+listening.creator_fallback,יוצר/ת,creator
+listening.loading_library,טוען מאגר שירים…,Loading library…
+listening.preparing_song,מכין את השיר…,Preparing the song…
+listening.no_song,אין שיר בתור — בחר/י מקור או בטל סינון.,No song in the queue — pick a source or clear the filter.
+listening.prev_aria,שיר קודם,Previous song
+listening.pause_aria,השהה,Pause
+listening.play_aria,נגן,Play
+listening.next_aria,שיר הבא,Next song
+listening.shuffle_aria,ערבל מחדש,Shuffle
+listening.shuffle_title,ערבל מחדש את התור,Shuffle the queue
+listening.minimize_aria,מזער נגן,Minimize player
+listening.expand_aria,הרחב נגן,Expand player
+listening.minimize_title,מזער את הנגן,Minimize the player
+listening.expand_title,הרחב את הנגן,Expand the player
+listening.close_aria,סגור מצב האזנה,Close listening mode
+listening.close_title,סגור מצב האזנה,Close listening mode
+listening.position_aria,מיקום בשיר,Position in song
+listening.spotify_player_aria,נגן Spotify,Spotify player
+listening.youtube_player_aria,נגן YouTube,YouTube player
+listening.video_hide_title,הסתר את הוידאו,Hide the video
+listening.video_show_title,הצג את הוידאו,Show the video
+listening.video_hide_btn,הסתר וידאו,Hide video
+listening.video_show_btn,הצג וידאו,Show video
+listening.queue_source_heading,מקור התור,Queue source
+listening.guest_action,"להאזין למקור אישי כמו ""השמורים שלי"" או ""מומלץ עבורי""","listen to a personal source like ""My saved"" or ""Recommended for me"""
+listening.filter_more,סינון נוסף,More filters
+listening.unmute_aria,בטל השתקה,Unmute
+listening.mute_aria,השתק,Mute
+listening.volume_aria,עוצמת קול,Volume
+listening.genre_label,ז'אנר,Genre
+listening.readiness_label,שלב הפקה,Production stage
+listening.all,הכל,All
+listening.loading_library_short,טוען מאגר שירים…,Loading library…
+listening.queue_size,בתור: <strong>{count}</strong> שירים,Queue: <strong>{count}</strong> songs
+listening.now_playing_label,כעת מתנגן ,Now playing 
+listening.help_blurb,"מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).","Listening mode plays every format: audio file, Suno, YouTube and Spotify (Spotify — 30-second previews on free accounts)."
+media.err_not_ready,הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.,The player isn't ready yet. Try again in a moment.
+media.err_no_audio_url,כתובת השמע לשיר אינה זמינה.,The audio URL for this song is unavailable.
+media.err_youtube_unavail,YouTube: השיר לא זמין כעת. עוברים לשיר הבא.,YouTube: this song isn't available right now. Skipping to the next.
+media.err_youtube_load,טעינת נגן YouTube נכשלה. ייתכן שיש חסימת תוכן צד שלישי.,YouTube player failed to load. Third-party content may be blocked.
+media.err_spotify_unavail,Spotify: השיר לא זמין כעת. עוברים לשיר הבא.,Spotify: this song isn't available right now. Skipping to the next.
+media.err_spotify_load,טעינת נגן Spotify נכשלה. ייתכן שיש חסימת תוכן צד שלישי.,Spotify player failed to load. Third-party content may be blocked.
+media.err_audio_file,קובץ אודיו: לא ניתן לטעון. עוברים לשיר הבא.,Audio file: couldn't load. Skipping to the next.
 `

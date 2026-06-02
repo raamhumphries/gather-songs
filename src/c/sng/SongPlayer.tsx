@@ -10,6 +10,7 @@ import {
   getSunoEmbedSrc,
   getSunoPageUrl,
 } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 interface SongPlayerProps {
   audioUrl?: string | null
@@ -55,6 +56,12 @@ interface SongPlayerProps {
 // iframes cannot give us. ListeningMode therefore continues to use getSunoAudioUrl().
 // ──────────────────────────────────────────────────────────────
 export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title }: SongPlayerProps) {
+  // v0.11.58 — all visible labels + aria-labels routed through the
+  // dictionary. The aria-valuetext for the seek slider now uses
+  // `{current}`/`{total}` interpolation so it reads as "1:23 of 3:45"
+  // in English and "1:23 מתוך 3:45" in Hebrew, matching the announce
+  // pattern AT users expect in each language.
+  const { t } = useTranslation()
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -180,10 +187,10 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-violet-400/35 bg-violet-500/10 text-violet-100 hover:bg-violet-500/20 hover:text-white hover:border-violet-300/60 transition-colors text-sm font-medium"
-              title="פתח את עמוד השיר באתר Suno"
+              title={t('player.open_suno_title')}
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>פתח את עמוד השיר ב-Suno</span>
+              <span>{t('player.open_suno')}</span>
             </a>
           )}
         </div>
@@ -195,7 +202,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
         <div
           className="glass rounded-2xl p-4 space-y-3"
           role="region"
-          aria-label={`נגן אודיו — ${title}`}
+          aria-label={t('player.audio_aria').replace('{title}', title)}
         >
           <audio ref={audioRef} src={effectiveAudioUrl ?? undefined} preload="metadata" />
 
@@ -211,8 +218,8 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               max={duration || 100}
               value={currentTime}
               onChange={seek}
-              aria-label="מיקום בשיר"
-              aria-valuetext={`${formatDuration(currentTime)} מתוך ${formatDuration(duration)}`}
+              aria-label={t('player.position_aria')}
+              aria-valuetext={t('player.time_aria').replace('{current}', formatDuration(currentTime)).replace('{total}', formatDuration(duration))}
               className="w-full h-1 appearance-none bg-white/15 rounded-full cursor-pointer
                 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6
                 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400
@@ -236,7 +243,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               <button
                 type="button"
                 onClick={() => { if (audioRef.current) audioRef.current.currentTime -= 10 }}
-                aria-label="חזרה אחורה 10 שניות"
+                aria-label={t('player.seek_back_aria')}
                 className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
               >
                 <SkipBack className="w-4 h-4" aria-hidden="true" />
@@ -244,7 +251,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               <button
                 type="button"
                 onClick={toggle}
-                aria-label={playing ? 'השהה' : 'נגן'}
+                aria-label={playing ? t('player.pause_aria') : t('player.play_aria')}
                 aria-pressed={playing}
                 className="btn-cyan w-10 h-10 flex items-center justify-center rounded-full p-0"
               >
@@ -255,7 +262,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               <button
                 type="button"
                 onClick={() => { if (audioRef.current) audioRef.current.currentTime += 10 }}
-                aria-label="קפיצה קדימה 10 שניות"
+                aria-label={t('player.seek_fwd_aria')}
                 className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
               >
                 <SkipForward className="w-4 h-4" aria-hidden="true" />
@@ -266,7 +273,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               <button
                 type="button"
                 onClick={() => { setMuted(!muted); if (audioRef.current) audioRef.current.muted = !muted }}
-                aria-label={muted ? 'בטל השתקה' : 'השתק'}
+                aria-label={muted ? t('player.unmuted_aria') : t('player.muted_aria')}
                 aria-pressed={muted}
                 className="p-2 rounded-lg text-white/65 hover:text-white hover:bg-white/5 transition-colors"
               >
@@ -281,8 +288,8 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
                 step={0.01}
                 value={volume}
                 onChange={changeVolume}
-                aria-label="עוצמת קול"
-                aria-valuetext={`${Math.round(volume * 100)} אחוז`}
+                aria-label={t('player.volume_aria')}
+                aria-valuetext={t('player.volume_valuetext').replace('{percent}', String(Math.round(volume * 100)))}
                 className="w-20 h-1 appearance-none bg-white/15 rounded-full cursor-pointer
                   [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6
                   [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white
@@ -308,7 +315,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
                 title="פתח את עמוד השיר באתר Suno"
               >
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{audioUrl ? 'פתח את עמוד השיר ב-Suno' : 'מקור: פתח את עמוד השיר ב-Suno'}</span>
+                <span>{audioUrl ? t('player.open_suno') : t('player.open_suno_source')}</span>
               </a>
             </div>
           )}
@@ -318,7 +325,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
       {/* Empty state — fires only when there is genuinely no playable source. */}
       {!hasAnything && (
         <div className="glass rounded-2xl p-8 text-center text-white/60">
-          <p>אין קובץ אודיו זמין להאזנה</p>
+          <p>{t('player.no_audio')}</p>
         </div>
       )}
     </div>

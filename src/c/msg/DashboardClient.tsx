@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { Notification } from '@/t/database'
 
 export interface DashboardNotification extends Notification {
@@ -100,6 +101,9 @@ export function DashboardClient({
   currentUsername,
   initialNotifications,
 }: DashboardClientProps) {
+  // v0.11.58 — t() drives the visible strings, locale flows into the
+  // relative-date formatter so timestamps read in the user's language.
+  const { t, locale } = useTranslation()
   const [notifications, setNotifications] = useState<DashboardNotification[]>(initialNotifications)
   const [markingAll, setMarkingAll] = useState(false)
   const supabase = useMemo(() => createClient(), [])
@@ -183,7 +187,7 @@ export function DashboardClient({
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
         <h2 className="text-base font-semibold text-white flex items-center gap-2">
           <Bell className="w-4 h-4 text-cyan-400" />
-          התראות
+          {t('dash.recent_notifications')}
           {unreadCount > 0 && (
             <span
               className="text-[10px] font-bold rounded-full px-2 py-0.5"
@@ -207,7 +211,7 @@ export function DashboardClient({
             ) : (
               <Check className="w-3 h-3" />
             )}
-            סמן הכל כנקרא
+            {markingAll ? t('dashboard.marking_read') : t('dashboard.mark_all_read')}
           </button>
         )}
       </div>
@@ -215,7 +219,10 @@ export function DashboardClient({
       {notifications.length === 0 ? (
         <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <Bell className="w-8 h-8 opacity-30" />
-          אין התראות חדשות.
+          {t('dashboard.no_notifications')}
+          <span className="text-xs text-white/55 mt-1 max-w-xs leading-relaxed">
+            {t('dashboard.no_notifications_hint')}
+          </span>
         </div>
       ) : (
         <ul className="space-y-1.5">
@@ -264,7 +271,7 @@ export function DashboardClient({
                       <p className="text-xs text-white/60 truncate mt-0.5">{n.body}</p>
                     )}
                     <p className="text-[10px] text-white/55 mt-1">
-                      {formatRelativeDate(n.created_at)}
+                      {formatRelativeDate(n.created_at, locale)}
                     </p>
                   </div>
                 </Link>

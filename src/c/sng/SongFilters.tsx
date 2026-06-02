@@ -3,24 +3,26 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { X } from 'lucide-react'
-import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import {
+  GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS,
+  localizeGenre, localizeSongType, localizeReadiness, localizeContractLabel,
+} from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
+import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 /**
  * SongFilters — search + facet chips for the /songs index.
  *
- * v0.11.56: section labels, "all" chip, search placeholder, and clear
- * button routed through the i18n dictionary. The domain enums themselves
- * (GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS) still come
- * from src/lib/constants — they're stored on song rows in Hebrew and act
- * as the canonical labels at the data layer; localizing them is a future
- * stage that needs constants→key migration + a backfill pass.
+ * v0.11.58: filter chip LABELS now render via `localize*()` helpers so
+ * they flip per locale; the underlying value stored in the URL query
+ * string stays the canonical Hebrew (for genres) or enum code (for
+ * type/readiness/contract), matching what's persisted on each row.
  */
 export function SongFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
@@ -73,7 +75,7 @@ export function SongFilters() {
         <div className="flex flex-wrap gap-2">
           <Chip label={t('common.all')} active={!get('genre')} onClick={() => update('genre', '')} />
           {GENRES.map((g) => (
-            <Chip key={g} label={g} active={get('genre') === g} onClick={() => update('genre', get('genre') === g ? '' : g)} />
+            <Chip key={g} label={localizeGenre(g, locale)} active={get('genre') === g} onClick={() => update('genre', get('genre') === g ? '' : g)} />
           ))}
         </div>
       </div>
@@ -83,8 +85,8 @@ export function SongFilters() {
         <p className="text-xs text-white/60 mb-2">{t('songs.filter_type')}</p>
         <div className="flex flex-wrap gap-2">
           <Chip label={t('common.all')} active={!get('type')} onClick={() => update('type', '')} />
-          {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => (
-            <Chip key={k} label={v} active={get('type') === k} onClick={() => update('type', get('type') === k ? '' : k)} />
+          {(Object.keys(SONG_TYPE_LABELS) as SongType[]).map((k) => (
+            <Chip key={k} label={localizeSongType(k, locale)} active={get('type') === k} onClick={() => update('type', get('type') === k ? '' : k)} />
           ))}
         </div>
       </div>
@@ -94,8 +96,8 @@ export function SongFilters() {
         <p className="text-xs text-white/60 mb-2">{t('songs.filter_readiness')}</p>
         <div className="flex flex-wrap gap-2">
           <Chip label={t('common.all')} active={!get('readiness')} onClick={() => update('readiness', '')} />
-          {Object.entries(READINESS_LABELS).map(([k, v]) => (
-            <Chip key={k} label={v} active={get('readiness') === k} onClick={() => update('readiness', get('readiness') === k ? '' : k)} />
+          {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => (
+            <Chip key={k} label={localizeReadiness(k, locale)} active={get('readiness') === k} onClick={() => update('readiness', get('readiness') === k ? '' : k)} />
           ))}
         </div>
       </div>
@@ -105,8 +107,8 @@ export function SongFilters() {
         <p className="text-xs text-white/60 mb-2">{t('songs.filter_contract')}</p>
         <div className="flex flex-wrap gap-2">
           <Chip label={t('common.all')} active={!get('contract')} onClick={() => update('contract', '')} />
-          {Object.entries(CONTRACT_LABELS).map(([k, v]) => (
-            <Chip key={k} label={v} active={get('contract') === k} onClick={() => update('contract', get('contract') === k ? '' : k)} />
+          {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => (
+            <Chip key={k} label={localizeContractLabel(k, locale)} active={get('contract') === k} onClick={() => update('contract', get('contract') === k ? '' : k)} />
           ))}
         </div>
       </div>

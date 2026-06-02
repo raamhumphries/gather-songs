@@ -34,6 +34,7 @@ import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { CreatorMap } from './CreatorMap'
 import { TeamCard } from './TeamCard'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type {
   CreatorTeamWithMembers,
   TeamColor,
@@ -77,6 +78,13 @@ export function MapPageClient({
   currentUserMapLocation,
   initialTeams,
 }: MapPageClientProps) {
+  // v0.11.58 — every visible string routed through the dictionary
+  // (`mappage.*` namespace). Default team names use the interpolated
+  // `mappage.team_default_n` key so "Team 2" / "Team 3" reads in the
+  // active language as soon as the user creates one. The pre-existing
+  // first-team-special-case ("הצוות שלי") keeps that label distinct
+  // via its own key.
+  const { t } = useTranslation()
   const [teams, setTeams] = useState<CreatorTeamWithMembers[]>(initialTeams)
   const [creatingTeam, setCreatingTeam] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -122,7 +130,9 @@ export function MapPageClient({
     setCreatingTeam(true)
     setError(null)
     const supabase = createClient()
-    const name = teams.length === 0 ? 'הצוות שלי' : `צוות ${teams.length + 1}`
+    const name = teams.length === 0
+      ? t('mappage.team_default_first')
+      : t('mappage.team_default_n').replace('{n}', String(teams.length + 1))
     const color = pickNextColor(teams.length)
     const position =
       teams.length > 0 ? Math.max(...teams.map((t) => t.position)) + 1 : 0
@@ -134,7 +144,7 @@ export function MapPageClient({
       .single()
     setCreatingTeam(false)
     if (insertError || !data) {
-      setError(insertError?.message || 'יצירת הצוות נכשלה')
+      setError(insertError?.message || t('mappage.error_create_team'))
       return null
     }
     // Optimistic append — empty members.
@@ -296,7 +306,7 @@ export function MapPageClient({
         .select('*')
         .single()
       if (teamErr || !teamRow) {
-        setError(teamErr?.message || 'יצירת הצוות נכשלה')
+        setError(teamErr?.message || t('mappage.error_create_team'))
         return
       }
       const newTeamId = (teamRow as { id: string }).id
@@ -381,6 +391,11 @@ function TeamsPanel({
   onDeleteTeam,
   onRemoveMember,
 }: TeamsPanelProps) {
+  // v0.11.58 — TeamsPanel is a sibling sub-component in this file, so it
+  // gets its own `useTranslation()` hook (rather than receiving `t` as
+  // a prop). Cheap — the hook just reads context.
+  const { t } = useTranslation()
+
   // Guest branch — explain the feature + invite to register.
   if (!isAuthenticated || !currentUserId) {
     return (
@@ -388,15 +403,13 @@ function TeamsPanel({
         <header className="flex items-center gap-2 mb-3">
           <Users className="w-5 h-5 text-cyan-300" aria-hidden="true" />
           <h2 id="teams-heading-guest" className="text-base font-bold text-white">
-            הצוותים שלי
+            {t('mappage.teams_title')}
           </h2>
         </header>
         <p className="text-sm text-white/55 leading-relaxed mb-3">
-          אחרי הרשמה תוכל/י לאסוף יוצרים מהמפה לכרטיסי צוות פרטיים — לדוגמה
-          רשימת מועמדים להקלטה, חברי להקה פוטנציאליים, או צוות לפרויקט
-          חד-פעמי. הצוותים נשמרים אצלך בלבד ואינם נחשפים ליוצרים שנוספו.
+          {t('mappage.guest_intro')}
         </p>
-        <GuestPrompt action="לבנות צוות יוצרים" variant="banner" />
+        <GuestPrompt action={t('mappage.guest_cta')} variant="banner" />
       </section>
     )
   }
@@ -407,33 +420,33 @@ function TeamsPanel({
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-cyan-300" aria-hidden="true" />
           <h2 id="teams-heading" className="text-base font-bold text-white">
-            הצוותים שלי
+            {t('mappage.teams_title')}
           </h2>
           {teams.length > 0 && (
             <span
               className="text-[10px] tabular-nums px-2 py-0.5 rounded-full bg-white/5 text-white/60"
-              aria-label={`${teams.length} צוותים`}
+              aria-label={t('mappage.team_count_aria').replace('{count}', String(teams.length))}
             >
               {teams.length}
             </span>
           )}
         </div>
 
-        {/* Section-level "צוות חדש" — also on every card per spec, but
+        {/* Section-level "new team" — also on every card per spec, but
             having it here means the empty state still has an obvious CTA. */}
         <button
           type="button"
           onClick={onCreateEmptyTeam}
           disabled={creatingTeam}
           className="btn-cyan text-xs py-1.5 px-3 disabled:opacity-50"
-          aria-label="צור צוות חדש"
+          aria-label={t('mappage.teams_new_btn')}
         >
           {creatingTeam ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
             <Plus className="w-3.5 h-3.5" />
           )}
-          <span>צוות חדש</span>
+          <span>{t('mappage.teams_new_btn')}</span>
         </button>
       </header>
 
@@ -443,9 +456,7 @@ function TeamsPanel({
           aria-hidden="true"
         />
         <span>
-          ליד כל יוצר ברשימת המפה יש כפתור "+ לצוות" שמאפשר להוסיף אותו לאחד
-          מהצוותים שלך, או ליצור צוות חדש בזריזות. החברים לא מקבלים התראה —
-          זו רשימה פרטית שלך בלבד.
+          {t('mappage.section_help')}
         </span>
       </p>
 
@@ -465,11 +476,10 @@ function TeamsPanel({
             aria-hidden="true"
           />
           <h3 className="text-sm font-semibold text-white mb-1">
-            עוד אין לך צוותים
+            {t('mappage.empty_title')}
           </h3>
           <p className="text-xs text-white/50 leading-relaxed mb-4 max-w-md mx-auto">
-            צור/י צוות ראשון כדי להתחיל לאסוף יוצרים מהמפה. תוכל/י לתת לצוות
-            שם, לשנות לו צבע ולהוסיף יוצרים ב-+ אחד מהרשימה.
+            {t('mappage.empty_hint')}
           </p>
           <button
             type="button"
@@ -482,7 +492,7 @@ function TeamsPanel({
             ) : (
               <Plus className="w-4 h-4" />
             )}
-            <span>צור את הצוות הראשון</span>
+            <span>{t('mappage.empty_create_btn')}</span>
           </button>
         </div>
       ) : (

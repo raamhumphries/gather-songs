@@ -9,7 +9,8 @@ import {
 import { cn, formatDuration, formatRelativeDate, truncate } from '@/lib/utils'
 import {
   SONG_TYPE_LABELS, READINESS_LABELS, READINESS_COLORS,
-  CONTRACT_SHORT_LABELS, CONTRACT_COLORS
+  CONTRACT_SHORT_LABELS, CONTRACT_COLORS,
+  localizeSongType, localizeReadiness, localizeContractShortLabel, localizeGenre,
 } from '@/lib/constants'
 import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
@@ -29,7 +30,7 @@ const SONG_TYPE_ICONS = {
 }
 
 export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }: SongCardProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [saved, setSaved] = useState(isSaved)
   const [savingInProgress, setSavingInProgress] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
@@ -121,10 +122,17 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             </div>
           )}
 
-          {/* Top badges */}
-          <div className="absolute top-3 right-3 flex flex-wrap gap-1.5">
+          {/* Top badges
+              v0.11.57 — `top-3 right-3` → `top-3 start-3`. The
+              readiness badge sits at the LEADING corner (top-start)
+              of the cover so users see the song's status in the
+              corner their eye naturally lands first. In RTL that
+              corner is the top-right (unchanged); in LTR it's the
+              top-left. Paired with the save heart below which now
+              sits at the trailing corner. */}
+          <div className="absolute top-3 start-3 flex flex-wrap gap-1.5">
             <span className={cn('badge text-xs', READINESS_COLORS[song.readiness])}>
-              {READINESS_LABELS[song.readiness]}
+              {localizeReadiness(song.readiness, locale)}
             </span>
           </div>
 
@@ -146,7 +154,11 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
                 ? t('songs.card_unsave')
                 : t('songs.card_save')
             }
-            className="absolute top-3 left-3 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
+            // v0.11.57 — `top-3 left-3` → `top-3 end-3`. The save
+            // heart sits at the TRAILING corner of the cover (top-end)
+            // in both directions: top-left in RTL (unchanged), top-right
+            // in LTR (was incorrectly on the left).
+            className="absolute top-3 end-3 w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
             style={{
               background: 'rgba(0,0,0,0.5)',
               backdropFilter: 'blur(8px)',
@@ -193,7 +205,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             <div className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg text-xs font-medium"
               style={{ background: 'var(--cyan-dim)', color: 'var(--cyan)', border: '1px solid rgba(0,229,255,0.15)' }}>
               <TypeIcon className="w-3 h-3" />
-              {SONG_TYPE_LABELS[song.song_type]}
+              {localizeSongType(song.song_type, locale)}
             </div>
           </div>
 
@@ -213,7 +225,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             {song.genre && (
               <>
                 <span style={{ color: 'var(--text-muted)' }}>·</span>
-                <span className="text-sm truncate" style={{ color: 'var(--text-muted)' }}>{song.genre}</span>
+                <span className="text-sm truncate" style={{ color: 'var(--text-muted)' }}>{localizeGenre(song.genre, locale)}</span>
               </>
             )}
           </div>
@@ -275,7 +287,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             {/* Contract badge */}
             <span className={cn('badge text-xs', CONTRACT_COLORS[song.contract_type])}>
               <BookOpen className="w-3 h-3" />
-              {CONTRACT_SHORT_LABELS[song.contract_type]}
+              {localizeContractShortLabel(song.contract_type, locale)}
             </span>
           </div>
         </div>

@@ -274,7 +274,14 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                   {t('auth.display_name')}
                 </label>
                 <div className="relative">
-                  <User className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
+                  {/* v0.11.57 — icon position switched from physical `right: 12px`
+                      to logical `insetInlineStart: 12px`. The icon belongs at the
+                      LEADING edge of the input (where text starts being read).
+                      In Hebrew RTL that's the right side; in English LTR that's
+                      the left side. The same change applies to `pr-10` → `ps-10`
+                      (padding-inline-start) and to dropping `text-right`
+                      (the input's text naturally aligns to the start anyway). */}
+                  <User className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ insetInlineStart: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                   <input
                     id={displayNameId}
                     type="text"
@@ -285,8 +292,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     aria-required="true"
                     aria-invalid={!!error}
                     aria-describedby={error ? errorId : undefined}
-                    className="input-glass pr-10 text-right"
-                    style={{ paddingRight: '38px' }}
+                    className="input-glass ps-10"
                   />
                 </div>
               </div>
@@ -297,8 +303,17 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
               <label htmlFor={emailId} className="block text-sm font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                 {t('auth.email')}
               </label>
-              <div className="relative">
-                <Mail className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
+              {/* v0.11.57 — wrapper is `dir="ltr"` and `lang="en"`. Email
+                  addresses are universally LTR (the user types
+                  `user@domain.tld` left-to-right), so the input itself
+                  is forced LTR. We also force the WRAPPER to LTR so that
+                  the absolutely-positioned Mail icon's
+                  `insetInlineStart` resolves to "left" rather than
+                  "right" — matching the input's leading edge. `lang="en"`
+                  tells screen readers to pronounce the placeholder
+                  `you@example.com` with English phonetics. */}
+              <div className="relative" dir="ltr" lang="en">
+                <Mail className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ insetInlineStart: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                 <input
                   id={emailId}
                   type="email"
@@ -309,9 +324,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                   aria-required="true"
                   aria-invalid={!!error}
                   aria-describedby={error ? errorId : undefined}
-                  className="input-glass pr-10 text-right"
-                  dir="ltr"
-                  style={{ paddingRight: '38px', textAlign: 'left', direction: 'ltr' }}
+                  className="input-glass ps-10"
                 />
               </div>
             </div>
@@ -330,8 +343,16 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     </button>
                   )}
                 </div>
-                <div className="relative">
-                  <Lock className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ right: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
+                {/* v0.11.57 — same `dir="ltr"` wrapper treatment as email.
+                    Passwords are LTR (most modern password managers and
+                    keyboards assume so), and the eye/eye-off reveal
+                    button belongs at the input's TRAILING edge — in a
+                    forced-LTR input that's the right side regardless of
+                    page direction. We use `insetInlineEnd` for the
+                    reveal button and `insetInlineStart` for the Lock
+                    icon; both resolve against the wrapper's LTR. */}
+                <div className="relative" dir="ltr">
+                  <Lock className="absolute top-1/2 -translate-y-1/2 w-4 h-4" style={{ insetInlineStart: '12px', color: 'var(--text-muted)' }} aria-hidden="true" />
                   <input
                     id={passwordId}
                     type={showPassword ? 'text' : 'password'}
@@ -343,9 +364,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     minLength={6}
                     aria-invalid={!!error}
                     aria-describedby={error ? errorId : undefined}
-                    className="input-glass pr-10"
-                    dir="ltr"
-                    style={{ paddingRight: '38px', paddingLeft: '38px', direction: 'ltr' }}
+                    className="input-glass ps-10 pe-10"
                   />
                   <button
                     type="button"
@@ -353,7 +372,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                     aria-label={showPassword ? t('auth.hide_password') : t('auth.show_password')}
                     aria-pressed={showPassword}
                     className="absolute top-1/2 -translate-y-1/2 p-1 rounded"
-                    style={{ left: '12px', color: 'var(--text-muted)' }}
+                    style={{ insetInlineEnd: '12px', color: 'var(--text-muted)' }}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
@@ -362,13 +381,15 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
             )}
 
             {/* Informational context (why this modal opened) — distinct from
-                an error. Cyan/violet styling matches the rest of the design. */}
+                an error. Cyan/violet styling matches the rest of the design.
+                v0.11.57 — `text-right` → `text-start` so the message reads
+                aligned to the leading edge regardless of locale. */}
             {info && !error && !success && (
               <div
                 id={infoId}
                 role="status"
                 aria-live="polite"
-                className="rounded-xl px-4 py-3 text-sm text-right leading-relaxed"
+                className="rounded-xl px-4 py-3 text-sm text-start leading-relaxed"
                 style={{
                   background: 'rgba(0,229,255,0.08)',
                   border: '1px solid rgba(0,229,255,0.22)',
@@ -385,7 +406,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 id={errorId}
                 role="alert"
                 aria-live="assertive"
-                className="rounded-xl px-4 py-3 text-sm text-right"
+                className="rounded-xl px-4 py-3 text-sm text-start"
                 style={{ background: 'rgba(255,80,80,0.1)', border: '1px solid rgba(255,80,80,0.25)', color: '#FF6B6B' }}
               >
                 {error}
@@ -396,7 +417,7 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
                 id={successId}
                 role="status"
                 aria-live="polite"
-                className="rounded-xl px-4 py-3 text-sm text-right"
+                className="rounded-xl px-4 py-3 text-sm text-start"
                 style={{ background: 'var(--lime-dim)', border: '1px solid rgba(170,255,0,0.25)', color: 'var(--lime)' }}
               >
                 {success}

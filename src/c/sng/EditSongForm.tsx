@@ -4,9 +4,19 @@ import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
-import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import {
+  GENRES,
+  SONG_TYPE_LABELS,
+  READINESS_LABELS,
+  CONTRACT_LABELS,
+  localizeGenre,
+  localizeSongType,
+  localizeReadiness,
+  localizeContractLabel,
+} from '@/lib/constants'
 import { normalizeSunoEmbedInput } from '@/lib/utils'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
@@ -29,6 +39,13 @@ interface EditSongFormProps {
 }
 
 export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongFormProps) {
+  // v0.11.58 — all visible strings + every aria-label + Hebrew error
+  // fallbacks routed through the dictionary. `locale` flows into the
+  // `localize*()` helpers so the select-option labels render in the
+  // active language while the underlying VALUE (Hebrew canonical for
+  // genres; canonical enum codes for type/readiness/contract) stays
+  // stable, matching the DB persisted form.
+  const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = createClient()
 
@@ -88,12 +105,12 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
       router.push(`/songs/${form.id}`)
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'שגיאה בשמירה')
+      setError(e instanceof Error ? e.message : t('edit.error_save_fb'))
     } finally { setLoading(false) }
   }
 
   async function deleteSong() {
-    if (!confirm('האם אתה בטוח שברצונך למחוק את השיר?')) return
+    if (!confirm(t('edit.confirm_delete_simple'))) return
     setDeleting(true)
     await supabase.from('songs').delete().eq('id', form.id)
     router.push('/mine')
@@ -116,8 +133,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
       <div>
         <label htmlFor={id.title} className="block text-sm text-white/65 mb-1">
-          שם השיר <span aria-hidden="true">*</span>
-          <span className="sr-only">(חובה)</span>
+          {t('edit.field_title')} <span aria-hidden="true">*</span>
+          <span className="sr-only">{t('edit.required_marker')}</span>
         </label>
         <input
           id={id.title}
@@ -129,7 +146,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         />
       </div>
       <div>
-        <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">תיאור</label>
+        <label htmlFor={id.description} className="block text-sm text-white/65 mb-1">{t('edit.field_description')}</label>
         <textarea
           id={id.description}
           value={form.description || ''}
@@ -139,43 +156,43 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         />
       </div>
       <div>
-        <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">מילות השיר</label>
+        <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">{t('edit.field_lyrics')}</label>
         <textarea
           id={id.lyrics}
           value={form.lyrics || ''}
           onChange={(e) => set('lyrics', e.target.value)}
           rows={6}
-          placeholder="מילות השיר (לא חובה)..."
+          placeholder={t('edit.field_lyrics_placeholder')}
           className={`${inputClass} resize-none`}
           dir="rtl"
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">סוג שיר</label>
+          <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">{t('edit.field_song_type')}</label>
           <select id={id.songType} value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
-            {Object.entries(SONG_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {(Object.keys(SONG_TYPE_LABELS) as SongType[]).map((k) => <option key={k} value={k}>{localizeSongType(k, locale)}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">ז&apos;אנר</label>
+          <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">{t('edit.field_genre')}</label>
           <select id={id.genre} value={form.genre || ''} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
-            <option value="">בחר ז&apos;אנר</option>
-            {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+            <option value="">{t('edit.genre_pick')}</option>
+            {GENRES.map((g) => <option key={g} value={g}>{localizeGenre(g, locale)}</option>)}
           </select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">שלב הפקה</label>
+          <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('edit.field_readiness')}</label>
           <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
-            {Object.entries(READINESS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">סוג חוזה</label>
+          <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('edit.field_contract')}</label>
           <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
-            {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
           </select>
         </div>
       </div>
@@ -202,27 +219,19 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-white/80" lang="en">Suno</h3>
           <HelpTooltip
-            label="הסבר על שדות Suno"
+            label={t('edit.suno_explain_aria')}
             text={
-              'Suno מספקת לכל שיר שני קישורים שונים, ושניהם נחוצים:\n' +
-              '• קישור לעמוד השיר — לכפתור "פתח ב-Suno".\n' +
-              '• קישור Embed — לנגן המוטמע באתר.\n\n' +
-              'אם חסר אחד מהם, המערכת תנסה לגזור אותו אוטומטית — אך מומלץ להזין את שניהם.'
+              t('edit.suno_explain_body')
             }
           />
         </div>
 
         <div>
           <label htmlFor={id.suno} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
-            <span>קישור לעמוד השיר ב-<span lang="en">Suno</span></span>
+            <span>{t('edit.suno_page_field')}<span lang="en">Suno</span></span>
             <HelpTooltip
-              label="הסבר — קישור לעמוד השיר ב-Suno"
-              text={
-                'הקישור שמופיע בשורת הכתובת בדפדפן כשפתוח עמוד השיר באתר Suno.\n' +
-                'משמש לכפתור "פתח את עמוד השיר ב-Suno" שמופיע מתחת לנגן בעמוד השיר אצלנו.\n\n' +
-                'הערה: לחיצה על הלוגו של Suno בתוך הנגן עצמו מובילה תמיד לעמוד הראשי של Suno (זו ההתנהגות שלהם — אי אפשר לשנותה מבחוץ). הכפתור שמתחת לנגן הוא זה שמוביל לעמוד השיר הספציפי שלך.\n\n' +
-                'דוגמה:\nhttps://suno.com/song/abcd1234-5678-…'
-              }
+              label={t('edit.suno_page_help_aria')}
+              text={t('edit.suno_page_help_body')}
             />
           </label>
           <input
@@ -237,60 +246,56 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
         <div>
           <label htmlFor={id.sunoEmbed} className="flex items-center gap-1.5 text-sm text-white/65 mb-1">
-            <span>קישור Embed של <span lang="en">Suno</span></span>
+            <span>{t('edit.suno_embed_field')}<span lang="en">Suno</span></span>
             <HelpTooltip
-              label="הסבר — קישור Embed של Suno"
-              text={
-                'הקישור המיועד להטמעת הנגן בעמוד אחר. ב-Suno: פותחים את השיר → Share → Embed, ומעתיקים את כתובת ה-iframe (או את כל קוד ה-iframe — נחלץ אוטומטית).\n' +
-                'משמש לנגן המוטמע בעמוד השיר אצלנו (לא לקישור).\n\n' +
-                'דוגמה:\nhttps://suno.com/embed/abcd1234-5678-…'
-              }
+              label={t('edit.suno_embed_help_aria')}
+              text={t('edit.suno_embed_help_body')}
             />
           </label>
           <input
             id={id.sunoEmbed}
             value={form.suno_embed_url || ''}
             onChange={(e) => set('suno_embed_url', e.target.value)}
-            placeholder='https://suno.com/embed/...  או   <iframe src="..."></iframe>'
+            placeholder={t('edit.suno_embed_placeholder')}
             aria-describedby={id.sunoEmbedHelp}
             className={inputClass}
             dir="ltr"
           />
           <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
-            ניתן להדביק כאן את כתובת ה-Embed או את כל קוד ה-iframe — אנחנו נחלץ את הכתובת לבד.
+            {t('edit.suno_embed_help_below')}
           </p>
         </div>
       </div>
 
       {/* Tags */}
       <div>
-        <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">תגיות</label>
+        <label htmlFor={id.tagInput} className="block text-sm text-white/65 mb-1">{t('edit.field_tags')}</label>
         <div className="flex gap-2 mb-2">
           <input
             id={id.tagInput}
             value={tagInput}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-            placeholder="הוסף תגית..."
+            placeholder={t('edit.tag_add_placeholder')}
             className="input-glass flex-1"
           />
           <button
             type="button"
             onClick={addTag}
-            aria-label="הוסף תגית"
+            aria-label={t('edit.tag_add_aria')}
             className="btn-ghost p-2"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex flex-wrap gap-2" role="list" aria-label="תגיות שנבחרו">
-          {tags.map((t) => (
-            <span key={t} className="badge flex items-center gap-1" role="listitem">
-              {t}
+        <div className="flex flex-wrap gap-2" role="list" aria-label={t('edit.tags_selected_aria')}>
+          {tags.map((tag) => (
+            <span key={tag} className="badge flex items-center gap-1" role="listitem">
+              {tag}
               <button
                 type="button"
-                onClick={() => setTags(tags.filter((x) => x !== t))}
-                aria-label={`הסר את התגית ${t}`}
+                onClick={() => setTags(tags.filter((x) => x !== tag))}
+                aria-label={t('edit.tag_remove_aria').replace('{tag}', tag)}
                 className="p-1 -m-1 rounded inline-flex items-center justify-center"
               >
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -308,11 +313,17 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
             checked={form.is_public}
             onChange={(e) => set('is_public', e.target.checked)}
             className="sr-only peer"
-            aria-label={form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}
+            aria-label={form.is_public ? t('edit.toggle_public') : t('edit.toggle_private')}
           />
-          <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
+          {/* v0.11.58 — see the matching comment in UploadSongForm.tsx
+              for the rationale. `after:right-0.5` + a positive
+              `translate-x-5` were physical and broke the on-state in
+              RTL (thumb slid off-screen). Now uses logical `start-0.5`
+              and adds `rtl:-translate-x-5` so the thumb always
+              slides toward the track's trailing edge when checked. */}
+          <div className="w-10 h-5 bg-white/10 rounded-full peer peer-checked:bg-cyan-500 peer-focus-visible:ring-2 peer-focus-visible:ring-cyan-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#06060A] after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5" />
         </label>
-        <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? 'שיר ציבורי' : 'שיר פרטי'}</span>
+        <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? t('edit.toggle_public') : t('edit.toggle_private')}</span>
       </div>
 
       <div className="flex gap-3 pt-2">
@@ -323,11 +334,11 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors text-sm"
         >
           <Trash2 className="w-4 h-4" aria-hidden="true" />
-          מחק שיר
+          {t('edit.delete_btn')}
         </button>
-        <button type="button" onClick={() => router.back()} className="btn-ghost flex-1">ביטול</button>
+        <button type="button" onClick={() => router.back()} className="btn-ghost flex-1">{t('edit.cancel_btn')}</button>
         <button type="button" onClick={save} disabled={loading} className="btn-cyan flex-1">
-          {loading ? 'שומר...' : 'שמור שינויים'}
+          {loading ? t('edit.submitting') : t('edit.submit_btn')}
         </button>
       </div>
     </div>

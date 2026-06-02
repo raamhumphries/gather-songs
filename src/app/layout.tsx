@@ -112,15 +112,18 @@ export default async function RootLayout({
             the main region. Mirrors the global focus-visible ring.
             v0.11.54: label sourced from the i18n dictionary so it flips
             with the active locale. Falls back to the original Hebrew
-            string if the key is somehow missing. The visual side of the
-            "right-side anchor" still uses `right-3` which is fine in
-            both directions — `right` in RTL is the leading edge, and
-            in LTR it's the trailing edge; either way the link is on
-            screen at a comfortable location for the user who just hit
-            Tab on page load. */}
+            string if the key is somehow missing.
+            v0.11.57: switched `right-3` → `start-3`. The earlier comment
+            justified hardcoded `right-3` as "fine in both directions" —
+            but it actually pinned the link to the physical RIGHT in
+            both locales, which in LTR ends up at the trailing (end)
+            edge of the page. Keyboard users hitting Tab on first paint
+            expect the skip link to surface near the LEADING edge of the
+            page in their reading direction — `start-3` does that:
+            right edge in RTL, left edge in LTR. */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only z-[100] top-3 right-3 rounded-lg font-semibold text-sm"
+          className="sr-only focus:not-sr-only z-[100] top-3 start-3 rounded-lg font-semibold text-sm"
           style={{
             background: 'var(--cyan)',
             color: '#03161A',

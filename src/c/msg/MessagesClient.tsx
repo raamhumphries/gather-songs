@@ -25,7 +25,9 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Send, MessageSquare, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
+import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 
 export interface ConversationProfile {
   id: string
@@ -58,6 +60,10 @@ export function MessagesClient({
   currentUserId,
   initialRecipient = null,
 }: MessagesClientProps) {
+  // v0.11.58 — every visible string + composer placeholder + aria-label
+  // routed through the dictionary. `locale` flows to `formatRelativeDate`
+  // so message timestamps read in the user's language.
+  const { t, locale } = useTranslation()
   const [messages, setMessages] = useState<ConversationMessage[]>(initialMessages)
   // The "draft" recipient sits in the sidebar even before any messages have
   // been exchanged — that's how a brand-new "שלח הודעה" click becomes a
@@ -264,7 +270,7 @@ export function MessagesClient({
     setSending(false)
 
     if (error || !data) {
-      setSendError('שליחת ההודעה נכשלה. בדוק/י את החיבור ונסה/י שוב.')
+      setSendError(t('inbox.send_error'))
       return
     }
 
@@ -283,20 +289,29 @@ export function MessagesClient({
   return (
     <div className="glass rounded-2xl overflow-hidden" style={{ height: '70vh', minHeight: 480 }}>
       <div className="flex h-full">
-        {/* ───── Sidebar ───── */}
+        {/* ───── Sidebar ─────
+            v0.11.57 — `border-l` (physical left border) → `border-e`
+            (logical inline-end border). The divider should sit between
+            the conversation list (aside) and the chat pane (section).
+            In RTL the aside is on the right and the chat is on the
+            left, so the divider belongs on the LEFT of the aside —
+            border-e in RTL resolves to border-left. In LTR the aside
+            is on the left and the chat is on the right; the divider
+            belongs on the RIGHT of the aside — border-e in LTR
+            resolves to border-right. Both correct without ternaries. */}
         <aside
-          className={`w-full md:w-64 border-l border-white/5 flex flex-col flex-shrink-0 ${
+          className={`w-full md:w-64 border-e border-white/5 flex flex-col flex-shrink-0 ${
             mobileShowChat ? 'hidden md:flex' : 'flex'
           }`}
         >
           <div className="p-4 border-b border-white/5 text-sm font-semibold text-white/60">
-            שיחות
+            {t('inbox.sidebar_header')}
           </div>
           <div className="flex-1 overflow-y-auto">
             {conversations.length === 0 && (
               <div className="p-6 text-center text-white/55 text-sm leading-relaxed">
-                אין שיחות עדיין.<br />
-                לחצ/י על "שלח הודעה" אצל יוצר במפה או בעמוד שותפי יצירה כדי להתחיל.
+                {t('inbox.no_conversations')}<br />
+                {t('inbox.no_conversations_hint')}
               </div>
             )}
             {conversations.map(({ other, last, unread }) => {
@@ -305,7 +320,7 @@ export function MessagesClient({
                 <button
                   key={other.id}
                   onClick={() => handleSelect(other.id)}
-                  className={`w-full flex items-center gap-3 p-3 text-right transition-colors border-b border-white/[0.03] ${
+                  className={`w-full flex items-center gap-3 p-3 text-start transition-colors border-b border-white/[0.03] ${
                     selected === other.id ? 'bg-cyan-400/10' : 'hover:bg-white/5'
                   }`}
                 >
@@ -321,7 +336,7 @@ export function MessagesClient({
                       {(other.display_name || other.username || '?')[0]?.toUpperCase()}
                     </div>
                   )}
-                  <div className="flex-1 min-w-0 text-right">
+                  <div className="flex-1 min-w-0 text-start">
                     <p className="text-sm font-medium text-white truncate">
                       {other.display_name || other.username}
                     </p>
@@ -330,7 +345,7 @@ export function MessagesClient({
                         isDraft ? 'text-cyan-300/70 italic' : 'text-white/60'
                       }`}
                     >
-                      {isDraft ? 'התחל/י שיחה חדשה...' : last.content}
+                      {isDraft ? t('inbox.draft_indicator') : last.content}
                     </p>
                   </div>
                   {unread > 0 && (
@@ -354,12 +369,25 @@ export function MessagesClient({
             <>
               {/* Header */}
               <div className="p-4 border-b border-white/5 flex items-center gap-3">
+                {/*
+                  v0.11.57 — back button now uses `DirectionalIcon` instead
+                  of the literal arrow character `→`:
+                    • `→` in Hebrew RTL reads as "go right" which is "back"
+                      because the reading direction is right-to-left — fine.
+                    • `→` in English LTR reads as "go right" which is
+                      "forward" — wrong for a back button.
+                  The chevron-back intent flips with the active direction
+                  so users always see the correct semantic arrow.
+                  Also: `-mr-1` (margin-right) → `-ms-1` (margin-inline-start)
+                  so the negative margin pulls the icon toward the leading
+                  edge of the row in both directions.
+                */}
                 <button
                   onClick={handleBackToList}
-                  className="md:hidden p-1 -mr-1 text-white/60 hover:text-white"
-                  aria-label="חזרה לרשימה"
+                  className="md:hidden p-1 -ms-1 text-white/60 hover:text-white"
+                  aria-label={t('inbox.back_to_list')}
                 >
-                  →
+                  <DirectionalIcon intent="chevron-back" className="w-5 h-5" aria-hidden="true" />
                 </button>
                 {selectedUser.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -392,8 +420,8 @@ export function MessagesClient({
                   <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2 text-white/60">
                     <MessageSquare className="w-10 h-10 opacity-40" />
                     <p className="text-sm leading-relaxed">
-                      זו התחלה של שיחה חדשה.<br />
-                      כתב/י הודעה ראשונה ל-{selectedUser.display_name || selectedUser.username}.
+                      {t('inbox.thread_empty_title')}<br />
+                      {t('inbox.thread_empty_with').replace('{name}', selectedUser.display_name || selectedUser.username)}
                     </p>
                   </div>
                 ) : (
@@ -410,7 +438,7 @@ export function MessagesClient({
                         >
                           <p className="whitespace-pre-wrap break-words">{m.content}</p>
                           <p className="text-[10px] text-white/60 mt-1">
-                            {formatRelativeDate(m.created_at)}
+                            {formatRelativeDate(m.created_at, locale)}
                           </p>
                         </div>
                       </div>
@@ -440,17 +468,17 @@ export function MessagesClient({
                         send()
                       }
                     }}
-                    placeholder="כתוב הודעה..."
+                    placeholder={t('inbox.composer_placeholder')}
                     className="input-glass flex-1"
                     disabled={sending}
-                    aria-label="הקלד הודעה"
+                    aria-label={t('inbox.composer_aria')}
                   />
                   <button
                     type="button"
                     onClick={send}
                     disabled={!content.trim() || sending}
                     className="btn-cyan p-2 disabled:opacity-50"
-                    aria-label="שלח הודעה"
+                    aria-label={t('inbox.send_btn')}
                   >
                     {sending
                       ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -463,9 +491,9 @@ export function MessagesClient({
             <div className="flex-1 flex flex-col items-center justify-center text-white/55 gap-3 px-6 text-center">
               <MessageSquare className="w-12 h-12 opacity-40" />
               <p className="text-sm leading-relaxed">
-                בחר/י שיחה כדי להתחיל.<br />
+                {t('inbox.no_thread_selected_title')}<br />
                 <span className="text-white/60 text-xs">
-                  טיפ: מצא/י יוצר במפה או בעמוד שותפי יצירה ולחצ/י "שלח הודעה".
+                  {t('inbox.no_thread_selected_hint')}
                 </span>
               </p>
             </div>

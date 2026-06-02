@@ -30,7 +30,7 @@ export function PartnerFilters() {
     <button
       onClick={onClick}
       className={cn(
-        'px-3 py-1 rounded-full text-xs font-medium transition-all border w-full text-right',
+        'px-3 py-1 rounded-full text-xs font-medium transition-all border w-full text-start',
         active
           ? 'bg-violet-400/20 border-violet-400/50 text-violet-300'
           : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'

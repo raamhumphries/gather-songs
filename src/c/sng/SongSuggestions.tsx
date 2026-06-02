@@ -85,7 +85,7 @@ function renderTextWithLinks(text: string) {
 }
 
 export function SongSuggestions({ songId, currentUserId, isAuthenticated }: SongSuggestionsProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
@@ -371,7 +371,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                       {t(`suggestion.type_${s.suggestion_type}`)}
                     </span>
                   </div>
-                  <span className="text-xs text-white/55">{formatRelativeDate(s.created_at)}</span>
+                  <span className="text-xs text-white/55">{formatRelativeDate(s.created_at, locale)}</span>
                 </div>
 
                 {s.content && (

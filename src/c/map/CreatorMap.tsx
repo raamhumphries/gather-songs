@@ -34,6 +34,7 @@ import { AddToTeamMenu } from './AddToTeamMenu'
 import type { MapTeamHandlers } from './MapPageClient'
 import { createClient } from '@/lib/sb/client'
 import { haversineDistanceKm } from '@/lib/geo'
+import { useTranslation } from '@/i18n/I18nProvider'
 import {
   MapPin,
   User,
@@ -93,12 +94,15 @@ const CATEGORY_GLOW: Record<MarkerCategory, string> = {
   other:    'rgba(255,255,255,0.40)',
 }
 
-const CATEGORY_LABEL: Record<MarkerCategory, string> = {
-  singer: 'זמרים',
-  producer: 'מפיקים',
-  musician: 'נגנים',
-  writer: 'כותבים',
-  other: 'אחר',
+// v0.11.58 — label maps to dictionary keys so they flip per locale.
+// CATEGORY_KEYWORDS above stay Hebrew (they match against stored
+// Hebrew text in DB).
+const CATEGORY_LABEL_KEY: Record<MarkerCategory, string> = {
+  singer:   'map.cat_singer',
+  producer: 'map.cat_producer',
+  musician: 'map.cat_musician',
+  writer:   'map.cat_writer',
+  other:    'map.cat_other',
 }
 
 // A small inline-SVG icon per category, sized to sit inside the shape.
@@ -191,7 +195,12 @@ const SELF_MARKER_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" hei
  * (me) label pill. The self-marker is also rendered OUTSIDE the cluster group
  * (see the markers effect) so it never collapses into a cluster badge.
  */
-function buildSelfMarkerHtml(): string {
+/**
+ * Build the self-marker pill. v0.11.58 — accepts the localized "me"
+ * label as a parameter so it flips with the active locale ("אני" /
+ * "Me"). Static at module scope, called from the markers effect.
+ */
+function buildSelfMarkerHtml(meLabel: string): string {
   return `
     <div style="
       position:relative;
@@ -220,14 +229,37 @@ function buildSelfMarkerHtml(): string {
         padding:2px 8px;border-radius:999px;
         box-shadow:0 1px 4px rgba(0,0,0,0.45);
         white-space:nowrap;
-      ">אני</div>
+      ">${escapeHtml(meLabel)}</div>
     </div>`
+}
+
+/**
+ * Labels passed into the popup HTML builder. Resolved by the React
+ * component (which has access to `useTranslation()`) and threaded
+ * through so the popup itself stays a string-returning helper.
+ *
+ * v0.11.57 — introduced when localizing the popup. Earlier the HTML
+ * had Hebrew literals (מומחיות / מחפש/ת / פרופיל / שלח הודעה /
+ * התחבר/י ליצירת קשר) baked into the template; this prop bag is
+ * the bridge that lets the popup mirror the rest of the i18n system.
+ */
+interface PopupLabels {
+  expertise: string
+  lookingFor: string
+  profile: string
+  sendMessage: string
+  signInToContact: string
+  signInToContactTooltip: string
 }
 
 function buildPopupHtml(
   creator: MapCreator,
   isAuthenticated: boolean,
-  currentUserId?: string | null
+  currentUserId: string | null | undefined,
+  /** Active document direction. Threaded through so the popup container
+   *  reads RTL on a Hebrew page and LTR on an English page. */
+  dir: 'rtl' | 'ltr',
+  labels: PopupLabels
 ): string {
   const name = escapeHtml(creator.display_name || creator.username)
   const loc = creator.city || creator.map_location_label
@@ -242,28 +274,32 @@ function buildPopupHtml(
   //   - reason=contact      (cyan informational banner explaining the gate)
   //   - to=<creator id>     (so we can deep-link the inbox after the user
   //                          finishes signing in; the inbox page reads `to`)
+  // v0.11.57 — `direction:rtl` baked into the outer div was replaced with
+  // `direction:${dir}` so the popup mirrors the rest of the UI when the
+  // user is in English mode. Inner labels (מומחיות / מחפש/ת / ...) are
+  // now passed in via `labels` rather than hardcoded.
   return `
-    <div style="font-family:Heebo,sans-serif;direction:rtl;min-width:220px;max-width:280px">
+    <div style="font-family:Heebo,sans-serif;direction:${dir};min-width:220px;max-width:280px">
       ${creator.avatar_url ? `<div style="width:100%;height:120px;background:url('${escapeHtml(creator.avatar_url)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
       <div style="font-weight:700;font-size:16px;color:#fff;margin-bottom:4px">${name}</div>
       ${loc ? `<div style="color:rgba(255,255,255,0.7);font-size:12px;margin-bottom:8px">📍 ${escapeHtml(loc)}</div>` : ''}
       ${bio ? `<div style="color:rgba(255,255,255,0.82);font-size:13px;margin-bottom:8px;line-height:1.4">${bio}</div>` : ''}
       ${expertise.length ? `
         <div style="margin-bottom:8px">
-          <div style="color:rgba(0,229,255,0.8);font-size:10px;font-weight:600;margin-bottom:4px">מומחיות</div>
+          <div style="color:rgba(0,229,255,0.8);font-size:10px;font-weight:600;margin-bottom:4px">${escapeHtml(labels.expertise)}</div>
           <div style="display:flex;flex-wrap:wrap;gap:4px">${expertise.map((t) => `<span style="background:rgba(0,229,255,0.15);color:#00E5FF;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500">${escapeHtml(t)}</span>`).join('')}</div>
         </div>` : ''}
       ${lookingFor.length ? `
         <div style="margin-bottom:12px">
-          <div style="color:rgba(168,85,247,0.8);font-size:10px;font-weight:600;margin-bottom:4px">מחפש/ת</div>
+          <div style="color:rgba(168,85,247,0.8);font-size:10px;font-weight:600;margin-bottom:4px">${escapeHtml(labels.lookingFor)}</div>
           <div style="display:flex;flex-wrap:wrap;gap:4px">${lookingFor.map((t) => `<span style="background:rgba(168,85,247,0.15);color:#A855F7;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500">${escapeHtml(t)}</span>`).join('')}</div>
         </div>` : ''}
       <div style="display:flex;gap:6px;margin-top:12px">
-        <a href="/pro/${encodeURIComponent(creator.username)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">פרופיל</a>
+        <a href="/pro/${encodeURIComponent(creator.username)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.profile)}</a>
         ${isAuthenticated && currentUserId !== creator.id
-          ? `<a href="/inbox?to=${creator.id}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">שלח הודעה</a>`
+          ? `<a href="/inbox?to=${creator.id}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.sendMessage)}</a>`
           : !isAuthenticated
-          ? `<a href="/?auth=login&reason=contact&to=${creator.id}" title="התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">התחבר/י ליצירת קשר</a>`
+          ? `<a href="/?auth=login&reason=contact&to=${creator.id}" title="${escapeHtml(labels.signInToContactTooltip)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">${escapeHtml(labels.signInToContact)}</a>`
           : ''}
       </div>
     </div>`
@@ -291,6 +327,29 @@ function buildClusterHtml(count: number): string {
 }
 
 export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers }: CreatorMapProps) {
+  // ── i18n bootstrap (v0.11.57) ───────────────────────────────────────
+  // `dir` flows into the popup HTML builder so the popup container
+  // mirrors the page direction (was hardcoded `direction:rtl`). The
+  // `labels` bag carries the five popup strings that used to be Hebrew
+  // literals inside the template — now sourced from the dictionary so
+  // they flip automatically when the user switches language.
+  //
+  // Memoised on `dir` + `t` (both stable per locale — `t` is a
+  // useCallback inside I18nProvider) so the marker-rebuild effect's
+  // dependency list doesn't churn on every render.
+  const { t, dir } = useTranslation()
+  const popupLabels = useMemo(
+    () => ({
+      expertise: t('map.popup_expertise'),
+      lookingFor: t('map.popup_looking_for'),
+      profile: t('map.popup_profile'),
+      sendMessage: t('map.popup_send_message'),
+      signInToContact: t('map.popup_sign_in_to_contact'),
+      signInToContactTooltip: t('map.popup_sign_in_to_contact_tooltip'),
+    }),
+    [t]
+  )
+
   const mapRef = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapInstanceRef = useRef<any>(null)
@@ -683,14 +742,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
         const cat = categoryOf(creator.expertise_tags || [])
 
         const icon = L.divIcon({
-          html: isSelf ? buildSelfMarkerHtml() : buildMarkerHtml(cat),
+          html: isSelf ? buildSelfMarkerHtml(t('map.self_marker_label')) : buildMarkerHtml(cat),
           className: isSelf ? 'creator-marker creator-marker-self' : 'creator-marker',
           iconSize: isSelf ? [56, 56] : [40, 40],
           iconAnchor: isSelf ? [28, 28] : [20, 20],
         })
 
         const popup = L.popup({ className: 'creator-popup', maxWidth: 300, minWidth: 220 }).setContent(
-          buildPopupHtml(creator, !!isAuthenticated, currentUserId)
+          // v0.11.57 — pass `dir` + `popupLabels` so the popup renders
+          // in the active language and reading direction. See the
+          // `PopupLabels` interface and `buildPopupHtml` above.
+          buildPopupHtml(creator, !!isAuthenticated, currentUserId, dir, popupLabels)
         )
 
         const marker = L.marker([creator.map_lat, creator.map_lng], { icon }).bindPopup(popup)
@@ -750,7 +812,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     return () => {
       cancelled = true
     }
-  }, [mapReady, filteredCreators, isAuthenticated, currentUserId])
+    // v0.11.57 — `dir` and `popupLabels` added to deps. Both are stable
+    // per locale (memoised against `t`), so this does NOT trigger extra
+    // marker rebuilds during normal interaction — only on a language
+    // switch, which is exactly what we want (the popups then re-render
+    // with the new translations on the next click).
+  }, [mapReady, filteredCreators, isAuthenticated, currentUserId, dir, popupLabels])
 
   // ─── Distance overlay: radius circle + reference marker (0.11.40) ─────
   // Keeps the visual representation of the distance filter in sync with
@@ -992,7 +1059,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
   async function removeFromMap() {
     if (!currentUserId) return
-    if (!confirm('להסיר את עצמך ממפת היוצרים? המיקום שלך יוסר. תוכל/י להוסיף אותו שוב בכל עת.')) return
+    if (!confirm(t('map.confirm_remove_self'))) return
     setRemoving(true)
     const supabase = createClient()
     await supabase
@@ -1066,12 +1133,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
               {isPickingDistanceCenter ? (
                 <>
                   <Crosshair className="w-3.5 h-3.5" />
-                  לחצ/י כדי לקבוע נקודת ייחוס למרחק
+                  {t('map.pickref_hover_tip')}
                 </>
               ) : (
                 <>
                   <MousePointerClick className="w-3.5 h-3.5" />
-                  לחץ/י כדי לדקור את מיקומך כאן
+                  {t('map.placeself_hover_tip')}
                 </>
               )}
             </div>
@@ -1085,13 +1152,13 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
           {isPickingDistanceCenter && (
             <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1050] glass-lg rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-violet-200 shadow-lg pointer-events-auto whitespace-nowrap">
               <Crosshair className="w-3.5 h-3.5" />
-              <span>לחצ/י על המפה כדי לקבוע נקודת ייחוס למרחק</span>
+              <span>{t('map.pickref_banner')}</span>
               <button
                 onClick={() => setIsPickingDistanceCenter(false)}
                 className="rounded-md px-2 py-0.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label="ביטול בחירת נקודה"
+                aria-label={t('map.pickref_cancel_aria')}
               >
-                ביטול
+                {t('map.pickref_cancel_btn')}
               </button>
             </div>
           )}
@@ -1141,7 +1208,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             {(usedCategories.length > 0 || isOnMap) && (
               <div
                 className="glass rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 justify-end"
-                aria-label="מקרא"
+                aria-label={t('map.legend_aria')}
                 role="region"
               >
                 {isOnMap && (
@@ -1155,7 +1222,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                         boxSizing: 'border-box',
                       }}
                     />
-                    המיקום שלי
+                    {t('map.legend_my_location')}
                   </span>
                 )}
                 {usedCategories.map((cat) => (
@@ -1164,7 +1231,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                     className="flex items-center gap-1.5 text-[11px] text-white/70"
                   >
                     {renderLegendShape(cat)}
-                    {CATEGORY_LABEL[cat]}
+                    {t(CATEGORY_LABEL_KEY[cat])}
                   </span>
                 ))}
               </div>
@@ -1176,8 +1243,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                 <div className="glass rounded-xl px-3 py-2 text-xs text-white/65 flex items-center gap-1.5">
                   <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
                   {isOnMap
-                    ? 'לחץ/י על המפה כדי לשנות את מיקומך'
-                    : 'לחץ/י על המפה כדי להעלות את עצמך'}
+                    ? t('map.update_pin_tooltip')
+                    : t('map.add_pin_tooltip')}
                 </div>
                 {/*
                   v0.11.53: keyboard-accessible alternative to "click the
@@ -1197,7 +1264,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                   className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20 flex items-center gap-1.5"
                 >
                   <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                  {isOnMap ? 'עדכן את המיקום שלי בלי קליק על המפה' : 'הוסף אותי למפה בלי קליק על המפה'}
+                  {isOnMap ? t('map.update_pin_keyboard_btn') : t('map.add_pin_keyboard_btn')}
                 </button>
                 {isOnMap && (
                   <button
@@ -1206,7 +1273,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                     className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    {removing ? 'מסיר...' : 'הסר אותי מהמפה'}
+                    {removing ? t('map.removing_self') : t('map.remove_self_btn')}
                   </button>
                 )}
               </>
@@ -1214,9 +1281,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
               <a
                 href="/?auth=register&reason=map"
                 className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
-                title="הירשמ/י כדי להופיע על המפה וליצור קשר עם יוצרים — ההרשמה חינמית"
+                title={t('map.guest_join_tooltip')}
               >
-                ✨ הירשמ/י כדי להופיע על המפה
+                {t('map.guest_join_btn')}
               </a>
             )}
           </div>
@@ -1231,14 +1298,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             <div className="flex items-center justify-between px-1 pb-3 mb-1 border-b border-white/5">
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                 <User className="w-4 h-4 text-cyan-400" />
-                {filteredCreators.length} {filteredCreators.length === 1 ? 'יוצר' : 'יוצרים'}
+                {(filteredCreators.length === 1 ? t('map.list_count_one') : t('map.list_count_many')).replace('{n}', String(filteredCreators.length))}
               </h2>
               {(selectedExpertise.length > 0 || selectedLookingFor.length > 0) && (
                 <button
                   onClick={handleClearFilters}
                   className="text-xs text-cyan-300 hover:text-cyan-200 transition-colors"
                 >
-                  נקה סינון
+                  {t('map.list_clear_filters')}
                 </button>
               )}
             </div>
@@ -1249,8 +1316,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                   <Search className="w-8 h-8 text-white/55" />
                   <p className="text-sm text-white/50">
                     {creators.length === 0
-                      ? 'עדיין אין יוצרים על המפה. היה/י הראשון/ה להופיע!'
-                      : 'אין יוצרים שתואמים את הסינון. נסה/י להרחיב את החיפוש.'}
+                      ? t('map.list_empty_no_creators')
+                      : t('map.list_empty_no_match')}
                   </p>
                 </div>
               ) : (
@@ -1277,8 +1344,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                       <button
                         type="button"
                         onClick={() => focusCreator(creator)}
-                        className="w-full text-right p-3 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 rounded-xl"
-                        aria-label={`התמקד ב-${creator.display_name || creator.username} על המפה`}
+                        className="w-full text-start p-3 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 rounded-xl"
+                        aria-label={t('map.list_focus_aria').replace('{name}', creator.display_name || creator.username)}
                       >
                         <div className="flex items-center gap-3">
                           {creator.avatar_url ? (
@@ -1323,12 +1390,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                         )}
                         {creator.looking_for_tags && creator.looking_for_tags.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1">
-                            {creator.looking_for_tags.slice(0, 3).map((t) => (
+                            {creator.looking_for_tags.slice(0, 3).map((tag) => (
                               <span
-                                key={t}
+                                key={tag}
                                 className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
                               >
-                                מחפש/ת: {t}
+                                {t('map.list_looking_for')} {tag}
                               </span>
                             ))}
                           </div>
@@ -1362,30 +1429,30 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
                               }`}
                               title={
                                 inAnyTeam
-                                  ? `${creator.display_name || creator.username} כבר בצוות שלך — לחצ/י לעריכה`
-                                  : `הוסף/י את ${creator.display_name || creator.username} לאחד הצוותים שלך`
+                                  ? t('map.team_in_team_title').replace('{name}', creator.display_name || creator.username)
+                                  : t('map.team_add_title').replace('{name}', creator.display_name || creator.username)
                               }
                               aria-label={
                                 inAnyTeam
-                                  ? `נהל את החברות של ${creator.display_name || creator.username} בצוותים שלך`
-                                  : `הוסף את ${creator.display_name || creator.username} לצוות`
+                                  ? t('map.team_manage_aria').replace('{name}', creator.display_name || creator.username)
+                                  : t('map.team_add_aria').replace('{name}', creator.display_name || creator.username)
                               }
                               aria-haspopup="menu"
                               aria-expanded={teamMenuFor?.creator.id === creator.id}
                             >
                               <UserPlus className="w-3 h-3" />
-                              <span>{inAnyTeam ? 'בצוות שלך' : 'הוסף לצוות'}</span>
+                              <span>{inAnyTeam ? t('map.team_in_team_btn') : t('map.team_add_btn')}</span>
                             </button>
                           ) : !isAuthenticated ? (
                             <a
                               href="/?auth=login&reason=team"
                               onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1.5 text-[11px] text-white/65 hover:text-cyan-300 transition-colors"
-                              title="הירשמ/י כדי לבנות צוותים מהיוצרים על המפה — ההרשמה חינמית"
-                              aria-label={`התחבר/י כדי להוסיף את ${creator.display_name || creator.username} לצוות`}
+                              title={t('map.team_guest_title')}
+                              aria-label={t('map.team_guest_aria').replace('{name}', creator.display_name || creator.username)}
                             >
                               <Lock className="w-3 h-3" aria-hidden="true" />
-                              <span>התחבר/י לבניית צוותים</span>
+                              <span>{t('map.team_guest_btn')}</span>
                             </a>
                           ) : null}
                         </div>
@@ -1403,50 +1470,45 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       <div className="glass rounded-2xl p-5">
         <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
           <MapPin className="w-4 h-4 text-cyan-400" />
-          איך משתמשים במפת היוצרים?
+          {t('map.help_title')}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-cyan-300 font-medium">
               <MousePointerClick className="w-4 h-4" />
-              איך מעלים את עצמך
+              {t('map.help_section_join')}
             </div>
             <p className="text-white/55 leading-relaxed">
               {canPlace
-                ? 'לחצ/י בכל מקום על המפה כדי לדקור את מיקומך, או עדכנ/י את שדה "עיר" בפרטי הפרופיל — ותופיע/י על המפה אוטומטית.'
-                : 'הירשמ/י (חינם) ואז לחצ/י על המפה כדי לדקור מיקום, או מלא/י את שדה "עיר" בפרופיל — ותעלה/י למפה אוטומטית.'}
+                ? t('map.help_join_authed')
+                : t('map.help_join_guest')}
             </p>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-violet-300 font-medium">
               <Trash2 className="w-4 h-4" />
-              איך משנים או מסירים מיקום
+              {t('map.help_section_modify')}
             </div>
             <p className="text-white/55 leading-relaxed">
-              כדי לשנות — לחצ/י שוב על המפה במיקום החדש. כדי לרדת מהמפה — לחצ/י על
-              "הסר אותי מהמפה" (מופיע כשאת/ה כבר על המפה). שינוי העיר בפרופיל יעדכן גם הוא את המיקום.
+              {t('map.help_modify_body')}
             </p>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-lime-300 font-medium">
               <MessageCircle className="w-4 h-4" />
-              איך מוצאים ויוצרים קשר
+              {t('map.help_section_find')}
             </div>
             <p className="text-white/55 leading-relaxed">
-              סננ/י לפי מומחיות או "מחפש/ת", או חפש/י עיר בתיבת החיפוש. צבירת סמנים
-              מרובה (cluster) מתפצלת אוטומטית בהגדלת התצוגה. לחיצה על סמן או על שורה
-              ברשימה תפתח כרטיס עם פרטי היוצר — ומשם "שלח הודעה" (דורש התחברות).
+              {t('map.help_find_body')}
             </p>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-cyan-300 font-medium">
               <Crosshair className="w-4 h-4" />
-              סינון לפי מרחק
+              {t('map.help_section_distance')}
             </div>
             <p className="text-white/55 leading-relaxed">
-              פתח/י את "סינון יוצרים" ובחר/י נקודת ייחוס — או המיקום השמור בפרופיל
-              שלך, או נקודה שתסמנ/י על המפה. הזיז/י את הסליידר לרדיוס הרצוי
-              (1–50 ק&quot;מ) — המפה והרשימה יציגו רק יוצרים בתוך העיגול.
+              {t('map.help_distance_body')}
             </p>
           </div>
         </div>

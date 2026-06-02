@@ -2,10 +2,11 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import {
   Music2, Heart, MessageSquare, TrendingUp, Upload, Settings,
-  MessageCircle, ArrowLeft, ArrowDownLeft, ArrowUpRight,
+  MessageCircle,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { DashboardClient, type DashboardNotification } from '@/c/msg/DashboardClient'
+import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import type { Profile } from '@/t/database'
@@ -35,7 +36,7 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/?auth=login')
 
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
 
   // ── Parallel fan-out of everything the dashboard needs ───────────────
   const [
@@ -147,6 +148,7 @@ export default async function DashboardPage() {
         <RecentMessagesPanel
           currentUserId={user.id}
           messages={recentMessages}
+          locale={locale}
           labels={{
             heading: t('dash.recent_messages_title'),
             all: t('dash.recent_messages_all'),
@@ -197,10 +199,14 @@ export default async function DashboardPage() {
 function RecentMessagesPanel({
   currentUserId,
   messages,
+  locale,
   labels,
 }: {
   currentUserId: string
   messages: RecentMessage[]
+  /** Active locale — threaded through so `formatRelativeDate` renders
+   *  in the user's language. v0.11.58. */
+  locale: 'he' | 'en'
   labels: {
     heading: string
     all: string
@@ -222,7 +228,8 @@ function RecentMessagesPanel({
           className="text-xs text-violet-300 hover:text-violet-200 transition-colors flex items-center gap-1"
         >
           {labels.all}
-          <ArrowLeft className="w-3 h-3" />
+          {/* v0.11.57 — `ArrowLeft` → `DirectionalIcon` (`forward`). */}
+          <DirectionalIcon intent="forward" className="w-3 h-3" />
         </Link>
       </div>
 
@@ -267,13 +274,22 @@ function RecentMessagesPanel({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
+                      {/* v0.11.57 — direction-aware diagonal arrows.
+                          `ArrowDownLeft` (incoming RTL) and `ArrowUpRight`
+                          (outgoing RTL) were hardcoded; in LTR they now
+                          render as `ArrowDownRight` / `ArrowUpLeft` via
+                          `DirectionalIcon` so the visual "arriving" /
+                          "leaving" cue continues to match the reader's
+                          natural reading direction. */}
                       {incoming ? (
-                        <ArrowDownLeft
+                        <DirectionalIcon
+                          intent="message-incoming"
                           className="w-3 h-3 text-cyan-300 flex-shrink-0"
                           aria-label={labels.incomingAria}
                         />
                       ) : (
-                        <ArrowUpRight
+                        <DirectionalIcon
+                          intent="message-outgoing"
                           className="w-3 h-3 text-violet-300 flex-shrink-0"
                           aria-label={labels.outgoingAria}
                         />
@@ -295,7 +311,7 @@ function RecentMessagesPanel({
                     </div>
                     <p className="text-xs text-white/50 truncate mt-0.5">{m.content}</p>
                     <p className="text-[10px] text-white/55 mt-1">
-                      {formatRelativeDate(m.created_at)}
+                      {formatRelativeDate(m.created_at, locale)}
                     </p>
                   </div>
                 </Link>

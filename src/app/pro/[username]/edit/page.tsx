@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
+import { getServerT } from '@/i18n/serverT'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -45,6 +46,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
   if (!profile) notFound()
   if (profile.id !== user.id) redirect(`/pro/${username}`)
 
+  const { t } = await getServerT()
+
   // Normalize null to undefined for component compatibility
   const normalizedProfile = {
     ...profile,
@@ -65,7 +68,7 @@ export default async function ProfileEditPage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <h1 className="text-3xl font-bold text-white mb-8">עריכת פרופיל</h1>
+      <h1 className="text-3xl font-bold text-white mb-8">{t('profile_edit_page.title')}</h1>
       <ProfileEditForm
         profile={normalizedProfile}
         expertiseTags={profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? []}

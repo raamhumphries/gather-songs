@@ -212,8 +212,31 @@ export interface MediaControllerOptions {
 
   /** Fired when the current track fails to load / play. The
    *  parent typically shows a toast and advances. The string is
-   *  a short Hebrew sentence ready to display. */
+   *  a short ready-to-display sentence in the active locale. */
   onError: (msg: string) => void
+
+  /**
+   * Pre-localized error sentences for the 6 distinct error cases the
+   * controller can emit. v0.11.58 — added so the hook itself stays free
+   * of language literals. The parent component (ListeningMode) builds
+   * this object via the i18n `t()` function and passes it in.
+   */
+  errorMessages: {
+    /** Player isn't initialized yet (audio/youtube/spotify ref not ready) */
+    notReady: string
+    /** No audio URL on the song row */
+    noAudioUrl: string
+    /** YouTube playback error from the IFrame API */
+    youtubeUnavailable: string
+    /** YouTube IFrame API failed to load (likely 3rd-party content block) */
+    youtubeLoadFailed: string
+    /** Spotify playback error */
+    spotifyUnavailable: string
+    /** Spotify IFrame API failed to load */
+    spotifyLoadFailed: string
+    /** Native <audio> element fired an `error` event */
+    audioFileFailed: string
+  }
 
   /** Linear 0-1; native uses directly, YouTube is rescaled
    *  internally. Spotify ignores (no API surface). */
@@ -271,8 +294,13 @@ export function useMediaController(
   // without re-running on every parent re-render.
   const onEndedRef = useRef(opts.onEnded)
   const onErrorRef = useRef(opts.onError)
+  // v0.11.58 — errorMessages tracked via ref so locale-flips don't tear
+  // down the whole player. The setter useEffect below keeps the ref
+  // pointing at the latest object.
+  const errorMessagesRef = useRef(opts.errorMessages)
   useEffect(() => { onEndedRef.current = opts.onEnded }, [opts.onEnded])
   useEffect(() => { onErrorRef.current = opts.onError }, [opts.onError])
+  useEffect(() => { errorMessagesRef.current = opts.errorMessages }, [opts.errorMessages])
 
   // Latest values for callbacks that need to fire at fresh values.
   const hasInteractedRef = useRef(opts.hasUserInteracted)
@@ -343,7 +371,7 @@ export function useMediaController(
       if (!el) {
         // Element not mounted yet — extremely unlikely on a
         // sticky-bottom player, but guard anyway.
-        onErrorRef.current('הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.')
+        onErrorRef.current(errorMessagesRef.current.notReady)
         return
       }
       const url = source.directAudioUrl
@@ -351,7 +379,7 @@ export function useMediaController(
         // The parent is responsible for resolving signed URLs
         // for uploaded files before passing the source in. If
         // it didn't, we have nothing to play.
-        onErrorRef.current('כתובת השמע לשיר אינה זמינה.')
+        onErrorRef.current(errorMessagesRef.current.noAudioUrl)
         return
       }
       setIsLoading(true)
@@ -374,7 +402,7 @@ export function useMediaController(
     if (source.driver === 'youtube') {
       const mountEl = opts.youtubeMountRef.current
       if (!mountEl) {
-        onErrorRef.current('הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.')
+        onErrorRef.current(errorMessagesRef.current.notReady)
         return
       }
       setIsLoading(true)
@@ -450,7 +478,7 @@ export function useMediaController(
               if (epochRef.current !== myEpoch) return
               // Codes: 2=invalid id, 5=html5 player error,
               // 100=video not found, 101/150=embedding disabled.
-              onErrorRef.current('YouTube: השיר לא זמין כעת. עוברים לשיר הבא.')
+              onErrorRef.current(errorMessagesRef.current.youtubeUnavailable)
               onEndedRef.current()
             },
           },
@@ -462,7 +490,7 @@ export function useMediaController(
       }).catch(() => {
         if (epochRef.current !== myEpoch) return
         setIsLoading(false)
-        onErrorRef.current('טעינת נגן YouTube נכשלה. ייתכן שיש חסימת תוכן צד שלישי.')
+        onErrorRef.current(errorMessagesRef.current.youtubeLoadFailed)
         onEndedRef.current()
       })
       return
@@ -472,7 +500,7 @@ export function useMediaController(
     if (source.driver === 'spotify') {
       const mountEl = opts.spotifyMountRef.current
       if (!mountEl) {
-        onErrorRef.current('הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.')
+        onErrorRef.current(errorMessagesRef.current.notReady)
         return
       }
       setIsLoading(true)
@@ -524,7 +552,7 @@ export function useMediaController(
             })
             controller.addListener('error', () => {
               if (epochRef.current !== myEpoch) return
-              onErrorRef.current('Spotify: השיר לא זמין כעת. עוברים לשיר הבא.')
+              onErrorRef.current(errorMessagesRef.current.spotifyUnavailable)
               onEndedRef.current()
             })
             if (hasInteractedRef.current) {
@@ -535,7 +563,7 @@ export function useMediaController(
       }).catch(() => {
         if (epochRef.current !== myEpoch) return
         setIsLoading(false)
-        onErrorRef.current('טעינת נגן Spotify נכשלה. ייתכן שיש חסימת תוכן צד שלישי.')
+        onErrorRef.current(errorMessagesRef.current.spotifyLoadFailed)
         onEndedRef.current()
       })
       return
@@ -556,7 +584,7 @@ export function useMediaController(
       setIsPlaying(false); onEndedRef.current()
     } }
     const onErr   = () => { if (activeDriverRef.current === 'native') {
-      onErrorRef.current('קובץ אודיו: לא ניתן לטעון. עוברים לשיר הבא.'); onEndedRef.current()
+      onErrorRef.current(errorMessagesRef.current.audioFileFailed); onEndedRef.current()
     } }
     const onPlayE = () => { if (activeDriverRef.current === 'native') setIsPlaying(true) }
     const onPauseE= () => { if (activeDriverRef.current === 'native') setIsPlaying(false) }

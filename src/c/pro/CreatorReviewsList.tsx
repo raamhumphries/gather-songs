@@ -18,6 +18,7 @@ import Link from 'next/link'
 import { Star, MessageCircle, Calendar } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type { CreatorReviewWithReviewer } from '@/t/database'
 
 interface CreatorReviewsListProps {
@@ -43,6 +44,11 @@ export function CreatorReviewsList({
   initialReviews,
   currentUserId,
 }: CreatorReviewsListProps) {
+  // v0.11.58 — every visible string + the readonly star-row aria-label
+  // now flow through the dictionary; `locale` threads into
+  // `formatRelativeDate` so review timestamps render in the active
+  // language ("3 days ago" vs "לפני 3 ימים").
+  const { t, locale } = useTranslation()
   const [reviews, setReviews] = useState<CreatorReviewWithReviewer[]>(initialReviews)
   const supabase = useMemo(() => createClient(), [])
 
@@ -151,17 +157,20 @@ export function CreatorReviewsList({
       <header className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
         <h2 className="text-base font-semibold text-white flex items-center gap-2">
           <MessageCircle className="w-4 h-4 text-violet-400" />
-          ביקורות יוצרים
-          <span className="text-xs font-normal text-white/60">
-            ({reviews.length})
-          </span>
+          {/* v0.11.58 — `reviews.section_title` carries the `{count}` token
+              with the count interpolated. The fallback rendering (`+ " ("…")"`)
+              would have produced "Creator reviews (3)" in EN — moving the
+              count into the key lets us render "ביקורות יוצרים (3)" with
+              the parens in the right place for whichever language ends up
+              between them. */}
+          {t('reviews.section_title').replace('{count}', String(reviews.length))}
         </h2>
       </header>
 
       {reviews.length === 0 ? (
         <div className="py-10 text-center text-white/60 text-sm flex flex-col items-center gap-2">
           <Star className="w-8 h-8 opacity-30" />
-          עוד אין ביקורות. היה/י הראשון/ה לכתוב ביקורת.
+          {t('reviews.empty')}
         </div>
       ) : (
         <ul className="space-y-3">
@@ -200,10 +209,14 @@ export function CreatorReviewsList({
                       </Link>
                       {isMine && (
                         <span className="text-[10px] font-bold rounded-full px-2 py-0.5 bg-cyan-400/20 text-cyan-200">
-                          הביקורת שלך
+                          {t('reviews.you_wrote')}
                         </span>
                       )}
-                      <span className="flex items-center gap-0.5" dir="ltr" aria-label={`דירוג ${rv.rating} מתוך 5`}>
+                      <span
+                        className="flex items-center gap-0.5"
+                        dir="ltr"
+                        aria-label={t('reviews.rating_aria').replace('{n}', String(rv.rating))}
+                      >
                         {renderReadonlyStars(rv.rating)}
                       </span>
                     </div>
@@ -216,8 +229,8 @@ export function CreatorReviewsList({
 
                     <p className="text-[10px] text-white/55 mt-2 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {formatRelativeDate(rv.created_at)}
-                      {rv.updated_at !== rv.created_at && ' · עודכן'}
+                      {formatRelativeDate(rv.created_at, locale)}
+                      {rv.updated_at !== rv.created_at && ` ${t('reviews.updated_suffix')}`}
                     </p>
                   </div>
                 </div>

@@ -1,5 +1,303 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.56 | Project: gather-songs.com
+> Current version: 0.11.58 | Project: gather-songs.com
+
+---
+
+## [0.11.58] — 2026-06-02 — Deferred-items rollout (forms, map, media, dates, enums)
+
+### 🎯 Why this release
+
+v0.11.54–v0.11.55 wired up the CSV-based i18n infrastructure. v0.11.56 applied it broadly to navigation, server-rendered pages, and the songs surface (36 → 362 keys, 28 files). v0.11.57 was the RTL/LTR bidirectional polish pass that fixed physical-position utilities and fixed-direction icons. This release closes the remaining "deferred" items called out in those earlier changelogs: the entire `/map` subsystem, the large song forms, the media-stack components, the production checklist, the messages/dashboard interactions, the date utilities, the creator-review pair, the auxiliary server pages, and the domain-enum reverse-lookup pattern. After this, every visible string in the application that the user can encounter — regardless of locale — flows through the dictionary.
+
+### 🔄 What got translated
+
+**Domain enums via reverse-lookup** — `src/lib/constants.ts` gained an English layer that mirrors every persisted Hebrew/enum value: `SONG_TYPE_LABELS_EN`, `READINESS_LABELS_EN`, `CONTRACT_LABELS_EN`, `CONTRACT_SHORT_LABELS_EN`, `GENRE_HE_TO_EN`, `ROLE_HE_TO_EN`, `CHECKLIST_STATUS_LABELS_EN`, `LISTENING_SOURCE_LABELS_EN` + `_SHORT_EN` + `_DESCRIPTIONS_EN` + `_EMPTY_MESSAGES_EN` + `_GUEST_BLOCK_EN`, `MEDIA_SOURCE_LABEL_EN` + `_TOOLTIP_EN`, `SPOTIFY_PREVIEW_NOTICE_EN`, `MEDIA_UNAVAILABLE_TOAST_EN`. Then 14 `localize*()` helpers: `localizeGenre`, `localizeRole`, `localizeSongType`, `localizeReadiness`, `localizeContractLabel`, `localizeContractShortLabel`, `localizeChecklistStatus`, `localizeListeningSourceLabel`, `localizeListeningSourceShortLabel`, `localizeListeningSourceDescription`, `localizeListeningSourceEmpty`, `localizeListeningGuestBlock`, `localizeMediaSourceLabel`, `localizeMediaSourceTooltip`, `localizeSpotifyPreviewNotice`, `localizeMediaUnavailableToast`. **The Hebrew values stay canonical on DB rows.** No migration, no backfill, no breaking change. UI display switches per-locale; what gets written to Supabase is still the same Hebrew string that was always written.
+
+**Date utilities** (`src/lib/utils.ts`) — `formatRelativeDate`, `formatAbsoluteDateIL`, `formatAbsoluteDateTimeIL` all accept an optional `locale: 'he' | 'en'` parameter. Hebrew table preserves the existing wording (`לפני N ימים`, `אתמול`, `לפני שעה`, etc.); English table uses standard short-form (`{n}d ago`, `Yesterday`, `1h ago`, etc.). Locale tags: `he-IL` for Hebrew, `en-GB` for English (so DD/MM/YYYY ordering is preserved in both locales — matches both Israeli and UK conventions). Threaded `locale` into every caller in `SongSuggestions`, `app/songs/[id]/page.tsx`, `app/dash/page.tsx` (which required extending `RecentMessagesPanel`'s prop bag), `c/msg/MessagesClient.tsx`, `c/msg/DashboardClient.tsx`, `c/pro/CreatorReviewsList.tsx`, `c/sng/SongProductionChecklist.tsx`.
+
+**Hero typography fix** — `app/page.tsx` hero `text-5xl md:text-7xl` → `text-5xl sm:text-6xl md:text-7xl` + `break-words` + `hyphens: 'auto'` on each span. The English title `Songs. Creators. Collaborations.` was overflowing on phones narrower than 375px because "Collaborations." is 15 characters. The new sm-breakpoint (text-6xl = 60px at 640–767px) plus `break-words` gives the browser a wrapping fallback even on the narrowest viewports.
+
+**Toggle switches RTL fix** — `UploadSongForm.tsx` + `EditSongForm.tsx` toggle thumbs now use `after:start-0.5` (logical) + an explicit `rtl:` variant that flips the `translate-x` direction. The previous physical `after:right-0.5` + `peer-checked:after:translate-x-5` was direction-locked — the slide animation went the wrong way in one of the two locales.
+
+**Messages / Dashboard internals** — `MessagesClient.tsx` and `DashboardClient.tsx` fully localized (composer placeholder, sidebar header, empty states, send error, draft indicator, thread title, send aria, etc.). `locale` threaded into the `formatRelativeDate` calls in both.
+
+**Reviews pair** — `CreatorReviewsList.tsx` localized including the `reviews.section_title` with `{count}` interpolation. `CreatorReviewControl.tsx` localized including `{name}`-interpolated headings, guest intro, all error messages, the confirm-delete prompt, the textarea placeholder (with both `{name}` and `{max}` interpolation), the char-count helper, the publish/update/delete buttons. Dropped the `dir="rtl"` workaround on the score span in favor of the `ms-2` logical margin.
+
+**Profile edit** — `ProfileEditForm.tsx` localized; `localizeRole(tag, locale)` wired into the tag picker (chips display in active language, but the underlying tag VALUE that gets stored stays the canonical Hebrew, by design).
+
+**Map subsystem** — full translation pass:
+- `MapFilters.tsx` — 20 new `map.filters_*` keys covering the panel title/subtitle/empty state, expertise/looking-for sections, full distance-filter UI (3-state picker, radius slider with `{km}` interpolation, both empty-state warnings).
+- `MapSearch.tsx` — placeholder + dynamic `Accept-Language: he|en` Nominatim header so search results return in the active language.
+- `TeamCard.tsx` — 18 new `team.*` keys including 5 color labels via dictionary lookup (`TEAM_COLOR_LABEL` → `TEAM_COLOR_KEY`), `{name}`/`{count}` delete confirmation, rename/recolor/delete labels, member list aria, per-member title/aria.
+- `AddToTeamMenu.tsx` — 10 new `teammenu.*` keys including `{role}`/`{name}`-interpolated menuitemcheckbox aria-labels, the new-team inline form, all error fallbacks.
+- `SetLocationModal.tsx` — 42 new `setloc.*` keys (the biggest single-file batch). All GPS errors, manual coord errors, search errors, IL-bbox-interpolated help text, both help paragraphs (initial vs existing), the tab list, save/cancel buttons.
+- `MapPageClient.tsx` — 9 new `mappage.*` keys. The two `'יצירת הצוות נכשלה'` error fallbacks and the `'הצוות שלי'` / `\`צוות ${n}\`` default-name generators went to `mappage.error_create_team` / `mappage.team_default_first` / `mappage.team_default_n` (with `{n}` interpolation). The `TeamsPanel` sibling sub-component got its own `useTranslation()` hook (cheap; just reads context).
+- `CreatorMap.tsx` — 48 new `map.*` keys. The legend, the right-side controls stack (add-me / update-me / remove-me / keyboard-mode buttons), the guest CTA, the pick-reference-point overlay, the creator list (count one/many forms, focus aria, looking-for prefix, +team buttons in 4 variants), and the entire help section (4 sub-headings + 4 paragraphs). `CATEGORY_LABEL` converted to `CATEGORY_LABEL_KEY` dictionary lookup. `buildSelfMarkerHtml` refactored to accept a localized `meLabel` parameter. **CATEGORY_KEYWORDS stays Hebrew** — those arrays pattern-match against Hebrew-persisted tag strings in DB, they're not display labels.
+- `app/map/page.tsx` — server-side h1 + subtitle via `getServerT()`.
+
+**Large forms (UploadSongForm + EditSongForm)**:
+- `UploadSongForm.tsx` — 64 new `upload.*` keys covering all 3 wizard steps + every error setter + the entire multi-line Suno tooltip body chain (3 separate help bodies, each with embedded `\n` for paragraph breaks).
+- `EditSongForm.tsx` — 30 new `edit.*` keys; same Suno help bodies as UploadSongForm but localized separately (in case the two diverge later). Confirm-delete + all error fallbacks + the public/private toggle in both states.
+- Both: all 4 `localize*()` helpers wired into the select options for song_type / readiness / contract / genre. The select `value=` attribute stays the canonical enum code (or Hebrew genre string), so the form payload that gets POSTed to Supabase is unchanged. Only the option label flips per locale.
+- Fixed `t`-vs-`tag` shadow bug in both files where the tags loop variable was named `t`, colliding with `useTranslation()`'s `t`. Renamed to `tag`.
+
+**Media stack**:
+- `SongPlayer.tsx` — 9 new `player.*` keys covering open-Suno button (both audio-mode and source-mode variants), audio-aria + position-aria + time-valuetext with `{current}/{total}` interpolation, skip-back/skip-forward arias, play/pause aria, mute/unmute aria, volume aria + volume-valuetext with `{percent}` interpolation, the no-audio-file fallback message.
+- `ListeningMode.tsx` — 41 new `listening.*` keys; wired the 7 `localizeListening*` + `localizeMediaSource*` + `localizeSpotifyPreviewNotice` helpers from `lib/constants.ts` so the source picker, the tooltip, the empty state, and the Spotify-preview notice all flip per locale. **`useMediaController` hook refactored** to accept a `errorMessages` prop bag instead of hardcoding Hebrew error sentences inside the hook itself. ListeningMode builds the bag via `useMemo` against `t` and passes it in; the hook tracks it via a `useRef` so locale flips don't tear down the whole player.
+- `SongProductionChecklist.tsx` — 36 new `checklist.*` keys + `localizeChecklistStatus` wired in `ChecklistRow`. Two sibling sub-components (`ChecklistForm` and `AssigneeChip`) got their own `useTranslation()` hooks. Renamed two local `const t = …` variables to `titleTrimmed` so they don't shadow the `t()` translation function.
+
+**Server-rendered pages**:
+- `app/songs/new/page.tsx` — h1 + subtitle.
+- `app/songs/[id]/edit/page.tsx` — h1.
+- `app/songs/[id]/page.tsx` — wired all 4 `localize*()` helpers into the readiness / contract / song_type / genre badges. Also threaded `locale` into all 3 date formatters.
+- `app/pro/[username]/edit/page.tsx` — h1.
+- `app/pro/[username]/page.tsx` — edit button, review summary chip with `{count}` interpolation + review-count one/many forms, looking-for label, songs heading with `{count}` interpolation, empty-message; `localizeRole(tag, locale)` wired into expertise + looking-for tag badges.
+
+**SongCard / SongFilters** — wired `localize*()` helpers for the readiness badge, song-type badge, contract-short badge, genre text, and all 4 filter-chip blocks. The URL query string still stores the canonical Hebrew/enum code, so a Hebrew user filtering by "פופ" and an English user filtering by "Pop" share the same backend filter; only the chip label flips.
+
+### 📜 Dictionary changes
+
+CSV grew from **369 rows (v0.11.57) → 1082 rows**. New namespaces / expansions:
+- `upload.*` 47 keys (existing) + 64 new
+- `edit.*` 12 + 30 new
+- `setloc.*` 29 + 42 new
+- `map.*` 40 + 6 + 48 new (popup keys from v0.11.57 retained)
+- `map.filters_*` 14 + 20 new
+- `mappage.*` 15 + 9 new
+- `team.*` 12 + 18 new
+- `teammenu.*` 10 + 10 new
+- `listening.*` 17 + 41 new
+- `checklist.*` 16 + 36 new
+- `player.*` 12 + 9 new
+- `media.*` 5 + 7 new (the new errorMessages bag)
+- `reviews.*` 14 + 20 new (including `{name}`/`{max}`-interpolated headings)
+- `profile.*` 12 + 8 new (review summary chip, songs heading, looking-for label)
+- `profile_edit.*` 18 + 9 new
+- `songs_new.*` 1 + 2 new
+- `songs_edit.*` 0 + 5 new
+- `profile_edit_page.*` 0 + 2 new
+
+`translations.generated.ts` regenerated cleanly (83,120 bytes from a 102,260-byte CSV source). UTF-8 BOM preserved at byte 0.
+
+### 🧪 QA
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, all 18 pages compiled.
+- Audit greps (mandatory):
+  - `grep -rn "useRef<[^>]*>()" src/` → **0 hits**.
+  - `grep -rn "useState(() =>" src/` → **0 hits**.
+- Hebrew-Unicode sweep (`[\u0590-\u05FF]` in non-comment lines): the only Hebrew remaining in code is:
+  1. `src/i18n/translations.generated.ts` — the dictionary itself (intentional).
+  2. `src/lib/constants.ts` — canonical Hebrew enum source-of-truth (intentional).
+  3. `src/c/map/CreatorMap.tsx` `CATEGORY_KEYWORDS` — Hebrew pattern-match strings for DB lookups (intentional).
+  4. `src/app/layout.tsx` Hebrew metadata (`<title>`, `<meta description>`, etc.) — the site is primarily for Israeli users; localizing metadata would need a refactor since Next metadata isn't directly bound to the cookie-based locale.
+  5. `src/i18n/config.ts` Hebrew language-label (`'עברית'`) — intentional: each language displays its native name in its own script, regardless of current UI language.
+  6. `src/c/ui/LoadingSpinner.tsx` and `src/c/ui/StarRating.tsx` — Hebrew defaults for backward compatibility; every caller passes in localized strings, the defaults only matter if someone forgets.
+
+### 📋 What's NOT in this release
+
+- **`<head>` metadata localization** — `app/layout.tsx` still hardcodes Hebrew `title`/`description`/`keywords`/`og:description`. The fix needs `generateMetadata({ params })` with locale-aware reads from the cookie store, which is a separate refactor.
+- **Right-side bidi punctuation polish** — Hebrew interjections inside English prose (e.g. error messages quoting Hebrew place names) may display with subtle punctuation positioning issues that the unicode-bidi algorithm doesn't fully resolve. None observed yet but worth a dedicated bidi-isolation pass if reports come in.
+- **Sub-component DOM-level `dir` attribute audit** — most components correctly inherit `dir` from `<html>`, but a few of the more nested map/team UI elements might benefit from explicit `dir={dir}` for clarity. No visual bugs observed in either locale.
+
+### 🛠 Manual op
+
+**None.** No DB migration, no env, no storage, no RLS, no realtime, no new deps. Pull, `npm install`, `npm run build` (the `prebuild` hook auto-runs `build:i18n`).
+
+### 📦 Files changed (~30 files)
+
+```
+M  src/lib/utils.ts                                  (date helpers accept locale)
+M  src/lib/constants.ts                              (English mirror + localize*() helpers, 14 new exports)
+M  src/lib/media/useMediaController.ts               (errorMessages prop bag)
+M  src/app/layout.tsx                                (unchanged besides metadata which stays Hebrew)
+M  src/app/page.tsx                                  (hero typography fix)
+M  src/app/map/page.tsx                              (h1 + subtitle via getServerT)
+M  src/app/songs/new/page.tsx                        (h1 + subtitle)
+M  src/app/songs/[id]/page.tsx                       (badges + dates)
+M  src/app/songs/[id]/edit/page.tsx                  (h1)
+M  src/app/dash/page.tsx                             (locale threaded into RecentMessagesPanel)
+M  src/app/pro/[username]/page.tsx                   (full localization + localize*() wired)
+M  src/app/pro/[username]/edit/page.tsx              (h1)
+M  src/c/lay/Footer.tsx                              (no v0.11.58 change; already done in v0.11.56)
+M  src/c/sng/SongCard.tsx                            (localize*() wired)
+M  src/c/sng/SongFilters.tsx                         (localize*() wired in 4 chip blocks)
+M  src/c/sng/SongPlayer.tsx                          (full localization)
+M  src/c/sng/SongSuggestions.tsx                     (locale threaded)
+M  src/c/sng/UploadSongForm.tsx                      (full localization + localize*() wired)
+M  src/c/sng/EditSongForm.tsx                        (full localization + localize*() wired)
+M  src/c/sng/ListeningMode.tsx                       (full localization + localize*() wired + errorMessages bag)
+M  src/c/sng/SongProductionChecklist.tsx             (full localization + localizeChecklistStatus wired)
+M  src/c/msg/MessagesClient.tsx                      (full localization)
+M  src/c/msg/DashboardClient.tsx                     (partial localization)
+M  src/c/pro/CreatorReviewsList.tsx                  (full localization + locale to dates)
+M  src/c/pro/CreatorReviewControl.tsx                (full localization)
+M  src/c/pro/ProfileEditForm.tsx                     (full localization + localizeRole wired)
+M  src/c/map/MapFilters.tsx                          (full localization)
+M  src/c/map/MapSearch.tsx                           (placeholder + dynamic Accept-Language)
+M  src/c/map/TeamCard.tsx                            (full localization + color labels via dictionary)
+M  src/c/map/AddToTeamMenu.tsx                       (full localization)
+M  src/c/map/SetLocationModal.tsx                    (full localization)
+M  src/c/map/MapPageClient.tsx                       (full localization + TeamsPanel sub-hook)
+M  src/c/map/CreatorMap.tsx                          (full localization + buildSelfMarkerHtml accepts label)
+M  src/i18n/translations.csv                         (369 → 1082 rows)
+M  src/i18n/translations.generated.ts                (regenerated)
+M  package.json                                      (0.11.57 → 0.11.58)
+M  CHANGELOG.md                                      (this entry)
+M  .ai-context.md                                    (Recent Changes + convention #13)
+M  README.md                                         (version banner)
+RENAME INSTALL_GUIDE_v0.11.57.md → INSTALL_GUIDE_v0.11.58.md
+```
+
+---
+
+## [0.11.57] — 2026-06-01 — RTL/LTR & i18n polish pass
+
+### 🎯 Why this release
+
+v0.11.54 introduced the i18n infrastructure, v0.11.55 fixed its production loading, and v0.11.56 expanded the dictionary from 36 → 362 keys across 28 files. With both languages now wired up end-to-end, the missing piece was the bidirectional polish: the v0.11.52–v0.11.55 work assumed the page would always be RTL, and a number of physical-position utilities (`left-*`, `right-*`, `text-right`, `border-l`, hardcoded `direction: rtl`, fixed-direction arrow icons) were silently mis-rendering for English users. This release sweeps those issues without changing the visual design.
+
+### 🔄 What got fixed
+
+**Critical infrastructure mis-renders**
+- `globals.css` body had `direction: rtl;` hardcoded. The body now inherits from `<html dir>` which is already set by the server layout based on the active locale. The CSS rule was overriding the document attribute and silently forcing every English-UI body to RTL.
+- `.leaflet-popup-content-wrapper` had the same hardcoded `direction: rtl;` — switched to `direction: inherit` so map popups read RTL in Hebrew and LTR in English.
+
+**New shared component** — `src/c/ui/DirectionalIcon.tsx`
+- Single source of truth for direction-sensitive arrows / chevrons. Six intents: `forward` / `back` / `chevron-forward` / `chevron-back` / `message-incoming` / `message-outgoing`. The component reads the active direction from `useTranslation()` and picks the correct concrete Lucide icon (`ArrowLeft` vs `ArrowRight`, `ChevronLeft` vs `ChevronRight`, `ArrowDownLeft` vs `ArrowDownRight`, `ArrowUpRight` vs `ArrowUpLeft`). Centralising this replaced ~10 hardcoded `<ArrowLeft />` and `<ArrowRight />` JSX nodes across the home, dashboard, contact, song detail, and messages pages.
+
+**CreatorMap popup HTML (most invasive change)**
+- `buildPopupHtml` previously baked `direction:rtl` + five Hebrew literals (`מומחיות` / `מחפש/ת` / `פרופיל` / `שלח הודעה` / `התחבר/י ליצירת קשר` + a tooltip) directly into the template. Refactored to accept a `dir: 'rtl' | 'ltr'` parameter and a typed `PopupLabels` prop bag; the React component now reads `dir` and `t()` from `useTranslation()`, memoises a `popupLabels` object against `t`, and threads both into the call site. Six new `map.popup_*` keys added to `translations.csv` (now 368 rows + header = 369 total). The markers `useEffect` dependency list grew to include `dir` and `popupLabels` (both stable per locale via the `useCallback`-wrapped `t` inside `I18nProvider`, so no spurious marker rebuilds).
+
+**Navbar**
+- User-menu dropdown anchor `left-0` → `end-0`. The dropdown extends from the avatar button toward the page interior in both directions (was off-screen-right in LTR).
+- Unread dot on avatar `-left-0.5` → `-start-0.5`.
+- Unread dot on hamburger `top-1 left-1` → `top-1 start-1`.
+- `lang="en"` added to the "Gather Songs" wordmark span — matches the existing treatment in Footer (v0.11.56) and AuthModal.
+
+**Root layout**
+- Skip-to-content link `right-3` → `start-3`. The previous comment justified hardcoded `right-3` as "fine in both directions" but it actually pinned the link to the physical right edge in both locales; `start-3` correctly puts it at the user's leading reading edge.
+
+**AuthModal**
+- Every icon previously positioned via inline `style={{ right: '12px' }}` (Mail, Lock, User) switched to `style={{ insetInlineStart: '12px' }}`. The password reveal button moved from `style={{ left: '12px' }}` to `style={{ insetInlineEnd: '12px' }}`.
+- Form inputs: `pr-10 text-right` → `ps-10` (logical padding-inline-start). The password input also gained `pe-10` (padding-inline-end) for the reveal button.
+- Inline-style `paddingRight: '38px'` + `paddingLeft: '38px'` + `direction: 'ltr'` + `textAlign: 'left'` all removed — replaced by class-level `ps-10` / `pe-10` and a wrapping `<div dir="ltr">` on the email and password inputs (so the logical properties resolve against the input's actual leading edge regardless of page direction).
+- Email input wrapper now also carries `lang="en"` so screen readers pronounce `you@example.com` with English phonetics.
+- `text-right` → `text-start` on the info, error, and success message banners.
+
+**Direction-aware arrows** (every hardcoded arrow replaced with `<DirectionalIcon />`)
+- `app/page.tsx` — "See all songs" link.
+- `app/dash/page.tsx` — "All messages" link AND the incoming/outgoing diagonal arrows on every recent-message row.
+- `app/contact/page.tsx` — both arrow icons (the "Open creator map" CTA is FORWARD, "Back to home" is BACK).
+- `app/songs/[id]/page.tsx` — "Back to songs" link.
+- `c/msg/MessagesClient.tsx` — mobile back button (was a literal `→` Unicode character, which is correct in RTL but inverted in LTR).
+
+**MessagesClient**
+- Conversations aside `border-l border-white/5` → `border-e border-white/5`. The divider sits on the side of the aside that faces the chat pane in both directions.
+- All `text-right` → `text-start`.
+- Mobile back button: literal `→` text node → `<DirectionalIcon intent="chevron-back" />` (the `→` character was a hardcoded RTL-only "back" semantic that meant "forward" in LTR).
+- Margin tweak: `-mr-1` → `-ms-1`.
+
+**HelpTooltip**
+- Anchor `right-0` → `end-0` (the tooltip's trailing edge now aligns with the trigger's trailing edge, opening toward the leading reading edge in both directions).
+- `text-right` → `text-start`.
+- Removed inline `style={{ direction: 'rtl' }}` — the tooltip body now inherits direction from the page, so English-page tooltips render LTR correctly (the forced RTL was producing punctuation misalignment).
+
+**Write page (drafts sidebar)**
+- Aside `border-l` → `border-e`.
+- Active-draft accent stripe `border-l-2 border-l-cyan-400` → `border-e-2 border-e-cyan-400`. The cyan stripe now sits on the side of each draft button that faces the editor pane, in both directions.
+- Draft list buttons `text-right` → `text-start`.
+
+**SongCard cover badges**
+- Readiness badge `top-3 right-3` → `top-3 start-3` (leading corner — top-right in RTL, top-left in LTR).
+- Save heart `top-3 left-3` → `top-3 end-3` (trailing corner — top-left in RTL, top-right in LTR; LTR users were seeing the save action in the unconventional top-left corner before).
+
+**MapSearch**
+- Search icon `right-3` → `start-3` (icon at the leading edge of the input in both directions).
+- Input padding `pr-10 pl-4` → `ps-10 pe-4`.
+- Dropdown result button `text-right` → `text-start`.
+- The OUTER wrapper anchor stays at physical `top-4 right-4` — explicitly kept physical because Leaflet's `zoomControl: true` puts its zoom buttons at hardcoded top-left in BOTH directions (Leaflet has no built-in RTL flip), so anchoring the search box at the opposite physical corner keeps the two overlays from colliding regardless of language. A long comment in the file documents this so a future cleanup doesn't naively "fix" it.
+
+**Sweep across remaining text-alignment utilities**
+- `c/net/PartnerFilters.tsx`, `c/map/MapFilters.tsx` (3 buttons), `c/map/TeamCard.tsx` (3 buttons), `c/map/AddToTeamMenu.tsx` (1), `c/map/CreatorMap.tsx` (1) — all `w-full text-right` → `w-full text-start`. The `/map` subsystem strings themselves are still Hebrew-only (deferred to stage 3 per v0.11.56), but the alignment now flips correctly so the eventual translation drop-in works without follow-up.
+
+**New CSS utility helpers** (in `globals.css`, used sparingly as a fallback when Tailwind logical-property utilities aren't reachable — e.g. third-party-rendered HTML)
+- `.force-ltr` / `.force-rtl` — escape hatches for content that must read in a specific direction regardless of page locale (URLs, emails, code).
+- `.bidi-isolate` — sets `unicode-bidi: isolate` to prevent the bidirectional algorithm from reordering adjacent mixed-script runs.
+- `.ms-px-*` / `.me-px-*` — direction-agnostic margin helpers.
+
+### 📜 Dictionary changes
+
+CSV grew from **362 → 368 keys** (369 rows including header). Six new keys added under the `map.popup_*` namespace, all with full Hebrew + English values:
+
+| key | he | en |
+|---|---|---|
+| `map.popup_expertise` | מומחיות | Expertise |
+| `map.popup_looking_for` | מחפש/ת | Looking for |
+| `map.popup_profile` | פרופיל | Profile |
+| `map.popup_send_message` | שלח הודעה | Send message |
+| `map.popup_sign_in_to_contact` | התחבר/י ליצירת קשר | Sign in to contact |
+| `map.popup_sign_in_to_contact_tooltip` | התחבר/י כדי לשלוח הודעה — ההרשמה חינמית ומסירה את החסימה | Sign in to send a message — registration is free and removes the restriction |
+
+`translations.generated.ts` regenerated cleanly (30,787 bytes from a 38,003-byte source). UTF-8 BOM at byte 0 preserved.
+
+### 🧪 QA
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, all 18 pages compiled.
+- Cross-cutting greps (mandatory per project rules):
+  - `grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+  - `grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+- CSV round-trip: smoke test parses 369 rows, all 6 new `map.popup_*` keys resolve in both `he` and `en`, sentinel key `nav.discover_songs` still resolves correctly.
+
+### 📋 What's NOT in this release (intentional carry-overs)
+
+These remain on the v0.11.56 "deferred to stage 3" list and are explicitly out of scope for an RTL/LTR polish pass — they need a coordinated translation + data-layer pass rather than just bidirectional fixes:
+
+- **Hebrew strings inside the `/map` subsystem** — `MapFilters.tsx` section labels (`סינון יוצרים`), `MapSearch.tsx` placeholder, `TeamCard.tsx` button text + aria-labels, `AddToTeamMenu.tsx`, `SetLocationModal.tsx`, the `CreatorMap.tsx` legend and self-controls panel.
+- **Hebrew strings inside large forms** — `UploadSongForm.tsx`, `EditSongForm.tsx`, `ProfileEditForm.tsx`, `SongSuggestions.tsx` composer fragments, `SongPlayer.tsx`, `ListeningMode.tsx`, `SongProductionChecklist.tsx`.
+- **`MessagesClient.tsx` interaction strings** — sidebar header (`שיחות`), empty states, composer placeholder + aria-labels. The page shell h1 is already localized.
+- **`lib/utils.ts:formatRelativeDate`** — Hebrew literals `אתמול` / `לפני N ימים` / etc.
+- **`lib/utils.ts:formatAbsoluteDateIL`** — locked to `he-IL` locale. For English UI on Israeli site this still renders DD/MM/YYYY which is also the UK/EU convention so it's not visibly broken, but a clean cut would format as `en-GB` or thread the active locale through.
+- **`lib/constants.ts` domain enums** — `GENRES` / `SONG_TYPE_LABELS` / `READINESS_LABELS` / `CONTRACT_LABELS` / `EXPERTISE_TAGS` / `LOOKING_FOR_TAGS`. These are stored on song / profile rows in Hebrew, so localizing them needs a constants→key migration plus a data backfill (or per-row translation hash).
+- **`UploadSongForm.tsx` / `EditSongForm.tsx` toggle switches** — `peer-checked:after:translate-x-5` with `after:right-0.5`. Physical `translate-x` doesn't auto-flip in RTL, so the on/off animation could be subtly wrong even though the static positions look fine. The user-visible state is correct but the slide direction may go the "wrong way" in one of the two languages. Needs a dedicated test pass.
+- **`TeamCard.tsx` action menu + color picker** — `top-9 left-0` and `top-0 left-full ml-1`. Logical-property fix should be combined with the broader `/map` subsystem work.
+- **Home page hero `text-5xl md:text-7xl`** — the longer English word "Collaborations." may overflow on narrow viewports. Worth a typography pass but not a directional issue per se.
+
+### 🛠 Manual op
+
+**None.** No DB migration, no env, no storage, no RLS, no realtime, no new deps. Pull, `npm install`, `npm run build:i18n && npm run build` (the `prebuild` hook already runs `build:i18n` automatically for `npm run build`).
+
+### 📦 Files changed (17 + 1 new)
+
+```
+NEW    src/c/ui/DirectionalIcon.tsx
+M      src/app/globals.css
+M      src/app/layout.tsx
+M      src/app/page.tsx
+M      src/app/dash/page.tsx
+M      src/app/contact/page.tsx
+M      src/app/songs/[id]/page.tsx
+M      src/app/write/page.tsx
+M      src/c/lay/Navbar.tsx
+M      src/c/auth/AuthModal.tsx
+M      src/c/msg/MessagesClient.tsx
+M      src/c/ui/HelpTooltip.tsx
+M      src/c/map/CreatorMap.tsx
+M      src/c/map/MapSearch.tsx
+M      src/c/map/MapFilters.tsx
+M      src/c/map/TeamCard.tsx
+M      src/c/map/AddToTeamMenu.tsx
+M      src/c/net/PartnerFilters.tsx
+M      src/c/sng/SongCard.tsx
+M      src/i18n/translations.csv         (+6 rows)
+M      src/i18n/translations.generated.ts (regenerated)
+M      package.json                       (0.11.56 → 0.11.57)
+M      CHANGELOG.md                       (this entry)
+M      .ai-context.md                     (Current Version + new row)
+M      README.md                          (version string)
+RENAME INSTALL_GUIDE_v0.11.56.md → INSTALL_GUIDE_v0.11.57.md
+```
 
 ---
 

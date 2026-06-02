@@ -177,7 +177,13 @@ export function Navbar({
                 style={{ background: 'linear-gradient(135deg, rgba(0,229,255,0.2), rgba(168,85,247,0.2))', border: '1px solid rgba(0,229,255,0.3)' }}>
                 <MicVocal className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
               </div>
-              <span className="font-bold text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              {/* v0.11.57 — `lang="en"` on the wordmark so screen readers
+                  pronounce "Gather Songs" with an English voice even when
+                  the surrounding page is Hebrew. Matches the same treatment
+                  already applied to the wordmark in Footer (v0.11.56) and
+                  AuthModal. The product name is English regardless of
+                  active locale — it's the brand, not a translatable term. */}
+              <span lang="en" className="font-bold text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
                 Gather <span style={{ color: 'var(--cyan)' }}>Songs</span>
               </span>
               {/* BETA status pill — signals to users that the platform is in early
@@ -273,11 +279,18 @@ export function Navbar({
                       <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
                       {/* Unread dot — sits on the avatar, visible without
                           opening the menu. Hidden as soon as both counters
-                          are zero. */}
+                          are zero. v0.11.57 — switched `-left-0.5` to
+                          `-start-0.5` (Tailwind logical property). In RTL
+                          the avatar button sits at the LEFT edge of the
+                          navbar (flex flips visually), so the dot belongs
+                          at top-LEFT (start of RTL). In LTR the button is
+                          at the RIGHT edge and the dot belongs at top-RIGHT
+                          (start of LTR). `start-*` resolves correctly in
+                          both directions. */}
                       {hasAnyUnread && (
                         <span
                           aria-hidden="true"
-                          className="absolute -top-0.5 -left-0.5 w-2.5 h-2.5 rounded-full"
+                          className="absolute -top-0.5 -start-0.5 w-2.5 h-2.5 rounded-full"
                           style={{
                             background: 'var(--cyan)',
                             boxShadow: '0 0 8px rgba(0,229,255,0.7)',
@@ -292,7 +305,20 @@ export function Navbar({
                         id="user-menu-dropdown"
                         role="menu"
                         aria-label={t('nav.user_menu')}
-                        className="absolute left-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
+                        // v0.11.57 — `left-0` → `end-0`. The dropdown must
+                        // align with the avatar button such that it never
+                        // overflows the viewport.
+                        //   • LTR: avatar is on the RIGHT edge → align the
+                        //     dropdown's RIGHT edge to the button's right
+                        //     edge so it extends LEFTWARD into the page.
+                        //     `end-0` = right-0 in LTR.
+                        //   • RTL: avatar is on the LEFT edge → align the
+                        //     dropdown's LEFT edge to the button's left
+                        //     edge so it extends RIGHTWARD into the page.
+                        //     `end-0` = left-0 in RTL.
+                        // The old `left-0` was correct in RTL but pushed
+                        // the dropdown off-screen to the right in LTR.
+                        className="absolute end-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
                         style={{ background: '#111118', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 16px 48px rgba(0,0,0,0.5)' }}
                       >
                         {authLinks.map(link => (
@@ -382,11 +408,20 @@ export function Navbar({
                 : <Menu className="w-6 h-6" aria-hidden="true" />}
               {/* Unread dot — also surfaces on the hamburger icon when the
                   user menu is collapsed, so notifications aren't hidden
-                  behind a closed tray on mobile. */}
+                  behind a closed tray on mobile.
+                  v0.11.57 — `top-1 left-1` → `top-1 start-1`. In RTL the
+                  hamburger button sits at the LEFT edge of the navbar
+                  (because the logo is first in source order and flex flips
+                  visually), and `start-1` resolves to `left: 0.25rem` —
+                  the dot ends up at the top-left of the button, near the
+                  screen edge, visible at a glance. In LTR the button is
+                  at the RIGHT edge and `start-1` resolves to `right`
+                  (relative to the button) — top-right corner, still the
+                  natural place for a notification dot. */}
               {hasAnyUnread && !mobileOpen && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 left-1 w-2 h-2 rounded-full"
+                  className="absolute top-1 start-1 w-2 h-2 rounded-full"
                   style={{
                     background: 'var(--cyan)',
                     boxShadow: '0 0 8px rgba(0,229,255,0.7)',

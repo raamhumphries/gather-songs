@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
+import { getServerT } from '@/i18n/serverT'
 import type { Song } from '@/t/database'
 
 interface PageProps {
@@ -27,6 +28,8 @@ export default async function EditSongPage({ params }: PageProps) {
   if (!song) notFound()
   if (song.owner_id !== user.id) redirect('/mine')
 
+  const { t } = await getServerT()
+
   // Normalize null to undefined for component compatibility
   const normalizedSong = {
     id: song.id,
@@ -46,7 +49,7 @@ export default async function EditSongPage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <h1 className="text-3xl font-bold text-white mb-8">עריכת שיר</h1>
+      <h1 className="text-3xl font-bold text-white mb-8">{t('songs_edit.title')}</h1>
       <EditSongForm song={normalizedSong} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} />
     </div>
   )

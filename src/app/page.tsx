@@ -1,9 +1,10 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { Upload, Map, Search, TrendingUp, Users, Music2, ArrowLeft } from 'lucide-react'
+import { Upload, Map, Search, TrendingUp, Users, Music2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongCard } from '@/c/sng/SongCard'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
+import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
 import type { SongWithProfile } from '@/t/database'
 
@@ -71,8 +72,20 @@ export default async function HomePage() {
             {t('home.hero_pill')}
           </div>
 
-          {/* Main heading */}
-          <h1 className="text-5xl md:text-7xl font-black leading-tight mb-6" style={{ letterSpacing: '-0.02em' }}>
+          {/* Main heading
+              v0.11.58 — added a `sm:text-6xl` step. The original
+              `text-5xl md:text-7xl` (48px at <768px, 72px at ≥768px)
+              works for the Hebrew title (`שירים. יוצרים. שיתופים.`)
+              because each Hebrew word is short. The English title
+              `Songs. Creators. Collaborations.` has the 15-character
+              "Collaborations." which at text-5xl renders ~360px wide
+              and overflows the viewport on phones narrower than
+              375px. The new sm-breakpoint (text-6xl = 60px at
+              640–767px) plus `break-words` on the spans gives the
+              browser a wrapping point even when nothing else helps.
+              `hyphens-auto` is added with `lang="en"` aware fallback
+              so English can hyphenate if the browser supports it. */}
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-black leading-tight mb-6 break-words" style={{ letterSpacing: '-0.02em', hyphens: 'auto' }}>
             <span className="text-gradient-hero">{t('home.hero_title_a')}</span>
             <br />
             <span style={{ color: 'var(--text-primary)' }}>{t('home.hero_title_b')}</span>
@@ -180,7 +193,13 @@ export default async function HomePage() {
               className="flex items-center gap-2 btn-ghost text-sm px-4 py-2 rounded-xl"
             >
               {t('home.see_all_songs')}
-              <ArrowLeft className="w-4 h-4" />
+              {/* v0.11.57 — `ArrowLeft` (hardcoded) → `DirectionalIcon`
+                  with `intent="forward"`. "See all" is a FORWARD action.
+                  In RTL (Hebrew), forward reads to the LEFT, so the arrow
+                  points left — unchanged from the previous behaviour. In
+                  LTR (English), forward reads to the RIGHT, so the icon
+                  now correctly points right. */}
+              <DirectionalIcon intent="forward" className="w-4 h-4" />
             </Link>
           </div>
 

@@ -61,8 +61,11 @@ import {
   CHECKLIST_STATUS_COLORS,
   CHECKLIST_STATUS_NEXT,
   CHECKLIST_ROLE_SUGGESTIONS,
+  localizeChecklistStatus,
+  localizeRole,
 } from '@/lib/constants'
 import { formatAbsoluteDateIL } from '@/lib/utils'
+import { useTranslation } from '@/i18n/I18nProvider'
 import type {
   ChecklistStatus,
   SongProductionChecklistItemWithAssignee,
@@ -130,6 +133,10 @@ export function SongProductionChecklist({
   ownerId,
   currentUserId,
 }: SongProductionChecklistProps) {
+  // v0.11.58 — every visible string + every aria-label + confirm() + the
+  // due-date formatter all routed through the dictionary. `locale` also
+  // flows into the date formatter so dates render in the active locale.
+  const { t, locale } = useTranslation()
   const supabase = createClient()
   const isOwner = !!currentUserId && currentUserId === ownerId
 
@@ -172,7 +179,7 @@ export function SongProductionChecklist({
       .order('created_at', { ascending: true })
 
     if (fetchErr) {
-      setError('שגיאה בטעינת צ\'קליסט ההפקה.')
+      setError(t('checklist.err_load'))
       setItems([])
       return
     }
@@ -211,9 +218,9 @@ export function SongProductionChecklist({
 
   async function addItem() {
     if (!isOwner) return
-    const t = newDraft.title.trim()
-    if (!t) {
-      setError('יש להוסיף כותרת למשימה.')
+    const titleTrimmed = newDraft.title.trim()
+    if (!titleTrimmed) {
+      setError(t('checklist.err_title_required'))
       return
     }
     setError('')
@@ -222,7 +229,7 @@ export function SongProductionChecklist({
       items.length === 0 ? 0 : Math.max(...items.map((i) => i.position)) + 1
     const payload = {
       song_id: songId,
-      title: t,
+      title: titleTrimmed,
       description: newDraft.description.trim() || null,
       role: newDraft.role.trim() || null,
       status: 'pending' as ChecklistStatus,
@@ -236,7 +243,7 @@ export function SongProductionChecklist({
       .insert(payload as never)
     setSavingNew(false)
     if (insErr) {
-      setError('שמירה נכשלה. נסה/י שוב.')
+      setError(t('checklist.err_save_retry'))
       return
     }
     setNewDraft(emptyDraft())
@@ -246,15 +253,15 @@ export function SongProductionChecklist({
 
   async function saveEdit() {
     if (!isOwner || !editingId) return
-    const t = editingDraft.title.trim()
-    if (!t) {
-      setError('הכותרת לא יכולה להיות ריקה.')
+    const titleTrimmed = editingDraft.title.trim()
+    if (!titleTrimmed) {
+      setError(t('checklist.err_title_empty'))
       return
     }
     setError('')
     setSavingEdit(true)
     const payload = {
-      title: t,
+      title: titleTrimmed,
       description: editingDraft.description.trim() || null,
       role: editingDraft.role.trim() || null,
       assignee_name: editingDraft.assignee_name.trim() || null,
@@ -267,7 +274,7 @@ export function SongProductionChecklist({
       .eq('id', editingId)
     setSavingEdit(false)
     if (updErr) {
-      setError('שמירה נכשלה. נסה/י שוב.')
+      setError(t('checklist.err_save_retry'))
       return
     }
     setEditingId(null)
@@ -296,13 +303,13 @@ export function SongProductionChecklist({
           i.id === item.id ? { ...i, status: item.status } : i,
         ),
       )
-      setError('עדכון הסטטוס נכשל.')
+      setError(t('checklist.err_status_update'))
     }
   }
 
   async function deleteItem(item: SongProductionChecklistItemWithAssignee) {
     if (!isOwner) return
-    const ok = confirm(`למחוק את המשימה "${item.title}"?`)
+    const ok = confirm(t('checklist.confirm_delete_named').replace('{title}', item.title))
     if (!ok) return
     setActingRowId(item.id)
     const { error: delErr } = await supabase
@@ -311,7 +318,7 @@ export function SongProductionChecklist({
       .eq('id', item.id)
     setActingRowId(null)
     if (delErr) {
-      setError('מחיקה נכשלה.')
+      setError(t('checklist.err_delete_short'))
       return
     }
     await fetchItems()
@@ -363,7 +370,7 @@ export function SongProductionChecklist({
 
     setActingRowId(null)
     if (r1.error || r2.error) {
-      setError('שינוי הסדר נכשל.')
+      setError(t('checklist.err_reorder_short'))
     }
     await fetchItems()
   }
@@ -396,16 +403,16 @@ export function SongProductionChecklist({
               className="w-5 h-5 text-cyan-400"
               aria-hidden="true"
             />
-            צ&apos;קליסט הפקה
+            {t('checklist.heading')}
           </h3>
           {totalCount > 0 && (
             <p className="text-xs text-white/60 mt-1">
-              {doneCount} מתוך {totalCount} משימות הושלמו
+              {t('checklist.progress').replace('{done}', String(doneCount)).replace('{total}', String(totalCount))}
               {openCount > 0 && (
                 <>
                   {' · '}
                   <span className="text-cyan-300/80">
-                    {openCount} פתוחות
+                    {t('checklist.open_count').replace('{n}', String(openCount))}
                   </span>
                 </>
               )}
@@ -418,10 +425,10 @@ export function SongProductionChecklist({
             type="button"
             onClick={() => setIsAdding(true)}
             className="btn-cyan inline-flex items-center gap-1.5 text-sm py-2 px-3 flex-shrink-0"
-            aria-label="הוסף משימה חדשה"
+            aria-label={t('checklist.add_new_aria')}
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
-            הוסף משימה
+            {t('checklist.add_task')}
           </button>
         )}
       </div>
@@ -429,10 +436,7 @@ export function SongProductionChecklist({
       {/* Owner-only intro: explain what this is for */}
       {isOwner && totalCount === 0 && !isAdding && (
         <div className="text-sm text-white/55 leading-relaxed bg-white/[0.02] rounded-xl p-3 border border-white/5">
-          רכז/י כאן את כל המשימות והאנשים הדרושים כדי להפוך את השיר
-          ליצירה גמורה לשחרור — מהקלטה והפקה ועד עיצוב קאבר, קליפ
-          וידאו, שיווק, יחסי ציבור והפצה. רק את/ה (בעלי השיר) רואים את
-          כפתורי העריכה.
+          {t('checklist.intro')}
         </div>
       )}
 
@@ -448,7 +452,7 @@ export function SongProductionChecklist({
       {/* Add-form */}
       {isOwner && isAdding && (
         <div className="rounded-xl bg-cyan-400/[0.04] border border-cyan-400/20 p-4 space-y-3 mt-3">
-          <h4 className="text-sm font-medium text-white">משימה חדשה</h4>
+          <h4 className="text-sm font-medium text-white">{t('checklist.new_task_heading')}</h4>
           <ChecklistForm
             draft={newDraft}
             setDraft={setNewDraft}
@@ -465,7 +469,7 @@ export function SongProductionChecklist({
               className="btn-ghost text-sm py-2 px-3"
               disabled={savingNew}
             >
-              ביטול
+              {t('checklist.cancel')}
             </button>
             <button
               type="button"
@@ -481,7 +485,7 @@ export function SongProductionChecklist({
               ) : (
                 <Save className="w-4 h-4" aria-hidden="true" />
               )}
-              {savingNew ? 'שומר...' : 'שמור משימה'}
+              {savingNew ? t('checklist.saving') : t('checklist.save_new')}
             </button>
           </div>
         </div>
@@ -494,7 +498,7 @@ export function SongProductionChecklist({
             className="w-4 h-4 animate-spin me-2"
             aria-hidden="true"
           />
-          טוען צ&apos;קליסט...
+          {t('checklist.loading')}
         </div>
       ) : (
         <ul className="mt-3 divide-y divide-white/5" role="list">
@@ -506,7 +510,7 @@ export function SongProductionChecklist({
                   /* ─── Inline edit mode ─── */
                   <div className="rounded-xl bg-violet-400/[0.04] border border-violet-400/20 p-4 space-y-3">
                     <h4 className="text-sm font-medium text-white">
-                      עריכת משימה
+                      {t('checklist.edit_heading')}
                     </h4>
                     <ChecklistForm
                       draft={editingDraft}
@@ -524,7 +528,7 @@ export function SongProductionChecklist({
                         className="btn-ghost text-sm py-2 px-3"
                         disabled={savingEdit}
                       >
-                        ביטול
+                        {t('checklist.cancel')}
                       </button>
                       <button
                         type="button"
@@ -540,7 +544,7 @@ export function SongProductionChecklist({
                         ) : (
                           <Save className="w-4 h-4" aria-hidden="true" />
                         )}
-                        {savingEdit ? 'שומר...' : 'שמור שינויים'}
+                        {savingEdit ? t('checklist.saving') : t('checklist.save_edit')}
                       </button>
                     </div>
                   </div>
@@ -602,8 +606,14 @@ function ChecklistRow({
   onMoveUp,
   onMoveDown,
 }: ChecklistRowProps) {
+  // v0.11.58 — sub-component gets its own useTranslation() (cheap; just
+  // reads context). `locale` flows into `localizeChecklistStatus` so the
+  // status pill ("Pending" / "In progress" / "Done" / "Blocked") and the
+  // related aria/title strings flip with the active language, even
+  // though `item.status` itself stays the canonical enum code.
+  const { t, locale } = useTranslation()
   const statusColor = CHECKLIST_STATUS_COLORS[item.status]
-  const statusLabel = CHECKLIST_STATUS_LABELS[item.status]
+  const statusLabel = localizeChecklistStatus(item.status, locale)
   const titleStrike = item.status === 'done' ? 'line-through opacity-60' : ''
 
   return (
@@ -615,8 +625,8 @@ function ChecklistRow({
           onClick={onCycleStatus}
           disabled={isBusy}
           className={`badge inline-flex items-center gap-1 ${statusColor} hover:brightness-110 transition shrink-0`}
-          aria-label={`שנה סטטוס — נוכחי: ${statusLabel}`}
-          title={`לחץ/י לשינוי סטטוס · נוכחי: ${statusLabel}`}
+          aria-label={t('checklist.status_change_aria').replace('{label}', statusLabel)}
+          title={t('checklist.status_change_title').replace('{label}', statusLabel)}
         >
           {isBusy ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -628,7 +638,7 @@ function ChecklistRow({
       ) : (
         <span
           className={`badge inline-flex items-center gap-1 ${statusColor} shrink-0`}
-          aria-label={`סטטוס: ${statusLabel}`}
+          aria-label={t('checklist.status_label_aria').replace('{label}', statusLabel)}
         >
           <StatusIcon status={item.status} />
           <span>{statusLabel}</span>
@@ -661,7 +671,7 @@ function ChecklistRow({
           {item.due_date && (
             <span className="inline-flex items-center gap-1">
               <CalendarIcon className="w-3 h-3" aria-hidden="true" />
-              עד {formatAbsoluteDateIL(item.due_date)}
+              {t('checklist.due_date_prefix').replace('{date}', formatAbsoluteDateIL(item.due_date, locale))}
             </span>
           )}
         </div>
@@ -682,8 +692,8 @@ function ChecklistRow({
               onClick={onMoveUp}
               disabled={isFirst || isBusy}
               className="btn-ghost p-1 disabled:opacity-30 disabled:cursor-not-allowed"
-              aria-label="הזז למעלה"
-              title="הזז למעלה"
+              aria-label={t('checklist.move_up')}
+              title={t('checklist.move_up')}
             >
               <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -692,8 +702,8 @@ function ChecklistRow({
               onClick={onMoveDown}
               disabled={isLast || isBusy}
               className="btn-ghost p-1 disabled:opacity-30 disabled:cursor-not-allowed"
-              aria-label="הזז למטה"
-              title="הזז למטה"
+              aria-label={t('checklist.move_down')}
+              title={t('checklist.move_down')}
             >
               <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -704,8 +714,8 @@ function ChecklistRow({
               onClick={onEdit}
               disabled={isBusy}
               className="btn-ghost p-1"
-              aria-label="ערוך משימה"
-              title="ערוך"
+              aria-label={t('checklist.edit_task')}
+              title={t('checklist.edit_task')}
             >
               <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -714,8 +724,8 @@ function ChecklistRow({
               onClick={onDelete}
               disabled={isBusy}
               className="btn-ghost p-1 text-red-300 hover:text-red-200"
-              aria-label="מחק משימה"
-              title="מחק"
+              aria-label={t('checklist.delete_task')}
+              title={t('checklist.delete_task')}
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -738,13 +748,16 @@ interface AssigneeChipProps {
 }
 
 function AssigneeChip({ profile, fallbackName }: AssigneeChipProps) {
+  // v0.11.58 — sub-component gets its own useTranslation() (cheap; just
+  // reads context).
+  const { t } = useTranslation()
   if (profile) {
     const name = profile.display_name || profile.username
     return (
       <Link
         href={`/pro/${profile.username}`}
         className="inline-flex items-center gap-1 hover:text-white/70 transition-colors"
-        title={`פרופיל של ${name}`}
+        title={t('checklist.profile_link_title').replace('{name}', name)}
       >
         {profile.avatar_url ? (
           <Image
@@ -783,6 +796,10 @@ interface ChecklistFormProps {
 }
 
 function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
+  // v0.11.58 — sub-component gets its own useTranslation() (cheap; just
+  // reads context).
+  const { t } = useTranslation()
+
   // Stable id for the datalist so multiple instances on the same page
   // (e.g. add-form + edit-form in flight) don't collide.
   const datalistId = 'checklist-role-suggestions'
@@ -794,7 +811,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
           htmlFor="checklist-title"
           className="block text-xs text-white/60 mb-1"
         >
-          כותרת *
+          {t('checklist.field_title')} *
         </label>
         <input
           id="checklist-title"
@@ -804,7 +821,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
           onChange={(e) =>
             setDraft((d) => ({ ...d, title: e.target.value }))
           }
-          placeholder="לדוגמה: מאסטרינג סופי לסינגל"
+          placeholder={t('checklist.field_title_ph')}
           className="input-glass w-full"
           dir="rtl"
           autoFocus
@@ -817,7 +834,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             htmlFor="checklist-role"
             className="block text-xs text-white/60 mb-1"
           >
-            תפקיד נדרש
+            {t('checklist.field_role')}
           </label>
           <input
             id="checklist-role"
@@ -828,7 +845,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             onChange={(e) =>
               setDraft((d) => ({ ...d, role: e.target.value }))
             }
-            placeholder="לדוגמה: עורך/ת וידאו"
+            placeholder={t('checklist.field_role_ph')}
             className="input-glass w-full"
             dir="rtl"
           />
@@ -844,7 +861,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             htmlFor="checklist-assignee"
             className="block text-xs text-white/60 mb-1"
           >
-            שם האחראי/ת
+            {t('checklist.field_assignee')}
           </label>
           <input
             id="checklist-assignee"
@@ -854,7 +871,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             onChange={(e) =>
               setDraft((d) => ({ ...d, assignee_name: e.target.value }))
             }
-            placeholder="שם או כינוי"
+            placeholder={t('checklist.field_assignee_ph')}
             className="input-glass w-full"
             dir="rtl"
           />
@@ -867,7 +884,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             htmlFor="checklist-due"
             className="block text-xs text-white/60 mb-1"
           >
-            תאריך יעד
+            {t('checklist.field_due')}
           </label>
           <input
             id="checklist-due"
@@ -888,7 +905,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
           htmlFor="checklist-description"
           className="block text-xs text-white/60 mb-1"
         >
-          תיאור המשימה
+          {t('checklist.field_description')}
         </label>
         <textarea
           id="checklist-description"
@@ -899,7 +916,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             setDraft((d) => ({ ...d, description: e.target.value }))
           }
           rows={2}
-          placeholder="פרטים על מה צריך להיעשות..."
+          placeholder={t('checklist.field_description_ph')}
           className="input-glass w-full resize-none"
           dir="rtl"
         />
@@ -910,7 +927,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
           htmlFor="checklist-notes"
           className="block text-xs text-white/60 mb-1"
         >
-          הערות פנימיות
+          {t('checklist.field_internal_notes')}
         </label>
         <textarea
           id="checklist-notes"
@@ -921,7 +938,7 @@ function ChecklistForm({ draft, setDraft, disabled }: ChecklistFormProps) {
             setDraft((d) => ({ ...d, notes: e.target.value }))
           }
           rows={2}
-          placeholder="תזכורות לעצמך, פרטי קשר, קישורים..."
+          placeholder={t('checklist.field_internal_notes_ph')}
           className="input-glass w-full resize-none"
           dir="rtl"
         />

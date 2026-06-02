@@ -486,3 +486,334 @@ export const SPOTIFY_PREVIEW_NOTICE =
 // queue auto-advances on top of this toast — see useMediaController.
 export const MEDIA_UNAVAILABLE_TOAST = (sourceLabel: MediaSourceLabel) =>
   `${sourceLabel}: השיר לא זמין כעת. עוברים לשיר הבא.`
+
+// ============================================================
+// v0.11.58 — English translations for the Hebrew-canonical
+// constants above.
+//
+// Why this layout:
+// ----------------
+// All the labels and array values above stay in Hebrew because
+// they're the canonical form persisted on database rows (a
+// song's `genre` column literally stores 'פופ', a profile's
+// `expertise_tags` row stores 'מפיק/ה מוזיקלי/ת', etc.). We
+// deliberately do NOT migrate the DB — translating storage
+// would require a backfill across every existing song / profile
+// row plus a forward-compat plan for user-typed custom values
+// that aren't in the controlled vocabulary.
+//
+// Instead, this section adds a parallel English MAPPING:
+//
+//   • For enum-keyed records (SONG_TYPE_LABELS, READINESS_LABELS,
+//     CONTRACT_LABELS, CHECKLIST_STATUS_LABELS, LISTENING_*),
+//     we add a sibling `*_EN` map with the same enum keys and
+//     English values.
+//
+//   • For free-text Hebrew arrays (GENRES, EXPERTISE_TAGS,
+//     LOOKING_FOR_TAGS, CHECKLIST_ROLE_SUGGESTIONS), we add a
+//     Hebrew→English `Record<string, string>` that maps each
+//     Hebrew literal to its English equivalent.
+//
+// Display-side, components call a `localize*()` helper:
+//
+//   const { locale } = useTranslation()
+//   <option>{localizeGenre(song.genre, locale)}</option>
+//
+// The helper returns the Hebrew value untouched when `locale`
+// is 'he'; for 'en' it looks up the Hebrew→English map and
+// falls back to the Hebrew if the value isn't in the map
+// (e.g. a user-typed custom tag from before the controlled
+// list was introduced — these stay readable, just untranslated).
+//
+// New translations added here MUST also have their Hebrew
+// canonical form preserved upstream so existing rows continue
+// to render. If a new term is added to the Hebrew controlled
+// vocabulary, ADD its English translation here in the same
+// patch — leaving an entry empty would visibly print the
+// Hebrew on the English UI (which is the fallback, by design).
+// ============================================================
+
+import type { LocaleCode } from '@/i18n/config'
+
+// ─── Enum-keyed English label maps ────────────────────────
+
+export const SONG_TYPE_LABELS_EN: Record<SongType, string> = {
+  complete_song: 'Full song',
+  lyrics_only:   'Lyrics only',
+  melody_only:   'Melody only',
+}
+
+export const READINESS_LABELS_EN: Record<ReadinessType, string> = {
+  draft:       'Draft',
+  in_progress: 'In progress',
+  demo:        'Demo',
+  ready:       'Ready',
+}
+
+export const CONTRACT_LABELS_EN: Record<ContractType, string> = {
+  A: 'Contract A — Lead creator',
+  B: 'Contract B — Equal split',
+  C: 'Contract C — Producer-led',
+  D: 'Contract D — Open collaboration',
+  E: 'Contract E — Performance only',
+}
+
+export const CONTRACT_SHORT_LABELS_EN: Record<ContractType, string> = {
+  A: 'Contract A',
+  B: 'Contract B',
+  C: 'Contract C',
+  D: 'Contract D',
+  E: 'Contract E',
+}
+
+export const CHECKLIST_STATUS_LABELS_EN: Record<ChecklistStatus, string> = {
+  pending:     'Pending',
+  in_progress: 'In progress',
+  done:        'Done',
+}
+
+export const LISTENING_SOURCE_LABELS_EN: Record<ListeningSource, string> = {
+  current:     'Current filter results',
+  saves:       'My saved songs',
+  creators:    'From creators I follow',
+  recommended: 'Recommended for me',
+}
+
+export const LISTENING_SOURCE_SHORT_LABELS_EN: Record<ListeningSource, string> = {
+  current:     'Current filter',
+  saves:       'Saved',
+  creators:    'Followed creators',
+  recommended: 'Recommended',
+}
+
+export const LISTENING_SOURCE_DESCRIPTIONS_EN: Record<ListeningSource, string> = {
+  current:     'Songs from the list currently shown on the discovery page, per your filter selection.',
+  saves:       'Songs you saved using the heart on each song card.',
+  creators:    'Public songs by creators you have saved at least one song from.',
+  recommended: "Songs that match your taste — same genres or same creators as songs you've saved — without re-suggesting songs you already saved.",
+}
+
+export const LISTENING_SOURCE_EMPTY_MESSAGES_EN: Record<ListeningSource, string> = {
+  current:
+    'No songs with a playable source (audio file / Suno / YouTube / Spotify) in the filtered results. Try removing filters or picking another source.',
+  saves:
+    "You haven't saved any songs yet. Tap the heart on a song card to build your saved list — they'll appear here.",
+  creators:
+    "You haven't saved any songs from creators yet. Saving a song marks its creator and unlocks more of their work in listening mode.",
+  recommended:
+    "We need at least one saved song to compute recommendations. Save some songs you like and we'll come back with similar ones.",
+}
+
+export const LISTENING_GUEST_BLOCK_TEXT_EN =
+  'Personal sources are for registered users only. Registration is free and lifts the restriction instantly.'
+
+// ─── Media source labels (the symbols themselves are universal) ───
+
+export const MEDIA_SOURCE_LABEL_DISPLAY: Record<MediaSourceLabel, string> = {
+  // MP3 is the only one that has a localizable Hebrew form ("קובץ אודיו" /
+  // "Audio file"); the other three are product names and stay as-is.
+  MP3:     'Audio file',
+  Suno:    'Suno',
+  YouTube: 'YouTube',
+  Spotify: 'Spotify',
+}
+
+export const MEDIA_SOURCE_TOOLTIPS_EN: Record<MediaSourceLabel, string> = {
+  MP3:     'Plays from an audio file uploaded to the platform.',
+  Suno:    'Plays directly from Suno (Suno public CDN).',
+  YouTube: 'Plays through the embedded YouTube player. Click "Video" to reveal the video.',
+  Spotify: 'Plays through Spotify. Non-Premium users hear a 30-second preview (a Spotify policy).',
+}
+
+export const SPOTIFY_PREVIEW_NOTICE_EN =
+  'Spotify plays only 30 seconds for anonymous visitors and non-Premium accounts. The queue auto-advances when the preview ends.'
+
+export const MEDIA_UNAVAILABLE_TOAST_EN = (sourceLabel: MediaSourceLabel) =>
+  `${sourceLabel}: this song isn't available right now. Skipping to the next one.`
+
+// ─── Hebrew → English mappings for free-text arrays ──────
+
+// GENRES (17 values, 1:1 mapping)
+export const GENRE_HE_TO_EN: Record<string, string> = {
+  'פופ':           'Pop',
+  'רוק':           'Rock',
+  'מזרחית':        'Mizrahi',
+  'ים-תיכונית':    'Mediterranean',
+  "ג'אז":          'Jazz',
+  'אלקטרוני':      'Electronic',
+  'היפ-הופ / ראפ': 'Hip-hop / Rap',
+  'R&B / סול':     'R&B / Soul',
+  'קלאסי':         'Classical',
+  'פולק / אקוסטי': 'Folk / Acoustic',
+  'מוזיקת עולם':   'World music',
+  'ילדים':         'Children',
+  'דתית / פיוט':   'Religious / Piyut',
+  'מטאל':          'Metal',
+  'קאנטרי':        'Country',
+  'רגאיי':         'Reggae',
+  'אחר':           'Other',
+}
+
+// EXPERTISE_TAGS + LOOKING_FOR_TAGS share most values — one combined map.
+// Order preserved from the v0.11.43 chronological-flow ordering.
+export const ROLE_HE_TO_EN: Record<string, string> = {
+  // Creation
+  'זמר/זמרת':         'Singer',
+  'זמר/זמרת ראשי/ת':  'Lead vocalist',
+  'זמר/ת בק-וקאל':    'Backing vocalist',
+  'כותב/ת מילים':      'Lyricist',
+  'מלחין/ית':         'Composer',
+  'מחבר/ת שירים':     'Songwriter',
+  'מלחין/ית לסרטים':  'Film composer',
+  'שותפי כתיבה':      'Writing partners',
+  'שותפ/ה לכתיבה':    'Writing partner',
+  // Performance
+  'גיטריסט/ית':       'Guitarist',
+  'פסנתרן/ית':        'Pianist',
+  'תופף/ת':           'Drummer',
+  'בסיסט/ית':         'Bassist',
+  'כנר/ית':           'Violinist',
+  'נגן/ית קלידים':    'Keyboardist',
+  'אמן/ית ביטים':     'Beatmaker',
+  'מנגן/ית תווים':    'Sheet-music player',
+  'נגן/ית ססיון':     'Session player',
+  'מנצח/ת':           'Conductor',
+  'חברים להרכב':      'Band members',
+  // Production / post-production
+  'מפיק/ה':           'Producer',
+  'מפיק/ה מוזיקלי/ת': 'Music producer',
+  'מפיק/ה מנהלי/ת':   'Executive producer',
+  'ערכאי/ת':          'Arranger',
+  'מיקסר/ת':          'Mixing engineer',
+  'מאסטרינג':         'Mastering',
+  'מהנדס/ת אולפן':    'Studio engineer',
+  "ווקאל קואצ'":     'Vocal coach',
+  // Visuals / video
+  'עורך/ת וידאו':     'Video editor',
+  'במאי/ת קליפ':      'Music-video director',
+  'מצלם/ת קליפ':      'Music-video cinematographer',
+  'אנימטור/ית':       'Animator',
+  'מעצב/ת גרפי/ת':    'Graphic designer',
+  'מעצב/ת קאבר':      'Cover designer',
+  'צלם/ת סטילס':      'Stills photographer',
+  // Marketing / promotion
+  'שיווק דיגיטלי':         'Digital marketing',
+  'מנהל/ת קמפיין':         'Campaign manager',
+  'יחסי ציבור':            'Public relations',
+  'מנהל/ת רשתות חברתיות':   'Social media manager',
+  'כותב/ת תוכן שיווקי':    'Marketing copywriter',
+  'מעצב/ת מותג אמן':       'Artist brand designer',
+  // Sales / distribution / business
+  'מנהל/ת מכירות ורישוי':  'Licensing & sales manager',
+  'מפיץ/ה דיגיטלי/ת':      'Digital distributor',
+  'מנהל/ת אמן':            'Artist manager',
+  'בוקר/ת הופעות':         'Booking agent',
+  'יועץ/ת זכויות יוצרים':  'Copyright advisor',
+  'ספונסר / השקעה':        'Sponsor / investor',
+  // DJ / remix
+  'DJ':                    'DJ',
+  'רמיקסר/ת':              'Remixer',
+}
+
+// Checklist role-group section labels (the headers above the
+// flattened datalist). Pure UI; not stored on rows.
+export const CHECKLIST_ROLE_GROUP_LABELS_EN: Record<string, string> = {
+  'יצירה וכתיבה':          'Creation & writing',
+  'ביצוע וקול':            'Performance & vocals',
+  'נגינה והקלטה':          'Performance & recording',
+  'הפקה ועריכה':           'Production & post',
+  'וידאו ועיצוב':          'Video & design',
+  'שיווק ויחסי ציבור':     'Marketing & PR',
+  'מכירות, הפצה וניהול':   'Sales, distribution & management',
+}
+
+// ─── Locale-aware helpers ─────────────────────────────────
+//
+// All helpers take the Hebrew canonical value (the value stored
+// on the row, or the enum key) plus the active locale code, and
+// return the appropriate display string. They never throw —
+// unknown values fall back to the Hebrew, so old/custom data
+// stays readable on the English UI while waiting to be added
+// to the translation map.
+
+/** Generic helper for arrays of Hebrew strings (GENRES, EXPERTISE_TAGS,
+ *  LOOKING_FOR_TAGS, CHECKLIST_ROLE_SUGGESTIONS). Accepts a translation
+ *  map keyed by the Hebrew string. */
+function localizeFromMap(
+  value: string,
+  map: Record<string, string>,
+  locale: LocaleCode
+): string {
+  if (locale === 'he') return value
+  return map[value] ?? value
+}
+
+export function localizeGenre(value: string, locale: LocaleCode): string {
+  return localizeFromMap(value, GENRE_HE_TO_EN, locale)
+}
+
+export function localizeRole(value: string, locale: LocaleCode): string {
+  return localizeFromMap(value, ROLE_HE_TO_EN, locale)
+}
+
+export function localizeChecklistRoleGroup(label: string, locale: LocaleCode): string {
+  return localizeFromMap(label, CHECKLIST_ROLE_GROUP_LABELS_EN, locale)
+}
+
+export function localizeSongType(value: SongType, locale: LocaleCode): string {
+  return locale === 'he' ? SONG_TYPE_LABELS[value] : SONG_TYPE_LABELS_EN[value]
+}
+
+export function localizeReadiness(value: ReadinessType, locale: LocaleCode): string {
+  return locale === 'he' ? READINESS_LABELS[value] : READINESS_LABELS_EN[value]
+}
+
+export function localizeContractLabel(value: ContractType, locale: LocaleCode): string {
+  return locale === 'he' ? CONTRACT_LABELS[value] : CONTRACT_LABELS_EN[value]
+}
+
+export function localizeContractShortLabel(value: ContractType, locale: LocaleCode): string {
+  return locale === 'he' ? CONTRACT_SHORT_LABELS[value] : CONTRACT_SHORT_LABELS_EN[value]
+}
+
+export function localizeChecklistStatus(value: ChecklistStatus, locale: LocaleCode): string {
+  return locale === 'he' ? CHECKLIST_STATUS_LABELS[value] : CHECKLIST_STATUS_LABELS_EN[value]
+}
+
+export function localizeListeningSourceLabel(value: ListeningSource, locale: LocaleCode): string {
+  return locale === 'he' ? LISTENING_SOURCE_LABELS[value] : LISTENING_SOURCE_LABELS_EN[value]
+}
+
+export function localizeListeningSourceShortLabel(value: ListeningSource, locale: LocaleCode): string {
+  return locale === 'he' ? LISTENING_SOURCE_SHORT_LABELS[value] : LISTENING_SOURCE_SHORT_LABELS_EN[value]
+}
+
+export function localizeListeningSourceDescription(value: ListeningSource, locale: LocaleCode): string {
+  return locale === 'he' ? LISTENING_SOURCE_DESCRIPTIONS[value] : LISTENING_SOURCE_DESCRIPTIONS_EN[value]
+}
+
+export function localizeListeningSourceEmpty(value: ListeningSource, locale: LocaleCode): string {
+  return locale === 'he' ? LISTENING_SOURCE_EMPTY_MESSAGES[value] : LISTENING_SOURCE_EMPTY_MESSAGES_EN[value]
+}
+
+export function localizeListeningGuestBlock(locale: LocaleCode): string {
+  return locale === 'he' ? LISTENING_GUEST_BLOCK_TEXT : LISTENING_GUEST_BLOCK_TEXT_EN
+}
+
+export function localizeMediaSourceLabel(value: MediaSourceLabel, locale: LocaleCode): string {
+  return locale === 'he' ? MEDIA_SOURCE_LABEL_HEBREW[value] : MEDIA_SOURCE_LABEL_DISPLAY[value]
+}
+
+export function localizeMediaSourceTooltip(value: MediaSourceLabel, locale: LocaleCode): string {
+  return locale === 'he' ? MEDIA_SOURCE_TOOLTIPS[value] : MEDIA_SOURCE_TOOLTIPS_EN[value]
+}
+
+export function localizeSpotifyPreviewNotice(locale: LocaleCode): string {
+  return locale === 'he' ? SPOTIFY_PREVIEW_NOTICE : SPOTIFY_PREVIEW_NOTICE_EN
+}
+
+export function localizeMediaUnavailableToast(sourceLabel: MediaSourceLabel, locale: LocaleCode): string {
+  return locale === 'he'
+    ? MEDIA_UNAVAILABLE_TOAST(sourceLabel)
+    : MEDIA_UNAVAILABLE_TOAST_EN(sourceLabel)
+}

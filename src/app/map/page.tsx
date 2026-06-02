@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/sb/server'
 import { MapPageClient } from '@/c/map/MapPageClient'
+import { getServerT } from '@/i18n/serverT'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor } from '@/t/database'
 
 // Type definition for the raw creators query result
@@ -58,6 +59,8 @@ type RawTeamRow = {
 
 export default async function MapPage() {
   const supabase = await createClient()
+  // v0.11.58 — page-level h1/subtitle routed through the dictionary.
+  const { t } = await getServerT()
 
   // Get current user
   const { data: { user } } = await supabase.auth.getUser()
@@ -183,8 +186,8 @@ export default async function MapPage() {
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white">מפת יוצרים</h1>
-        <p className="text-white/50 mt-1">גלה יוצרים ישראלים לפי מיקום, מומחיות והעדפות</p>
+        <h1 className="text-3xl font-bold text-white">{t('mappage.title')}</h1>
+        <p className="text-white/50 mt-1">{t('mappage.subtitle')}</p>
       </div>
       <MapPageClient
         creators={creators}
