@@ -32,6 +32,7 @@ import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
 import { AddToTeamMenu } from './AddToTeamMenu'
 import type { MapTeamHandlers } from './MapPageClient'
+import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { createClient } from '@/lib/sb/client'
 import { haversineDistanceKm } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
@@ -1099,6 +1100,21 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
   return (
     <div className="space-y-4">
+      {/*
+        Polite live-region for SR users (v0.11.60). Map filtering is
+        client-side: `filteredCreators` is recomputed by useMemo
+        whenever expertise / looking-for / distance state changes.
+        We announce the new visible-count after a debounce so a
+        single radius-slider drag (which emits many intermediate
+        values) collapses into one announcement. The announcer is
+        silent on first mount — see ResultsAnnouncer.tsx for details.
+      */}
+      <ResultsAnnouncer
+        count={filteredCreators.length}
+        messageKey="a11y.results.map_creators_count"
+        zeroMessageKey="a11y.results.map_creators_count_zero"
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Map column */}
         <div className="lg:col-span-2 relative">

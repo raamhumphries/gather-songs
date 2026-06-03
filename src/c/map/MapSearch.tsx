@@ -2,6 +2,7 @@
 
 import { Search, MapPin, Loader2 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
+import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { useTranslation } from '@/i18n/I18nProvider'
 
 interface SearchResult {
@@ -123,6 +124,26 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
     // Only the contents of the search box (icon position, input
     // padding, dropdown text alignment) use logical properties.
     <div ref={wrapperRef} className="absolute top-4 right-4 z-[1000] w-80">
+      {/*
+        Polite live-region for the address autocomplete (v0.11.60).
+        The Nominatim call is already debounced 300ms upstream
+        (handleInputChange), so we use a shorter announcer debounce
+        (150ms) to keep the SR experience responsive — by the time
+        results land they've already been quiet for ~300ms.
+        Note: the rare edge case "search returned 0 results when the
+        previous state was also 0" stays silent (count unchanged);
+        the visible empty dropdown is the only feedback there. That
+        path requires going from a <2-char query to a >=2-char query
+        that yields nothing, which is uncommon enough not to warrant
+        a separate counter.
+      */}
+      <ResultsAnnouncer
+        count={results.length}
+        messageKey="a11y.results.map_search_count"
+        zeroMessageKey="a11y.results.map_search_count_zero"
+        debounceMs={150}
+      />
+
       <div className="relative">
         {/* Search Input */}
         <div className="relative glass rounded-xl overflow-hidden">

@@ -1,5 +1,95 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.59 | Project: gather-songs.com
+> Current version: 0.11.60 | Project: gather-songs.com
+
+---
+
+## [0.11.60] — 2026-06-03 — Accessible live-region announcements for filter / search results
+
+### 🎯 Why this release
+
+Several screens in the app change the visible result set without a full page reload, and the change was invisible to screen-reader users. On `/songs`, toggling a genre chip or typing in the search box soft-navigates via `router.push()`; the server re-fetches and `SongsPageClient` receives a new `songs[]` prop. On `/net`, the same pattern. On `/map`, filtering is pure client-side — `filteredCreators` is recomputed via `useMemo` whenever expertise / looking-for / distance state changes. And on the map's address autocomplete (`MapSearch`), the dropdown re-populates as the user types.
+
+For sighted users the visible count chip next to the heading updates and the list visibly shrinks/grows. For SR users nothing audibly happens, so they couldn't tell whether the filter they just toggled actually narrowed anything. WCAG 2.2 SC 4.1.3 (Status Messages) calls for exactly this kind of programmatic announcement when content changes without focus moving.
+
+### 🔄 What changed
+
+**New shared component `src/c/ui/ResultsAnnouncer.tsx`** — an off-screen `role="status" aria-live="polite" aria-atomic="true"` region. It writes a localized "X results match the current filters" sentence whenever the `count` prop changes AFTER initial mount. The first render is intentionally silent — the page heading + natural reading order already convey the starting state; announcing on first paint is just noise. Rapid changes (typing, slider drag) are coalesced via a configurable debounce (default 400 ms) so the SR queue produces one clean announcement per burst, not one per intermediate state. `aria-atomic="true"` ensures the SR reads the whole sentence on each update, never a fragment.
+
+Component prop surface (kept narrow on purpose):
+```ts
+interface ResultsAnnouncerProps {
+  count: number
+  messageKey: string          // template containing `{count}`
+  zeroMessageKey?: string     // optional separate sentence for the empty state
+  debounceMs?: number         // default 400; lower for already-debounced inputs
+}
+```
+
+**Why no `signature` prop**: an earlier draft accepted a `signature` string (a hash of the active filter state) so that a filter change yielding the SAME count would still announce. That conflicted with the "avoid duplicate announcements" requirement — re-announcing the same number on every tag toggle is noise. Tracking pure count changes is the right balance: filters that actually narrow / broaden / clear the result set always change the count and therefore always announce; filters that happen to produce the same count are silent (and the visible UI is the only feedback they need).
+
+**Wired into four places**:
+
+1. **`src/c/sng/SongsPageClient.tsx`** — `<ResultsAnnouncer count={songs.length} ... />` at the top of the rendered tree. Triggers on every soft-nav driven by `SongFilters` (search box keystrokes, genre / type / readiness / contract chip toggles, "clear filters"). The 400 ms debounce coalesces fast keystrokes in the search field (which calls `router.push()` on every change) into one announcement.
+
+2. **`src/app/net/page.tsx`** — same pattern, server component renders the client announcer as a child. Triggers on `PartnerFilters` expertise toggles.
+
+3. **`src/c/map/CreatorMap.tsx`** — `<ResultsAnnouncer count={filteredCreators.length} ... />` inside the outer wrapper. Triggers on expertise tag toggles, looking-for tag toggles, distance source changes, and radius slider drags. The slider would otherwise emit dozens of intermediate values per drag; the 400 ms debounce produces one announcement at drag-end.
+
+4. **`src/c/map/MapSearch.tsx`** — for the Nominatim address autocomplete dropdown. Uses a shorter debounce (150 ms) because the search call is already debounced 300 ms upstream — by the time results arrive, things have been quiet for ~300 ms and a long announcer debounce on top would feel laggy.
+
+**New translation keys (CSV grew 1052 → 1060 rows)**:
+```
+a11y.results.songs_count            "{count} שירים תואמים את הסינון הנוכחי"
+a11y.results.songs_count_zero       "לא נמצאו שירים שתואמים את הסינון. נסה/י להרחיב את החיפוש."
+a11y.results.partners_count         "{count} שותפי יצירה תואמים את הסינון"
+a11y.results.partners_count_zero    "לא נמצאו שותפי יצירה שתואמים את הסינון."
+a11y.results.map_creators_count     "{count} יוצרים מוצגים על המפה כעת"
+a11y.results.map_creators_count_zero "אין יוצרים שתואמים את הסינון על המפה. נסה/י להרחיב את החיפוש."
+a11y.results.map_search_count       "נמצאו {count} כתובות מתאימות."
+a11y.results.map_search_count_zero  "לא נמצאו כתובות תואמות."
+```
+
+All eight quoted because they contain a period or other CSV-sensitive characters. Round-trip verified via `node scripts/build-translations.mjs` — generated bundle grew 84,104 → 85,092 bytes from a 103,445 → 104,665-byte source.
+
+### ⚠️ Behaviour kept identical
+
+- **Visible UI unchanged.** The existing count chip ("{count} שירים נמצאו", "{count} יוצרים", etc.) stays exactly where it was. The new announcer is an `sr-only` div — invisible, no layout impact, no focus impact.
+- **No state lifted, no callbacks added.** The announcer reads the same `count` value the visible UI already renders. Removing it cleanly is a one-line delete in each file.
+- **`tabIndex` and focus order untouched.** `sr-only` keeps it out of the tab sequence.
+- **No SSR/hydration surprises.** Initial render writes an empty string into the region; SR users see no announcement on page load (correct — the page heading + main content already convey the initial state).
+
+### 🩹 Edge cases handled
+
+- **First mount silent** via `isFirstRenderRef`. Direct navigation to `/songs?q=foo` (filter already in URL) does NOT announce — the user just landed, they're reading the page.
+- **Same-count silent.** Toggling a filter that happens to produce the same count as before doesn't fire — that would be a duplicate announcement and the visible UI conveys nothing changed audibly anyway.
+- **Burst coalescing.** Typing "rock" letter-by-letter triggers four `router.push()` calls in quick succession; the announcer collapses these to one final announcement once the user pauses for 400 ms.
+- **Locale switch.** Mid-session locale change re-mounts the provider tree, which re-mounts the announcer; the new first-render is silent, then subsequent count changes announce in the new locale.
+
+### 🛠️ Verification
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, all 18 pages compile, no bundle-size surprise on the affected pages (`/songs` 11.9 kB, `/net` 1.9 kB, `/map` 21.7 kB).
+- Audit greps for `useRef<T>()` empty calls, `useState(() => …)` side-effect inits, and committed `console.log` — all zero.
+- CSV round-trip: 1060 keys parsed cleanly, all 8 new keys retrievable from both `he` and `en` dictionaries in the generated bundle, BOM preserved.
+
+### 📋 What still needs the same treatment
+
+- **`/songs` Listening Mode** — internal `genreFilter` / `readinessFilter` narrow the playable queue (`filteredPool`). The now-playing chip is already announced via the existing `role="status"` region on the player; the queue-length change isn't. Adding an announcer there is straightforward but deferred — the queue is secondary UI and the SR user interacting with it is usually focused on playback, not queue size.
+- **Combobox arrow-key navigation in `MapSearch`** — the dropdown currently renders as a list of buttons rather than a true ARIA combobox with roving `tabindex`. The announcer tells the user how many addresses match, but a full combobox conversion (roving focus + `aria-activedescendant`) is a separate accessibility patch.
+
+### 🧰 Manual action
+
+**NONE.** No DB migration, no env var, no storage policy, no RLS change, no realtime change, no new dependency. Files changed:
+- `src/c/ui/ResultsAnnouncer.tsx` (NEW)
+- `src/c/sng/SongsPageClient.tsx` (import + one component instance)
+- `src/app/net/page.tsx` (import + one component instance)
+- `src/c/map/CreatorMap.tsx` (import + one component instance)
+- `src/c/map/MapSearch.tsx` (import + one component instance)
+- `src/i18n/translations.csv` (+8 rows)
+- `src/i18n/translations.generated.ts` (regenerated)
+- `package.json`, `CHANGELOG.md`, `.ai-context.md`, `README.md`, `INSTALL_GUIDE_v0.11.60.md` (version bumps + entries)
+
+Pull, `npm install` (only to satisfy the auto-generated lockfile timestamp; no actual new deps), `npm run build` (the `prebuild` hook auto-runs `build:i18n`).
 
 ---
 

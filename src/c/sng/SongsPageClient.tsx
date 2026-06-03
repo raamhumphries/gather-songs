@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { SlidersHorizontal, X, Radio } from 'lucide-react'
 import { SongGrid } from './SongGrid'
 import { ListeningMode } from './ListeningMode'
+import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile } from '@/t/database'
 
@@ -25,6 +26,20 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
 
   return (
     <>
+      {/*
+        Polite live-region announcement for screen readers (v0.11.60).
+        Fires when the filtered result count changes — after the
+        initial mount only — so SR users hear "X songs match the
+        current filters" within a few hundred ms of a filter toggle
+        or search-box edit. See c/ui/ResultsAnnouncer.tsx for the
+        debounce + first-mount-silent semantics.
+      */}
+      <ResultsAnnouncer
+        count={songs.length}
+        messageKey="a11y.results.songs_count"
+        zeroMessageKey="a11y.results.songs_count_zero"
+      />
+
       {/* Toolbar — listening + mobile filters */}
       <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
         <p className="text-sm text-white/60">

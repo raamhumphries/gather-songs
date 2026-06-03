@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { MapPin, Users, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { PartnerFilters } from '@/c/net/PartnerFilters'
+import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { getServerT } from '@/i18n/serverT'
 
 interface PageProps {
@@ -173,6 +174,20 @@ export default async function NetworkPage({ searchParams }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
+      {/*
+        Polite live-region for SR users (v0.11.60). Each filter change
+        soft-navigates via PartnerFilters; the server re-renders and
+        this client component receives a new `count` prop. The
+        announcer stays silent on first mount and announces on every
+        subsequent change after a short debounce — matching the
+        behaviour of the /songs and /map announcers.
+      */}
+      <ResultsAnnouncer
+        count={creators.length}
+        messageKey="a11y.results.partners_count"
+        zeroMessageKey="a11y.results.partners_count_zero"
+      />
+
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <Users className="w-8 h-8 text-violet-400" />

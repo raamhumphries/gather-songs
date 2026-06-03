@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-02T21:45:52.969Z
-// Source size:     103445 bytes
-// Source SHA-256:  28f060596a3609f95925379a9058f8fb9ec07e594d79fcff2b18bd2b4693a001
+// Generated at:    2026-06-03T20:59:09.152Z
+// Source size:     104665 bytes
+// Source SHA-256:  efd17832507a147de3a176d441dfd19ea29ec0ae454c8c3319d47ba0b6911d17
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -60,6 +60,14 @@ a11y.new_items_suffix,חדש,new
 a11y.incoming_message,הודעה נכנסת,Incoming message
 a11y.outgoing_message,הודעה יוצאת,Outgoing message
 a11y.user_menu_with_updates,"תפריט משתמש — יש לך {count} עדכונים חדשים","User menu — {count} new updates"
+a11y.results.songs_count,"{count} שירים תואמים את הסינון הנוכחי","{count} songs match the current filters"
+a11y.results.songs_count_zero,"לא נמצאו שירים שתואמים את הסינון. נסה/י להרחיב את החיפוש.","No songs match the current filters. Try broadening your search."
+a11y.results.partners_count,"{count} שותפי יצירה תואמים את הסינון","{count} creative partners match the current filters"
+a11y.results.partners_count_zero,"לא נמצאו שותפי יצירה שתואמים את הסינון.","No creative partners match the current filters."
+a11y.results.map_creators_count,"{count} יוצרים מוצגים על המפה כעת","{count} creators are shown on the map"
+a11y.results.map_creators_count_zero,"אין יוצרים שתואמים את הסינון על המפה. נסה/י להרחיב את החיפוש.","No creators on the map match the current filters. Try broadening your search."
+a11y.results.map_search_count,"נמצאו {count} כתובות מתאימות.","{count} matching addresses found."
+a11y.results.map_search_count_zero,"לא נמצאו כתובות תואמות.","No matching addresses found."
 nav.brand_segment,Songs,Songs
 nav.discover_songs,גלה שירים,Discover Songs
 nav.find_partners,חפש שותפים,Find Partners
