@@ -75,6 +75,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
+import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import {
   GENRES,
   READINESS_LABELS,
@@ -627,6 +628,25 @@ export function ListeningMode({
       {/* Native audio element. Hidden — its UI is rendered by our chrome below.
           The `src` attribute is bound through the controller via audioRef. */}
       <audio ref={audioRef} preload="metadata" />
+
+      {/*
+        Polite live-region for the listening-mode queue (v0.11.61).
+        Tracks `filteredPool.length` rather than `queue.length` —
+        the two have identical length but `filteredPool` is the
+        single source of truth (queue is a shuffled mirror updated
+        in a separate effect, so there can be a one-frame gap where
+        they disagree). The same neutral message is used for any
+        count including 0 — switching sources to one that's still
+        lazy-fetching briefly produces 0 before the data arrives,
+        and we don't want the SR to hear the misleading "no songs
+        match the filter" message in that loading window. The 400 ms
+        debounce usually swallows that 0 → N transition into a
+        single final announcement.
+      */}
+      <ResultsAnnouncer
+        count={filteredPool.length}
+        messageKey="a11y.results.listening_queue_count"
+      />
 
       {/* Auto-dismissing error toast — anchored just above the player. */}
       {toast && (

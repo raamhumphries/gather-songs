@@ -1,5 +1,93 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.60 | Project: gather-songs.com
+> Current version: 0.11.61 | Project: gather-songs.com
+
+---
+
+## [0.11.61] — 2026-06-03 — Close the two deferred a11y items from 0.11.60 (ListeningMode queue + MapSearch combobox)
+
+### 🎯 Why this release
+
+v0.11.60 added live-region announcements on four screens but explicitly deferred two items:
+
+1. **ListeningMode internal queue filter** — the genre + readiness chips inside the fixed-bottom player narrow the queue; the now-playing chip is already announced via the existing player `role="status"` region, but the queue-length change was not.
+2. **MapSearch combobox semantics** — the address autocomplete dropdown was a stack of `<button>` elements rather than a true ARIA combobox. Keyboard users had to Tab through every suggestion, which is wrong for a single-stop autocomplete. v0.11.60 added the result-count live-region announcement but kept the rendered structure as-is and called the full combobox conversion out as a follow-up.
+
+This release closes both. The user-visible result on `/songs` is the same as before; the keyboard + screen-reader experience on `/map` improves substantially.
+
+### 🔄 What changed
+
+**1. ListeningMode queue-length announcer** — one `<ResultsAnnouncer count={filteredPool.length} ... />` slotted right after the hidden `<audio>` element inside the fixed-bottom player. Tracks `filteredPool.length` (not `queue.length`) because the two have identical length but `filteredPool` is the conceptual source of truth — `queue` is a shuffled mirror updated in a separate effect, so there can be a one-frame gap where they disagree, and the disagreement could produce a spurious announcement.
+
+**Why no `_zero` message here**: switching sources (e.g. from "current" to "saves") briefly produces `filteredPool.length === 0` while the new pool is lazy-fetched. The generic `a11y.results.songs_count_zero` message says "no songs match the filter, try broadening" — which would be misleading during a loading window. The new key `a11y.results.listening_queue_count` is intentionally neutral and works for any count including 0: "{count} שירים בתור ההאזנה" / "{count} songs in the listening queue". The 400 ms debounce typically swallows the 0 → N transition into a single final announcement anyway.
+
+**2. MapSearch — full ARIA 1.2 "Combobox with List Autocomplete"** — the `<button>` dropdown is now a true `<ul role="listbox">` with virtual-focus keyboard navigation:
+
+- **Input attributes**: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`, `aria-activedescendant` pointing at the currently-active option's `id`, explicit `aria-label` (`map.search_combobox_label`).
+- **Listbox**: `<ul role="listbox" id={listboxId} aria-label={...}>`, **always rendered** so `aria-controls` always points at a real element; visibility toggled via the `hidden` HTML attribute.
+- **Options**: `<li role="option" id={...} aria-selected={isActive}>` with `key={index}`, `ref` into a `useRef<Array<HTMLLIElement | null>>([])`, `onMouseEnter` to sync mouse hover with the keyboard's active index, and the existing `onClick` to activate.
+
+**Keyboard semantics** (handled on the input via `onKeyDown`):
+- `ArrowDown` on a CLOSED listbox with buffered results → reopens it and selects index 0.
+- `ArrowDown` / `ArrowUp` on an open listbox → move active option, wrapping at both ends.
+- `Home` / `End` → jump to first / last option.
+- `Enter` → activate the active option (no-op when `activeIndex === -1`, so Enter on a typed query without picking is safely silent).
+- `Escape` → two-step (WAI-ARIA APG convention): first press closes the listbox; second press (listbox already closed, query non-empty) clears the query and results.
+- `Tab` → does not preventDefault; closes the dropdown so the visual state matches "no longer interacting".
+
+**Auto-scroll**: when `activeIndex` changes, the active `<li>` is scrolled into view via `scrollIntoView({ block: 'nearest' })`. `block: 'nearest'` is the gentlest scroll behaviour — only moves the viewport when the option is actually off-screen, no jarring re-centering on every Arrow press.
+
+**Visual highlight**: combined `aria-selected={isActive}` (for SR semantics + Tailwind aria variants) AND a className conditional `${isActive ? 'bg-cyan-400/15' : 'hover:bg-white/5'}` (for the visual highlight). Mouse hover writes into `activeIndex`, so the visual highlight always matches the "keyboard-active" option — a single notion shared by both input modalities, never a fight where the mouse is hovering one row and the keyboard arrow is on a different row.
+
+**Reset semantics**: a new search round (`results` reference change) resets `activeIndex` to -1 and trims the ref array. Click-outside, Tab, and Escape all reset to -1 too. So a stale `aria-activedescendant` can't point at a now-invalid option.
+
+**Why `<li>` instead of `<button>`**: the WAI-ARIA APG combobox-autocomplete-list pattern uses options as non-focusable — focus stays on the input, virtual focus is via `aria-activedescendant`. `<button>` children would have been keyboard-focusable individually, which is the opposite of what we want here (and was the source of the previous Tab-through-each-suggestion problem). The `<li role="option">` pattern is the canonical ARIA combobox option.
+
+### New translation keys (CSV grew 1060 → 1063 rows)
+
+```
+a11y.results.listening_queue_count   "{count} שירים בתור ההאזנה"
+                                     "{count} songs in the listening queue"
+map.search_combobox_label            "חיפוש כתובת במפת ישראל"
+                                     "Search an address on the Israel map"
+map.search_listbox_label             "הצעות כתובות"
+                                     "Address suggestions"
+```
+
+`translations.generated.ts` regenerated: 85,092 → 85,337 bytes.
+
+### ⚠️ Behaviour kept identical (regression budget)
+
+- **Visible UI of MapSearch** — same glassmorphic glass card, same `glass-lg` dropdown, same `MapPin` icon next to each option, same `display_name` text, same hover background. The visible change is the keyboard highlight (`bg-cyan-400/15`) which only appears when the user arrow-keys or hovers — passive viewers see the previous design.
+- **Click flow unchanged** — mouse click on any option still calls `activateResult(result)` (renamed from `handleResultClick`), still calls `onLocationSelect(lat, lng, bounds)`, still sets the query to `result.display_name`, still closes the listbox.
+- **Outside-click close** unchanged.
+- **Debounced Nominatim fetch** unchanged.
+- **`Accept-Language` locale flip** unchanged.
+
+### 🩹 Subtle correctness fixes worth calling out
+
+- **`role="combobox"` on the `<input>`** (not on the wrapper `<div>`) — this matches ARIA 1.2 for the single-text-field combobox pattern. The legacy "ARIA 1.0 combobox on a containing div" pattern was deprecated.
+- **`<ul>` rendered with `hidden` rather than conditionally absent** — keeps `aria-controls` pointing at a real element at all times. Some SRs warn or behave inconsistently when `aria-controls` points at a non-existent ID.
+- **`activeIndex = -1` is the default** — the listbox opens with NO virtual focus until the user presses Arrow. This matches the "free-text search" intent: Enter without arrowing first is a safe no-op (no surprise navigation to the first match).
+- **No `onBlur` close** — the existing outside-click handler is enough. `onBlur` would race with option `onClick`: blur fires before click in some browsers, closing the listbox before the click handler runs. We tested the previous code already relied on the outside-click pattern and we're keeping it.
+
+### 🛠️ Verification
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, all 18 pages compile. `/map` bundle: 21.7 kB → 22.1 kB (+400 B for the keyboard handler + listbox markup). `/songs` bundle: 11.9 kB → 12.0 kB (+100 B for the ListeningMode announcer).
+- Audit greps: `useRef<T>()` empty calls, `useState(() => …)` side-effect inits, committed `console.log` — all zero.
+- CSV round-trip: 1063 keys parsed, all 3 new keys in both `he` and `en`, BOM preserved.
+- Manual SR pattern check (semantic): combobox / listbox / option / aria-activedescendant chain matches the WAI-ARIA APG reference example.
+
+### 🧰 Manual action
+
+**NONE.** No DB, no env, no storage, no RLS, no realtime, no new dependency. Files changed:
+- `src/c/sng/ListeningMode.tsx` — import + one `<ResultsAnnouncer>` instance after the hidden `<audio>`.
+- `src/c/map/MapSearch.tsx` — rewritten: combobox + listbox + option roles, keyboard handler, virtual-focus state, scroll-into-view effect.
+- `src/i18n/translations.csv` — +3 rows.
+- `src/i18n/translations.generated.ts` — regenerated.
+- `package.json`, `CHANGELOG.md`, `.ai-context.md`, `README.md`, `INSTALL_GUIDE_v0.11.61.md` (renamed from 0.11.60) — version + entries.
+
+Pull, `npm install`, `npm run build` (the `prebuild` hook auto-runs `build:i18n`).
 
 ---
 

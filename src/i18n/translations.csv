@@ -52,6 +52,9 @@ a11y.results.map_creators_count,"{count} יוצרים מוצגים על המפה
 a11y.results.map_creators_count_zero,"אין יוצרים שתואמים את הסינון על המפה. נסה/י להרחיב את החיפוש.","No creators on the map match the current filters. Try broadening your search."
 a11y.results.map_search_count,"נמצאו {count} כתובות מתאימות.","{count} matching addresses found."
 a11y.results.map_search_count_zero,"לא נמצאו כתובות תואמות.","No matching addresses found."
+a11y.results.listening_queue_count,"{count} שירים בתור ההאזנה","{count} songs in the listening queue"
+map.search_combobox_label,חיפוש כתובת במפת ישראל,Search an address on the Israel map
+map.search_listbox_label,הצעות כתובות,Address suggestions
 nav.brand_segment,Songs,Songs
 nav.discover_songs,גלה שירים,Discover Songs
 nav.find_partners,חפש שותפים,Find Partners

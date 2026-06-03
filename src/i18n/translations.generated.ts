@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-03T20:59:09.152Z
-// Source size:     104665 bytes
-// Source SHA-256:  efd17832507a147de3a176d441dfd19ea29ec0ae454c8c3319d47ba0b6911d17
+// Generated at:    2026-06-03T21:17:24.561Z
+// Source size:     104955 bytes
+// Source SHA-256:  281556b219c2d6af563f8de76add4c748554f91e9dc40a507ffdc6ec8d55facc
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -68,6 +68,9 @@ a11y.results.map_creators_count,"{count} יוצרים מוצגים על המפה
 a11y.results.map_creators_count_zero,"אין יוצרים שתואמים את הסינון על המפה. נסה/י להרחיב את החיפוש.","No creators on the map match the current filters. Try broadening your search."
 a11y.results.map_search_count,"נמצאו {count} כתובות מתאימות.","{count} matching addresses found."
 a11y.results.map_search_count_zero,"לא נמצאו כתובות תואמות.","No matching addresses found."
+a11y.results.listening_queue_count,"{count} שירים בתור ההאזנה","{count} songs in the listening queue"
+map.search_combobox_label,חיפוש כתובת במפת ישראל,Search an address on the Israel map
+map.search_listbox_label,הצעות כתובות,Address suggestions
 nav.brand_segment,Songs,Songs
 nav.discover_songs,גלה שירים,Discover Songs
 nav.find_partners,חפש שותפים,Find Partners
