@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { Edit, Music2, Calendar, Tag } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongPlayer } from '@/c/sng/SongPlayer'
+import { SongLyrics } from '@/c/sng/SongLyrics'
 import { SongSuggestions } from '@/c/sng/SongSuggestions'
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongDownloadButton } from '@/c/sng/SongDownloadButton'
@@ -235,13 +236,16 @@ export default async function SongDetailPage({ params }: PageProps) {
             </div>
           )}
 
-          {/* Lyrics */}
-          {song.lyrics && (
-            <div className="glass rounded-2xl p-5">
-              <h3 className="font-semibold text-white mb-2">{t('songs.lyrics_section')}</h3>
-              <p className="text-white/70 leading-relaxed whitespace-pre-wrap">{song.lyrics}</p>
-            </div>
-          )}
+          {/*
+            Lyrics — extracted in v0.11.62 into the SongLyrics component
+            to give the block proper semantics (`<section>` landmark with
+            `aria-labelledby`, `<pre>` for the lyric body, `dir="auto"`
+            so an English song on the Hebrew UI reads LTR and vice versa,
+            stable `#song-lyrics` id for deep links). The component
+            internally guards on `lyrics?.trim()` so callers don't need
+            an outer `&&` here. Visual design is unchanged.
+          */}
+          <SongLyrics lyrics={song.lyrics} />
 
           {/*
             Production Checklist (0.11.43) — owner-managed list of
