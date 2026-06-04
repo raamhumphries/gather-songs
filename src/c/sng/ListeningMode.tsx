@@ -71,11 +71,12 @@ import {
   Volume2, VolumeX, X, ChevronDown, ChevronUp,
   Loader2, Radio, Heart, Users, Sparkles, Music2,
   ExternalLink, Info, ListFilter, AlertTriangle,
-  Eye, EyeOff,
+  Eye, EyeOff, ScrollText,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
+import { SongLyricsView } from '@/c/sng/SongLyricsView'
 import {
   GENRES,
   READINESS_LABELS,
@@ -178,6 +179,15 @@ export function ListeningMode({
   // hidden = "audio-only radio" feel; clicking the eye icon shows
   // a small 140×79 preview while the YouTube track is playing.
   const [showVideo, setShowVideo] = useState(false)
+  // 0.11.65 — user toggle for the read-along lyrics panel. Default
+  // hidden = listening experience unchanged for users who don't
+  // want lyrics; clicking the ScrollText icon opens a scrollable
+  // panel above the compact strip showing the currently-playing
+  // song's lyrics (or a polite "no lyrics available" empty state).
+  // Persists across track changes within the session — if a user
+  // turned lyrics on, they probably want them on for the next song
+  // too. NOT persisted to localStorage; resets per session.
+  const [showLyrics, setShowLyrics] = useState(false)
   // Auto-dismissing error toast (string + timestamp for keyed
   // re-render so repeated identical errors still re-trigger).
   const [toast, setToast] = useState<{ msg: string; ts: number } | null>(null)
@@ -681,6 +691,61 @@ export function ListeningMode({
             '0 -8px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,229,255,0.06) inset',
         }}
       >
+        {/* ── Read-along lyrics panel (v0.11.65) ───────────────
+              Renders at the TOP of the player wrapper so it "grows
+              upward" from the compact strip when toggled — similar
+              to Spotify's "Now Playing → Lyrics" view. The panel
+              is not part of the expanded sources/filters area
+              below; it's a parallel disclosure that the user can
+              open without expanding the source picker.
+
+              When there is no `currentSong` (queue not yet
+              resolved), the panel renders nothing — opening lyrics
+              before a song is queued shouldn't flash an empty
+              card.
+
+              When there IS a currentSong but `lyrics` is empty,
+              we render a small empty-state row instead of the full
+              SongLyricsView (SongLyricsView returns null for empty
+              lyrics, so without the explicit empty-state the panel
+              would just disappear — confusing when the user just
+              clicked the toggle expecting SOMETHING to appear).
+
+              `key={currentSong.id}` on SongLyricsView forces a
+              remount when the queue auto-advances to the next
+              song. Effect: the scroll position inside the panel
+              resets to top — so a user who scrolled to verse 3 of
+              song A doesn't land at verse 3 of song B (which would
+              be confusing and probably show the wrong stanza or
+              the empty area past the end). React's reconciler does
+              this for us; no useEffect needed in the shared view.
+        */}
+        {showLyrics && currentSong && (
+          <div
+            className="px-3 sm:px-4 pt-3 pb-1"
+            style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+          >
+            {currentSong.lyrics?.trim() ? (
+              <SongLyricsView
+                key={currentSong.id}
+                lyrics={currentSong.lyrics}
+                lang={currentSong.lyrics_lang}
+                headingLabel={t('songs.lyrics_section')}
+                stanzaRoleLabel={t('lyrics.stanza_role')}
+                idPrefix="listening-lyrics"
+                scrollable
+              />
+            ) : (
+              <div
+                role="status"
+                className="glass rounded-2xl p-4 text-sm text-white/65 text-center"
+              >
+                {t('listening.lyrics_empty')}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ── Compact strip (always visible) ──────────────── */}
         <div className="flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-2.5">
           {/* Cover / placeholder */}
@@ -834,6 +899,55 @@ export function ListeningMode({
               style={{ background: 'rgba(255,255,255,0.10)' }}
               aria-hidden="true"
             />
+
+            {/*
+              Lyrics-panel toggle — v0.11.65.
+
+              Renders for every track (whether or not the track has
+              lyrics text). Reasoning: the toggle controls the panel's
+              VISIBILITY, not the lyric's availability. When the panel
+              is open and the current track has no lyrics, the panel
+              itself shows a polite "no lyrics available" empty state
+              — the user knows they asked to see lyrics and the
+              answer is "none for this one"; the next track may have
+              them.
+
+              Disabling/hiding the toggle when the current track has
+              no lyrics would create awkward UX: the icon would flicker
+              on/off as the queue auto-advanced, and a user who'd
+              opened the panel for a track with lyrics would lose the
+              panel state the moment the queue rolled over to a
+              lyrics-less track. Keeping the toggle always present
+              gives stable controls and consistent muscle memory.
+
+              `aria-pressed` is the correct ARIA pattern for a toggle
+              button (vs `aria-expanded`, which is for disclosure
+              widgets whose related content is conceptually NESTED
+              inside the trigger — our panel is a sibling, not a child).
+            */}
+            <button
+              type="button"
+              onClick={() => setShowLyrics((v) => !v)}
+              className={cn(
+                'transition-colors p-1.5',
+                showLyrics
+                  ? 'text-cyan-300 hover:text-cyan-200'
+                  : 'text-white/55 hover:text-white',
+              )}
+              aria-pressed={showLyrics}
+              aria-label={
+                showLyrics
+                  ? t('listening.lyrics_hide_aria')
+                  : t('listening.lyrics_show_aria')
+              }
+              title={
+                showLyrics
+                  ? t('listening.lyrics_hide_title')
+                  : t('listening.lyrics_show_title')
+              }
+            >
+              <ScrollText className="w-4 h-4" aria-hidden="true" />
+            </button>
 
             <button
               type="button"

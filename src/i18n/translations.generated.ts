@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-03T22:50:48.519Z
-// Source size:     105782 bytes
-// Source SHA-256:  24806766be44406a79bce9fed8f492747f1d15b41ded1ce1b2fec5b420ed370b
+// Generated at:    2026-06-04T08:15:56.252Z
+// Source size:     106195 bytes
+// Source SHA-256:  2ce9097cdf7072259a2a2c93813dac77d0fe731b76a9171d7e84f6070f1795f2
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1085,6 +1085,11 @@ listening.minimize_aria,מזער נגן,Minimize player
 listening.expand_aria,הרחב נגן,Expand player
 listening.minimize_title,מזער את הנגן,Minimize the player
 listening.expand_title,הרחב את הנגן,Expand the player
+listening.lyrics_show_aria,הצג מילים של השיר הנוכחי,Show lyrics of the current song
+listening.lyrics_hide_aria,הסתר את חלונית המילים,Hide the lyrics panel
+listening.lyrics_show_title,הצג מילים,Show lyrics
+listening.lyrics_hide_title,הסתר מילים,Hide lyrics
+listening.lyrics_empty,אין מילים זמינות לשיר זה,No lyrics available for this song
 listening.close_aria,סגור מצב האזנה,Close listening mode
 listening.close_title,סגור מצב האזנה,Close listening mode
 listening.position_aria,מיקום בשיר,Position in song

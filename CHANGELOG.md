@@ -1,5 +1,127 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.64 | Project: gather-songs.com
+> Current version: 0.11.65 | Project: gather-songs.com
+
+---
+
+## [0.11.65] — 2026-06-04 — ListeningMode read-along lyrics panel + `<SongLyricsView>` extraction
+
+### 🎯 Why this release
+
+`<SongLyrics>` had been improved iteratively through v0.11.62/63/64 but the lyric block still only existed on **one** surface — the song detail page at `/songs/[id]`. The `/songs` page has a sticky bottom-of-viewport queue player (ListeningMode, added in v0.11.46) where users actively *listen* to music for extended sessions, and that surface had no way to show the words. Users had to navigate away from the queue to a song's detail page to read along, which broke the listening flow and lost the queue state.
+
+This release closes that gap by adding a toggleable read-along lyrics panel to the bottom of the ListeningMode player — opens upward like Spotify's "Now Playing → Lyrics" view, scrolls internally within a constrained pane, automatically resets scroll position when the queue auto-advances to the next track, and renders a polite "no lyrics available" empty state for tracks whose creators haven't filled in the lyrics field. Same `<SongLyricsView>` rendering as the song detail page, same per-stanza ARIA grouping (v0.11.64), same `lang` attribute (v0.11.63), same region landmark (v0.11.62) — consistent surfacing.
+
+### 🔄 What changed
+
+**Architectural prerequisite: `<SongLyrics>` split into two files** to satisfy the React Server Component / Client Component boundary.
+
+ListeningMode is a Client Component (`'use client'` at the top — needs `useState`, `useEffect`, refs to media-driver mount points, etc.). The pre-0.11.65 `<SongLyrics>` was an async Server Component that called `getServerT()` (async, server-only dictionary lookup). **A Client Component cannot render an async Server Component** — React enforces this at compile time. So before adding the lyrics panel to ListeningMode I had to refactor.
+
+The clean shape:
+
+**New file `src/c/sng/SongLyricsView.tsx` — pure presentational, hook-free, shared.** No `'use client'` directive, no async, no hooks beyond what React's compiler treats as universal. Receives the translated heading label and stanza role description as plain string props. Renders the actual `<section>` + `<h3>` + `<pre>` + per-stanza `<span role="group">` markup that v0.11.62/63/64 built up. Can be rendered from EITHER a server-component parent OR a client-component parent.
+
+**Slimmed file `src/c/sng/SongLyrics.tsx` — thin async server wrapper.** Now just does the `getServerT()` lookup, then renders `<SongLyricsView>` with the resolved labels. Public API (`lyrics`, `lang`, `variant`) is **byte-identical** to v0.11.64 — every existing call site (`/songs/[id]/page.tsx` in two places: the lyrics-only hero render in the player slot, and the normal-position render below the description) continues to work without source changes. Bundle for `/songs/[id]` confirms zero new client-side bytes (12.3 kB unchanged).
+
+**New optional prop on `SongLyricsView`: `scrollable` (default `false`).** When true, appends `max-h-[60vh] overflow-y-auto pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 rounded-md` to the `<pre>` body class AND sets `tabIndex={0}` on the `<pre>` so keyboard-only users can focus the lyric region and scroll it with arrow keys / Page Up/Down. Used by the ListeningMode panel where the player wrapper is fixed at the bottom and lyrics must fit within a viewport-constrained slice. The song detail page omits this prop entirely → no tab stop, no max-height, no overflow scroll, byte-identical to v0.11.64. Per WAI-ARIA APG guidance, `tabIndex={0}` on non-interactive content is only justified when there's an actual keyboard reason; a scrollable region IS such a reason, an expand-with-content region is NOT — hence the opt-in.
+
+**New optional prop `idPrefix` (default `'song-lyrics'`).** Lets multi-instance callers avoid duplicate DOM IDs. The song detail page's `<SongLyrics>` continues to produce `#song-lyrics` (the deep-link anchor documented since v0.11.62). The ListeningMode panel passes `idPrefix="listening-lyrics"` so its IDs don't collide if both surfaces ever render on the same page (they don't today — ListeningMode is on `/songs`, the detail page is on `/songs/[id]` — but parametrising IDs is cheap insurance against a future page that wants the lyric block in two places).
+
+**New file behaviour: ListeningMode `src/c/sng/ListeningMode.tsx`.**
+
+- One new state: `const [showLyrics, setShowLyrics] = useState(false)`. Default `false` so the listening experience is unchanged for users who don't want lyrics. The toggle state persists across track changes within the session (if a user opened lyrics for song A and the queue auto-advances to song B, the panel stays open). NOT persisted to localStorage — resets per session, which matches how `showVideo` and `expanded` work already.
+
+- One new toggle button — a small `ScrollText` icon button between the "Shuffle" and "Expand" buttons in the controls cluster. Renders for EVERY track (whether or not the current track has lyrics text). Reasoning: the toggle controls the panel's *visibility*, not the lyric's *availability*. When the panel is open and the current track has no lyrics, the panel itself shows the empty state. Disabling the toggle for tracks without lyrics would create awkward UX (the icon would flicker on/off as the queue auto-advanced; a user who'd opened the panel for a lyrics-having track would lose the panel state when the queue rolled over to a lyrics-less track). Always-present toggle = stable controls, consistent muscle memory.
+
+- The button uses `aria-pressed` (NOT `aria-expanded`). `aria-pressed` is the correct ARIA pattern for a TOGGLE button. `aria-expanded` is for disclosure widgets where the related content is conceptually NESTED inside the trigger — our panel is a SIBLING of the trigger, not a child.
+
+- Active state styling: when toggled on, the icon shifts from `text-white/55` to `text-cyan-300` — matches the design system's cyan accent for "actively on / engaged" states elsewhere in the app.
+
+- New panel — renders at the TOP of the player wrapper, ABOVE the compact strip with the cover and controls. Grows upward when toggled (Spotify-style "now playing lyrics" pattern). When there's no `currentSong` (queue not yet resolved), the panel renders nothing entirely — opening lyrics before a song is queued shouldn't flash an empty card.
+
+- When there IS a `currentSong` but its `lyrics` is empty/null/whitespace-only, the panel renders a small role="status" message ("אין מילים זמינות לשיר זה" / "No lyrics available for this song") instead of trying to call `<SongLyricsView>` (which would return null and leave the panel completely empty — confusing right after the user clicked the toggle expecting SOMETHING to appear).
+
+- The lyrics view inside the panel gets `key={currentSong.id}`. When the queue auto-advances to the next song, React unmounts the previous `<SongLyricsView>` instance and mounts a new one with the next song's lyrics — and the new DOM element starts with a fresh scroll position. So a user who scrolled to verse 3 of song A doesn't land at "verse 3 of song B" (which would be wrong content for the visible area) when the queue rolls over. The `key` prop is React's idiomatic way to force this remount; no `useEffect` + `scrollTop = 0` is needed.
+
+**5 new translation keys:**
+
+```
+listening.lyrics_show_aria   "הצג מילים של השיר הנוכחי" / "Show lyrics of the current song"
+listening.lyrics_hide_aria   "הסתר את חלונית המילים"   / "Hide the lyrics panel"
+listening.lyrics_show_title  "הצג מילים"               / "Show lyrics"
+listening.lyrics_hide_title  "הסתר מילים"              / "Hide lyrics"
+listening.lyrics_empty       "אין מילים זמינות לשיר זה" / "No lyrics available for this song"
+```
+
+The aria-labels are deliberately more verbose than the visible titles ("הצג מילים של השיר הנוכחי" vs "הצג מילים") so screen-reader users hear what the toggle DOES, while sighted users see a short tooltip on hover. Mirrors the existing pattern used by the shuffle / expand / close controls.
+
+CSV grew 1070 → 1075 rows. `translations.generated.ts` regenerated: 86,009 → 86,347 bytes.
+
+### ⚠️ Behaviour kept identical (regression budget)
+
+- **`/songs/[id]` (song detail page) — byte-identical to v0.11.64.** Same import (`SongLyrics`), same call shape (`<SongLyrics lyrics={…} lang={…} variant={…} />`), same rendered DOM, same heading icon, same stanza grouping, same `dir="auto"`, same `lang={lang || undefined}` coercion. First Load JS confirmed at exactly **12.3 kB** (unchanged) — the server wrapper still ships zero new client-side bytes to this route. The shared view DOES get bundled when imported by a client component (ListeningMode on `/songs`), but the song detail page doesn't include that client component, so no leak.
+- **ListeningMode default UI — visually unchanged.** The lyrics toggle button is the only new affordance in the compact strip; everything else (cover, track info, source badge, progress bar, play/pause/next/back/shuffle/expand/close) is byte-identical. `showLyrics` defaults to false, so a user who never clicks the new button has the same listening experience as v0.11.64.
+- **Audio playback is not touched.** The new state lives entirely in React component state; it doesn't interact with `useMediaController`, `audioRef`, the YouTube IFrame player, or the Spotify embed. Toggling lyrics on/off has zero effect on what's playing.
+
+### ♿ Accessibility properties
+
+- **Toggle button.** `<button type="button" aria-pressed={showLyrics} aria-label={…}>` — correct ARIA toggle pattern. Visible state via `text-cyan-300` when on / `text-white/55` when off. Both pressed and unpressed states have an accessible name via `aria-label`.
+- **Panel landmark.** When open, the panel contains a `<section aria-labelledby="listening-lyrics-heading">` from `<SongLyricsView>` — fully landmark-navigable. NVDA/JAWS/VoiceOver/TalkBack expose it as a labelled region the user can jump to via region/landmark navigation.
+- **Stanza navigation inside the panel.** Inherits everything from v0.11.64 — each stanza is a `<span role="group" aria-roledescription="stanza">` so AT users can navigate stanza-by-stanza via the rotor / quick-nav list, same as on the song detail page.
+- **Keyboard scrolling.** The `scrollable={true}` flag adds `tabIndex={0}` + visible focus ring (`focus-visible:ring-cyan-400/50`) to the `<pre>`. Sighted keyboard-only users can Tab onto the lyric body and use arrow keys / Page Up/Down / Home / End to scroll within the panel — without needing to reach for the mouse to drag a scrollbar.
+- **Empty state.** Renders with `role="status"` so screen readers announce the "no lyrics available" copy when it appears, but it's NOT an `aria-live` region — the announcement happens once on toggle, not repeatedly as the queue advances.
+
+### 📊 Bundle deltas
+
+| Route | v0.11.64 | v0.11.65 | Δ |
+|---|---|---|---|
+| `/songs` (ListeningMode lives here) | 11.9 kB | 12.7 kB | **+800 B** |
+| `/songs/[id]` (detail page) | 12.3 kB | 12.3 kB | 0 |
+| `/songs/new` | 5.41 kB | 5.41 kB | 0 |
+| `/songs/[id]/edit` | 3.92 kB | 3.92 kB | 0 |
+| All other routes | — | — | 0 |
+
+The +800 B on `/songs` is the toggle button + panel JSX + `showLyrics` state + the `SongLyricsView` shared component being included in the client chunk. `/songs/[id]` stays at 12.3 kB because the server wrapper imports `SongLyricsView` from the server side and the rendered output is HTML, not a JS bundle.
+
+### 📦 Files changed
+
+| File | Status |
+|---|---|
+| `src/c/sng/SongLyricsView.tsx` | **NEW** — shared presentational component (no hooks, no `'use client'`, no async). The renderer that both the server wrapper and ListeningMode use. |
+| `src/c/sng/SongLyrics.tsx` | rewritten — thin async server wrapper that delegates to the view. Public API unchanged from v0.11.64. |
+| `src/c/sng/ListeningMode.tsx` | +`showLyrics` state, +`ScrollText`-icon toggle button in the controls cluster, +lyrics panel rendering at the top of the player wrapper, +`SongLyricsView` import. |
+| `src/i18n/translations.csv` | 5 new rows (`listening.lyrics_*`). |
+| `src/i18n/translations.generated.ts` | regenerated. |
+| `package.json` | 0.11.64 → 0.11.65. |
+| `CHANGELOG.md` | this entry. |
+| `.ai-context.md` | Current Version + Quick Index row + Component Naming Map updated. |
+| `README.md` | top banner + version line + install-guide pointer. |
+| `INSTALL_GUIDE_v0.11.64.md` → `INSTALL_GUIDE_v0.11.65.md` | renamed + rewritten. |
+
+### 🧪 Verified
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, 18/18 pages compile.
+- `/songs/[id]` First Load JS — **12.3 kB** (unchanged; the server wrapper still ships zero new client-side bytes to this route despite the architectural refactor).
+- `/songs` First Load JS — **12.7 kB** (was 11.9 kB; +800 B for the new toggle + panel + shared view bundled into the client chunk).
+- Audit greps:
+  - `grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts" | grep -v "useRef<[^>]*>(null)"` → **0 hits**.
+  - `grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+  - `grep -rn "console\.log" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+- `SongLyricsView.tsx` confirmed hook-free in the actual code (the 2 grep hits are inside docstring comments referencing the architectural rules).
+- `SongLyrics.tsx` confirmed still async + still calling `getServerT()`.
+- `/songs/[id]/page.tsx` confirmed still importing the server wrapper (`SongLyrics`), not the view directly.
+- `ListeningMode.tsx` confirmed importing the view directly (`SongLyricsView`), not the server wrapper.
+
+### 🛠️ Manual op required
+
+**None.** Pull, `npm install`, `npm run build`, redeploy. No DB migration, no env var, no storage bucket change, no RLS policy, no realtime publication change, no new npm dep.
+
+```bash
+git pull
+npm install        # no new deps — safe to skip if your tree is hot
+npm run build      # auto-runs build:i18n via the prebuild hook
+```
 
 ---
 
