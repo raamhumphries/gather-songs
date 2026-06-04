@@ -70,6 +70,10 @@ export interface Song {
   genre: string | null
   duration_seconds: number | null
   lyrics: string | null
+  // 0.11.63 — BCP-47 language tag for the lyric body (e.g. 'he',
+  // 'en', 'ar'). NULL = unknown, in which case <pre> inherits
+  // <html lang>. See db/m017_song_lyrics_lang.sql.
+  lyrics_lang: string | null
   contract_type: ContractType
   youtube_url: string | null
   spotify_url: string | null

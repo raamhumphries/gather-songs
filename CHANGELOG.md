@@ -1,5 +1,152 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.62 | Project: gather-songs.com
+> Current version: 0.11.63 | Project: gather-songs.com
+
+---
+
+## [0.11.63] — 2026-06-04 — Lyrics language tag (`<pre lang>`) + prominent layout for `lyrics_only` songs
+
+### 🎯 Why this release
+
+v0.11.62 gave the lyric block proper semantics — `<section aria-labelledby>` for landmark navigation, `<pre>` for poetry, `dir="auto"` so an English lyric on a Hebrew UI no longer rendered right-aligned. The semantic foundation was in place, but two real-world problems were still open:
+
+1. **`dir="auto"` only handles VISUAL direction, not PRONUNCIATION.** A Hebrew screen-reader voice (NVDA Hebrew, VoiceOver Hebrew, TalkBack Hebrew) reads `<pre>` content using the language pulled from the surrounding `<html lang>` — which on this app is the UI cookie's value (`he` by default for Israeli users). So a user playing an English-lyric song on the Hebrew UI saw it visually correct LTR (good) but heard a Hebrew voice mangle every English word with Hebrew phoneme rules (bad). The lyric needs to carry its OWN language as data and apply it as `<pre lang={…}>`.
+
+2. **`lyrics_only` songs were displayed exactly like songs that DO have audio.** A `lyrics_only` song is one whose lyrics ARE the song — there is no audio file, no YouTube URL, no Spotify URL, no Suno URL. v0.11.62 still rendered: Cover → empty `<SongPlayer>` ("no audio available" empty state) → About → Lyrics. The actual content of the song was buried below an apologetic empty state that was honestly wrong — there's no "missing audio"; the song doesn't HAVE audio, by design.
+
+This release ships both fixes as one coherent patch because they compose: the lyrics-only hero layout passes `variant="prominent"`, and both layout paths pass `lang={song.lyrics_lang}`.
+
+### 🔄 What changed
+
+**1. New DB column `songs.lyrics_lang TEXT`** via `db/m017_song_lyrics_lang.sql`. BCP-47 language tag (`'he'`, `'en'`, `'ar'`, `'ru'`, `'es'`, `'fr'`, `'yi'`, `'la'`, `'mul'`). NULL = unknown, in which case the rendered `<pre>` omits the `lang` attribute entirely and inherits `<html lang>` exactly as before — pure additive, zero behaviour change for legacy rows.
+
+The migration is fully idempotent: `ADD COLUMN IF NOT EXISTS` for the column, and a `DO $$ … END $$` guard for the CHECK constraint so re-runs do not error on `constraint "songs_lyrics_lang_len_chk" already exists` (Postgres has no `ADD CONSTRAINT IF NOT EXISTS`). The CHECK caps length at 2–16 characters — long enough for the longest realistic BCP-47 tag (`'zh-Hant-CN'`, `'sr-Cyrl-RS'`), short enough to reject garbage. NOT VALID is not used because the table starts with all NULLs for this column on legacy rows (`NULL` passes the CHECK).
+
+**2. Updated `db/schema.sql`** — same column + CHECK added inline so fresh installs do not need a separate m017 step.
+
+**3. Updated `Song` interface** in `src/t/database.ts` — `lyrics_lang: string | null` added next to the existing `lyrics: string | null`. PostgREST returns the new column automatically on `*` selects (no per-query change needed across the codebase).
+
+**4. New constants block** in `src/lib/constants.ts` — `LyricsLangCode` type, `LYRICS_LANG_OPTIONS` array (Hebrew first per Israeli-platform priority, then English, Arabic, Russian, Spanish, French, Yiddish, Latin, and a `'mul'` "multilingual" bucket per the BCP-47 collection-code convention), `LYRICS_LANG_LABELS` (he) + `LYRICS_LANG_LABELS_EN` (en), and `localizeLyricsLang(value, locale)` with raw-code fallback. The fallback is intentional forward-compatibility: a future column value like `'pt'` (Portuguese) will display as `'pt'` until someone adds a label row, instead of throwing or showing blank.
+
+**5. Updated `src/c/sng/SongLyrics.tsx`** with two new optional props:
+
+- **`lang?: string | null`** — applied via `<pre lang={lang || undefined}>`. The `|| undefined` is deliberate, not `?? undefined` and not just `lang`: emitting `lang=""` tells some screen readers "no known language", which is worse than not emitting the attribute at all (the latter correctly inherits `<html lang>`). React omits attributes set to `undefined`, so the coercion produces a clean DOM in the NULL/unset case.
+- **`variant?: 'default' | 'prominent'`** — `'prominent'` enlarges the body to `text-lg`, lifts opacity to `text-white/85`, and switches to `leading-loose`. Used by the song detail page on `lyrics_only` songs with no playable media so the lyric reads as a poem (the actual content of the page) rather than as a metadata block in the sidebar.
+
+The section frame, heading, icon, padding, and rounded corners stay identical across both variants so the prominent version still feels like part of the same page system — only the body text changes.
+
+**6. Updated `src/app/songs/[id]/page.tsx`** — added an `isLyricsOnlyHero` decision computed alongside `audioUrl` / `isOwner` / `isAuthenticated`:
+
+```ts
+const hasPlayableMedia =
+  !!audioUrl ||
+  !!song.youtube_url ||
+  !!song.spotify_url ||
+  !!song.suno_url ||
+  !!song.suno_embed_url
+const isLyricsOnlyHero =
+  song.song_type === 'lyrics_only' && !hasPlayableMedia
+```
+
+When `isLyricsOnlyHero` is true:
+- `<SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} variant="prominent" />` renders **in the player slot** (right under the cover, where the player would be).
+- The `<SongPlayer>` is suppressed entirely (no empty-state copy — the song doesn't HAVE audio; saying "no audio available" was misleading).
+- The secondary `<SongLyrics>` further down is suppressed so the lyric appears exactly once, in the most prominent slot.
+
+When false (the normal case, including any `lyrics_only` song that the owner happened to attach a YouTube/Spotify/Suno URL to): the layout is byte-identical to v0.11.62 — player in its old slot, lyrics in the secondary slot, `lang` passed through but otherwise no change.
+
+**Why the `!hasPlayableMedia` guard.** A `lyrics_only` song with a YouTube URL is the edge case where someone uploaded a chant or recitation video — they meant the song to BE lyrics, but they also have a video performance to embed. Pulling the lyrics out from under the player would feel wrong there; the user attached the video for a reason. Only `lyrics_only` songs that have NO media of any kind get the hero treatment.
+
+**Why not pull lyrics out for ALL `lyrics_only` songs.** Considered and rejected. The hero promotion is a non-trivial visual change; it's only "obviously right" when there's nothing else to play. The conservative rule means existing `lyrics_only` rows with any URL keep their current layout — no surprise migrations for live songs.
+
+**7. Updated `UploadSongForm.tsx` and `EditSongForm.tsx`** — added a `lyrics_lang` field to the form state, a stable id from the existing `useId()` family, the field into the insert/update payload (still inside the `as never`-cast object, no convention change), and a new `<select>` UI right under the lyrics textarea with the "(לא צוין)" / "(Not specified)" empty slot plus the curated `LYRICS_LANG_OPTIONS`. The empty value is coerced to NULL on save in both forms (`form.lyrics_lang.trim() || null`) so the DB stores either a real BCP-47 tag or NULL — never the empty string, which would also pass the `length BETWEEN 2 AND 16` CHECK and quietly enter the data layer as a meaningless 0-char marker.
+
+**8. Updated `src/app/songs/[id]/edit/page.tsx`** — `lyrics_lang: song.lyrics_lang ?? undefined` added to the normalizer block, mirroring the existing `lyrics ?? undefined` pattern.
+
+**9. CSV grew 1063 → 1069 rows** with 6 new translation keys:
+
+```
+upload.field_lyrics_lang       "שפת המילים" / "Lyrics language"
+upload.lyrics_lang_unspecified "לא צוין" / "Not specified"
+upload.lyrics_lang_help        "בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק."
+                               / "Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
+edit.field_lyrics_lang         (mirror)
+edit.lyrics_lang_unspecified   (mirror)
+edit.lyrics_lang_help          (mirror)
+```
+
+`translations.generated.ts` regenerated via `npm run build:i18n`: 85,337 → 85,979 bytes.
+
+### ⚠️ Behaviour kept identical (regression budget)
+
+- **Songs that were not `lyrics_only` OR that have any playable media** — layout byte-identical to v0.11.62. `lang` is passed through but defaults to `undefined` for legacy rows where `lyrics_lang` is NULL, so the `<pre>` emits the same DOM as before.
+- **The visible `<SongLyrics>` in default variant** — exactly the same colors, sizes, padding, and heading styling as v0.11.62. The `'prominent'` variant is the only visual change, and it only fires on `lyrics_only` + no-media songs.
+- **Empty-state for songs with no lyrics text at all** — still renders nothing (`SongLyrics` returns null when `lyrics?.trim()` is empty). Including `lyrics_only` songs with no body filled in — the hero slot is empty rather than showing a placeholder. Owners should fill the field in; non-owners viewing an empty `lyrics_only` song see a song marked as lyrics-only with no readable content (correct — there's nothing to lie about).
+- **Form behaviour for songs uploaded before v0.11.63** — the Edit form preselects the "(לא צוין)" option on the new select; saving without picking a language leaves the column NULL just like before.
+
+### 📊 Bundle deltas
+
+| Route | v0.11.62 | v0.11.63 | Δ |
+|---|---|---|---|
+| `/songs/new` (UploadSongForm) | 5.30 kB | 5.41 kB | +110 B |
+| `/songs/[id]/edit` (EditSongForm) | 3.81 kB | 3.92 kB | +110 B |
+| `/songs/[id]` (detail page) | 12.3 kB | 12.3 kB | 0 |
+| All other routes | — | — | 0 |
+
+The detail page is unchanged because `<SongLyrics>` is a Server Component and the `isLyricsOnlyHero` decision runs server-side; nothing new ships to the browser there. The two forms each gained ~110 B for the new select element and its event handler.
+
+### 📦 Files changed
+
+| File | Status |
+|---|---|
+| `db/m017_song_lyrics_lang.sql` | **NEW** — column + CHECK constraint migration |
+| `db/schema.sql` | column + CHECK added inline |
+| `src/t/database.ts` | `Song.lyrics_lang` field |
+| `src/lib/constants.ts` | `LyricsLangCode`, `LYRICS_LANG_OPTIONS`, label maps, `localizeLyricsLang()` |
+| `src/c/sng/SongLyrics.tsx` | `lang` + `variant` props |
+| `src/c/sng/UploadSongForm.tsx` | form state + ids + payload + select UI |
+| `src/c/sng/EditSongForm.tsx` | props interface + form state + ids + payload + select UI |
+| `src/app/songs/[id]/page.tsx` | `hasPlayableMedia` + `isLyricsOnlyHero` + conditional ordering |
+| `src/app/songs/[id]/edit/page.tsx` | `lyrics_lang` in normalizer |
+| `src/i18n/translations.csv` | 6 new rows |
+| `src/i18n/translations.generated.ts` | regenerated |
+| `package.json` | 0.11.62 → 0.11.63 |
+| `CHANGELOG.md` | this entry |
+| `.ai-context.md` | Current Version + Quick Index row |
+| `README.md` | top banner + version line |
+| `INSTALL_GUIDE_v0.11.62.md` → `INSTALL_GUIDE_v0.11.63.md` | renamed + rewritten (manual op required this time) |
+
+### 🧪 Verified
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, 18/18 pages compile.
+- Audit greps:
+  - `grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts" | grep -v "useRef<[^>]*>(null)"` → **0 hits**.
+  - `grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+  - `grep -rn "console\.log" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+- `as never` cast verified on the upload `.insert(songData as never)` and the edit `.update({…} as never)` — both still present, with the new `lyrics_lang` field inside the cast envelope.
+
+### 🛠️ Manual op required
+
+**ONE: run the new migration once per existing environment before redeploying.**
+
+```sql
+-- In Supabase SQL Editor, paste the contents of:
+db/m017_song_lyrics_lang.sql
+```
+
+The migration is idempotent — running it twice is safe (the column add uses `IF NOT EXISTS`, the CHECK is guarded by a `DO $$` block that skips on duplicate). The verification SELECTs at the bottom of the file should each return one row. Fresh installs from `db/schema.sql` get the column inline and don't need m017.
+
+This is the first DB change since m016 (v0.11.50). Versions 0.11.51 through 0.11.62 had zero migrations, so the operator may need a reminder of the SQL-Editor flow.
+
+Then redeploy your usual way:
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+No new env vars, no storage bucket changes, no RLS or realtime publication change, no new npm deps.
 
 ---
 

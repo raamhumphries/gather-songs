@@ -154,6 +154,33 @@ export default async function SongDetailPage({ params }: PageProps) {
     bio?: string
   }
 
+  // v0.11.63 — "lyrics-only hero" decision.
+  //
+  // A `lyrics_only` song with NO playable media of any kind
+  // (no signed audio URL, no YouTube, no Spotify, no Suno
+  // page URL, no Suno embed URL) is a song whose lyrics ARE
+  // its content. For those, we promote SongLyrics to the
+  // primary slot under the cover and suppress the empty
+  // player. Any non-empty media URL means we keep the
+  // normal layout (the user attached SOMETHING and expects
+  // it to render).
+  //
+  // The lyric text itself does NOT have to be non-empty for
+  // `isLyricsOnlyHero` to fire: an owner editing a half-finished
+  // `lyrics_only` song still gets the no-empty-player layout
+  // even before they paste lyrics in. SongLyrics returns null
+  // for empty lyrics, so on a half-finished song the slot is
+  // simply empty (which is correct — there's nothing to play
+  // AND nothing to read yet; we don't lie about either).
+  const hasPlayableMedia =
+    !!audioUrl ||
+    !!song.youtube_url ||
+    !!song.spotify_url ||
+    !!song.suno_url ||
+    !!song.suno_embed_url
+  const isLyricsOnlyHero =
+    song.song_type === 'lyrics_only' && !hasPlayableMedia
+
   // Fetch the current user's existing rating (if any) so the rating
   // control can render in its "already rated" state.
   let userRating: number | null = null
@@ -188,6 +215,33 @@ export default async function SongDetailPage({ params }: PageProps) {
         {t('songs.back_to_songs')}
       </Link>
 
+      {/*
+        Layout reordering for lyrics-only songs (v0.11.63).
+
+        A `lyrics_only` song is one whose lyrics ARE the song —
+        there is no audio file, and any YouTube/Spotify/Suno URLs
+        are typically empty too. In v0.11.62 and earlier the page
+        showed: Cover → empty Player ("no audio available") →
+        About → Lyrics. That ordering buried the actual content
+        of the song below an apologetic empty state.
+
+        Now: when `song_type === 'lyrics_only'` AND the page has
+        no playable media of any kind (`!hasPlayableMedia`), we
+        promote the SongLyrics block to position-1 in the left
+        column (right under the cover, where the player would be)
+        and pass `variant="prominent"` so the lyric body is set
+        in `text-lg` with looser line-height — readable like a
+        poem rather than skimmed like a metadata block. The empty
+        Player slot is suppressed entirely; the section's "no
+        audio available" copy was misleading for a song whose
+        identity is "this IS lyrics".
+
+        If a `lyrics_only` song DOES have an external URL (rare
+        but possible — a recitation or chant uploaded as YouTube
+        with the actual text in `lyrics`), we keep the normal
+        ordering: the user-attached media renders in the player
+        slot, lyrics stay in the secondary slot.
+      */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left: cover + player */}
         <div className="lg:col-span-2 space-y-6">
@@ -208,15 +262,37 @@ export default async function SongDetailPage({ params }: PageProps) {
             </div>
           )}
 
-          {/* Player — accessible to everyone, including guests */}
-          <SongPlayer
-            audioUrl={audioUrl}
-            youtubeUrl={song.youtube_url}
-            spotifyUrl={song.spotify_url}
-            sunoUrl={song.suno_url}
-            sunoEmbedUrl={song.suno_embed_url}
-            title={song.title}
-          />
+          {/*
+            Prominent lyrics promotion — v0.11.63.
+
+            A `lyrics_only` song with no playable media renders
+            lyrics here (where the player would have been) at the
+            prominent size. The empty player and the secondary
+            lyrics block are both suppressed below so the user
+            sees exactly one lyric surface, in the most prominent
+            slot the page has.
+          */}
+          {isLyricsOnlyHero && (
+            <SongLyrics
+              lyrics={song.lyrics}
+              lang={song.lyrics_lang}
+              variant="prominent"
+            />
+          )}
+
+          {/* Player — accessible to everyone, including guests.
+              v0.11.63 — suppressed for `lyrics_only` songs with no
+              playable media (the lyric block above is the song). */}
+          {!isLyricsOnlyHero && (
+            <SongPlayer
+              audioUrl={audioUrl}
+              youtubeUrl={song.youtube_url}
+              spotifyUrl={song.spotify_url}
+              sunoUrl={song.suno_url}
+              sunoEmbedUrl={song.suno_embed_url}
+              title={song.title}
+            />
+          )}
 
           {/* Download button — owners and registered users only.
               Guests see a prompt explaining how to unlock it. */}
@@ -241,11 +317,14 @@ export default async function SongDetailPage({ params }: PageProps) {
             to give the block proper semantics (`<section>` landmark with
             `aria-labelledby`, `<pre>` for the lyric body, `dir="auto"`
             so an English song on the Hebrew UI reads LTR and vice versa,
-            stable `#song-lyrics` id for deep links). The component
-            internally guards on `lyrics?.trim()` so callers don't need
-            an outer `&&` here. Visual design is unchanged.
+            stable `#song-lyrics` id for deep links). v0.11.63 adds
+            `lang` (drives `<pre lang>` so SR voices pronounce the lyric
+            in its actual language) and skips the secondary render when
+            the prominent version was already shown above.
           */}
-          <SongLyrics lyrics={song.lyrics} />
+          {!isLyricsOnlyHero && (
+            <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} />
+          )}
 
           {/*
             Production Checklist (0.11.43) — owner-managed list of

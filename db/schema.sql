@@ -131,6 +131,13 @@ CREATE TABLE songs (
   genre            TEXT,
   duration_seconds INTEGER,
   lyrics           TEXT,
+  -- BCP-47 language tag for the lyric body, e.g. 'he', 'en', 'ar'.
+  -- 0.11.63 (m017) — drives the `<pre lang="…">` attribute on the
+  -- song detail page so SR voices pronounce the lyric correctly.
+  -- NULL = unknown (falls back to <html lang> inheritance).
+  lyrics_lang      TEXT
+                   CONSTRAINT songs_lyrics_lang_len_chk
+                   CHECK (lyrics_lang IS NULL OR length(lyrics_lang) BETWEEN 2 AND 16),
   -- CONTRACT: Immutable ownership fields — only owner can change
   contract_type    contract_type_enum NOT NULL DEFAULT 'A',
   -- EXTERNAL LINKS

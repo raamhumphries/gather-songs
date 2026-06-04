@@ -535,6 +535,79 @@ export const MEDIA_UNAVAILABLE_TOAST = (sourceLabel: MediaSourceLabel) =>
 
 import type { LocaleCode } from '@/i18n/config'
 
+// ─── Lyrics language picker (0.11.63) ────────────────────
+//
+// Backs the "lyrics language" select on Upload / Edit forms and
+// the `lang={…}` attribute on the `<pre>` inside SongLyrics.
+//
+// Values are BCP-47 language tags — the same shape browsers and
+// assistive technology already understand for the HTML `lang`
+// attribute. Keep tags ≤16 characters (matches the DB CHECK).
+//
+// Order: Hebrew first (most likely value for an Israeli platform),
+// then a small curated set of languages common in Israeli music
+// (English, Arabic), then languages we've seen creators paste.
+// Adding a new language is a one-line edit here; no migration
+// because the column accepts any valid-length string.
+
+export type LyricsLangCode =
+  | 'he'   // Hebrew
+  | 'en'   // English
+  | 'ar'   // Arabic
+  | 'ru'   // Russian
+  | 'es'   // Spanish
+  | 'fr'   // French
+  | 'yi'   // Yiddish
+  | 'la'   // Latin (liturgical / classical)
+  | 'mul'  // Multilingual / mixed (BCP-47 collection code)
+
+/** Ordered list rendered in the form select. The empty-value slot
+ *  (NULL in the DB) is rendered as a separate "(לא צוין)" option
+ *  in the form itself; this list holds the actual choices. */
+export const LYRICS_LANG_OPTIONS: LyricsLangCode[] = [
+  'he', 'en', 'ar', 'ru', 'es', 'fr', 'yi', 'la', 'mul',
+]
+
+/** Hebrew display labels for the lyrics-language picker. */
+export const LYRICS_LANG_LABELS: Record<LyricsLangCode, string> = {
+  he:  'עברית',
+  en:  'אנגלית',
+  ar:  'ערבית',
+  ru:  'רוסית',
+  es:  'ספרדית',
+  fr:  'צרפתית',
+  yi:  'יידיש',
+  la:  'לטינית',
+  mul: 'רב-לשוני',
+}
+
+/** English display labels for the lyrics-language picker. */
+export const LYRICS_LANG_LABELS_EN: Record<LyricsLangCode, string> = {
+  he:  'Hebrew',
+  en:  'English',
+  ar:  'Arabic',
+  ru:  'Russian',
+  es:  'Spanish',
+  fr:  'French',
+  yi:  'Yiddish',
+  la:  'Latin',
+  mul: 'Multilingual',
+}
+
+/** Returns the localized display label for a lyrics-language code.
+ *  Falls back to the raw code if the value isn't one of our known
+ *  options (forward-compatible with legacy data — a future column
+ *  value like 'pt' will display as 'pt' until we add a label). */
+export function localizeLyricsLang(
+  value: string | null | undefined,
+  locale: LocaleCode,
+): string {
+  if (!value) return ''
+  const map = locale === 'he' ? LYRICS_LANG_LABELS : LYRICS_LANG_LABELS_EN
+  if (value in map) return map[value as LyricsLangCode]
+  return value
+}
+
 // ─── Enum-keyed English label maps ────────────────────────
 
 export const SONG_TYPE_LABELS_EN: Record<SongType, string> = {

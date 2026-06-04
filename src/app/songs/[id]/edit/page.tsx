@@ -44,6 +44,11 @@ export default async function EditSongPage({ params }: PageProps) {
     title: song.title,
     description: song.description ?? undefined,
     lyrics: song.lyrics ?? undefined,
+    // v0.11.63 — lyrics_lang is null on legacy rows; the form
+    // treats undefined as "not specified" and renders the empty-
+    // value option ("(לא צוין)"). Same NULL-vs-empty coercion the
+    // form does on save.
+    lyrics_lang: song.lyrics_lang ?? undefined,
     song_type: song.song_type,
     genre: song.genre ?? undefined,
     readiness: song.readiness,

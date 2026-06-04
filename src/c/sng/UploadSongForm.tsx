@@ -10,10 +10,12 @@ import {
   READINESS_LABELS,
   CONTRACT_LABELS,
   FILE_LIMITS,
+  LYRICS_LANG_OPTIONS,
   localizeGenre,
   localizeSongType,
   localizeReadiness,
   localizeContractLabel,
+  localizeLyricsLang,
 } from '@/lib/constants'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { generateStoragePath, normalizeSunoEmbedInput } from '@/lib/utils'
@@ -48,6 +50,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     title: `${baseId}-title`,
     description: `${baseId}-description`,
     lyrics: `${baseId}-lyrics`,
+    lyricsLang: `${baseId}-lyrics-lang`,
     songType: `${baseId}-song-type`,
     genre: `${baseId}-genre`,
     readiness: `${baseId}-readiness`,
@@ -61,6 +64,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     sunoEmbed: `${baseId}-suno-embed`,
     isPublic: `${baseId}-is-public`,
     lyricsHelp: `${baseId}-lyrics-help`,
+    lyricsLangHelp: `${baseId}-lyrics-lang-help`,
     sunoEmbedHelp: `${baseId}-suno-embed-help`,
     error: `${baseId}-error`,
   }
@@ -69,6 +73,10 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
     title: '',
     description: '',
     lyrics: '',
+    // v0.11.63 — empty string represents "language unknown" in
+    // the form. We coerce to NULL on insert so the DB stores
+    // either a real BCP-47 tag or NULL (never the empty string).
+    lyrics_lang: '',
     song_type: 'complete_song' as SongType,
     genre: '',
     readiness: 'draft' as ReadinessType,
@@ -190,10 +198,14 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
       // can use simple truthy checks (avoids the "" vs null trap).
       const sunoUrlTrimmed = form.suno_url.trim() || null
       const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url) || null
+      // v0.11.63 — coerce empty-string lyrics_lang to NULL so the
+      // DB stores either a real BCP-47 tag or NULL, never "".
+      const lyricsLangNormalized = form.lyrics_lang.trim() || null
       const songData = {
         ...form,
         suno_url: sunoUrlTrimmed,
         suno_embed_url: sunoEmbedNormalized,
+        lyrics_lang: lyricsLangNormalized,
         owner_id: userId,
         cover_url,
       }
@@ -331,6 +343,44 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
             />
             <p id={id.lyricsHelp} className="text-xs text-white/65 mt-1">
               {t('upload.lyrics_help_full')}
+            </p>
+          </div>
+
+          {/*
+            Lyrics language picker — v0.11.63.
+
+            Drives `lyrics_lang` on the row, which drives
+            `<pre lang={…}>` on the song detail page so screen-reader
+            voices pronounce the lyric in the correct language. Empty
+            value ("not specified") is stored as NULL — the lyric
+            block then inherits the page's `<html lang>`, same as
+            v0.11.62 behaviour.
+
+            The list is curated (he/en/ar/ru/es/fr/yi/la/mul) — see
+            LYRICS_LANG_OPTIONS in `src/lib/constants.ts`. Adding a
+            language is a one-line edit there; no DB migration
+            needed because the column accepts any ≤16-char string.
+          */}
+          <div>
+            <label htmlFor={id.lyricsLang} className="block text-sm text-white/65 mb-1">
+              {t('upload.field_lyrics_lang')}
+            </label>
+            <select
+              id={id.lyricsLang}
+              value={form.lyrics_lang}
+              onChange={(e) => set('lyrics_lang', e.target.value)}
+              aria-describedby={id.lyricsLangHelp}
+              className={inputClass}
+            >
+              <option value="">{t('upload.lyrics_lang_unspecified')}</option>
+              {LYRICS_LANG_OPTIONS.map((code) => (
+                <option key={code} value={code}>
+                  {localizeLyricsLang(code, locale)}
+                </option>
+              ))}
+            </select>
+            <p id={id.lyricsLangHelp} className="text-xs text-white/65 mt-1">
+              {t('upload.lyrics_lang_help')}
             </p>
           </div>
 

@@ -862,6 +862,9 @@ edit.required_marker,(חובה),(required)
 edit.field_description,תיאור,Description
 edit.field_lyrics,מילות השיר,Lyrics
 edit.field_lyrics_placeholder,מילות השיר (לא חובה)...,Lyrics (optional)…
+edit.field_lyrics_lang,שפת המילים,Lyrics language
+edit.lyrics_lang_unspecified,לא צוין,Not specified
+edit.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
 edit.field_song_type,סוג שיר,Song type
 edit.field_genre,ז'אנר,Genre
 edit.genre_pick,בחר ז'אנר,Pick a genre
@@ -935,6 +938,9 @@ upload.field_description_ph,ספר על השיר...,Tell us about the song…
 upload.field_lyrics_short,מילות השיר,Lyrics
 upload.field_lyrics_ph,כתוב או הדבק כאן את מילות השיר (לא חובה)...,Write or paste the lyrics here (optional)…
 upload.lyrics_help_full,המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.,Lyrics will be displayed on the song page. You can leave it empty for melody-only songs.
+upload.field_lyrics_lang,שפת המילים,Lyrics language
+upload.lyrics_lang_unspecified,לא צוין,Not specified
+upload.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
 upload.field_song_type_short,סוג שיר,Song type
 upload.field_genre_short,ז'אנר,Genre
 upload.genre_pick,בחר ז'אנר,Pick a genre

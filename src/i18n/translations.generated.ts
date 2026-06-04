@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-03T21:17:24.561Z
-// Source size:     104955 bytes
-// Source SHA-256:  281556b219c2d6af563f8de76add4c748554f91e9dc40a507ffdc6ec8d55facc
+// Generated at:    2026-06-03T22:27:22.956Z
+// Source size:     105749 bytes
+// Source SHA-256:  5d40d3e191109e312abd4cf023967fd9040c3eea9f91c88b79039c653a05d45c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -878,6 +878,9 @@ edit.required_marker,(חובה),(required)
 edit.field_description,תיאור,Description
 edit.field_lyrics,מילות השיר,Lyrics
 edit.field_lyrics_placeholder,מילות השיר (לא חובה)...,Lyrics (optional)…
+edit.field_lyrics_lang,שפת המילים,Lyrics language
+edit.lyrics_lang_unspecified,לא צוין,Not specified
+edit.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
 edit.field_song_type,סוג שיר,Song type
 edit.field_genre,ז'אנר,Genre
 edit.genre_pick,בחר ז'אנר,Pick a genre
@@ -951,6 +954,9 @@ upload.field_description_ph,ספר על השיר...,Tell us about the song…
 upload.field_lyrics_short,מילות השיר,Lyrics
 upload.field_lyrics_ph,כתוב או הדבק כאן את מילות השיר (לא חובה)...,Write or paste the lyrics here (optional)…
 upload.lyrics_help_full,המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.,Lyrics will be displayed on the song page. You can leave it empty for melody-only songs.
+upload.field_lyrics_lang,שפת המילים,Lyrics language
+upload.lyrics_lang_unspecified,לא צוין,Not specified
+upload.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
 upload.field_song_type_short,סוג שיר,Song type
 upload.field_genre_short,ז'אנר,Genre
 upload.genre_pick,בחר ז'אנר,Pick a genre

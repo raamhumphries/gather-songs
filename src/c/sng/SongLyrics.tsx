@@ -1,6 +1,8 @@
 import { ScrollText } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
 
+type SongLyricsVariant = 'default' | 'prominent'
+
 interface SongLyricsProps {
   /**
    * The raw lyrics text. Null / undefined / whitespace-only is treated
@@ -8,82 +10,99 @@ interface SongLyricsProps {
    * doesn't need an outer `&&` guard.
    */
   lyrics: string | null | undefined
+
+  /**
+   * BCP-47 language tag (e.g. `'he'`, `'en'`, `'ar'`) for the lyric body.
+   * 0.11.63 — applied via `<pre lang={…}>` so screen-reader voices
+   * pronounce the lyric in its actual language instead of inheriting the
+   * surrounding `<html lang>` (which is the page UI language, not
+   * necessarily the lyric language). NULL / empty / undefined → no
+   * `lang` attribute emitted, the `<pre>` inherits the document's
+   * language exactly as before.
+   */
+  lang?: string | null
+
+  /**
+   * Visual emphasis. 0.11.63 — `'prominent'` enlarges the lyric body
+   * (`text-lg`), bumps body opacity, and tightens line-height. Used
+   * on the song detail page for `song_type === 'lyrics_only'` songs,
+   * where the lyrics ARE the song and deserve to be read like a poem
+   * rather than skimmed like a metadata block. `'default'` (the
+   * fallback) is the pre-0.11.63 baseline.
+   */
+  variant?: SongLyricsVariant
 }
 
 // ============================================================
 // SongLyrics — accessible, semantic surface for written lyrics
 // ============================================================
 //
-// v0.11.62.
+// v0.11.62 — initial extraction. Wrapped the inline lyric block in
+//             `<section aria-labelledby>` + `<pre dir="auto">` so AT
+//             users get a labelled region landmark and the spec's
+//             canonical poetry element preserves stanza structure.
 //
-// Before this component existed, `/songs/[id]/page.tsx` rendered the
-// lyrics block inline as:
+// v0.11.63 — two additions, both opt-in via new props:
 //
-//   {song.lyrics && (
-//     <div className="glass rounded-2xl p-5">
-//       <h3 …>{t('songs.lyrics_section')}</h3>
-//       <p className="… whitespace-pre-wrap">{song.lyrics}</p>
-//     </div>
-//   )}
+//   • `lang` — when set, emits `<pre lang={lang}>` so SR voices
+//     pronounce the lyric in its own language regardless of the
+//     surrounding UI direction. `dir="auto"` (introduced in 0.11.62)
+//     handles VISUAL direction; `lang` handles PRONUNCIATION. Both
+//     are needed — a Hebrew-UI page with an English-lyric song
+//     used to display correctly LTR (thanks to `dir="auto"`) but
+//     the SR voice still mispronounced the English words with
+//     Hebrew phoneme rules.
 //
-// That worked visually but had three semantic gaps:
+//   • `variant="prominent"` — enlarges the body for `song_type ===
+//     'lyrics_only'` songs, where the lyric is the primary content
+//     and the player slot is empty. The `<pre>` becomes the visual
+//     anchor of the page instead of a sidebar block.
 //
-//   1. `<div>` is not a landmark. AT users (NVDA, JAWS, VoiceOver,
-//      TalkBack) couldn't jump to the lyric block via region/landmark
-//      navigation — they had to scroll past every preceding card.
-//   2. The heading was visually inside the card but not programmatically
-//      bound to it; no `aria-labelledby` → no region name announced.
-//   3. `<p>` semantically encodes one paragraph. Song lyrics are
-//      multi-stanza poetry — the HTML spec explicitly cites poetry as
-//      a canonical use case for `<pre>`. Using `<p>` with
-//      `whitespace-pre-wrap` keeps the visual line breaks but discards
-//      the "this is preformatted, structured text" signal.
+// Behaviour:
 //
-// What this component does:
+//   - Returns `null` when `lyrics` is empty / null / undefined /
+//     whitespace-only. So the call site stays a clean one-liner
+//     with no outer `&&` guard.
+//   - Wraps the body in `<section id="song-lyrics"
+//     aria-labelledby="song-lyrics-heading">` — region landmark
+//     with a labelled name, plus a stable `#song-lyrics` anchor.
+//   - `<h3>` matches the page's other section headings (About /
+//     Production Checklist / Suggestions / Creator) — preserves
+//     visual rhythm and heading hierarchy.
+//   - `<pre dir="auto" lang={lang || undefined} …>` for the lyric
+//     body. `<pre>` is the HTML spec's canonical element for
+//     poetry; `font-sans` overrides the user-agent monospace; the
+//     CSS class set varies subtly by `variant`.
+//   - `lang || undefined` not `lang ?? ''` — emitting `lang=""`
+//     would tell some screen readers "no known language", which is
+//     worse than not emitting the attribute at all (the latter
+//     correctly inherits `<html lang>`).
 //
-//   - Returns `null` when there are no lyrics (so the call site stays
-//     a clean `<SongLyrics lyrics={song.lyrics} />`).
-//   - Wraps the body in `<section id="song-lyrics" aria-labelledby="…">`
-//     so AT users get a labelled region landmark, AND so any future
-//     "skip to lyrics" link can target `#song-lyrics`.
-//   - Uses `<pre>` for the lyric body — the spec-recommended semantic
-//     element for poetry. Default monospace font is overridden with
-//     `font-sans` so the visual design is unchanged. `whitespace-pre-wrap`
-//     preserves the writer's line breaks and stanza spacing; `break-words`
-//     handles unusual cases like a single very-long word (URL in a lyric).
-//     `m-0` removes the user-agent default `<pre>` margin.
-//   - `dir="auto"` on the `<pre>` makes the block honour the lyric's own
-//     direction even on a page whose `<html dir>` is the opposite. A
-//     Hebrew song on the Hebrew UI still reads RTL; an English song on
-//     the Hebrew UI now reads LTR (was previously visually awkward
-//     because the inherited `dir="rtl"` right-aligned the English text).
-//     `auto` detects from the first strong directional character.
+// Server Component (async). Zero new client JS — the entire
+// component renders on the server and ships only HTML.
 //
-// Why a Server Component:
-//   The lyric body is static text. No interactivity, no state, no
-//   client hooks. Making it a Server Component keeps the JS bundle
-//   unchanged — zero new bytes shipped to the browser. The translation
-//   helper is `getServerT()` (the server-side equivalent of the
-//   `useTranslation()` hook that client components use).
-//
-// Heading level:
-//   `<h3>` matches the rest of the song-detail sections (About,
-//   Production Checklist, Suggestions, Creator). The page-wide
-//   heading-hierarchy gap (h1 → h3 skipping h2) is intentional design
-//   continuity with the existing siblings — fixing it everywhere is a
-//   separate, larger refactor.
-//
-// What this component is NOT:
-//   - Not a captioning system. There's no time-synchronised playback,
-//     no LRC parsing, no subtitle track. The lyrics are surfaced as
-//     plain text alongside the player. The product brief explicitly
-//     called captioning out of scope for this iteration.
+// What this component is NOT (still): a captioning system, a
+// time-synchronised display, a lyrics editor. It's a read-only
+// surface for `songs.lyrics`.
 // ============================================================
-export async function SongLyrics({ lyrics }: SongLyricsProps) {
+export async function SongLyrics({
+  lyrics,
+  lang,
+  variant = 'default',
+}: SongLyricsProps) {
   const body = lyrics?.trim()
   if (!body) return null
 
   const { t } = await getServerT()
+
+  // Visual emphasis vs default — only the body text class differs.
+  // The section frame, heading, padding, and rounded corners stay
+  // identical so the prominent variant still feels like part of
+  // the same page system.
+  const bodyClass =
+    variant === 'prominent'
+      ? 'font-sans text-lg text-white/85 leading-loose whitespace-pre-wrap break-words m-0'
+      : 'font-sans text-base text-white/70 leading-relaxed whitespace-pre-wrap break-words m-0'
 
   return (
     <section
@@ -103,15 +122,21 @@ export async function SongLyrics({ lyrics }: SongLyricsProps) {
       </h3>
 
       {/*
-        <pre> is the HTML spec's canonical element for poetry. Default
-        font is monospace — overridden with `font-sans`. `m-0` neutralizes
-        the user-agent default margin. `dir="auto"` lets each song's
-        lyrics align by their own direction regardless of the surrounding
-        UI direction.
+        <pre> is the HTML spec's canonical element for poetry.
+        - `dir="auto"` detects from the first strong directional
+          character so an English lyric on a Hebrew UI reads LTR.
+        - `lang={lang || undefined}` sets pronunciation; we coerce
+          empty / null / undefined to `undefined` so React omits the
+          attribute entirely rather than emitting `lang=""` (which
+          some SRs read as "no known language").
+        - `font-sans` overrides the user-agent monospace family.
+        - `m-0` neutralizes the default `<pre>` margin so the
+          section's `p-5` is the only padding the user sees.
       */}
       <pre
         dir="auto"
-        className="font-sans text-base text-white/70 leading-relaxed whitespace-pre-wrap break-words m-0"
+        lang={lang || undefined}
+        className={bodyClass}
       >
         {body}
       </pre>

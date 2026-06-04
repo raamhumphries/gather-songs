@@ -9,10 +9,12 @@ import {
   SONG_TYPE_LABELS,
   READINESS_LABELS,
   CONTRACT_LABELS,
+  LYRICS_LANG_OPTIONS,
   localizeGenre,
   localizeSongType,
   localizeReadiness,
   localizeContractLabel,
+  localizeLyricsLang,
 } from '@/lib/constants'
 import { normalizeSunoEmbedInput } from '@/lib/utils'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
@@ -25,6 +27,11 @@ interface EditSongFormProps {
     title: string
     description?: string
     lyrics?: string
+    // v0.11.63 — BCP-47 language tag for the lyric body. Optional
+    // (NULL on the row → undefined on the form). Saved back to the
+    // DB via the `lyrics_lang` column, applied as `<pre lang={…}>`
+    // by SongLyrics so SR voices pronounce correctly.
+    lyrics_lang?: string
     song_type: SongType
     genre?: string
     readiness: ReadinessType
@@ -61,6 +68,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
     title: `${baseId}-title`,
     description: `${baseId}-description`,
     lyrics: `${baseId}-lyrics`,
+    lyricsLang: `${baseId}-lyrics-lang`,
+    lyricsLangHelp: `${baseId}-lyrics-lang-help`,
     songType: `${baseId}-song-type`,
     genre: `${baseId}-genre`,
     readiness: `${baseId}-readiness`,
@@ -90,9 +99,13 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       // because users may paste either a bare URL or a full <iframe ... src="..."> snippet.
       const sunoUrlTrimmed = (form.suno_url || '').trim() || null
       const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url || '') || null
+      // v0.11.63 — coerce empty-string lyrics_lang to NULL so the DB
+      // stores either a real BCP-47 tag or NULL (never the empty
+      // string). Matches the column CHECK in m017.
+      const lyricsLangNormalized = (form.lyrics_lang || '').trim() || null
 
       const { error: err } = await supabase.from('songs').update({
-        title: form.title, description: form.description, lyrics: form.lyrics, song_type: form.song_type,
+        title: form.title, description: form.description, lyrics: form.lyrics, lyrics_lang: lyricsLangNormalized, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
         youtube_url: form.youtube_url, spotify_url: form.spotify_url,
         suno_url: sunoUrlTrimmed, suno_embed_url: sunoEmbedNormalized,
@@ -166,6 +179,35 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
           className={`${inputClass} resize-none`}
           dir="rtl"
         />
+      </div>
+      {/*
+        Lyrics language picker — v0.11.63.
+
+        See UploadSongForm for the rationale comment. The Edit-side
+        equivalent: same options, same NULL coercion on save, value
+        prefilled from `initialSong.lyrics_lang` via `useState`.
+      */}
+      <div>
+        <label htmlFor={id.lyricsLang} className="block text-sm text-white/65 mb-1">
+          {t('edit.field_lyrics_lang')}
+        </label>
+        <select
+          id={id.lyricsLang}
+          value={form.lyrics_lang || ''}
+          onChange={(e) => set('lyrics_lang', e.target.value)}
+          aria-describedby={id.lyricsLangHelp}
+          className={inputClass}
+        >
+          <option value="">{t('edit.lyrics_lang_unspecified')}</option>
+          {LYRICS_LANG_OPTIONS.map((code) => (
+            <option key={code} value={code}>
+              {localizeLyricsLang(code, locale)}
+            </option>
+          ))}
+        </select>
+        <p id={id.lyricsLangHelp} className="text-xs text-white/65 mt-1">
+          {t('edit.lyrics_lang_help')}
+        </p>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
