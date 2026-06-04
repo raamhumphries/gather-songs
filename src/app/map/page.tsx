@@ -2,12 +2,20 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { MapPageClient } from '@/c/map/MapPageClient'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.map.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.map.title'),
+    description: t('meta.map.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/map',
+    locale,
+  })
 }
 
 // Type definition for the raw creators query result

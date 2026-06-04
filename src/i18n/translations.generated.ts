@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-04T14:40:17.728Z
-// Source size:     110484 bytes
-// Source SHA-256:  7a7a428f657f543a781c0947ef62d8e248947d286754125904f7b0e3767c68d3
+// Generated at:    2026-06-04T18:38:26.685Z
+// Source size:     118530 bytes
+// Source SHA-256:  2319324743736a1ce0f4dbabd7ea92a7ebff8b6a9531466d4fb1f742e0a57fd1
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1157,4 +1157,24 @@ meta.profile_view.fallback_title,פרופיל יוצר,Creator profile
 meta.profile_edit.title,עריכת פרופיל,Edit profile
 meta.notfound.title,דף לא נמצא,Page not found
 meta.root_default.title,Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית,Gather Songs — The Israeli Music Creators Platform
+meta.home.description,"פלטפורמה ישראלית ליוצרי מוזיקה — העלאת שירים מוגנת בזכויות יוצרים, חיפוש שותפי יצירה, מפת יוצרים בכל הארץ ושיתופי פעולה בין יוצרים, זמרים, מלחינים ומפיקים.","The Israeli platform for music creators — upload songs with copyright-protected metadata, find collaborators, browse the creator map, and connect with songwriters, singers, composers, and producers across the country."
+meta.songs.description,"גלו שירים מקוריים של יוצרים ישראליים — מילים בלבד, מנגינות בלבד ושירים מוגמרים. סננו לפי סגנון, מצב מוכנות, סוג חוזה ותגיות והאזינו ישירות באתר.","Discover original songs by Israeli creators — lyrics-only, melody-only, and finished tracks. Filter by genre, readiness, contract type, and tags, and listen directly in the browser."
+meta.songs_new.description,"העלו שיר חדש לפלטפורמה — קישור YouTube, Spotify, Suno או קובץ אודיו, יחד עם תיאור, מילים, סגנון, מצב מוכנות וסוג חוזה לשיתוף הפעולה.","Upload a new song to the platform — share a YouTube, Spotify, or Suno link or upload an audio file, together with a description, lyrics, genre, readiness, and a collaboration contract type."
+meta.songs_edit.description,"ערכו את פרטי השיר שלכם — כותרת, תיאור, מילים, סגנון, סוג חוזה ותגיות. תאריך ההעלאה והבעלות נשמרים ואינם ניתנים לעריכה.","Edit your song's details — title, description, lyrics, genre, contract type, and tags. Upload date and ownership are locked and cannot be changed."
+meta.song_detail.description,"האזינו לשיר באתר, קראו את המילים ואת תיאור היוצר, הוסיפו דירוג, שמרו במועדפים והשאירו תגובות והצעות לשיפור.","Listen to the song in-browser, read its lyrics and the creator's description, leave a rating, save to favorites, and share comments and improvement suggestions."
+meta.favs.description,"השירים שסימנתם בלב — כל מה ששמרתם לעצמכם במקום אחד, עם נגן מובנה ופרטי היוצר של כל שיר.","All the songs you've hearted — everything you've saved in one place, with an in-page player and creator details for each track."
+meta.mine.description,"כל השירים שהעליתם לפלטפורמה — סטטוסים, סוגי חוזה, מספרי הצעות ודירוגים. נהלו ועדכנו את היצירות שלכם ממקום אחד.","Every song you've uploaded to the platform — statuses, contract types, suggestion and rating counts. Manage and edit your catalog from one place."
+meta.dash.description,"האזור האישי שלכם — סטטיסטיקות שירים, התראות חדשות, הצעות שקיבלתם, דירוגים אחרונים וקיצורי דרך להעלאת שיר, עריכת פרופיל ומפת היוצרים.","Your personal hub — song stats, fresh notifications, suggestions you've received, recent ratings, and shortcuts to song upload, profile editing, and the creator map."
+meta.inbox.description,"הודעות פרטיות בינכם לבין יוצרים אחרים בפלטפורמה. שלחו וקבלו הודעות בזמן אמת ושמרו על תיעוד התכתבויות לפי שיר ושיתוף פעולה.","Private direct messages between you and other creators on the platform. Send and receive messages in real time and keep a per-song collaboration trail."
+meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוסס OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
+meta.net.description,"חפשו שותפי יצירה לפי תפקיד ומומחיות — זמרים, כותבי שירים, נגני סשן, מפיקים, מעבדים, צלמים ועוד. צפו בפרופילים מלאים ושלחו הודעה ישירה.","Find collaborators by role and expertise — vocalists, songwriters, session players, producers, arrangers, photographers and more. Browse full profiles and send a direct message."
+meta.write.description,"סביבת כתיבת שירים מקוונת — מקלדת ייעודית ליצירה, שמירה אוטומטית של טיוטות בדפדפן והעתקה מהירה לשיר חדש בעת השלמה.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
+meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
+meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
+meta.tos.description,"תנאי השימוש בפלטפורמת Gather Songs — זכויות וחובות המשתמשים, בעלות על תוכן יצירתי, סודיות והגבלות שימוש. מומלץ לקרוא לפני העלאת שיר.","The Gather Songs Terms of Use — user rights and obligations, creative ownership, privacy, and usage limits. Recommended reading before uploading a song."
+meta.deals.description,"מדריך לחמשת סוגי חוזי שיתוף הפעולה בפלטפורמה (A-E) — לכל סוג חוזה איזון זכויות שונה בין יוצר, מפיק, זמר, מלחין ונגנים. בחרו את החוזה הנכון לשיר.","A guide to the five collaboration contract types on the platform (A–E) — each contract balances rights differently between creator, producer, singer, composer, and instrumentalists. Pick the right one for your song."
+meta.profile_view.description,"פרופיל יוצר — שירים מקוריים, מומחיות מוזיקלית, מה הוא מחפש בשיתופי פעולה ואפשרות לשלוח הודעה ישירה. לחצו כדי לראות את הקטלוג המלא.","Creator profile — original songs, musical expertise, what they're looking for in collaborations, and a direct-message link. Click through to see the full catalog."
+meta.profile_edit.description,"ערכו את פרטי הפרופיל שלכם — שם תצוגה, ביוגרפיה, אווטאר, תגיות מומחיות, מה אתם מחפשים בשיתוף פעולה, מיקום במפה ופרטי קשר.","Edit your profile details — display name, bio, avatar, expertise tags, what you're looking for in a collaboration, map location, and contact info."
+meta.notfound.description,"העמוד שחיפשתם אינו קיים, הוסר, או שאין לכם הרשאת גישה אליו. חזרו לדף הראשי או חפשו במאגר השירים.","The page you're looking for doesn't exist, was removed, or isn't accessible to you. Go back to the home page or search the song catalog."
+meta.song_detail.private_description,שיר פרטי בפלטפורמת Gather Songs.,A private song on the Gather Songs platform.
 `

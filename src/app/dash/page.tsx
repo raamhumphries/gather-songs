@@ -11,15 +11,26 @@ import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 import type { Profile } from '@/t/database'
 
 // Per-route browser title — v0.11.59. The dashboard is gated; guests are
 // redirected via the page body. Metadata still resolves before the
 // redirect runs, so we set a title regardless — Next.js discards the
 // metadata when the response becomes a redirect anyway.
+//
+// v0.11.69 — SEO Foundation Phase 1. Canonical still emitted (it's correct
+// even for owner-only content: the URL identity is stable), but the
+// disallow in `robots.ts` keeps crawlers out of this private route.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.dash.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.dash.title'),
+    description: t('meta.dash.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/dash',
+    locale,
+  })
 }
 
 // ────────────────────────────────────────────────────────────

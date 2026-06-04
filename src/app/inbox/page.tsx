@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 
 interface InboxPageProps {
   // Next.js 15 — searchParams is a Promise that must be awaited.
@@ -11,9 +12,18 @@ interface InboxPageProps {
 }
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1. Canonical is `/inbox` (no query
+// string) — `?to=…` is conversation-targeting state, not a separate
+// indexable URL.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.inbox.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.inbox.title'),
+    description: t('meta.inbox.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/inbox',
+    locale,
+  })
 }
 
 export default async function MessagesPage({ searchParams }: InboxPageProps) {

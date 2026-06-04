@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { FileText, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -18,11 +19,19 @@ import { getServerT } from '@/i18n/serverT'
  * v0.11.59 — `meta.deals.title` is shorter than the visible H1
  * ("מדריך חוזי שיתוף פעולה") so the browser tab stays readable when
  * truncated. Document title intentionally differs from the H1.
+ *
+ * v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.deals.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.deals.title'),
+    description: t('meta.deals.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/deals',
+    locale,
+  })
 }
 
 export default async function ContractsPage() {

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 import type { Song } from '@/t/database'
 
 interface PageProps {
@@ -16,9 +17,21 @@ type SongEditData = Song & {
 
 // Per-route browser title — v0.11.59. Static "Edit song" label, not the
 // song's own title; the song title is shown in the H1 inside the page.
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.songs_edit.title') }
+//
+// v0.11.69 — SEO Foundation Phase 1. Canonical here is the dynamic
+// `/songs/${id}/edit`. The page is owner-only and robots.txt disallows
+// it, so this URL won't be indexed, but the canonical is still correct
+// (the URL identity is stable, just gated).
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.songs_edit.title'),
+    description: t('meta.songs_edit.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: `/songs/${id}/edit`,
+    locale,
+  })
 }
 
 export default async function EditSongPage({ params }: PageProps) {

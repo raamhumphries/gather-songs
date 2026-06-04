@@ -1,10 +1,18 @@
 import type { Metadata } from 'next'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.tos.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.tos.title'),
+    description: t('meta.tos.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/tos',
+    locale,
+  })
 }
 
 export default async function TermsPage() {

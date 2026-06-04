@@ -5,6 +5,7 @@ import { SongGrid, SongGridSkeleton } from '@/c/sng/SongGrid'
 import { SongFilters } from '@/c/sng/SongFilters'
 import { SongsPageClient } from '@/c/sng/SongsPageClient'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 import type { SongWithProfile } from '@/t/database'
 
 interface PageProps {
@@ -12,9 +13,22 @@ interface PageProps {
 }
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1.
+// Canonical IS `/songs` even when `?genre=rock&readiness=demo&q=foo`
+// is set — filter query strings produce visually-distinct pages but
+// they're not separately indexable identities. Letting Google index
+// each filter combination would dilute the page's SEO authority across
+// dozens of near-duplicate URLs. The canonical here points them all
+// back to the base `/songs`.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.songs.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.songs.title'),
+    description: t('meta.songs.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/songs',
+    locale,
+  })
 }
 
 async function getSongs(params: Record<string, string>): Promise<SongWithProfile[]> {

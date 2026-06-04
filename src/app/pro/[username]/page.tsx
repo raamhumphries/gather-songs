@@ -9,6 +9,8 @@ import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
 import { getServerT } from '@/i18n/serverT'
 import { localizeRole } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
+import { truncateDescription } from '@/lib/utils'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
@@ -26,21 +28,50 @@ interface PageProps {
  * function doesn't either. Private profile fields (email, phone) live
  * on the profile row but are gated by RLS at the field-select level —
  * the metadata query reads only the public-safe columns.
+ *
+ * v0.11.69 — SEO Foundation Phase 1:
+ *   - description: profile.bio when set, falls back to a localized
+ *     template that mentions the display_name and expertise count.
+ *   - canonical: `/pro/${username}` (relative, resolved against
+ *     metadataBase in the root layout).
+ *   - openGraph.type: 'profile'.
+ *   - openGraph.images: profile.avatar_url when set; otherwise the
+ *     root-layout default (`/og-default.png`) is inherited via
+ *     metadata merging. We don't force-set the default here because
+ *     that would lose the inheritance.
+ *
+ * The metadata query now reads `bio` and `avatar_url` too — three
+ * extra columns in an already-tiny SELECT, no extra round-trip.
  */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
   const supabase = await createClient()
 
   const { data } = await supabase
     .from('profiles')
-    .select('display_name, username')
+    .select('display_name, username, bio, avatar_url')
     .eq('username', username)
     .maybeSingle()
 
-  const profile = data as { display_name: string | null; username: string } | null
+  const profile = data as {
+    display_name: string | null
+    username: string
+    bio: string | null
+    avatar_url: string | null
+  } | null
+
+  const brand = t('meta.brand_suffix')
+
   if (!profile) {
-    return { title: t('meta.notfound.title') }
+    return buildPageMetadata({
+      title: t('meta.notfound.title'),
+      description: t('meta.notfound.description'),
+      brand,
+      canonical: null,
+      locale,
+      noindex: true,
+    })
   }
 
   const titleText =
@@ -48,7 +79,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     profile.username?.trim() ||
     t('meta.profile_view.fallback_title')
 
-  return { title: titleText }
+  // Prefer the user-authored bio; truncate to the SEO sweet spot. If
+  // empty, fall back to the generic "creator profile" description from
+  // the dictionary. We don't try to compose "bio + tags" here — bios
+  // already mention expertise in natural language, and the fallback
+  // copy is already tuned for a creator profile.
+  const rawDescription = profile.bio?.trim()
+  const description = rawDescription
+    ? truncateDescription(rawDescription, 160)
+    : t('meta.profile_view.description')
+
+  return buildPageMetadata({
+    title: titleText,
+    description,
+    brand,
+    canonical: `/pro/${profile.username}`,
+    locale,
+    ogType: 'profile',
+    // Inherit the root default OG image when the profile has no avatar
+    // (better than passing a tiny square avatar — `og-default.png` is
+    // a proper 1200×630 brand asset).
+    imageUrl: profile.avatar_url || undefined,
+    imageAlt: titleText,
+  })
 }
 
 // Type definition for the profile query result.

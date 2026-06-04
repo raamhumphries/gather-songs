@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -12,9 +13,20 @@ interface PageProps {
 // Per-route browser title — v0.11.59. Static "Edit profile" label,
 // not the user's display_name (the page is the editor; the H1 inside
 // the form names the user being edited).
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.profile_edit.title') }
+//
+// v0.11.69 — SEO Foundation Phase 1. Canonical reflects the dynamic
+// `/pro/${username}/edit`. The page is owner-only and robots.txt
+// disallows the pattern.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { username } = await params
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.profile_edit.title'),
+    description: t('meta.profile_edit.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: `/pro/${username}/edit`,
+    locale,
+  })
 }
 
 // Type definition for the profile query result

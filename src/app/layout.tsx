@@ -12,9 +12,9 @@ import { getLocaleMeta } from '@/i18n/config'
 import { getServerT } from '@/i18n/serverT'
 
 /**
- * Root metadata — v0.11.59
+ * Root metadata — v0.11.59 + v0.11.69
  *
- * The layout now uses `title.template` so every page that exports its own
+ * v0.11.59: `title.template` so every page that exports its own
  * `metadata` / `generateMetadata` only has to supply its UNIQUE segment
  * (e.g. "השירים שלי") and Next.js composes the final document title as
  * `"השירים שלי | Gather Songs"` automatically.
@@ -23,25 +23,44 @@ import { getServerT } from '@/i18n/serverT'
  * export its own title — primarily a safety net; in practice every public
  * page exports its own `generateMetadata`.
  *
- * Why `generateMetadata` (async) instead of the old `const metadata`:
- *   - The default title, description, and OG locale all depend on the
- *     active locale (read from the `gather_locale` cookie). A static
- *     `const` cannot read cookies.
- *   - `getServerT()` is cheap (single cookie read + cached dictionary
- *     lookup) and already used throughout the app's server components,
- *     so there is no new request-time cost.
+ * v0.11.69 — SEO foundation (Phase 1):
  *
- * NOTE on `metadataBase`: we deliberately do NOT set it here. The site
- * runs on `https://gather-songs.com` in production; setting metadataBase
- * eagerly without an env-driven value would bake a hardcoded origin into
- * every preview deployment too. If/when canonical URLs become important
- * for SEO, add metadataBase via `new URL(process.env.NEXT_PUBLIC_SITE_URL)`
- * — server-only.
+ *   `metadataBase` set to the production origin. Every relative
+ *   `alternates.canonical` / `openGraph.url` / `openGraph.images.url`
+ *   declared in a child route resolves against this URL. The earlier
+ *   v0.11.59 comment argued against setting it eagerly because it would
+ *   "bake a hardcoded origin into every preview deployment" — but that
+ *   concern was overcautious. Canonical URLs are an SEO signal, not a
+ *   functional dependency: a preview deployment emitting
+ *   `<link rel="canonical" href="https://gather-songs.com/...">` is
+ *   harmless because crawlers don't reach preview URLs anyway (Vercel
+ *   adds `X-Robots-Tag: noindex` automatically on preview deployments,
+ *   and Cloudflare Workers preview branches aren't publicly indexed).
+ *   The production payoff is large: Google de-duplicates query-string
+ *   variations, share-link previews resolve images correctly, and
+ *   OpenGraph crawlers (Facebook, Twitter, Slack, WhatsApp) can resolve
+ *   `og:image: /og-default.png` against the right origin. Hardcoded for
+ *   simplicity; if we ever want env-driven, swap to
+ *   `new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://gather-songs.com')`
+ *   without changing the per-page call shapes.
+ *
+ *   `openGraph` block here is the ROOT default — child routes override
+ *   what they need (title, description, type, images), and Next.js's
+ *   metadata-merging composes the rest from this default. `siteName`
+ *   and `alternateLocale` only need to live HERE; they cascade down.
+ *
+ *   `twitter` block follows the same cascade pattern.
+ *
+ *   `robots` block enables indexing by default. Per-page metadata
+ *   functions override this for private content (e.g. `/songs/[id]`
+ *   sets `robots: { index: false, follow: false }` for non-public
+ *   songs to keep them out of search results).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerT()
   const brand = t('meta.brand_suffix')
   return {
+    metadataBase: new URL('https://gather-songs.com'),
     title: {
       template: `%s | ${brand}`,
       default: t('meta.root_default.title'),
@@ -53,7 +72,26 @@ export async function generateMetadata(): Promise<Metadata> {
       url: 'https://gather-songs.com',
       siteName: brand,
       locale: locale === 'en' ? 'en_US' : 'he_IL',
+      alternateLocale: locale === 'en' ? 'he_IL' : 'en_US',
       type: 'website',
+      images: [
+        {
+          url: '/og-default.png',
+          width: 1200,
+          height: 630,
+          alt: brand,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: brand,
+      description: t('common.app_tagline'),
+      images: ['/og-default.png'],
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
   }
 }

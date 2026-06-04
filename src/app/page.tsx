@@ -18,10 +18,51 @@ import type { SongWithProfile } from '@/t/database'
 // the brand suffix if we used the plain template form. Using
 // `title.absolute` forces the final string verbatim and skips the
 // (non-applied) template.
+//
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
+// We deliberately DON'T use `buildPageMetadata` here because the root
+// page has special title handling (`title.absolute`). Every other
+// per-page metadata field still mirrors the helper's output shape so
+// that crawlers see the SAME set of meta tags on / as on any other
+// route — siteName, locale, alternateLocale, og:image fallback, and
+// twitter card type. The duplication here is intentional and load-
+// bearing: see the SEO helper's docstring for why openGraph/twitter
+// are NOT deep-merged across layouts.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
+  const brand = t('meta.brand_suffix')
+  const pageTitle = t('meta.home.title')
+  const description = t('meta.home.description')
+  const socialTitle = `${pageTitle} | ${brand}`
+  const ogLocale = locale === 'en' ? 'en_US' : 'he_IL'
+  const ogAlternateLocale = locale === 'en' ? 'he_IL' : 'en_US'
   return {
-    title: { absolute: `${t('meta.home.title')} | ${t('meta.brand_suffix')}` },
+    title: { absolute: socialTitle },
+    description,
+    alternates: { canonical: '/' },
+    openGraph: {
+      title: socialTitle,
+      description,
+      url: '/',
+      type: 'website',
+      siteName: brand,
+      locale: ogLocale,
+      alternateLocale: ogAlternateLocale,
+      images: [
+        {
+          url: '/og-default.png',
+          width: 1200,
+          height: 630,
+          alt: brand,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: socialTitle,
+      description,
+      images: ['/og-default.png'],
+    },
   }
 }
 

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 import type { SongWithProfile } from '@/t/database'
 
 type SavedSongRow = {
@@ -12,9 +13,16 @@ type SavedSongRow = {
 
 // Per-route browser title — v0.11.59. Guests are redirected by the body;
 // the title resolves but is discarded when the response becomes a redirect.
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.favs.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.favs.title'),
+    description: t('meta.favs.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/favs',
+    locale,
+  })
 }
 
 export default async function SavedPage() {

@@ -5,11 +5,19 @@ import { createClient } from '@/lib/sb/server'
 import { UploadSongForm } from '@/c/sng/UploadSongForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildPageMetadata } from '@/lib/seo'
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.songs_new.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.songs_new.title'),
+    description: t('meta.songs_new.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/songs/new',
+    locale,
+  })
 }
 
 export default async function UploadSongPage() {

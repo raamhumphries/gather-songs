@@ -1,11 +1,22 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 // Per-route browser title — v0.11.59. Distinct from the visible 404 H1.
+// v0.11.69 — SEO Foundation Phase 1.
+// 404 pages should NEVER be indexed (`noindex: true`) and don't emit a
+// canonical (the URL that triggered the 404 isn't a real identity).
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.notfound.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.notfound.title'),
+    description: t('meta.notfound.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: null,
+    locale,
+    noindex: true,
+  })
 }
 
 export default async function NotFound() {

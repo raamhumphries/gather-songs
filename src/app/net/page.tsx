@@ -7,15 +7,25 @@ import { createClient } from '@/lib/sb/server'
 import { PartnerFilters } from '@/c/net/PartnerFilters'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
 }
 
 // Per-route browser title — v0.11.59.
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
+// Canonical is `/net` (no query string) — `?expertise=…&looking=…` are
+// filter state, not separately indexable URLs.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.net.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.net.title'),
+    description: t('meta.net.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/net',
+    locale,
+  })
 }
 
 async function getCreators(params: Record<string, string>) {

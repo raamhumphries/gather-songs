@@ -341,6 +341,52 @@ export function truncate(str: string, length: number): string {
   return str.slice(0, length) + '...'
 }
 
+/**
+ * Word-boundary truncation for SEO meta descriptions (v0.11.69).
+ *
+ * The 150–160 character window is Google's documented sweet spot — long
+ * enough to convey context, short enough that the snippet isn't truncated
+ * mid-thought on the SERP. Hard-cutting at exactly 160 chars often slices
+ * a word in half ("...the studio collabor"), which reads as noise to both
+ * humans and ranking models. This helper finds the last whitespace before
+ * the limit and cuts there, appending a single `…` (U+2026 horizontal
+ * ellipsis — one character, not three dots) so the snippet ends cleanly.
+ *
+ * Behaviour:
+ *   - Empty / null-ish input → returns the input unchanged (caller's
+ *     responsibility to substitute a fallback before calling).
+ *   - Length ≤ maxLen → returns the string as-is, no ellipsis added.
+ *   - No whitespace before maxLen (single very long token) → hard cut at
+ *     maxLen, ellipsis appended. Better than returning a 400-char token.
+ *   - Trailing whitespace before the cut point → trimmed before the
+ *     ellipsis to avoid `word …` (space-ellipsis) artifacts.
+ *
+ * Why a separate helper from `truncate()` above:
+ *   - `truncate()` uses `...` (three ASCII dots), which renders as three
+ *     glyphs on most fonts and counts as 3 chars against any downstream
+ *     budget. SEO meta uses `…` (the typographic ellipsis), which renders
+ *     as one glyph and counts as 1 char.
+ *   - `truncate()` is word-blind. For SEO snippets that's a regression.
+ *   - Keeping `truncate()` unchanged preserves byte-identical behaviour
+ *     for its existing callers (tag overflow handling in song cards, etc.).
+ *
+ * Used by every `generateMetadata` that builds an `openGraph.description`
+ * or `twitter.description` from user-authored content (song descriptions,
+ * profile bios). Static UI strings come from the dictionary and are
+ * already pre-sized to the target window — no truncation needed.
+ */
+export function truncateDescription(text: string, maxLen: number = 160): string {
+  if (!text) return text
+  if (text.length <= maxLen) return text
+  const slice = text.slice(0, maxLen)
+  const lastSpace = slice.lastIndexOf(' ')
+  // If there's no whitespace at all in the window, just hard-cut.
+  // This is rare (URLs in descriptions, single very long tokens) but
+  // returning the entire string would defeat the truncation budget.
+  const cutAt = lastSpace > 0 ? lastSpace : maxLen
+  return slice.slice(0, cutAt).trimEnd() + '…'
+}
+
 export function generateStoragePath(userId: string, songId: string, fileName: string): string {
   const sanitized = fileName.replace(/[^a-zA-Z0-9._-]/g, '_')
   return `${userId}/${songId}/${Date.now()}_${sanitized}`

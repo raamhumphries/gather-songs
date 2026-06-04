@@ -2,13 +2,26 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Music2, Users, Map, FileText, Heart } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 // Per-route browser title — v0.11.59. The visible H1 is the brand
 // wordmark "Gather Songs"; the document title uses `meta.about.title`
 // so the tab reads "אודות | Gather Songs" (he) / "About | Gather Songs" (en).
+//
+// v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter
+// composed via the shared `buildPageMetadata()` helper. The root layout
+// supplies `metadataBase`, default OG image, siteName, locale, and the
+// default `robots: index/follow` directive — only per-page overrides
+// live here.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.about.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.about.title'),
+    description: t('meta.about.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/about',
+    locale,
+  })
 }
 
 export default async function AboutPage() {

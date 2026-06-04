@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Mail, MessageCircle, FileText, HelpCircle, Shield } from 'lucide-react'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
+import { buildPageMetadata } from '@/lib/seo'
 
 /**
  * /contact — dedicated Contact page.
@@ -10,13 +11,20 @@ import { getServerT } from '@/i18n/serverT'
  * v0.11.56 — strings routed through the i18n dictionary. Email address
  * stays hardcoded (it's a proper noun / contact endpoint, not a UI label).
  * v0.11.59 — added `generateMetadata` for a unique <title>.
+ * v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
  */
 
 const CONTACT_EMAIL = 'raamhumphries@gmail.com'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerT()
-  return { title: t('meta.contact.title') }
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.contact.title'),
+    description: t('meta.contact.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/contact',
+    locale,
+  })
 }
 
 export default async function ContactPage() {

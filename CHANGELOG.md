@@ -1,5 +1,224 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.68 | Project: gather-songs.com
+> Current version: 0.11.69 | Project: gather-songs.com
+
+---
+
+## [0.11.69] — 2026-06-04 — SEO Foundation Phase 1: descriptions + canonicals + OpenGraph/Twitter cards + robots.txt
+
+### 🎯 Why this release
+
+The SEO audit has been deferred for three releases (carried into v0.11.67's `🔮 Identified but deferred`, v0.11.68's `🔮 Identified but deferred`, and the v0.11.69 brief). The app targets Israeli users searching in Hebrew via Google; without proper SEO meta, share-link previews, and an indexable URL canonical, the platform's discoverability lags behind its product quality.
+
+v0.11.59 closed half the story — every route exports its own `generateMetadata` with a unique `<title>` per route. This release closes the other half:
+
+1. **Per-route descriptions** — `<meta name="description">` for every page, 150–160 chars (Google's snippet sweet spot), Hebrew + English. Dynamic routes (`/songs/[id]`, `/pro/[username]`) use user content (song description, profile bio) truncated on word boundaries; missing content falls back to generic copy from the dictionary.
+
+2. **Canonical URLs + `metadataBase`** — `metadataBase: new URL('https://gather-songs.com')` in the root layout, `alternates.canonical` on every route. Query-string-driven filters (`/songs?genre=rock&readiness=demo`) canonicalize back to `/songs` so Google deduplicates filter variants.
+
+3. **OpenGraph + Twitter Cards** — full social-preview meta on every route. Songs get `og:type: 'music.song'`, profiles get `og:type: 'profile'`, all others get `'website'`. Per-content images (song cover, profile avatar) override the default `/og-default.png` fallback.
+
+4. **`robots.txt` via `src/app/robots.ts`** — auth-gated routes (`/inbox`, `/dash`, `/mine`, `/favs`, `/write`, write/edit paths) excluded from crawl budget; public surface (`/songs`, `/songs/[id]`, `/pro/[username]`, `/map`, `/net`, etc.) explicitly allowed.
+
+### 🧹 What changed
+
+#### 1) Root layout — `metadataBase` + default `openGraph`/`twitter` blocks
+
+`src/app/layout.tsx`:
+```diff
+ export async function generateMetadata(): Promise<Metadata> {
+   const { t, locale } = await getServerT()
+   const brand = t('meta.brand_suffix')
+   return {
++    metadataBase: new URL('https://gather-songs.com'),
+     title: {
+       template: `%s | ${brand}`,
+       default: t('meta.root_default.title'),
+     },
+     description: t('home.hero_subtitle'),
+     openGraph: {
+       title: brand,
+       description: t('common.app_tagline'),
+       url: 'https://gather-songs.com',
+       siteName: brand,
+       locale: locale === 'en' ? 'en_US' : 'he_IL',
++      alternateLocale: locale === 'en' ? 'he_IL' : 'en_US',
+       type: 'website',
++      images: [{ url: '/og-default.png', width: 1200, height: 630, alt: brand }],
+     },
++    twitter: {
++      card: 'summary_large_image',
++      title: brand,
++      description: t('common.app_tagline'),
++      images: ['/og-default.png'],
++    },
++    robots: { index: true, follow: true },
+   }
+ }
+```
+
+`metadataBase` rationale: the earlier v0.11.59 comment argued against setting it eagerly because it would "bake a hardcoded origin into every preview deployment". That concern was overcautious — canonical URLs are an SEO signal, not a functional dependency. Preview deployments emitting `<link rel="canonical" href="https://gather-songs.com/...">` are harmless because crawlers don't reach preview URLs anyway (Vercel adds `X-Robots-Tag: noindex` automatically on preview deployments). The production payoff is large: Google deduplicates query-string variations, and OG crawlers (Facebook, Twitter, Slack, WhatsApp) can resolve `og:image: /og-default.png` against the right origin.
+
+#### 2) Shared `buildPageMetadata()` helper
+
+New file `src/lib/seo.ts` exports a single function that 19 routes call. The helper centralizes the `<page> | <brand>` title shape used by `og:title`/`twitter:title` (Next.js's `title.template` does NOT apply to og:/twitter: meta — see helper docstring), the default `/og-default.png` fallback, `og:locale`/`og:locale:alternate` derivation from the active locale, and the `noindex` override.
+
+**Root-cause discovery during integration**: Next.js does NOT deep-merge `openGraph` / `twitter` across layouts — they are REPLACED, not merged. The brief assumed `siteName`, `locale`, and the default image set in the root layout would cascade into child pages; live-HTTP probing showed they don't (only `title`, `description`, and `robots` are shallow-merged). The helper now re-emits every "default" field on every page so the final rendered tags carry the full set. Documented as **§0.11.69-A** in the Root-Cause Log.
+
+`PageMetadataInput`:
+```ts
+export interface PageMetadataInput {
+  title: string                              // unique segment; brand suffix composed inside
+  description: string                        // ≤160 chars; caller truncates user content first
+  brand: string                              // from t('meta.brand_suffix')
+  canonical: string | null                   // null for 404/callback routes
+  locale: LocaleCode                         // required; drives og:locale + og:locale:alternate
+  ogType?: 'website' | 'music.song' | 'profile' | 'article'
+  imageUrl?: string | null                   // per-content; defaults to /og-default.png
+  imageAlt?: string
+  noindex?: boolean                          // private/owner-only content
+}
+```
+
+#### 3) `truncateDescription()` helper in `src/lib/utils.ts`
+
+```ts
+export function truncateDescription(text: string, maxLen: number = 160): string {
+  if (!text) return text
+  if (text.length <= maxLen) return text
+  const slice = text.slice(0, maxLen)
+  const lastSpace = slice.lastIndexOf(' ')
+  const cutAt = lastSpace > 0 ? lastSpace : maxLen
+  return slice.slice(0, cutAt).trimEnd() + '…'
+}
+```
+
+Separate from the existing `truncate()` (which uses three ASCII dots) because SEO meta uses the typographic ellipsis `…` (one glyph, one char). Word-boundary cut avoids the "...the studio collabor" mid-word slice that hard-cutting at exactly maxLen produces.
+
+#### 4) Per-route metadata wiring
+
+All 19 routes (15 static + 4 dynamic + /not-found) updated. Dynamic routes use user content where available with a fallback:
+
+- `/songs/[id]` → `song.description` (truncated), falls back to `meta.song_detail.description` for public songs, `meta.song_detail.private_description` for the owner's view of a private song. `og:type: 'music.song'`. `imageUrl: song.cover_url` when set.
+- `/songs/[id]/edit` → static `meta.songs_edit.description` (the page is owner-only; description is mostly for the owner's own browser history).
+- `/pro/[username]` → `profile.bio` (truncated), falls back to `meta.profile_view.description`. `og:type: 'profile'`. `imageUrl: profile.avatar_url` when set.
+- `/pro/[username]/edit` → static `meta.profile_edit.description`.
+
+**Privacy gate** on `/songs/[id]`: a private song (`is_public=false`) hit by a non-owner returns the generic 404 metadata (title + description) AND `noindex: true` — never leaks the song title or description via meta tags. The owner's view of a private song still gets the real title (for browser history continuity) but ALSO `noindex` so search engines don't try to surface the URL.
+
+#### 5) `/` (home page) — special case
+
+Stays inline (does NOT call `buildPageMetadata`) because the root segment needs `title.absolute` per the v0.11.59 root-cause discovery (`title.template` doesn't apply to the same-segment page). Every other field (siteName, locale, alternateLocale, default image, twitter card type) mirrors the helper's output shape so the rendered tag set is identical on `/` to every other route. The duplication is intentional and load-bearing.
+
+#### 6) `src/app/robots.ts` (new file)
+
+```ts
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: [{
+      userAgent: '*',
+      allow: '/',
+      disallow: [
+        '/inbox', '/dash', '/mine', '/favs', '/write',
+        '/songs/new', '/songs/*/edit', '/pro/*/edit', '/auth/callback',
+      ],
+    }],
+    sitemap: 'https://gather-songs.com/sitemap.xml',
+  }
+}
+```
+
+Next.js File Conventions: the file's existence under `src/app/robots.ts` IS the wiring; the default export is invoked at build time and emits `/robots.txt`. Confirmed via `curl http://localhost:3000/robots.txt`: returns the expected User-Agent + Allow + Disallow + Sitemap lines.
+
+**Sitemap reference is forward-looking** — `sitemap.xml` itself is v0.11.70's scope. Google will receive a 404 on the URL until that ships; this is harmless (robots.txt sitemap directives are advisory).
+
+#### 7) `meta.*` namespace — 20 new CSV rows
+
+| Key | Notes |
+|---|---|
+| `meta.home.description` | Generic platform pitch — what the site IS. |
+| `meta.songs.description` | List page; mentions song types + filter axes. |
+| `meta.songs_new.description` | Upload flow; mentions all three URL providers + audio file. |
+| `meta.songs_edit.description` | Edit flow; mentions field set + the locked fields. |
+| `meta.song_detail.description` | Generic song-detail fallback when `song.description` is empty. |
+| `meta.song_detail.private_description` | Owner's view of a private song. Generic — does NOT leak title. |
+| `meta.favs.description` | Saved songs landing. |
+| `meta.mine.description` | Owner's song list. |
+| `meta.dash.description` | Personal hub — covers stats + notifications + quick-action shortcuts. |
+| `meta.inbox.description` | Direct messages. |
+| `meta.map.description` | Creator map; mentions Israeli scope + OpenStreetMap attribution. |
+| `meta.net.description` | Partner search; mentions all major roles. |
+| `meta.write.description` | Songwriting workspace; mentions local-only drafts. |
+| `meta.about.description` | Brand description; rights-protection messaging. |
+| `meta.contact.description` | Contact endpoints. |
+| `meta.tos.description` | Terms of Use summary. |
+| `meta.deals.description` | Contracts guide A–E. |
+| `meta.profile_view.description` | Generic creator-profile fallback when `profile.bio` is empty. |
+| `meta.profile_edit.description` | Profile editor. |
+| `meta.notfound.description` | 404 explainer + back-to-home prompt. |
+
+**CSV grew 1143 → 1163 rows** (+20). Generated bundle: 89,608 → ~95,758 bytes. The CSV format required wrapping descriptions in `"…"` because Hebrew descriptions contain commas — the parser splits on bare commas outside quotes.
+
+### 📊 Verified
+
+- `npx tsc --noEmit` clean
+- `npx next build` clean — 19 pages + 2 internal routes (auth/callback + robots.txt). `/robots.txt` listed as `○ (Static)` — prerendered at build time, no per-request cost.
+- Audit greps `useRef<T>()` / `useState(() =>` / `console.log` all zero
+- Live HTTP smoke test against `next start`:
+  - `curl /robots.txt` returns the expected `User-Agent / Allow / Disallow / Sitemap` lines
+  - Every tested page (`/`, `/about`, `/songs`, `/map`, 404 routes) returns the full set of `<meta name="description">`, `<link rel="canonical">`, `og:title/description/url/type/site_name/locale/locale:alternate/image/image:width/image:height/image:alt`, and `twitter:card/title/description/image` tags.
+  - 404 pages emit `<meta name="robots" content="noindex">` and NO canonical (correct — the URL isn't an identity).
+  - `<meta property="og:image">` resolves to absolute `https://gather-songs.com/og-default.png` via `metadataBase`.
+  - Non-existent song/profile UUID hits the generic 404 metadata, not the song/profile-specific metadata — correct privacy/leakage shape.
+
+### 📦 Bundle deltas
+
+- New file `src/lib/seo.ts` (179 lines, server-only — not in any client bundle).
+- New file `src/app/robots.ts` (~50 lines, server-only).
+- New helper `truncateDescription()` in `src/lib/utils.ts` — used only by server components, tree-shaken from client bundles.
+- Per-page client bundles ALL unchanged (±0–10B noise). The metadata layer is server-side.
+- `/robots.txt` route registered (135 B base, served as static asset).
+
+### 🔮 Identified but deferred (v0.11.70+)
+
+- **Phase 2 — `sitemap.xml`** (v0.11.70 brief): `src/app/sitemap.ts` File Convention emitting dynamic sitemap of public songs + profiles. The `robots.ts` already references the sitemap URL — Google will see it as soon as v0.11.70 ships.
+- **Phase 3 — Structured data (JSON-LD)** (v0.11.71): `MusicRecording` on `/songs/[id]`, `Person` on `/pro/[username]`, `WebSite` + `Organization` on `/`. New helper component `<JsonLd>` for the `<script type="application/ld+json">` injection.
+- **Phase 4 — `hreflang`** (v0.11.72, conditional): requires URL-based language selection (currently cookie-based). Architectural decision required before scoping.
+- **Per-song dynamic OG images** (v0.11.73+): `src/app/songs/[id]/opengraph-image.tsx` via `next/og` `ImageResponse`. Needs Hebrew font + Workers/OpenNext compatibility check.
+- **`/og-default.png` asset** (post-release task — see INSTALL_GUIDE): 1200×630 brand image. The meta tags reference the path; the asset must be uploaded to `public/og-default.png` before deploy.
+
+### 🛠️ Manual op required (operator)
+
+**1. Upload `public/og-default.png`** before deploying to production:
+- 1200×630 px
+- Brand wordmark + "פלטפורמת יוצרי המוזיקה הישראלית" (or English equivalent) on dark background per the design system
+- File path: `public/og-default.png` in the repo root
+- The meta tags will reference it as `https://gather-songs.com/og-default.png` (resolved against `metadataBase`)
+
+Until uploaded, share-link cards on Facebook / WhatsApp / Slack / Twitter will render without an image (the `og:image` URL returns 404). This is harmless — the share card still shows title + description.
+
+**2. (Optional) Verify in production** by viewing-source on a deployed page and looking for the full set of meta tags. Use a tool like `https://opengraph.xyz/` or `https://cards-dev.twitter.com/validator` to preview the social cards.
+
+No DB migration. No env var change. No storage policy change. No new dependency. No RLS change. Pull, `npm install`, `npm run build`.
+
+### 📝 Conventions log
+
+This release adds `src/lib/seo.ts` to the convention list (see `.ai-context.md` convention #15). When adding a new route, the per-route metadata pattern is now:
+
+```ts
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getServerT()
+  return buildPageMetadata({
+    title: t('meta.<route>.title'),
+    description: t('meta.<route>.description'),
+    brand: t('meta.brand_suffix'),
+    canonical: '/<route>',
+    locale,
+    // ogType, imageUrl, imageAlt, noindex — optional
+  })
+}
+```
+
+The home page `/` is the only route that does NOT use the helper (because of `title.absolute`).
 
 ---
 

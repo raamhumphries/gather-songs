@@ -23,7 +23,8 @@ import {
   localizeContractLabel,
   localizeGenre,
 } from '@/lib/constants'
-import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL } from '@/lib/utils'
+import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL, truncateDescription } from '@/lib/utils'
+import { buildPageMetadata } from '@/lib/seo'
 import type { SongWithDetails } from '@/t/database'
 
 interface PageProps {
@@ -45,33 +46,99 @@ interface PageProps {
  * Cheap. If we ever want to dedupe with the page's own `getSong()`,
  * wrap that helper in React's `cache()` — for now the small query is
  * fine and keeps the metadata function self-contained.
+ *
+ * v0.11.69 — SEO Foundation Phase 1:
+ *   - description: song.description when set; falls back to a
+ *     localized template referencing the song title. Truncated to the
+ *     160-char SEO window via `truncateDescription()`.
+ *   - canonical: `/songs/${id}` (relative, resolved against
+ *     metadataBase in the root layout).
+ *   - openGraph.type: 'music.song' (proper OG type for music tracks).
+ *   - openGraph.images: song.cover_url when set; otherwise inherit
+ *     the root default (`/og-default.png`).
+ *   - Privacy: a private song (`is_public=false`) viewable only by its
+ *     owner gets `noindex` AND a generic description, so a stray
+ *     external crawler that somehow reaches the URL won't see the
+ *     song's actual content in search results. (The page body itself
+ *     also notFound()'s for non-owners.)
+ *
+ * Metadata query now reads `description`, `cover_url`, `id` too —
+ * still one tiny SELECT, no joins.
  */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
   const supabase = await createClient()
 
   const { data } = await supabase
     .from('songs')
-    .select('title, is_public, owner_id')
+    .select('id, title, description, cover_url, is_public, owner_id')
     .eq('id', id)
     .maybeSingle()
 
-  const song = data as { title: string | null; is_public: boolean; owner_id: string } | null
+  const song = data as {
+    id: string
+    title: string | null
+    description: string | null
+    cover_url: string | null
+    is_public: boolean
+    owner_id: string
+  } | null
+
+  const brand = t('meta.brand_suffix')
+
   if (!song) {
-    return { title: t('meta.notfound.title') }
+    return buildPageMetadata({
+      title: t('meta.notfound.title'),
+      description: t('meta.notfound.description'),
+      brand,
+      canonical: null,
+      locale,
+      noindex: true,
+    })
   }
 
   // Mirror the page's privacy check — don't leak titles of private songs
   // to anyone but the owner.
-  if (!song.is_public) {
+  const isPrivate = !song.is_public
+  if (isPrivate) {
     const { data: { user } } = await supabase.auth.getUser()
     if (song.owner_id !== user?.id) {
-      return { title: t('meta.notfound.title') }
+      // Generic 404-style metadata for non-owners; also noindex so
+      // crawlers don't try to surface the URL.
+      return buildPageMetadata({
+        title: t('meta.notfound.title'),
+        description: t('meta.notfound.description'),
+        brand,
+        canonical: null,
+        locale,
+        noindex: true,
+      })
     }
   }
 
-  return { title: song.title?.trim() || t('meta.song_detail.fallback_title') }
+  const titleText = song.title?.trim() || t('meta.song_detail.fallback_title')
+  const rawDescription = song.description?.trim()
+  const description = rawDescription
+    ? truncateDescription(rawDescription, 160)
+    : isPrivate
+      ? t('meta.song_detail.private_description')
+      : t('meta.song_detail.description')
+
+  return buildPageMetadata({
+    title: titleText,
+    description,
+    brand,
+    canonical: `/songs/${song.id}`,
+    locale,
+    ogType: 'music.song',
+    imageUrl: song.cover_url || undefined,
+    imageAlt: titleText,
+    // A private song the OWNER sees still gets noindex — the owner can
+    // see it, but search engines shouldn't surface it. Public songs
+    // inherit the root default (index: true, follow: true).
+    noindex: isPrivate,
+  })
 }
 
 async function getSong(id: string): Promise<SongWithDetails | null> {
