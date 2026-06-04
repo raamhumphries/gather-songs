@@ -18,10 +18,28 @@
  * is missing (so legacy `action="לדרג שיר"` strings still render). The
  * banner/inline copy itself routes through the i18n dictionary
  * (`guest.banner_message`, `guest.inline_label`, etc.).
+ *
+ * v0.11.68 — closes the remaining tail of v0.11.67's "Identified but
+ * deferred" item ("client-side `auth=login` links that currently emit
+ * legacy single-word reasons … e.g. SongCard.tsx, SongSuggestions.tsx").
+ * The CHANGELOG used "e.g." — SongCard and SongSuggestions were the named
+ * examples, but the broader anti-pattern lived here in GuestPrompt's bare
+ * `/?auth=login` and `/?auth=register` links. Per the project's
+ * cross-cutting audit rule (fix every occurrence, not just the file the
+ * error message named), GuestPrompt now accepts an optional `reason` prop:
+ * when supplied, the login + register URLs append `&reason=<reason>` and a
+ * sanitised `&returnTo=<current path>`. When omitted, the URLs stay bare
+ * (back-compat for any legacy caller not yet updated). Per the project's
+ * legacy-vs-hyphenated convention, `reason` is a single-word legacy reason
+ * (must match a `case` in AuthModalTrigger.mapAuthReason) — GuestPrompt is
+ * a client component, so it uses the legacy single-word reasons rather
+ * than the hyphenated `AuthRedirectReason` union reserved for server-
+ * component `buildAuthRedirectUrl()` redirects.
  */
 
 import { Lock, LogIn, UserPlus } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useTranslation } from '@/i18n/I18nProvider'
 
 interface GuestPromptProps {
@@ -38,6 +56,15 @@ interface GuestPromptProps {
   className?: string
   /** Optional icon override */
   icon?: React.ReactNode
+  /** v0.11.68 — Optional legacy single-word reason appended to the auth
+   *  URL as `&reason=<reason>` so the modal can show context-appropriate
+   *  copy. Must match a `case` in `AuthModalTrigger.mapAuthReason()`
+   *  (legacy section, NOT the hyphenated `AuthRedirectReason` union which
+   *  is reserved for server-component redirects). Examples:
+   *  `'rate'`, `'save'`, `'suggest'`, `'download'`, `'review'`, `'map'`,
+   *  `'listen_personal'`. When omitted, the URLs stay bare (the modal
+   *  opens without an info banner — back-compat behaviour). */
+  reason?: string
 }
 
 export function GuestPrompt({
@@ -45,8 +72,11 @@ export function GuestPrompt({
   variant = 'inline',
   className = '',
   icon,
+  reason,
 }: GuestPromptProps) {
   const { t } = useTranslation()
+  const pathname = usePathname()
+
   // Resolve `action` through the dictionary. If `action` IS a key
   // (`guest.action.rate_song`), t() returns the translation. If it's a
   // legacy literal (`לדרג שיר`), t() returns the same string (the lookup
@@ -61,6 +91,20 @@ export function GuestPrompt({
   // future ICU MessageFormat migration would still work the same way.
   const interpolate = (template: string) =>
     template.replace('{action}', resolvedAction)
+
+  // v0.11.68 — build the auth URLs with reason + returnTo when reason is
+  // supplied; otherwise fall back to the bare URLs the component used in
+  // v0.11.56–v0.11.67. `returnTo` uses the open-redirect sanitisation
+  // pattern established in v0.11.67 (must start with `/`, must not start
+  // with `//`) — defence in depth alongside `AuthModalTrigger`'s own
+  // `sanitizeReturnTo()` and `AuthModal.navigateAfterLogin()`'s re-check.
+  const safeReturnTo = pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/'
+  const loginHref = reason
+    ? `/?auth=login&reason=${encodeURIComponent(reason)}&returnTo=${encodeURIComponent(safeReturnTo)}`
+    : '/?auth=login'
+  const registerHref = reason
+    ? `/?auth=register&reason=${encodeURIComponent(reason)}&returnTo=${encodeURIComponent(safeReturnTo)}`
+    : '/?auth=register'
 
   if (variant === 'banner') {
     return (
@@ -79,14 +123,14 @@ export function GuestPrompt({
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
               <Link
-                href="/?auth=login"
+                href={loginHref}
                 className="btn-cyan inline-flex items-center gap-1.5 text-sm py-2 px-3"
               >
                 <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('guest.btn_login')}
               </Link>
               <Link
-                href="/?auth=register"
+                href={registerHref}
                 className="btn-ghost inline-flex items-center gap-1.5 text-sm py-2 px-3"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -104,7 +148,7 @@ export function GuestPrompt({
   const inlineTitle = interpolate(t('guest.inline_title'))
   return (
     <Link
-      href="/?auth=login"
+      href={loginHref}
       className={`inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-cyan-300 transition-colors ${className}`}
       title={inlineTitle}
       aria-label={inlineLabel}

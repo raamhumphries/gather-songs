@@ -44,7 +44,24 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
     e.stopPropagation()
 
     if (!currentUserId) {
-      window.location.href = '/?auth=login'
+      // v0.11.68 — was a bare `/?auth=login` until v0.11.67's
+      // "Identified but deferred" list flagged it. Now passes the
+      // legacy single-word `reason=save` (already translated as
+      // `auth.reason.save` in the CSV and mapped in
+      // AuthModalTrigger.mapAuthReason — no new translation needed)
+      // and an internal-only `returnTo` so a successful sign-in
+      // returns the user to exactly the page they were browsing.
+      // `buildAuthRedirectUrl` is not used here because its type
+      // signature is the hyphenated `AuthRedirectReason` union
+      // (reserved for server-component redirects). Client-side
+      // callers use legacy single-word reasons by convention.
+      const currentPath = window.location.pathname + window.location.search
+      const safeReturnTo = currentPath.startsWith('/') && !currentPath.startsWith('//') ? currentPath : '/'
+      const params = new URLSearchParams()
+      params.set('auth', 'login')
+      params.set('reason', 'save')
+      params.set('returnTo', safeReturnTo)
+      window.location.href = `/?${params.toString()}`
       return
     }
     if (savingInProgress) return

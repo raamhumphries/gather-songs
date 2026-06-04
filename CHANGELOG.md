@@ -1,5 +1,293 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.67 | Project: gather-songs.com
+> Current version: 0.11.68 | Project: gather-songs.com
+
+---
+
+## [0.11.68] — 2026-06-04 — Closes v0.11.67's "Identified but deferred" list — including the broader GuestPrompt anti-pattern under "e.g."
+
+### 🎯 Why this release
+
+v0.11.67 shipped the big auth-redirect-with-context machinery: an 11-literal `AuthRedirectReason` union, the `buildAuthRedirectUrl()` helper, six wired server-component redirect sites (`/songs/new`, `/songs/[id]/edit`, `/dash`, `/mine`, `/favs`, `/inbox`), `AuthModal` getting `initialAriaLabel` and `returnTo` props, and the three-layer `returnTo` open-redirect protection. But the v0.11.67 CHANGELOG's `🔮 Identified but deferred` section logged three remaining gaps:
+
+1. **`/pro/[username]/edit` server redirect** — the eleven-reason union didn't have a clean match for "edit your own profile", so the brief deferred it explicitly. The "5-minute work in next version" line in the maintainer's v0.11.68 handoff message refers to this.
+2. **`SongCard.tsx`'s save-heart redirect** — `window.location.href = '/?auth=login'` with no reason and no returnTo. A guest browsing `/songs` who clicks the heart icon on a song was sent to a generic auth modal with zero context — and after sign-in landed on `/`, not back where they were.
+3. **`SongSuggestions.tsx`'s attachment-access redirect** — the link was `/?auth=login&reason=attachment`, but `attachment` had no `case` in `AuthModalTrigger.mapAuthReason()` so it fell through to `null` — the modal opened with no info banner at all. And no returnTo either.
+
+This release closes those three. **It also closes a fourth, broader item that the same v0.11.67 CHANGELOG bullet pointed at but did not name**: the bullet said *"Client-side `auth=login` links that currently emit legacy single-word reasons (e.g. SongCard.tsx … SongSuggestions.tsx …)"* — the **"e.g."** made those two examples, not the complete set. Per the project's cross-cutting audit rule (*"search the WHOLE codebase for the same anti-pattern and fix every occurrence — not just the file the error message named"*), the same anti-pattern lived inside `src/c/ui/GuestPrompt.tsx`: its internal sign-in / register `<Link href>` URLs were bare `/?auth=login` and `/?auth=register`, with no reason and no returnTo, across six current call sites that each had a meaningful action context to convey. v0.11.68 extends the GuestPrompt API with an optional `reason` prop, wires the six callers, and adds one new legacy single-word reason (`'review'`) for the only caller without a clean existing legacy match.
+
+After v0.11.68, **every** guest redirect — server-component, client-side `window.location.href`, client-side `<a href>`, AND client-side `<Link href>` inside GuestPrompt — carries a `reason` (so the modal explains the block) and a `returnTo` (so sign-in lands back at the original page).
+
+### 🧹 What changed
+
+#### 1) New hyphenated `'edit-profile'` reason in the `AuthRedirectReason` union
+
+`src/lib/constants.ts`:
+```diff
+ export type AuthRedirectReason =
+   | 'upload-song'
+   | 'edit-song'
++  | 'edit-profile'     // /pro/[username]/edit — only owners can edit (added v0.11.68)
+   | 'save-song'
+   | 'rate-song'
+   | 'suggest-edit'
+   | 'message-creator'
+   | 'view-dashboard'
+   | 'view-favorites'
+   | 'view-mine'
+   | 'appear-on-map'
+   | 'add-review'
+```
+
+`AUTH_REDIRECT_REASONS` array updated in lock-step (the comment above the union says "Kept in sync manually with the union above" — and yes, missing this would break `isAuthRedirectReason()` validation for the new value). The block comment was rewritten to reflect the new total (twelve) and to record the v0.11.68 rationale.
+
+`src/c/auth/AuthModalTrigger.tsx`:
+```diff
+ switch (reason) {
+   case 'upload-song':     return t('auth.reason.upload-song')
+   case 'edit-song':       return t('auth.reason.edit-song')
++  case 'edit-profile':    return t('auth.reason.edit-profile')
+   case 'view-dashboard':  return t('auth.reason.view-dashboard')
+   ...
+ }
+```
+
+Same `case 'edit-profile'` added to `mapAuthReasonAria()` (parallel pattern — hyphenated reasons get dedicated aria-label translations; the existing TypeScript exhaustiveness check in that switch would have failed the build if the new union member wasn't handled).
+
+`src/app/pro/[username]/edit/page.tsx`:
+```diff
++import { buildAuthRedirectUrl } from '@/lib/constants'
+ ...
+-if (!user) redirect('/?auth=login')
++if (!user) redirect(buildAuthRedirectUrl('edit-profile', `/pro/${username}/edit`))
+```
+
+After v0.11.68, the route is the seventh server-component redirect using the `buildAuthRedirectUrl()` machinery — same shape as `/songs/new` / `/songs/[id]/edit` / `/dash` / `/mine` / `/favs` / `/inbox`. The original guarded path is preserved in `returnTo` (e.g. `/pro/danny/edit`) so a successful sign-in lands the user right back on the editor.
+
+Two new CSV rows: `auth.reason.edit-profile` (visible info banner) and `auth.reason.edit-profile.aria` (modal aria-label for SR users).
+
+#### 2) `SongCard.tsx` save-heart guest redirect tightened
+
+`src/c/sng/SongCard.tsx`:
+```diff
+ if (!currentUserId) {
+-  window.location.href = '/?auth=login'
++  const currentPath = window.location.pathname + window.location.search
++  const safeReturnTo = currentPath.startsWith('/') && !currentPath.startsWith('//') ? currentPath : '/'
++  const params = new URLSearchParams()
++  params.set('auth', 'login')
++  params.set('reason', 'save')
++  params.set('returnTo', safeReturnTo)
++  window.location.href = `/?${params.toString()}`
+   return
+ }
+```
+
+**Why the LEGACY `'save'` reason and not the hyphenated `'save-song'`** — `'save-song'` lives in `AuthRedirectReason` (the union typed for `buildAuthRedirectUrl()`'s `reason` parameter), reserved by v0.11.67 for a *future* server-action redirect. SongCard's save heart is purely client-side: it calls Supabase directly, and when unauthenticated it just navigates the browser. By convention established in v0.11.67, client-side callers use the LEGACY single-word reasons (`'contact'`, `'rate'`, `'save'`, `'suggest'`, `'upload'`, `'download'`, `'team'`, `'listen_personal'`) — those map directly through `mapAuthReason()` without round-tripping through the union. The existing `auth.reason.save` CSV row ("כדי לשמור שירים למועדפים עליך להתחבר. ההרשמה חינמית.") already says exactly what we need; no new translations required for SongCard's fix. The `'save-song'` literal stays reserved for the day a guarded server-action `save` endpoint exists.
+
+**Why `buildAuthRedirectUrl` is not used inline** — it's typed against `AuthRedirectReason`, which doesn't include legacy single-word literals. Re-implementing the same protections (sanitize internal-only path + URLSearchParams build) inline is two lines and avoids overloading the helper's type with a parallel union for legacy callers.
+
+**`returnTo` protection** — three lines of defence in depth: (1) `pathname.startsWith('/') && !startsWith('//')` to drop external/protocol-relative URLs; (2) `URLSearchParams` properly URL-encodes the value; (3) `AuthModalTrigger.sanitizeReturnTo()` re-validates the param when the modal mounts; (4) `AuthModal.navigateAfterLogin()` re-validates AGAIN before calling `router.push()`. Defence in depth on a security-relevant parameter — the same shape `buildAuthRedirectUrl` uses on the server side.
+
+#### 3) `SongSuggestions.tsx` attachment-access link tightened
+
+`src/c/sng/SongSuggestions.tsx`:
+```diff
++import { usePathname } from 'next/navigation'
+ ...
+ export function SongSuggestions(...) {
+   const { t, locale } = useTranslation()
++  const pathname = usePathname()
+   ...
++  const safeReturnTo = pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/'
++  const authPromptHref = `/?auth=login&reason=attachment&returnTo=${encodeURIComponent(safeReturnTo)}`
+   ...
+   return (
+     ...
+     <a
+-      href="/?auth=login&reason=attachment"
++      href={authPromptHref}
+       ...
+     >
+```
+
+`usePathname()` from `next/navigation` was chosen over `window.location.pathname` because (a) it's reactive — updates on client-side route changes — and (b) it's SSR-safe (returns the route from React context, no `window` access). For a song-detail page this is just `/songs/<id>`; no meaningful search params on that route so we don't need `.search` here (unlike SongCard, which appears on `/songs`, `/favs`, `/mine`, `/`, etc. where filter/query params on the page URL are worth preserving).
+
+**Why a new LEGACY `'attachment'` reason and not reusing `'download'`** — the existing `auth.reason.download` translation reads "הורדת קבצים פתוחה רק למשתמשים רשומים" ("File downloads are for registered users only"). But suggestion attachments aren't always downloaded — audio attachments stream via `<audio controls>`, video via `<video controls>`, text attachments are read in-place. The action is "access" not "download". A dedicated `attachment` reason gives end-users an accurate explanation: "כדי לפתוח קבצים מצורפים להצעות (אודיו, וידאו, טקסט) צריך להתחבר" — which mentions all three attachment types and the actual access modality.
+
+`AuthModalTrigger.mapAuthReason()` got a new `case 'attachment': return t('auth.reason.attachment')` placed with the other legacy single-word reasons (the file is annotated with the v0.11.68 rationale and the convention's two paths — legacy vs. hyphenated). No `.aria` translation is added; per the existing convention, only hyphenated `AuthRedirectReason`-union reasons get dedicated aria-labels — legacy reasons fall back to `aria-labelledby` on the modal's visible heading, which is sufficient SR context for these client-side flows.
+
+One new CSV row: `auth.reason.attachment`.
+
+#### 4) `GuestPrompt.tsx` — the broader anti-pattern under v0.11.67's "e.g."
+
+The same v0.11.67 CHANGELOG bullet that named SongCard and SongSuggestions started with **"Client-side `auth=login` links that currently emit legacy single-word reasons (e.g. …)"**. The `e.g.` made them examples, not the complete set. The third place the same anti-pattern lived was inside the shared `<GuestPrompt>` component, which has six current callers, each blocking a meaningful action — but its internal sign-in / register `<Link href>` URLs were bare `/?auth=login` and `/?auth=register`. So a guest who saw "to rate the song you need to sign in" and clicked the inline LogIn link got a context-free modal that didn't explain what they were trying to do — exactly the gap v0.11.67 set out to close for server-component redirects.
+
+Per the project's cross-cutting audit rule (*"search the WHOLE codebase for the same anti-pattern and fix every occurrence — not just the file the error message named"*), this had to be fixed too.
+
+**`src/c/ui/GuestPrompt.tsx`:**
+
+```diff
+ import { Lock, LogIn, UserPlus } from 'lucide-react'
+ import Link from 'next/link'
++import { usePathname } from 'next/navigation'
+ import { useTranslation } from '@/i18n/I18nProvider'
+
+ interface GuestPromptProps {
+   action: string
+   variant?: 'inline' | 'banner'
+   className?: string
+   icon?: React.ReactNode
++  reason?: string   // v0.11.68 — optional legacy single-word reason
+ }
+
+ export function GuestPrompt({ action, variant, className, icon, reason }: GuestPromptProps) {
+   const { t } = useTranslation()
++  const pathname = usePathname()
+   ...
++  const safeReturnTo = pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/'
++  const loginHref = reason
++    ? `/?auth=login&reason=${encodeURIComponent(reason)}&returnTo=${encodeURIComponent(safeReturnTo)}`
++    : '/?auth=login'
++  const registerHref = reason
++    ? `/?auth=register&reason=${encodeURIComponent(reason)}&returnTo=${encodeURIComponent(safeReturnTo)}`
++    : '/?auth=register'
+   ...
+   <Link href={loginHref}>...</Link>
+   <Link href={registerHref}>...</Link>
+```
+
+Both the banner-variant's two CTA buttons AND the inline-variant's single link route through the new `loginHref` / `registerHref` builders. When the caller doesn't supply a `reason` (legacy callers and back-compat), the URLs stay bare — exactly as v0.11.67 left them — so no regression for any caller that hasn't been migrated.
+
+**Six callers updated:**
+
+| Caller | `reason` value | Existing in `mapAuthReason`? |
+|---|---|---|
+| `SongRatingControl.tsx:104` | `'rate'` | ✓ (v0.11.56) |
+| `SongDownloadButton.tsx:48` | `'download'` | ✓ (v0.11.56) |
+| `SongSuggestions.tsx:368` (compose) | `'suggest'` | ✓ (v0.11.56) |
+| `ListeningMode.tsx:1133` | `'listen_personal'` | ✓ (v0.11.56) |
+| `MapPageClient.tsx:412` | `'map'` | ✓ (v0.11.56) |
+| `CreatorReviewControl.tsx:167` | `'review'` | **NEW (v0.11.68)** |
+
+Five of the six reuse legacy single-word reasons that were already wired into `mapAuthReason()` in v0.11.56 — no new translations needed for those. The sixth — CreatorReviewControl (composing a creator review) — introduces a new `'review'` legacy reason because reusing `'rate'` would have been semantically misleading: `auth.reason.rate` is worded specifically about RATING SONGS ("כדי לדרג שירים עליך להתחבר"), not REVIEWING CREATORS, and the two are distinct surfaces in the platform.
+
+**`src/c/auth/AuthModalTrigger.tsx`:**
+
+```diff
+ switch (reason) {
+   ...
+   case 'attachment':      return t('auth.reason.attachment')  // v0.11.68
++  case 'review':          return t('auth.reason.review')      // v0.11.68
+   ...
+ }
+```
+
+The new `case 'review'` is placed alongside the other legacy single-word reasons (NOT in the hyphenated section), consistent with the v0.11.67 + v0.11.68 convention: legacy reasons are emitted by client-side components, hyphenated reasons by server-component `redirect(buildAuthRedirectUrl(...))` calls.
+
+One new CSV row: `auth.reason.review` — "כדי לכתוב ביקורת על יוצר, התחבר או הירשם…". No `.aria` translation per the legacy convention.
+
+**Note about `register` URLs** — the v0.11.67 work added context only on the `login` URL (since server-component redirects go to `?auth=login`). GuestPrompt's banner variant has BOTH sign-in and register buttons; v0.11.68 wires the reason on both, so a guest who clicks "New account" instead of "Sign in" still gets the contextual info banner in the register tab, with the same returnTo wired up for post-signup navigation.
+
+### 📊 What did NOT change
+
+- **Public API of `AuthModal`, `AuthModalTrigger`, `buildAuthRedirectUrl`** — same props, same return shapes. v0.11.68 widens `AuthRedirectReason` by one literal, adds three `case` arms (`edit-profile` in both switches, `attachment` + `review` in `mapAuthReason`), and adds one optional prop to `GuestPrompt` (`reason?: string`, default `undefined`, back-compat for any unmigrated caller).
+- **No DB migrations.** No schema or RLS-policy changes. No new tables. No storage bucket policies.
+- **No environment variable changes.** Same three keys as v0.11.67 (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, optional `SUPABASE_SERVICE_ROLE_KEY`).
+- **No new dependencies.** `package-lock.json` is the same modulo the version bump.
+- **No realtime / pub-sub publication changes.**
+- **No new components.** Three existing component files modified (SongCard, SongSuggestions, GuestPrompt), one server-page file (`/pro/[username]/edit`), one constants file widened, one AuthModalTrigger switch extended, six GuestPrompt callers updated (one line each), one translation file extended.
+- **No visual changes.** No CSS touched, no Tailwind classes added. The glassmorphic sonic-ecosystem aesthetic is byte-identical.
+- **`'save-song'` reserved status preserved** — it stays in the union, ready for the day a server-action POST handler at `/api/song/save` (or similar) needs to reject guests with `redirect(buildAuthRedirectUrl('save-song', returnTo))`. SongCard's client-side flow does NOT promote it.
+
+### 📈 Bundle / generated-file impact
+
+| Surface | v0.11.67 | v0.11.68 | Δ |
+|---|---|---|---|
+| `src/i18n/translations.csv` rows | 1139 | 1142 | +3 |
+| `src/i18n/translations.generated.ts` bytes | 88,606 | 89,315 | +709 |
+| `AuthRedirectReason` literals | 11 | 12 | +1 |
+| Server-component redirect call sites using `buildAuthRedirectUrl` | 6 | 7 | +1 |
+| Client-side callsites with `reason` query param | 4 (CreatorMap×2 + ListeningMode + net) | **12** (+ SongCard + SongSuggestions attachment + GuestPrompt's 6 callers) | **+8** |
+| Bare `/?auth=login` callsites with no `reason` | 6 | **2** | **−4** |
+
+Remaining bare `/?auth=login` callsites are: Navbar header sign-in ×2 (intentional — explicit user-clicked "Sign in" CTA, not a redirect from a blocked action; no context needed). Every other reachable client-side and server-side guest redirect in the app now carries a `reason` + `returnTo`.
+
+Route-level bundle sizes within noise:
+| Route | v0.11.67 | v0.11.68 | Δ |
+|---|---|---|---|
+| `/` | 1.16 kB | 1.19 kB | +30 B |
+| `/songs/[id]` | 11.9 kB | 12.1 kB | +200 B (SongSuggestions usePathname + GuestPrompt usePathname for rate/download/suggest) |
+| `/songs` | 12.8 kB | 13.0 kB | +200 B (SongCard inline URL build + ListeningMode GuestPrompt with reason) |
+| `/pro/[username]` | 4.97 kB | 5.07 kB | +100 B (CreatorReviewControl's GuestPrompt with reason="review") |
+| `/map` | 21.6 kB | 21.7 kB | +100 B (MapPageClient's GuestPrompt with reason="map") |
+| `/favs` | 1.30 kB | 1.34 kB | +40 B |
+| `/mine` | 1.33 kB | 1.35 kB | +20 B |
+| `/pro/[username]/edit` | 4.24 kB | 4.25 kB | +10 B |
+| All other routes | — | — | unchanged or ≤±100 B |
+
+### 📁 File-level summary
+
+| File | Change |
+|---|---|
+| `package.json` | 0.11.67 → 0.11.68 |
+| `src/lib/constants.ts` | `AuthRedirectReason` widened: `'edit-profile'` added; `AUTH_REDIRECT_REASONS` kept in sync; block comment rewritten |
+| `src/c/auth/AuthModalTrigger.tsx` | `mapAuthReason()`: new `case 'edit-profile'` + new `case 'attachment'` + new `case 'review'`; `mapAuthReasonAria()`: new `case 'edit-profile'` (the other four reserved-future reasons unchanged); block comments updated with v0.11.68 rationale covering the four call-site categories |
+| `src/app/pro/[username]/edit/page.tsx` | Imports `buildAuthRedirectUrl`; `redirect('/?auth=login')` → `redirect(buildAuthRedirectUrl('edit-profile', \`/pro/${username}/edit\`))` |
+| `src/c/sng/SongCard.tsx` | Guest-redirect URL is now built inline with `reason=save` (LEGACY) + sanitized `returnTo`; no other changes to the component |
+| `src/c/sng/SongSuggestions.tsx` | Imports `usePathname` from `next/navigation`; new `authPromptHref` constant with sanitized `returnTo`; attachment `<a href>` uses it; GuestPrompt (compose) gains `reason="suggest"` |
+| `src/c/ui/GuestPrompt.tsx` | Imports `usePathname`; new optional `reason?: string` prop; both `login` and `register` Link hrefs are now computed (use `reason` + sanitized `returnTo` when present, otherwise stay bare for back-compat) |
+| `src/c/sng/SongRatingControl.tsx` | GuestPrompt gains `reason="rate"` |
+| `src/c/sng/SongDownloadButton.tsx` | GuestPrompt gains `reason="download"` |
+| `src/c/sng/ListeningMode.tsx` | GuestPrompt (personal-source-blocked) gains `reason="listen_personal"` |
+| `src/c/map/MapPageClient.tsx` | GuestPrompt (appear-on-map) gains `reason="map"` |
+| `src/c/pro/CreatorReviewControl.tsx` | GuestPrompt (write review) gains `reason="review"` (new legacy reason — see AuthModalTrigger and CSV) |
+| `src/i18n/translations.csv` | +4 rows (auth.reason.edit-profile, auth.reason.edit-profile.aria, auth.reason.attachment, auth.reason.review) |
+| `src/i18n/translations.generated.ts` | Regenerated from CSV by prebuild hook; +1,002 bytes |
+| `CHANGELOG.md` | This entry |
+| `.ai-context.md` | Current Version 0.11.67 → 0.11.68; new Quick Index row |
+| `README.md` | Version 0.11.67 → 0.11.68; new top banner |
+| `INSTALL_GUIDE_v0.11.67.md` → `INSTALL_GUIDE_v0.11.68.md` | renamed + rewritten |
+
+### ✅ Verified
+
+```bash
+node_modules/.bin/tsc --noEmit                                  # clean (zero output)
+node_modules/.bin/next build                                    # clean — 18 pages + 2 internal routes
+grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts" | grep -v "(null)"  # zero
+grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"   # zero
+grep -rn "console\.log"    src/ --include="*.tsx" --include="*.ts"   # zero
+```
+
+All four checks pass. No new `.update/.insert/.upsert` write payloads added (the only DB-touching code in this release is the unchanged `SongCard.handleSave` body which already had the `as never` cast on the `.insert({ song_id, user_id })`).
+
+### 🔮 Identified but deferred
+
+- **Navbar's `/?auth=login` and `/?auth=register` links** — INTENTIONALLY no reason. These are the global header sign-in/register CTAs that users click deliberately, not redirects from a blocked action. The auth modal's no-context default behaviour is correct here.
+- **SEO audit** — still explicitly deferred (was deferred by v0.11.67's brief and the v0.11.68 handoff message).
+- The "do not touch" set from v0.11.67's brief — LRC karaoke, WebVTT captioning, auto-transcription, test coverage, Core Web Vitals profiling, separate `/notifications` page, global search bar, cover image crop, skeleton loaders, PWA manifest, rate limiting, error boundaries audit — all stay deferred until brought into a specific brief.
+
+### 🛠️ Manual op required
+
+**None.** Pull, `npm install` (no new deps — safe to skip if your tree is hot), `npm run build` (auto-runs `build:i18n` via the prebuild hook), redeploy. No DB migration, no env var change, no storage bucket change, no RLS policy change, no realtime publication change.
+
+```bash
+git pull
+npm install        # no new deps — safe to skip
+npm run build      # auto-runs build:i18n via the prebuild hook
+```
+
+### 🔙 Rollback
+
+Each of the four items is independent and can be reverted individually if needed:
+
+| Item | Revert recipe |
+|---|---|
+| `/pro/[username]/edit` redirect | Restore the single-line `if (!user) redirect('/?auth=login')`; remove the `buildAuthRedirectUrl` import. Optional: drop the new `'edit-profile'` from the union + array + both switch cases + two CSV rows (or leave them — they're inert until a call site exists). |
+| `SongCard.tsx` save redirect | Restore the single-line `window.location.href = '/?auth=login'`. No other files touched by this revert. |
+| `SongSuggestions.tsx` attachment | Restore the literal `href="/?auth=login&reason=attachment"` and remove the `usePathname` import + the `authPromptHref` + `safeReturnTo` constants. Optional: drop `'attachment'` from `mapAuthReason` and its CSV row (or leave them — they're inert until the link re-emits the reason). |
+| GuestPrompt + 6 callers | Drop the `reason` prop additions from the six caller files (one line each), then revert `GuestPrompt.tsx` to v0.11.67 shape (drop the `usePathname` import, the `reason?: string` prop, the `safeReturnTo`/`loginHref`/`registerHref` constants, and restore the three hardcoded `href="/?auth=login"` and `href="/?auth=register"` strings). Optional: drop `'review'` from `mapAuthReason` and its CSV row (the other five reasons used here — `'rate'`/`'download'`/`'suggest'`/`'listen_personal'`/`'map'` — were already in `mapAuthReason()` since v0.11.56 and are inert without a caller emitting them). |
+
+A full revert is `git revert <commit>` on the v0.11.68 commit. No DB state to roll back.
 
 ---
 

@@ -164,7 +164,10 @@ export function CreatorReviewControl({
         <p className="text-sm text-white/60">
           {t('reviews.guest_intro').replace('{name}', reviewee_name)}
         </p>
-        <GuestPrompt action={t('reviews.guest_action').replace('{name}', reviewee_name)} />
+        <GuestPrompt
+          action={t('reviews.guest_action').replace('{name}', reviewee_name)}
+          reason="review"
+        />
       </div>
     )
   }

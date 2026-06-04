@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { usePathname } from 'next/navigation'
 import {
   MessageSquare,
   Send,
@@ -86,6 +87,7 @@ function renderTextWithLinks(text: string) {
 
 export function SongSuggestions({ songId, currentUserId, isAuthenticated }: SongSuggestionsProps) {
   const { t, locale } = useTranslation()
+  const pathname = usePathname()
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
@@ -100,6 +102,26 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
   const supabase = createClient()
 
   const canPost = (isAuthenticated ?? !!currentUserId) && !!currentUserId
+
+  // v0.11.68 — guest attachment-access href. Was a bare
+  // `/?auth=login&reason=attachment` literal until v0.11.67's
+  // "Identified but deferred" list flagged that `reason=attachment`
+  // fell through `AuthModalTrigger.mapAuthReason()` to null
+  // (no case existed) AND there was no `returnTo` to bring the
+  // user back to the song page after sign-in.
+  //
+  // v0.11.68 added the `attachment` legacy single-word reason
+  // alongside `contact`/`rate`/`save`/etc. (legacy convention
+  // since this is a client-side `<a href>`; hyphenated reasons in
+  // the `AuthRedirectReason` union are reserved for server-component
+  // `redirect(buildAuthRedirectUrl(...))` callers).
+  //
+  // `usePathname()` instead of `window.location.pathname`: pathname
+  // is reactive (updates on client-side navigation) and SSR-safe,
+  // and gives us exactly what we need — the song-detail route the
+  // user was on when they clicked the attachment lock icon.
+  const safeReturnTo = pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/'
+  const authPromptHref = `/?auth=login&reason=attachment&returnTo=${encodeURIComponent(safeReturnTo)}`
 
   const loadSuggestions = useCallback(async () => {
     const { data } = await supabase
@@ -346,6 +368,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
           action="guest.action.add_suggestion_full"
           variant="banner"
           icon={<MessageSquare className="w-4 h-4 text-cyan-300" aria-hidden="true" />}
+          reason="suggest"
         />
       )}
 
@@ -393,7 +416,7 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                   <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
                     {!isAuthenticated ? (
                       <a
-                        href="/?auth=login&reason=attachment"
+                        href={authPromptHref}
                         className="flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200"
                       >
                         <Lock className="w-4 h-4" />

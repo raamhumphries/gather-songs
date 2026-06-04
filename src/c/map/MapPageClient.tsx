@@ -409,7 +409,7 @@ function TeamsPanel({
         <p className="text-sm text-white/55 leading-relaxed mb-3">
           {t('mappage.guest_intro')}
         </p>
-        <GuestPrompt action={t('mappage.guest_cta')} variant="banner" />
+        <GuestPrompt action={t('mappage.guest_cta')} variant="banner" reason="map" />
       </section>
     )
   }

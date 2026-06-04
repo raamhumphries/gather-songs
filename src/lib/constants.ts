@@ -891,7 +891,7 @@ export function localizeMediaUnavailableToast(sourceLabel: MediaSourceLabel, loc
     : MEDIA_UNAVAILABLE_TOAST_EN(sourceLabel)
 }
 
-// ─── Auth redirect reasons (v0.11.67) ───────────────────
+// ─── Auth redirect reasons (v0.11.67, extended v0.11.68) ────
 //
 // Server components redirecting guests to /?auth=login should
 // always append `&reason=<KEY>` so AuthModal can show a context-
@@ -907,23 +907,32 @@ export function localizeMediaUnavailableToast(sourceLabel: MediaSourceLabel, loc
 // context — see AuthModalTrigger.mapAuthReason() and
 // mapAuthReasonAria() for the lookup tables.
 //
-// **Forward-looking values stay in the type** — the seven server-
-// side redirect sites covered in v0.11.67 only exercise six of the
-// eleven reasons (upload-song, edit-song, view-dashboard, view-mine,
-// view-favorites, message-creator). The other five (save-song,
-// rate-song, suggest-edit, appear-on-map, add-review) currently
-// live in client-side GuestPrompts where they're already explained
-// inline — no server-component redirect needed. They remain in the
-// union so future server-action redirects (e.g. a guarded review
-// POST that rejects guests with `redirect(...&reason=add-review)`)
-// can use the same machinery without re-extending the type. Per
-// the v0.11.67 plan: keep them in the type, but don't add
-// translations until a real call site exists.
+// **Forward-looking values stay in the type** — only some union
+// members have current call sites. v0.11.67 added six (upload-song,
+// edit-song, view-dashboard, view-mine, view-favorites, message-
+// creator). v0.11.68 added one more (edit-profile — for
+// `/pro/[username]/edit`, the last remaining server-side redirect
+// that was still at the legacy `redirect('/?auth=login')` because
+// no clean match existed in v0.11.67's eleven-reason union).
+// Four reasons remain reserved for future server-action redirects:
+// rate-song, suggest-edit, appear-on-map, add-review. (save-song
+// was also reserved in v0.11.67 but stays that way — SongCard's
+// client-side save redirect uses the existing `'save'` LEGACY
+// single-word reason, per the convention that legacy reasons are
+// for client-side callers and hyphenated reasons in this union are
+// for server-component callers via `buildAuthRedirectUrl`.) They
+// remain in the union so future server-action redirects (e.g. a
+// guarded review POST rejecting guests with
+// `redirect(buildAuthRedirectUrl('add-review', returnTo))`) can
+// use the same machinery without re-extending the type. Per the
+// "don't invent reasons" rule: keep them in the type, but don't
+// add translations until a real call site exists.
 
 export type AuthRedirectReason =
   | 'upload-song'      // /songs/new — only logged-in users can upload
   | 'edit-song'        // /songs/[id]/edit — only owners can edit
-  | 'save-song'        // saving to favorites (future server-action redirect)
+  | 'edit-profile'     // /pro/[username]/edit — only owners can edit (added v0.11.68)
+  | 'save-song'        // saving to favorites (future server-action redirect; client uses legacy 'save')
   | 'rate-song'        // posting a rating (future server-action redirect)
   | 'suggest-edit'     // posting a suggestion (future server-action redirect)
   | 'message-creator'  // /inbox or message-send flows
@@ -933,12 +942,13 @@ export type AuthRedirectReason =
   | 'appear-on-map'    // future map "register your location" flow
   | 'add-review'       // future creator review POST
 
-/** All eleven reasons in the AuthRedirectReason union, for callers
+/** All twelve reasons in the AuthRedirectReason union, for callers
  *  that need to iterate (e.g. an admin diagnostics page or test
  *  fixture). Kept in sync manually with the union above. */
 export const AUTH_REDIRECT_REASONS: readonly AuthRedirectReason[] = [
   'upload-song',
   'edit-song',
+  'edit-profile',
   'save-song',
   'rate-song',
   'suggest-edit',

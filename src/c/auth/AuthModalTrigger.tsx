@@ -64,6 +64,44 @@ function mapAuthError(
 // modal picks up the right copy automatically. The legacy reasons
 // ('contact', 'upload', 'rate', etc.) stay supported — older client-side
 // GuestPrompts and the CreatorMap popup still emit them.
+//
+// **v0.11.68** — closes v0.11.67's three "Identified but deferred" items
+// + the broader anti-pattern they pointed at:
+//   (1) `/pro/[username]/edit` server redirect → new 'edit-profile'
+//       hyphenated reason (also added to the `AuthRedirectReason` union).
+//   (2) `SongCard.tsx` save-heart redirect → uses the existing legacy
+//       single-word `'save'` reason (no new case needed here; the case
+//       below already maps it to `auth.reason.save`). What changed in
+//       v0.11.68 is the CALL SITE — SongCard now appends `&reason=save`
+//       and `&returnTo=…` to its `window.location.href`, where before
+//       it was a bare `/?auth=login`.
+//   (3) `SongSuggestions.tsx` attachment-access redirect → new 'attachment'
+//       LEGACY single-word reason. Why legacy and not hyphenated: the
+//       union is reserved for SERVER-component redirects via
+//       `buildAuthRedirectUrl()`; attachment access fires from a
+//       client-side `<a href>` link inside a list item, same shape as
+//       the other legacy reasons (contact / rate / save / suggest / …).
+//   (4) `GuestPrompt.tsx`'s six callers — the v0.11.67 CHANGELOG's
+//       "Identified but deferred" bullet used "e.g." which made
+//       SongCard + SongSuggestions examples, not the complete set. The
+//       cross-cutting audit rule from the project guidelines ("search
+//       the WHOLE codebase for the same anti-pattern and fix every
+//       occurrence") covers this — GuestPrompt's internal sign-in /
+//       register links emitted bare URLs too. v0.11.68 added an
+//       optional `reason` prop to GuestPrompt and wired the six
+//       callers: SongRatingControl → `'rate'`, SongDownloadButton →
+//       `'download'`, SongSuggestions (compose) → `'suggest'`,
+//       ListeningMode (personal source) → `'listen_personal'`,
+//       MapPageClient (appear-on-map) → `'map'` — all five reuse
+//       legacy reasons that already mapped here. The sixth caller,
+//       CreatorReviewControl, introduces a new `'review'` legacy
+//       reason with copy specific to writing a creator review (using
+//       `'rate'` would have been misleading — `auth.reason.rate` is
+//       worded specifically about rating songs, not reviewing creators).
+//
+// Per the legacy convention, no `.aria` translation is added for
+// single-word reasons — the modal falls back to `aria-labelledby`
+// on the visible heading, which is appropriate context for SR users.
 function mapAuthReason(
   reason: string | null,
   t: (key: string) => string,
@@ -81,9 +119,12 @@ function mapAuthReason(
     case 'download':        return t('auth.reason.download')
     case 'team':            return t('auth.reason.team')
     case 'listen_personal': return t('auth.reason.listen_personal')
+    case 'attachment':      return t('auth.reason.attachment')  // v0.11.68 — SongSuggestions client link
+    case 'review':          return t('auth.reason.review')      // v0.11.68 — CreatorReviewControl GuestPrompt
     // ── v0.11.67 hyphenated reasons (AuthRedirectReason union) ──
     case 'upload-song':     return t('auth.reason.upload-song')
     case 'edit-song':       return t('auth.reason.edit-song')
+    case 'edit-profile':    return t('auth.reason.edit-profile')  // v0.11.68
     case 'view-dashboard':  return t('auth.reason.view-dashboard')
     case 'view-favorites':  return t('auth.reason.view-favorites')
     case 'view-mine':       return t('auth.reason.view-mine')
@@ -99,6 +140,10 @@ function mapAuthReason(
 // `aria-labelledby={titleId}` pointing at the visible heading — that's
 // fine because the legacy reasons' info banners are themselves the SR
 // context, just one level deeper in the announcement order.
+//
+// v0.11.68 — `edit-profile` added (parallel to upload-song / edit-song
+// shape: dedicated aria-label so SR users hear "Sign-in dialog — required
+// to edit profile" instead of the generic visible-heading fallback).
 function mapAuthReasonAria(
   reason: string | null,
   t: (key: string) => string,
@@ -107,14 +152,18 @@ function mapAuthReasonAria(
   switch (reason as AuthRedirectReason) {
     case 'upload-song':     return t('auth.reason.upload-song.aria')
     case 'edit-song':       return t('auth.reason.edit-song.aria')
+    case 'edit-profile':    return t('auth.reason.edit-profile.aria')  // v0.11.68
     case 'view-dashboard':  return t('auth.reason.view-dashboard.aria')
-    case 'view-favorites':  return t('auth.reason.view-favorites.aria')
+    case 'view-favorites': return t('auth.reason.view-favorites.aria')
     case 'view-mine':       return t('auth.reason.view-mine.aria')
     case 'message-creator': return t('auth.reason.message-creator.aria')
-    // The remaining five AuthRedirectReason values are reserved for
+    // The remaining four AuthRedirectReason values are reserved for
     // future server-action redirects and don't have call sites yet
     // (see constants.ts comment block) — no translation row exists.
-    // Fall through to null so the modal uses its visible heading.
+    // (save-song is also reserved here — SongCard uses the LEGACY
+    // 'save' reason, which falls into the legacy aria-labelledby
+    // fallback path above, not this switch.) Fall through to null
+    // so the modal uses its visible heading.
     case 'save-song':
     case 'rate-song':
     case 'suggest-edit':

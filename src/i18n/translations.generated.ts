@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-04T11:01:32.024Z
-// Source size:     109164 bytes
-// Source SHA-256:  b8d5880c77d0a6d1db2b5f3a966d86e1cee9a2e781e7b683392470c7ef3a6beb
+// Generated at:    2026-06-04T14:40:17.728Z
+// Source size:     110484 bytes
+// Source SHA-256:  7a7a428f657f543a781c0947ef62d8e248947d286754125904f7b0e3767c68d3
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -145,6 +145,10 @@ auth.reason.view-mine,"כדי לראות את השירים שהעלית, התח�
 auth.reason.view-mine.aria,חלון התחברות — נדרש כדי לראות את השירים שהעלית,Sign-in dialog — required to view your uploaded songs
 auth.reason.message-creator,"כדי לשלוח הודעה ליוצר, התחבר או הירשם. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תוכל/י להתחיל שיחה.","Sign in or register to message a creator. Registration is free, takes under a minute — and right after signing up you can start a conversation."
 auth.reason.message-creator.aria,חלון התחברות — נדרש כדי לשלוח הודעה ליוצר,Sign-in dialog — required to message a creator
+auth.reason.edit-profile,"כדי לערוך את הפרופיל שלך, התחבר עם החשבון שאיתו נרשמת. רק הבעלים של הפרופיל יכולים לערוך אותו.","To edit your profile, sign in with the account you registered with. Only the profile's owner can edit it."
+auth.reason.edit-profile.aria,חלון התחברות — נדרש כדי לערוך את הפרופיל,Sign-in dialog — required to edit the profile
+auth.reason.attachment,"כדי לפתוח קבצים מצורפים להצעות (אודיו, וידאו, טקסט) צריך להתחבר. ההרשמה חינמית — ומיד אחרי הרישום תחזור/י לעמוד השיר עם גישה מלאה לתוכן ההצעות.","To open suggestion attachments (audio, video, text) you need to sign in. Registration is free — and right after signing up you'll return to the song page with full access to the suggestions."
+auth.reason.review,"כדי לכתוב ביקורת על יוצר, התחבר או הירשם. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תחזור/י לעמוד היוצר.","To write a creator review, sign in or register. Registration is free, takes under a minute — and right after signing up you'll return to the creator's page."
 auth.error_db_save_user,אירעה שגיאה ביצירת החשבון בצד השרת. צוות האתר עודכן — נסה שוב בעוד מספר דקות.,An error occurred creating your account on the server. The team has been notified — please try again in a few minutes.
 auth.error_provider_with_reason,ההתחברות נכשלה: {reason},Sign-in failed: {reason}
 auth.error_provider_generic,ההתחברות עם הספק החיצוני נכשלה. נסה שוב.,Sign-in with the external provider failed. Please try again.

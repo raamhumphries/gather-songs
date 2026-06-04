@@ -49,6 +49,7 @@ export function SongDownloadButton({
         action="guest.action.download_file"
         variant="banner"
         icon={<Download className="w-4 h-4 text-cyan-300" aria-hidden="true" />}
+        reason="download"
       />
     )
   }

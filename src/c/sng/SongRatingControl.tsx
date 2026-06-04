@@ -101,7 +101,7 @@ export function SongRatingControl({
           <div className="flex gap-0.5">{renderReadonlyStars(averageRating)}</div>
           <span className="text-white/60 text-xs">({ratingCount})</span>
         </div>
-        <GuestPrompt action="guest.action.rate_song" />
+        <GuestPrompt action="guest.action.rate_song" reason="rate" />
       </div>
     )
   }

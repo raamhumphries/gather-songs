@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -44,7 +45,13 @@ export default async function ProfileEditPage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/?auth=login')
+  // v0.11.68 — was `redirect('/?auth=login')` until v0.11.67. Closes the
+  // last of v0.11.67's "Identified but deferred" items: the route used to
+  // bounce guests to a generic auth modal with no context. Now sends
+  // `reason=edit-profile` so the modal explains why the redirect happened,
+  // and `returnTo=/pro/<username>/edit` so a successful sign-in lands the
+  // user right back on the editor instead of the home page.
+  if (!user) redirect(buildAuthRedirectUrl('edit-profile', `/pro/${username}/edit`))
 
   const { data: profile } = await supabase
     .from('profiles')

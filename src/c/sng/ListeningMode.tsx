@@ -1133,6 +1133,7 @@ export function ListeningMode({
               <GuestPrompt
                 action={t('listening.guest_action')}
                 variant="banner"
+                reason="listen_personal"
               />
             )}
 
