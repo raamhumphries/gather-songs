@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-03T22:27:22.956Z
-// Source size:     105749 bytes
-// Source SHA-256:  5d40d3e191109e312abd4cf023967fd9040c3eea9f91c88b79039c653a05d45c
+// Generated at:    2026-06-03T22:50:48.519Z
+// Source size:     105782 bytes
+// Source SHA-256:  24806766be44406a79bce9fed8f492747f1d15b41ded1ce1b2fec5b420ed370b
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -293,6 +293,7 @@ songs.show_results_count,הצג תוצאות ({count}),Show results ({count})
 songs.back_to_songs,חזור לשירים,Back to songs
 songs.about_section,על השיר,About the song
 songs.lyrics_section,מילות השיר,Lyrics
+lyrics.stanza_role,בית,stanza
 songs.tags_section,תגיות,Tags
 songs.creator_section,יוצר,Creator
 songs.uploaded_on,הועלה בתאריך,Uploaded on

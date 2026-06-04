@@ -42,48 +42,71 @@ interface SongLyricsProps {
 //             users get a labelled region landmark and the spec's
 //             canonical poetry element preserves stanza structure.
 //
-// v0.11.63 — two additions, both opt-in via new props:
+// v0.11.63 — two opt-in props:
+//             • `lang` — emits `<pre lang={…}>` so SR voices pronounce
+//               the lyric in its own language regardless of `<html lang>`.
+//             • `variant="prominent"` — enlarges the body for
+//               `song_type === 'lyrics_only'` songs where the lyric IS
+//               the page's primary content.
 //
-//   • `lang` — when set, emits `<pre lang={lang}>` so SR voices
-//     pronounce the lyric in its own language regardless of the
-//     surrounding UI direction. `dir="auto"` (introduced in 0.11.62)
-//     handles VISUAL direction; `lang` handles PRONUNCIATION. Both
-//     are needed — a Hebrew-UI page with an English-lyric song
-//     used to display correctly LTR (thanks to `dir="auto"`) but
-//     the SR voice still mispronounced the English words with
-//     Hebrew phoneme rules.
+// v0.11.64 — per-stanza ARIA grouping. The lyric body is now split on
+//             blank lines (the user's natural stanza separator) and
+//             each stanza is wrapped in a `<span role="group"
+//             aria-roledescription="stanza"…>`. The outer `<pre>` is
+//             kept — it's still the HTML spec's canonical element for
+//             poetry and still preserves whitespace inside each stanza.
 //
-//   • `variant="prominent"` — enlarges the body for `song_type ===
-//     'lyrics_only'` songs, where the lyric is the primary content
-//     and the player slot is empty. The `<pre>` becomes the visual
-//     anchor of the page instead of a sidebar block.
+//             Why this matters: screen-reader users browsing long
+//             lyrics can now use group/region navigation to skip to
+//             "the next stanza" or "the chorus" instead of reading
+//             every line linearly. Continuous-reading mode is
+//             unaffected — the SR still reads line-by-line — but the
+//             rotor / quick-nav lists now include each stanza as a
+//             jumpable landmark.
+//
+//             A single-stanza lyric (no blank lines anywhere) is still
+//             wrapped in one `<span role="group">` — the structure is
+//             always present, even when there's only one stanza, so
+//             the AT exposes a consistent shape across short and long
+//             lyrics.
+//
+//             `aria-roledescription` is a CUSTOM name for the role,
+//             not a new role. The underlying role is `group` (the
+//             generic ARIA grouping role); the description ("stanza"
+//             in English, "בית" in Hebrew) is what the SR speaks. We
+//             do NOT use a real `role="paragraph"` or similar because
+//             those map to different AT behaviour — `group` is the
+//             right primitive for "a chunk of related content the
+//             user might want to navigate to".
+//
+//             Per-LINE structure was considered and deliberately NOT
+//             added: modern SRs already read `<pre>` content
+//             line-by-line in browse mode, so per-line elements add
+//             little for current AT users. Adding `<span>` per line
+//             would also risk subtle visual regressions vs. the
+//             v0.11.62/63 rendering. When time-synchronised lyrics
+//             land (the LRC-style karaoke feature deferred from
+//             v0.11.62), per-line `<span data-time>` elements will
+//             be added then with the timestamp data they actually
+//             need.
 //
 // Behaviour:
 //
 //   - Returns `null` when `lyrics` is empty / null / undefined /
-//     whitespace-only. So the call site stays a clean one-liner
-//     with no outer `&&` guard.
+//     whitespace-only.
 //   - Wraps the body in `<section id="song-lyrics"
-//     aria-labelledby="song-lyrics-heading">` — region landmark
-//     with a labelled name, plus a stable `#song-lyrics` anchor.
-//   - `<h3>` matches the page's other section headings (About /
-//     Production Checklist / Suggestions / Creator) — preserves
-//     visual rhythm and heading hierarchy.
+//     aria-labelledby="song-lyrics-heading">` (region landmark,
+//     stable deep-link anchor).
+//   - `<h3>` heading matches the page's other section headings
+//     (About / Production Checklist / Suggestions / Creator).
 //   - `<pre dir="auto" lang={lang || undefined} …>` for the lyric
-//     body. `<pre>` is the HTML spec's canonical element for
-//     poetry; `font-sans` overrides the user-agent monospace; the
-//     CSS class set varies subtly by `variant`.
-//   - `lang || undefined` not `lang ?? ''` — emitting `lang=""`
-//     would tell some screen readers "no known language", which is
-//     worse than not emitting the attribute at all (the latter
-//     correctly inherits `<html lang>`).
+//     body — spec-recommended poetry element + per-language
+//     pronunciation + per-locale visual direction.
+//   - Inside the `<pre>`, one `<span role="group">` per stanza.
+//     Stanzas are separated by 1.5em margin-top (close to the
+//     blank-line gap the user typed but precise via CSS).
 //
-// Server Component (async). Zero new client JS — the entire
-// component renders on the server and ships only HTML.
-//
-// What this component is NOT (still): a captioning system, a
-// time-synchronised display, a lyrics editor. It's a read-only
-// surface for `songs.lyrics`.
+// Server Component (async). Zero new client JS.
 // ============================================================
 export async function SongLyrics({
   lyrics,
@@ -95,14 +118,29 @@ export async function SongLyrics({
 
   const { t } = await getServerT()
 
-  // Visual emphasis vs default — only the body text class differs.
-  // The section frame, heading, padding, and rounded corners stay
-  // identical so the prominent variant still feels like part of
-  // the same page system.
+  // Normalize CRLF → LF so the stanza split below catches Windows-
+  // pasted line endings the same as POSIX ones. JS `\s` includes
+  // `\r`, but our split regex is anchored on `\n` to avoid eating
+  // lone-CR cases that aren't real line breaks.
+  const normalized = body.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+
+  // Split on blank-line separators. The character class `[ \t]*`
+  // allows whitespace-only lines between stanzas (a stanza break
+  // typed as `\n   \n` is still recognised). `\n+` after the inner
+  // newline catches the "three or more blank lines" case.
+  const stanzas = normalized.split(/\n[ \t]*\n+/)
+
+  // Body class set — same as v0.11.63, no design regression.
   const bodyClass =
     variant === 'prominent'
       ? 'font-sans text-lg text-white/85 leading-loose whitespace-pre-wrap break-words m-0'
       : 'font-sans text-base text-white/70 leading-relaxed whitespace-pre-wrap break-words m-0'
+
+  // Localised stanza role name. SRs read this as the custom role
+  // when entering a stanza group: "בית" in Hebrew, "stanza" in
+  // English. Computed once at the top so we don't repeat the
+  // dictionary lookup inside the map.
+  const stanzaRoleLabel = t('lyrics.stanza_role')
 
   return (
     <section
@@ -123,22 +161,41 @@ export async function SongLyrics({
 
       {/*
         <pre> is the HTML spec's canonical element for poetry.
-        - `dir="auto"` detects from the first strong directional
-          character so an English lyric on a Hebrew UI reads LTR.
-        - `lang={lang || undefined}` sets pronunciation; we coerce
-          empty / null / undefined to `undefined` so React omits the
-          attribute entirely rather than emitting `lang=""` (which
-          some SRs read as "no known language").
+        Each stanza is a `<span role="group">` child so AT users
+        can jump between stanzas via group navigation. Lines within
+        a stanza stay as preserved whitespace inside the span —
+        modern SRs already read those line-by-line in browse mode,
+        so wrapping each line in its own element would add DOM
+        weight without proportional AT benefit.
+
+        - `dir="auto"` keeps visual direction matching the lyric.
+        - `lang={lang || undefined}` keeps pronunciation matching
+          the lyric (NULL/empty falls back to <html lang>).
         - `font-sans` overrides the user-agent monospace family.
-        - `m-0` neutralizes the default `<pre>` margin so the
-          section's `p-5` is the only padding the user sees.
+        - `m-0` removes the default `<pre>` margin.
+
+        Inter-stanza gap is `mt-[1.5em]` on non-first stanzas —
+        roughly matches the blank-line gap of the v0.11.63 render
+        (which was one full line-height of empty), close enough
+        that A/B-toggling between versions on a typical lyric is
+        not visually disruptive. It also scales with `variant`
+        (prominent has bigger text → bigger em → bigger gap).
       */}
       <pre
         dir="auto"
         lang={lang || undefined}
         className={bodyClass}
       >
-        {body}
+        {stanzas.map((stanza, sIdx) => (
+          <span
+            key={sIdx}
+            role="group"
+            aria-roledescription={stanzaRoleLabel}
+            className={sIdx > 0 ? 'block mt-[1.5em]' : 'block'}
+          >
+            {stanza}
+          </span>
+        ))}
       </pre>
     </section>
   )
