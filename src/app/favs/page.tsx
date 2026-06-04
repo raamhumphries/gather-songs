@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 import type { SongWithProfile } from '@/t/database'
 
 type SavedSongRow = {
@@ -19,7 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SavedPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/?auth=login')
+  // v0.11.67 — guest redirect carries reason + returnTo.
+  if (!user) redirect(buildAuthRedirectUrl('view-favorites', '/favs'))
 
   const { t } = await getServerT()
 

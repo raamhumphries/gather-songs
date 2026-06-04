@@ -4,6 +4,7 @@ import { Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { UploadSongForm } from '@/c/sng/UploadSongForm'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 
 // Per-route browser title — v0.11.59.
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,7 +16,10 @@ export default async function UploadSongPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) redirect('/?auth=login')
+  // v0.11.67 — guest redirect now carries a reason + returnTo so
+  // the auth modal shows the upload-song explanation and lands the
+  // user back here after sign-in.
+  if (!user) redirect(buildAuthRedirectUrl('upload-song', '/songs/new'))
   const { t } = await getServerT()
 
   return (

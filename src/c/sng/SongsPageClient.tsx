@@ -115,6 +115,24 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
 
         {/* Grid */}
         <main className="flex-1 min-w-0">
+          {/* v0.11.67 — visible section heading above the grid. Before
+              this release the /songs page outline jumped h1 (page title
+              "גלה שירים" / "Discover Songs") directly to the SongCard h3s
+              inside the grid, skipping h2. This heading closes that gap
+              — it's a real top-level section heading for the grid that
+              follows it, sibling to other page-level h2s elsewhere in
+              the app (matches the post-v0.11.66 convention of section
+              headings at h2 under a page-level h1, with content cards
+              at h3 underneath). Tailwind utilities match the
+              `font-semibold text-white` convention established on the
+              song detail page in v0.11.66. No conditional swap to
+              "תוצאות החיפוש" — the heading is a stable structural
+              landmark for screen-reader heading navigation; the
+              "{count} songs found" line below already conveys the
+              search-results vs all-songs distinction visually. */}
+          <h2 className="font-semibold text-white text-lg mb-3">
+            {t('songs.page_grid_heading')}
+          </h2>
           <div className="hidden lg:block mb-4 text-sm text-white/60">
             {t('songs.results_count_long').replace('{count}', String(songs.length))}
           </div>

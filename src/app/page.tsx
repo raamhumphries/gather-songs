@@ -185,7 +185,17 @@ export default async function HomePage() {
                 <f.icon className="w-6 h-6" style={{ color: f.color }} />
               </div>
               <div>
-                <h3 className="font-bold text-lg mb-2" style={{ color: 'var(--text-primary)' }}>{f.title}</h3>
+                {/* v0.11.67 — h3 → h2. The home page outline before this
+                    release jumped h1 (hero) → h3 (feature cards) → h2
+                    (Latest Songs) → h3 (SongCards) → h2 (CTA), skipping
+                    a level above the feature cards. The fix is structural,
+                    not visual — each feature card is an autonomous
+                    top-level page area with its own icon + title +
+                    description, sibling to "Latest Songs" and the CTA
+                    section that also sit at h2. Tailwind utilities below
+                    set the rendered font-size, so the visual design is
+                    byte-identical. */}
+                <h2 className="font-bold text-lg mb-2" style={{ color: 'var(--text-primary)' }}>{f.title}</h2>
                 <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{f.desc}</p>
               </div>
             </div>

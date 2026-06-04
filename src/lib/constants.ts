@@ -890,3 +890,94 @@ export function localizeMediaUnavailableToast(sourceLabel: MediaSourceLabel, loc
     ? MEDIA_UNAVAILABLE_TOAST(sourceLabel)
     : MEDIA_UNAVAILABLE_TOAST_EN(sourceLabel)
 }
+
+// ─── Auth redirect reasons (v0.11.67) ───────────────────
+//
+// Server components redirecting guests to /?auth=login should
+// always append `&reason=<KEY>` so AuthModal can show a context-
+// appropriate explanation instead of a generic "sign in" prompt.
+// Per the project's Guest UX Rules: every action gated by auth
+// must explain WHY it's blocked AND that signing up removes the
+// block.
+//
+// Each reason key maps to a Hebrew + English message in the
+// translations CSV: `auth.reason.<KEY>` (visible info banner)
+// and `auth.reason.<KEY>.aria` (modal aria-label for SR users).
+// Unknown reasons fall back to the generic auth dialog with no
+// context — see AuthModalTrigger.mapAuthReason() and
+// mapAuthReasonAria() for the lookup tables.
+//
+// **Forward-looking values stay in the type** — the seven server-
+// side redirect sites covered in v0.11.67 only exercise six of the
+// eleven reasons (upload-song, edit-song, view-dashboard, view-mine,
+// view-favorites, message-creator). The other five (save-song,
+// rate-song, suggest-edit, appear-on-map, add-review) currently
+// live in client-side GuestPrompts where they're already explained
+// inline — no server-component redirect needed. They remain in the
+// union so future server-action redirects (e.g. a guarded review
+// POST that rejects guests with `redirect(...&reason=add-review)`)
+// can use the same machinery without re-extending the type. Per
+// the v0.11.67 plan: keep them in the type, but don't add
+// translations until a real call site exists.
+
+export type AuthRedirectReason =
+  | 'upload-song'      // /songs/new — only logged-in users can upload
+  | 'edit-song'        // /songs/[id]/edit — only owners can edit
+  | 'save-song'        // saving to favorites (future server-action redirect)
+  | 'rate-song'        // posting a rating (future server-action redirect)
+  | 'suggest-edit'     // posting a suggestion (future server-action redirect)
+  | 'message-creator'  // /inbox or message-send flows
+  | 'view-dashboard'   // /dash redirect
+  | 'view-favorites'   // /favs redirect
+  | 'view-mine'        // /mine redirect
+  | 'appear-on-map'    // future map "register your location" flow
+  | 'add-review'       // future creator review POST
+
+/** All eleven reasons in the AuthRedirectReason union, for callers
+ *  that need to iterate (e.g. an admin diagnostics page or test
+ *  fixture). Kept in sync manually with the union above. */
+export const AUTH_REDIRECT_REASONS: readonly AuthRedirectReason[] = [
+  'upload-song',
+  'edit-song',
+  'save-song',
+  'rate-song',
+  'suggest-edit',
+  'message-creator',
+  'view-dashboard',
+  'view-favorites',
+  'view-mine',
+  'appear-on-map',
+  'add-review',
+] as const
+
+/** Validates a string against the AuthRedirectReason union.
+ *  Useful when reading the value back from URL search params
+ *  (which arrive as `string | null`). */
+export function isAuthRedirectReason(value: string | null | undefined): value is AuthRedirectReason {
+  if (!value) return false
+  return (AUTH_REDIRECT_REASONS as readonly string[]).includes(value)
+}
+
+/** Builds the query-string fragment for a guest redirect to the
+ *  auth modal. `path` is the page the user was trying to reach —
+ *  used as `returnTo` so the modal can navigate back after a
+ *  successful login. MUST be an internal path beginning with `/`
+ *  to avoid open-redirect attacks; the AuthModal validates this
+ *  again before using it.
+ *
+ *  Returns the full redirect URL ready to pass to Next's
+ *  `redirect(...)`, e.g. `/?auth=login&reason=upload-song&returnTo=%2Fsongs%2Fnew`. */
+export function buildAuthRedirectUrl(
+  reason: AuthRedirectReason,
+  path: string,
+): string {
+  // Defensive: callers should already pass an internal path, but
+  // we drop anything that doesn't start with `/` rather than risk
+  // sending the user to an external host after login.
+  const safeReturnTo = path.startsWith('/') ? path : '/'
+  const params = new URLSearchParams()
+  params.set('auth', 'login')
+  params.set('reason', reason)
+  params.set('returnTo', safeReturnTo)
+  return `/?${params.toString()}`
+}

@@ -17,9 +17,32 @@ interface AuthModalProps {
    *  ("To send a message you need to register"). Rendered in cyan/violet styling
    *  rather than the red error styling. */
   initialInfo?: string | null
+  /** v0.11.67 — accessible name override. When set, the dialog uses this
+   *  string as its `aria-label` (taking precedence over `aria-labelledby`)
+   *  so screen-reader users hear the context-specific opening sentence
+   *  ("Sign-in dialog — required to upload a song") instead of just the
+   *  generic visible title ("Welcome back"). Built from the reason code
+   *  by AuthModalTrigger; falls back to the visible heading via
+   *  aria-labelledby when null. */
+  initialAriaLabel?: string | null
+  /** v0.11.67 — post-login navigation target. When a guest is redirected
+   *  to /?auth=login from a guarded page, the original path is encoded
+   *  here so that on successful sign-in the modal navigates the user
+   *  back to where they were trying to go (instead of dumping them on the
+   *  home page). Open-redirect protection: only paths starting with '/'
+   *  are honoured; anything else (or null) falls back to `router.refresh()`
+   *  on the current page (the existing post-login behaviour). */
+  returnTo?: string | null
 }
 
-export function AuthModal({ onClose, initialMode = 'login', initialError = null, initialInfo = null }: AuthModalProps) {
+export function AuthModal({
+  onClose,
+  initialMode = 'login',
+  initialError = null,
+  initialInfo = null,
+  initialAriaLabel = null,
+  returnTo = null,
+}: AuthModalProps) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode)
   const [email, setEmail] = useState('')
@@ -56,6 +79,25 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
   const router = useRouter()
   const supabase = createClient()
 
+  // v0.11.67 — runs after a successful login/signup. When the caller
+  // supplied a `returnTo` (the original guarded path the guest was
+  // trying to reach), navigate there. Otherwise fall back to the
+  // existing behaviour of just refreshing the server tree so the
+  // current page re-renders as authenticated.
+  //
+  // Open-redirect hardening: `returnTo` is only honoured when it
+  // starts with '/' AND does not start with '//' (which would let an
+  // attacker craft `//evil.example.com/path` — `URL` treats that as
+  // protocol-relative and most routers will follow it externally).
+  // Anything that fails the check falls back to refresh().
+  function navigateAfterLogin() {
+    if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
+      router.push(returnTo)
+    } else {
+      router.refresh()
+    }
+  }
+
   // Close on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -79,7 +121,10 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
-        router.refresh()
+        // v0.11.67 — `navigateAfterLogin` honours `returnTo` when set,
+        // otherwise falls back to `router.refresh()` (the legacy
+        // behaviour for in-place auth flows like the navbar Login link).
+        navigateAfterLogin()
         onClose()
 
       } else if (mode === 'register') {
@@ -108,9 +153,11 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
 
         if (data.session) {
           // Auto-confirm path: user is now logged in for their first session.
-          // Refresh the server tree so server components re-render as
-          // authenticated, then close the modal.
-          router.refresh()
+          // v0.11.67 — same returnTo-aware navigation as the login path.
+          // If the guest landed here from /songs/new (or any other guarded
+          // page) the modal lands them back on that exact page after
+          // signing up, rather than dumping them on the home page.
+          navigateAfterLogin()
           onClose()
         } else {
           // Email-confirmation path: SDK has no session yet — user must
@@ -197,7 +244,19 @@ export function AuthModal({ onClose, initialMode = 'login', initialError = null,
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby={titleId}
+            // v0.11.67 — when the caller supplied an `initialAriaLabel`
+            // (built from the `reason=…` query param), use it as the
+            // dialog's accessible name so screen-reader users hear the
+            // context-specific opening sentence on focus ("Sign-in
+            // dialog — required to upload a song"). When null we fall
+            // back to `aria-labelledby={titleId}` pointing at the visible
+            // heading ("Welcome back" / "Join free" / "Reset password").
+            // ARIA precedence rule: `aria-label` wins over
+            // `aria-labelledby` when both are present, so we mutually-
+            // exclude them rather than ship both attributes.
+            {...(initialAriaLabel
+              ? { 'aria-label': initialAriaLabel }
+              : { 'aria-labelledby': titleId })}
             className="w-full max-w-md animate-fade-in"
             style={{
               background: 'rgba(10, 10, 18, 0.97)',

@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 
 interface InboxPageProps {
   // Next.js 15 — searchParams is a Promise that must be awaited.
@@ -24,8 +25,16 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
   const rawTo = sp.to
   const toParam = Array.isArray(rawTo) ? rawTo[0] : rawTo
   if (!user) {
-    const back = toParam ? `&to=${encodeURIComponent(toParam)}` : ''
-    redirect(`/?auth=login&reason=contact${back}`)
+    // v0.11.67 — switched from `reason=contact` (legacy generic
+    // sign-in copy) to the new `message-creator` reason from the
+    // AuthRedirectReason union. Both render via mapAuthReason() in
+    // AuthModalTrigger, but `message-creator` carries the dedicated
+    // aria-label and aligns with the convention used by the other
+    // five server redirects ('upload-song', 'edit-song', etc.).
+    // returnTo includes the `?to=…` param so the guest lands on the
+    // exact conversation they were trying to open after sign-in.
+    const returnTo = toParam ? `/inbox?to=${encodeURIComponent(toParam)}` : '/inbox'
+    redirect(buildAuthRedirectUrl('message-creator', returnTo))
   }
 
   // Load every message where the user is sender OR recipient, plus the joined

@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 import type { SongWithProfile } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -16,7 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MySongsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/?auth=login')
+  // v0.11.67 — guest redirect carries reason + returnTo.
+  if (!user) redirect(buildAuthRedirectUrl('view-mine', '/mine'))
 
   const { t } = await getServerT()
 

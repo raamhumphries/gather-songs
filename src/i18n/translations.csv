@@ -117,6 +117,18 @@ auth.reason.upload,כדי להעלות שיר עליך להתחבר. ההרשמ�
 auth.reason.download,הורדת קבצים פתוחה רק למשתמשים רשומים. ההרשמה חינמית.,File downloads are for registered users only. Registration is free.
 auth.reason.team,"בניית צוותים שמורה רק למשתמשים רשומים. אחרי הרשמה (חינמית, פחות מדקה) תוכל/י להוסיף יוצרים מהמפה לכרטיסי צוות פרטיים — שיישמרו רק אצלך.","Building teams is for registered users only. After registering (free, under a minute) you can add creators from the map to private team cards — saved only to you."
 auth.reason.listen_personal,"מצב האזנה כללי פתוח לכולם, אבל מקורות אישיים כמו ""השמורים שלי"" או ""מומלץ עבורי"" דורשים חשבון — אחרת אין לפלטפורמה דרך לדעת אילו שירים אהבת. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחר כך תוכל/י לשמור שירים ולבנות מצב האזנה אישי משלך.","General Listening Mode is open to everyone, but personal sources like ""My saved"" or ""Recommended for me"" require an account — otherwise the platform has no way to know which songs you liked. Registration is free, takes under a minute — and right after that you can save songs and build your own personal listening mode."
+auth.reason.upload-song,"כדי להעלות שיר, התחבר או הירשם. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תחזור/י לעמוד ההעלאה.","Sign in or register to upload a song. Registration is free, takes under a minute — and you'll come right back to the upload page."
+auth.reason.upload-song.aria,חלון התחברות — נדרש כדי להעלות שיר חדש,Sign-in dialog — required to upload a new song
+auth.reason.edit-song,"כדי לערוך שיר, התחבר עם החשבון שאיתו העלית את השיר. רק הבעלים של השיר יכולים לערוך אותו.","To edit a song, sign in with the account that uploaded it. Only the song's owner can edit it."
+auth.reason.edit-song.aria,חלון התחברות — נדרש כדי לערוך את השיר,Sign-in dialog — required to edit this song
+auth.reason.view-dashboard,"כדי לראות את האזור האישי שלך, התחבר או הירשם. ההרשמה חינמית — אחר כך תוכל/י לעקוב אחרי השירים שלך, הודעות, התראות, ופעולות אחרונות.","Sign in or register to see your personal dashboard. Registration is free — afterwards you'll track your songs, messages, notifications, and recent activity."
+auth.reason.view-dashboard.aria,חלון התחברות — נדרש כדי לגשת לאזור האישי,Sign-in dialog — required to access your personal area
+auth.reason.view-favorites,"כדי לראות את השירים שסימנת כמועדפים, התחבר. השמורים נשמרים לחשבון שלך — ההרשמה חינמית.","Sign in to see the songs you've saved. Saves are tied to your account — registration is free."
+auth.reason.view-favorites.aria,חלון התחברות — נדרש כדי לראות את השירים השמורים,Sign-in dialog — required to view your saved songs
+auth.reason.view-mine,"כדי לראות את השירים שהעלית, התחבר עם החשבון שאיתו יצרת אותם. ההרשמה חינמית.","Sign in with the account that uploaded the songs to see your uploads. Registration is free."
+auth.reason.view-mine.aria,חלון התחברות — נדרש כדי לראות את השירים שהעלית,Sign-in dialog — required to view your uploaded songs
+auth.reason.message-creator,"כדי לשלוח הודעה ליוצר, התחבר או הירשם. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תוכל/י להתחיל שיחה.","Sign in or register to message a creator. Registration is free, takes under a minute — and right after signing up you can start a conversation."
+auth.reason.message-creator.aria,חלון התחברות — נדרש כדי לשלוח הודעה ליוצר,Sign-in dialog — required to message a creator
 auth.error_db_save_user,אירעה שגיאה ביצירת החשבון בצד השרת. צוות האתר עודכן — נסה שוב בעוד מספר דקות.,An error occurred creating your account on the server. The team has been notified — please try again in a few minutes.
 auth.error_provider_with_reason,ההתחברות נכשלה: {reason},Sign-in failed: {reason}
 auth.error_provider_generic,ההתחברות עם הספק החיצוני נכשלה. נסה שוב.,Sign-in with the external provider failed. Please try again.
@@ -260,6 +272,7 @@ footer.made_in_israel_prefix,נבנה עם,Built with
 footer.made_in_israel_suffix,בישראל,in Israel
 songs.page_title,גלה שירים,Discover Songs
 songs.page_subtitle,מצא שירים ישראלים מיוצרים מקומיים,Find Israeli songs from local creators
+songs.page_grid_heading,כל השירים,All songs
 songs.results_count_short,{count} שירים,{count} songs
 songs.results_count_long,{count} שירים נמצאו,{count} songs found
 songs.empty_no_match,לא נמצאו שירים התואמים לחיפוש,No songs matched your search

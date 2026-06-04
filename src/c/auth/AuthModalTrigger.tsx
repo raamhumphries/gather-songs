@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { AuthModal } from './AuthModal'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { isAuthRedirectReason, type AuthRedirectReason } from '@/lib/constants'
 
 interface AuthModalTriggerProps {
   children?: React.ReactNode
@@ -55,12 +56,21 @@ function mapAuthError(
 // /?auth=login&reason=… so the UX stays unified. To add new copy: add a
 // `auth.reason.<NAME>` row to translations.csv, then a `case '<NAME>'`
 // returning `t('auth.reason.<NAME>')` here.
+//
+// **v0.11.67** — six new hyphenated reasons from the `AuthRedirectReason`
+// union added below the existing single-word ones. The hyphenated names
+// match the union literals exactly so a guarded server component can write
+// `redirect(buildAuthRedirectUrl('upload-song', '/songs/new'))` and the
+// modal picks up the right copy automatically. The legacy reasons
+// ('contact', 'upload', 'rate', etc.) stay supported — older client-side
+// GuestPrompts and the CreatorMap popup still emit them.
 function mapAuthReason(
   reason: string | null,
   t: (key: string) => string,
 ): string | null {
   if (!reason) return null
   switch (reason) {
+    // ── Legacy single-word reasons (client-side GuestPrompts) ──
     case 'contact':         return t('auth.reason.contact')
     case 'message':         return t('auth.reason.message')
     case 'map':             return t('auth.reason.map')
@@ -71,8 +81,58 @@ function mapAuthReason(
     case 'download':        return t('auth.reason.download')
     case 'team':            return t('auth.reason.team')
     case 'listen_personal': return t('auth.reason.listen_personal')
+    // ── v0.11.67 hyphenated reasons (AuthRedirectReason union) ──
+    case 'upload-song':     return t('auth.reason.upload-song')
+    case 'edit-song':       return t('auth.reason.edit-song')
+    case 'view-dashboard':  return t('auth.reason.view-dashboard')
+    case 'view-favorites':  return t('auth.reason.view-favorites')
+    case 'view-mine':       return t('auth.reason.view-mine')
+    case 'message-creator': return t('auth.reason.message-creator')
     default:                return null
   }
+}
+
+// v0.11.67 — companion to mapAuthReason() that returns the modal's
+// `aria-label` for screen-reader users. Only the hyphenated reasons from
+// the `AuthRedirectReason` union have dedicated aria-label translations;
+// legacy reasons fall back to `null`, in which case AuthModal uses
+// `aria-labelledby={titleId}` pointing at the visible heading — that's
+// fine because the legacy reasons' info banners are themselves the SR
+// context, just one level deeper in the announcement order.
+function mapAuthReasonAria(
+  reason: string | null,
+  t: (key: string) => string,
+): string | null {
+  if (!reason || !isAuthRedirectReason(reason)) return null
+  switch (reason as AuthRedirectReason) {
+    case 'upload-song':     return t('auth.reason.upload-song.aria')
+    case 'edit-song':       return t('auth.reason.edit-song.aria')
+    case 'view-dashboard':  return t('auth.reason.view-dashboard.aria')
+    case 'view-favorites':  return t('auth.reason.view-favorites.aria')
+    case 'view-mine':       return t('auth.reason.view-mine.aria')
+    case 'message-creator': return t('auth.reason.message-creator.aria')
+    // The remaining five AuthRedirectReason values are reserved for
+    // future server-action redirects and don't have call sites yet
+    // (see constants.ts comment block) — no translation row exists.
+    // Fall through to null so the modal uses its visible heading.
+    case 'save-song':
+    case 'rate-song':
+    case 'suggest-edit':
+    case 'appear-on-map':
+    case 'add-review':
+      return null
+  }
+}
+
+// v0.11.67 — internal-URL guard for the `returnTo` query parameter.
+// Open-redirect protection: only honour values that start with '/' AND
+// don't start with '//' (protocol-relative). Anything else returns null
+// so the modal falls back to its legacy `router.refresh()` behaviour.
+function sanitizeReturnTo(raw: string | null): string | null {
+  if (!raw) return null
+  if (!raw.startsWith('/')) return null
+  if (raw.startsWith('//')) return null
+  return raw
 }
 
 export function AuthModalTrigger({ children, defaultTab, mode, className }: AuthModalTriggerProps) {
@@ -81,6 +141,8 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
   const [tab, setTab] = useState<'login' | 'register'>(resolvedTab)
   const [initialError, setInitialError] = useState<string | null>(null)
   const [initialInfo, setInitialInfo] = useState<string | null>(null)
+  const [initialAriaLabel, setInitialAriaLabel] = useState<string | null>(null)
+  const [returnTo, setReturnTo] = useState<string | null>(null)
   const searchParams = useSearchParams()
   const router = useRouter()
   const { t } = useTranslation()
@@ -89,6 +151,7 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
     const auth = searchParams.get('auth')
     const errCode = searchParams.get('error')
     const reason = searchParams.get('reason')
+    const rawReturnTo = searchParams.get('returnTo')
 
     if (auth === 'login' || auth === 'register') {
       setTab(auth)
@@ -98,6 +161,13 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
       // rather than a red error banner.
       if (!errCode) {
         setInitialInfo(mapAuthReason(reason, t))
+        // v0.11.67 — also lift the aria-label for screen-reader users
+        // when the reason has a dedicated translation. Null is fine —
+        // the modal falls back to aria-labelledby on the visible heading.
+        setInitialAriaLabel(mapAuthReasonAria(reason, t))
+        // v0.11.67 — capture the validated returnTo so the modal can
+        // navigate back to the original guarded page after sign-in.
+        setReturnTo(sanitizeReturnTo(rawReturnTo))
       }
     }
 
@@ -117,10 +187,17 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
     setOpen(false)
     setInitialError(null)
     setInitialInfo(null)
+    setInitialAriaLabel(null)
+    setReturnTo(null)
     const params = new URLSearchParams(searchParams.toString())
     params.delete('auth')
     params.delete('error')
     params.delete('reason')
+    // v0.11.67 — also strip `returnTo` so it doesn't leak into the URL
+    // after the modal closes (the modal already consumed it via
+    // `router.push` on successful login; on a backdrop-close we don't
+    // navigate, but the param shouldn't linger in the address bar).
+    params.delete('returnTo')
     const newUrl = params.toString() ? `?${params.toString()}` : window.location.pathname
     router.replace(newUrl, { scroll: false })
   }
@@ -132,6 +209,8 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
         initialMode={tab}
         initialError={initialError}
         initialInfo={initialInfo}
+        initialAriaLabel={initialAriaLabel}
+        returnTo={returnTo}
       />
     ) : null
   }
@@ -147,6 +226,8 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
           initialMode={tab}
           initialError={initialError}
           initialInfo={initialInfo}
+          initialAriaLabel={initialAriaLabel}
+          returnTo={returnTo}
         />
       )}
     </>

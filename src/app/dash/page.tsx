@@ -10,6 +10,7 @@ import { DashboardClient, type DashboardNotification } from '@/c/msg/DashboardCl
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 import type { Profile } from '@/t/database'
 
 // Per-route browser title — v0.11.59. The dashboard is gated; guests are
@@ -44,7 +45,9 @@ type ProfileForDash = { display_name: string | null; username: string | null }
 export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/?auth=login')
+  // v0.11.67 — guest redirect carries reason + returnTo so the auth
+  // modal explains the dashboard gate and returns the user here.
+  if (!user) redirect(buildAuthRedirectUrl('view-dashboard', '/dash'))
 
   const { t, locale } = await getServerT()
 

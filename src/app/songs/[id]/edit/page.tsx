@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
 import { getServerT } from '@/i18n/serverT'
+import { buildAuthRedirectUrl } from '@/lib/constants'
 import type { Song } from '@/t/database'
 
 interface PageProps {
@@ -25,7 +26,10 @@ export default async function EditSongPage({ params }: PageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) redirect('/?auth=login')
+  // v0.11.67 — guest redirect now carries a reason + returnTo so
+  // the auth modal shows the edit-song explanation and lands the
+  // user back on this exact song's edit page after sign-in.
+  if (!user) redirect(buildAuthRedirectUrl('edit-song', `/songs/${id}/edit`))
 
   const { data: song } = await supabase
     .from('songs')
