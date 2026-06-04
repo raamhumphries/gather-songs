@@ -27,13 +27,14 @@ interface SongLyricsViewProps {
   stanzaRoleLabel: string
 
   /**
-   * DOM `id` prefix for the `<section>` and the `<h3>`. Defaults to
-   * `'song-lyrics'` so existing single-instance usage on the song
-   * detail page keeps producing `#song-lyrics` (the documented
-   * deep-link anchor from v0.11.62). Multi-instance callers (e.g. the
-   * ListeningMode panel coexisting with… no, actually nothing
-   * coexists today — but parametrising this is cheap insurance against
-   * a future page that wants the lyric in two places).
+   * DOM `id` prefix for the `<section>` and the `<h2>` heading.
+   * Defaults to `'song-lyrics'` so existing single-instance usage on
+   * the song detail page keeps producing `#song-lyrics` (the
+   * documented deep-link anchor from v0.11.62). Multi-instance
+   * callers (e.g. the ListeningMode panel coexisting with… no,
+   * actually nothing coexists today — but parametrising this is
+   * cheap insurance against a future page that wants the lyric in
+   * two places).
    */
   idPrefix?: string
 
@@ -97,6 +98,19 @@ interface SongLyricsViewProps {
 //             users scroll the lyric with arrows / Page Up/Down.
 //             The song detail page keeps the unconstrained / non-
 //             focusable layout it has had since v0.11.62.
+//
+//   v0.11.66 — Heading promoted h3 → h2. The song detail page used
+//             to render every section heading (About / Lyrics /
+//             Production Checklist / Suggestions / Creator) at h3
+//             directly under the page's h1 (the song title), producing
+//             an invalid heading outline (h1 → h3 skipping h2). This
+//             release fixes that across all the affected components
+//             in lock-step. The heading is now h2 in both places
+//             SongLyricsView renders: the song detail page (under h1
+//             = song title) AND the ListeningMode lyrics panel (under
+//             h1 = page title "שירים" on /songs). Both call sites
+//             land h2 as a correct sibling of other top-level page
+//             sections — no levels skipped, no out-of-order headings.
 // ============================================================
 export function SongLyricsView({
   lyrics,
@@ -144,7 +158,7 @@ export function SongLyricsView({
       aria-labelledby={headingId}
       className="glass rounded-2xl p-5"
     >
-      <h3
+      <h2
         id={headingId}
         className="font-semibold text-white mb-2 flex items-center gap-2"
       >
@@ -153,7 +167,7 @@ export function SongLyricsView({
           aria-hidden="true"
         />
         {headingLabel}
-      </h3>
+      </h2>
 
       <pre
         dir="auto"

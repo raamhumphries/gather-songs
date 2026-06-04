@@ -395,7 +395,17 @@ export function SongProductionChecklist({
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <h3
+          {/*
+            v0.11.66 — h3 → h2. The Production Checklist section
+            sits inside the song detail page where the page's
+            single h1 is the song title; the section is a
+            top-level sibling of About / Lyrics / Suggestions /
+            Creator and belongs at h2. (Pre-0.11.66 every section
+            heading on the page was h3, producing an invalid
+            h1 → h3 outline.) The child task headings inside this
+            component are correspondingly demoted h4 → h3 below.
+          */}
+          <h2
             id="checklist-heading"
             className="font-semibold text-white flex items-center gap-2"
           >
@@ -404,7 +414,7 @@ export function SongProductionChecklist({
               aria-hidden="true"
             />
             {t('checklist.heading')}
-          </h3>
+          </h2>
           {totalCount > 0 && (
             <p className="text-xs text-white/60 mt-1">
               {t('checklist.progress').replace('{done}', String(doneCount)).replace('{total}', String(totalCount))}
@@ -452,7 +462,7 @@ export function SongProductionChecklist({
       {/* Add-form */}
       {isOwner && isAdding && (
         <div className="rounded-xl bg-cyan-400/[0.04] border border-cyan-400/20 p-4 space-y-3 mt-3">
-          <h4 className="text-sm font-medium text-white">{t('checklist.new_task_heading')}</h4>
+          <h3 className="text-sm font-medium text-white">{t('checklist.new_task_heading')}</h3>
           <ChecklistForm
             draft={newDraft}
             setDraft={setNewDraft}
@@ -509,9 +519,9 @@ export function SongProductionChecklist({
                 {isEditing ? (
                   /* ─── Inline edit mode ─── */
                   <div className="rounded-xl bg-violet-400/[0.04] border border-violet-400/20 p-4 space-y-3">
-                    <h4 className="text-sm font-medium text-white">
+                    <h3 className="text-sm font-medium text-white">
                       {t('checklist.edit_heading')}
-                    </h4>
+                    </h3>
                     <ChecklistForm
                       draft={editingDraft}
                       setDraft={setEditingDraft}

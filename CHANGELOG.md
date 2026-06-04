@@ -1,5 +1,146 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.65 | Project: gather-songs.com
+> Current version: 0.11.66 | Project: gather-songs.com
+
+---
+
+## [0.11.66] — 2026-06-04 — Song detail page: heading hierarchy + DOM order
+
+### 🎯 Why this release
+
+The lyric-surfacing arc (v0.11.62 → v0.11.65) closed cleanly, but during that work I explicitly deferred two related quality gaps on `/songs/[id]`. v0.11.62's docstring:
+
+> *"Heading kept at h3 to match siblings (About / Checklist / Suggestions / Creator) — fixing the project-wide h1 → h3 heading-hierarchy gap is a separate larger refactor."*
+
+This is that refactor. Two distinct problems that share a fix:
+
+**Problem 1 — heading-level outline is invalid.** The page's only `<h1>` is the song title. Every section heading (About, Lyrics, Production Checklist, Suggestions, Creator) was `<h3>`. The outline read **h1 → h3** with no `<h2>` in between, which fails WCAG 2.4.6 ("Headings and Labels") under Success Criterion 1.3.1 ("Info and Relationships") — the *programmatically determinable* structure didn't match the visual structure where each section is clearly a top-level page area.
+
+**Problem 2 — DOM order is worse than just bad outline.** The grid was `<div left-column>{cover, player, about, lyrics, checklist, suggestions}</div><div right-column>{h1 title, badges, creator}</div>`. In source order the `<h1>` came AFTER the entire left column. Two real consequences:
+
+- **Mobile UX**: the grid collapses to one column on `<lg` viewports. Users scrolled past Cover → empty/full Player → About → Production Checklist → Lyrics → Suggestions (roughly 1500–3000 pixels depending on content) **before** they saw the song title. The title was buried mid-page on every phone-sized session.
+- **Heading navigation order**: screen-reader users pressing `H` (NVDA / JAWS) or rotating to the Headings rotor (VoiceOver / TalkBack) heard `h3 About → h3 Checklist → h3 Lyrics → h3 Suggestions → h1 TITLE → h3 Creator`. The title appeared mid-list, where structure dictated it should be first.
+
+Both problems land in one patch because they share a fix: swap the column source order AND fix the heading levels, in lock-step.
+
+### 🔄 What changed
+
+**1. Source-order swap on the song detail page** (`src/app/songs/[id]/page.tsx`).
+
+The two grid children were physically swapped. The info column (title + badges + rating + uploaded-date + creator) now declares **first** in source; the content column (cover + player + lyrics-hero + about + checklist + lyrics + suggestions) declares second. To preserve the existing desktop visual layout, the wrappers got Tailwind `order` utilities:
+
+```diff
+- <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+-   {/* Left: cover + player */}
+-   <div className="lg:col-span-2 space-y-6">    {/* content column, first in source */}
+-     …
+-   </div>
+-   {/* Right: info */}
+-   <div className="space-y-4">                   {/* info column, second in source */}
+-     …
+-   </div>
+- </div>
+
++ <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
++   {/* Info column — first in source so mobile sees title at the top
++        AND screen-reader heading navigation hits the h1 before any h2. */}
++   <div className="space-y-4 lg:order-2">       {/* info column, now first in source */}
++     …
++   </div>
++   {/* Content column — second in source; lg:order-1 + lg:col-span-2
++        keep the visual layout identical to pre-0.11.66 on desktop. */}
++   <div className="lg:col-span-2 space-y-6 lg:order-1">   {/* content column, now second in source */}
++     …
++   </div>
++ </div>
+```
+
+**Why `lg:order-*` works for both LTR and RTL.** CSS Grid item placement is order-sensitive but direction-aware: with `dir="rtl"` on `<html>`, column 1 is the rightmost column. So `lg:order-1` on the content column (with `lg:col-span-2`) places it in columns 1–2 → on the right side in RTL and on the left side in LTR — exactly the pre-0.11.66 visual position regardless of locale. `lg:order-2` on the info column places it in column 3 → on the left in RTL and on the right in LTR. **Tested mentally for both directions; no surprise repositioning.**
+
+**Mobile** (default — no `lg:` prefix). The `order` classes don't apply, so source order wins. Info column is first → title at the top → user sees song identity immediately → scrolls down to content. Big UX win.
+
+**2. Heading-level promotions** in lock-step across four files:
+
+| File | Before | After |
+|---|---|---|
+| `src/app/songs/[id]/page.tsx` | `<h3>` About | `<h2>` About |
+| `src/app/songs/[id]/page.tsx` | `<h3>` Creator | `<h2>` Creator |
+| `src/c/sng/SongLyricsView.tsx` | `<h3>` Lyrics (shared with ListeningMode) | `<h2>` Lyrics |
+| `src/c/sng/SongProductionChecklist.tsx` | `<h3>` Production Checklist | `<h2>` Production Checklist |
+| `src/c/sng/SongProductionChecklist.tsx` | `<h4>` "New task" subheading | `<h3>` "New task" subheading |
+| `src/c/sng/SongProductionChecklist.tsx` | `<h4>` "Edit task" subheading | `<h3>` "Edit task" subheading |
+| `src/c/sng/SongSuggestions.tsx` | `<h3>` Suggestions | `<h2>` Suggestions |
+
+All five top-level section headings now land at h2, sibling to each other under the page h1. The two demoted child headings inside SongProductionChecklist (h4 → h3) maintain the relative shape — they remain one level below the section heading, just at h3 now instead of h4.
+
+**Why `SongLyricsView` (which is also used by ListeningMode at `/songs`) safely uses h2.** On `/songs` the page-level h1 is the page title ("שירים" / Songs). ListeningMode is a floating widget with no top-level heading of its own; its lyrics panel's heading is a top-level region heading on that page, so h2 is correct. Both call sites — song detail page (h1 = song title) AND ListeningMode on `/songs` (h1 = page title) — land h2 as a valid sibling-of-page-content level. No new prop needed; one h2 for both call sites.
+
+**Where v0.11.66 does NOT touch headings.** The home page `/` has an h1 → h3 skip (line 188, feature-card titles rendered as h3 without an h2 parent section). That's a different code area, needs its own brief (the fix is "promote h3 → h2" OR "add an h2 section heading with new visible copy" — design decision needed), and is queued as a separate patch. The SongCard h3 inside song listings is intentionally h3 (cards are not top-level sections; they belong under a page h2 grid heading wherever one exists — `/songs` doesn't currently have one, which is a related but distinct gap).
+
+**3. Updated rationale comments.** Each promoted heading carries a short inline comment ("v0.11.66 — h3 → h2") explaining the why; the long-form documentation lives in the v0.11.66 entry of `SongLyricsView.tsx`'s history block and in this CHANGELOG.
+
+### ⚠️ Behaviour kept identical (regression budget)
+
+- **Desktop visual layout** of `/songs/[id]` — byte-identical to v0.11.65. The grid still places the content column in cols 1–2 and the info column in col 3, in both LTR and RTL. A sighted desktop user A/B-toggling between v0.11.65 and v0.11.66 sees no difference.
+- **Visual styling of every promoted heading** — unchanged. Heading levels are HTML structure; the Tailwind classes (`font-semibold text-white`, etc.) and inline `style` props don't change. Browser default `font-size` differs by h-level but we override with utility classes, so the rendered font-size is byte-identical.
+- **Anchor links, IDs, focus targets** — `<h2 id="song-lyrics-heading">` keeps the same `id` it had as `<h3>`. `aria-labelledby="song-lyrics-heading"` on the `<section>` still resolves. `#song-lyrics` deep links still work. `<h2 id="checklist-heading">` in SongProductionChecklist same story.
+- **ListeningMode lyrics panel** — visual + interaction byte-identical. Only the heading tag inside `<SongLyricsView>` changed; the panel's wrapper, toggle button, scroll behaviour, key-on-song-change, and empty-state are all untouched.
+- **`/songs/[id]/edit` — unchanged.** The edit form doesn't render the section headings.
+- **All other pages** — unchanged. The h3 → h2 change is scoped to four files that, between them, only render on `/songs/[id]` and `/songs` (the latter via the ListeningMode panel).
+
+### ♿ What this fixes for AT users
+
+- **Document outline now matches visual structure.** Page is `h1 (title) → h2 (Creator) → h2 (About) → h2 (Lyrics) → h2 (Checklist) → h2 (Suggestions)`. NVDA/JAWS/VoiceOver/TalkBack outline algorithms produce a clean nested tree. The Production Checklist's task subheadings nest one level deeper at h3, which is also valid.
+- **Heading navigation works as expected.** Pressing `1` jumps to the title; pressing `2` cycles through the section headings in document order; pressing `H` walks every heading in document order — title FIRST, then sections. No more "title appears mid-list".
+- **Mobile users (sighted) also benefit.** The source-order swap puts title + badges + rating + creator at the top of the page on phones. The h1 is the first significant content, as it should be.
+- **No new ARIA attributes, no new translation strings, no new landmarks.** The fix is structural HTML; AT picks up the improvement automatically. The existing v0.11.62 landmark (`<section aria-labelledby>` around the lyric block) and v0.11.64 per-stanza groupings are completely untouched.
+
+### 📊 Bundle deltas
+
+| Route | v0.11.65 | v0.11.66 | Δ |
+|---|---|---|---|
+| `/songs/[id]` | 12.3 kB | 12.3 kB | 0 |
+| `/songs` | 12.7 kB | 12.7 kB | 0 |
+| `/songs/[id]/edit` | 3.92 kB | 3.92 kB | 0 |
+| `/songs/new` | 5.41 kB | 5.41 kB | 0 |
+| All other routes | — | — | 0 |
+
+Pure structural / source-order change. No new components, no new state, no new translation keys, no new dependencies. **Every byte is exactly where it was — only the JSX shape changed.**
+
+### 📦 Files changed
+
+| File | Status |
+|---|---|
+| `src/app/songs/[id]/page.tsx` | source-order swap (info column moved before content column); `lg:order-1` / `lg:order-2` wrappers; About + Creator h3 → h2 |
+| `src/c/sng/SongLyricsView.tsx` | Lyrics heading h3 → h2; docstring history block updated with v0.11.66 entry; stale `<h3>` reference in `idPrefix` prop docstring corrected to `<h2>` |
+| `src/c/sng/SongProductionChecklist.tsx` | Top heading h3 → h2; both child task headings h4 → h3 |
+| `src/c/sng/SongSuggestions.tsx` | Section heading h3 → h2 |
+| `package.json` | 0.11.65 → 0.11.66 |
+| `CHANGELOG.md` | this entry |
+| `.ai-context.md` | Current Version + Quick Index row + Component Naming Map updated |
+| `README.md` | top banner + version line + install-guide pointer + migrations-list intro |
+| `INSTALL_GUIDE_v0.11.65.md` → `INSTALL_GUIDE_v0.11.66.md` | renamed + rewritten |
+
+### 🧪 Verified
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean, 18/18 pages compile, every route bundle byte-identical to v0.11.65.
+- Audit greps:
+  - `grep -rn "useRef<[^>]*>()" src/ --include="*.tsx" --include="*.ts" | grep -v "useRef<[^>]*>(null)"` → **0 hits**.
+  - `grep -rn "useState(() =>" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+  - `grep -rn "console\.log" src/ --include="*.tsx" --include="*.ts"` → **0 hits**.
+- Document-outline source order on `/songs/[id]`: `<h1>` (line 260) is now before `<h2 About>` (line 455). Verified programmatically in the swap script — h1 appears 8116 bytes earlier in source than the About h2.
+- All `<h2 id>` values match the existing `aria-labelledby` targets (no broken associations).
+- No stale `<h3>` references in component docstrings (one was fixed; the remaining `h3` mentions are historical narrative in v0.11.66 rationale comments and the demoted child h3s in the checklist).
+
+### 🛠️ Manual op required
+
+**None.** Pull, `npm install`, `npm run build`, redeploy. No DB migration, no env var, no storage bucket change, no RLS policy, no realtime publication change, no new npm dep.
+
+```bash
+git pull
+npm install        # no new deps — safe to skip if your tree is hot
+npm run build      # auto-runs build:i18n via the prebuild hook
+```
 
 ---
 

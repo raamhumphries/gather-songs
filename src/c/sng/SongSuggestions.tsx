@@ -233,10 +233,18 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
 
   return (
     <div className="space-y-6">
-      <h3 className="font-semibold text-white flex items-center gap-2">
+      {/*
+        v0.11.66 — h3 → h2. Suggestions is a top-level section
+        of the song detail page, a sibling of About / Lyrics /
+        Production Checklist / Creator. With the page's only h1
+        being the song title, h2 is the correct level here.
+        Pre-0.11.66 this was h3, contributing to the page-wide
+        h1 → h3 outline skip.
+      */}
+      <h2 className="font-semibold text-white flex items-center gap-2">
         <MessageSquare className="w-5 h-5 text-cyan-400" />
         {t('suggestion.section_title').replace('{count}', String(suggestions.length))}
-      </h3>
+      </h2>
 
       {canPost ? (
         <div className="glass rounded-2xl p-4 space-y-3">

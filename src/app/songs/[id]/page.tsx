@@ -243,120 +243,17 @@ export default async function SongDetailPage({ params }: PageProps) {
         slot, lyrics stay in the secondary slot.
       */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left: cover + player */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Cover */}
-          {song.cover_url ? (
-            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden">
-              <Image
-                src={song.cover_url}
-                alt={song.title}
-                fill
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-            </div>
-          ) : (
-            <div className="aspect-[16/9] rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 border border-white/5 flex items-center justify-center">
-              <Music2 className="w-16 h-16 text-white/55" />
-            </div>
-          )}
-
-          {/*
-            Prominent lyrics promotion — v0.11.63.
-
-            A `lyrics_only` song with no playable media renders
-            lyrics here (where the player would have been) at the
-            prominent size. The empty player and the secondary
-            lyrics block are both suppressed below so the user
-            sees exactly one lyric surface, in the most prominent
-            slot the page has.
-          */}
-          {isLyricsOnlyHero && (
-            <SongLyrics
-              lyrics={song.lyrics}
-              lang={song.lyrics_lang}
-              variant="prominent"
-            />
-          )}
-
-          {/* Player — accessible to everyone, including guests.
-              v0.11.63 — suppressed for `lyrics_only` songs with no
-              playable media (the lyric block above is the song). */}
-          {!isLyricsOnlyHero && (
-            <SongPlayer
-              audioUrl={audioUrl}
-              youtubeUrl={song.youtube_url}
-              spotifyUrl={song.spotify_url}
-              sunoUrl={song.suno_url}
-              sunoEmbedUrl={song.suno_embed_url}
-              title={song.title}
-            />
-          )}
-
-          {/* Download button — owners and registered users only.
-              Guests see a prompt explaining how to unlock it. */}
-          {primaryFile && (
-            <SongDownloadButton
-              filePath={primaryFile.file_path}
-              fileName={primaryFile.file_name ?? `${song.title}.audio`}
-              isAuthenticated={isAuthenticated}
-            />
-          )}
-
-          {/* Description */}
-          {song.description && (
-            <div className="glass rounded-2xl p-5">
-              <h3 className="font-semibold text-white mb-2">{t('songs.about_section')}</h3>
-              <p className="text-white/60 leading-relaxed">{song.description}</p>
-            </div>
-          )}
-
-          {/*
-            Lyrics — extracted in v0.11.62 into the SongLyrics component
-            to give the block proper semantics (`<section>` landmark with
-            `aria-labelledby`, `<pre>` for the lyric body, `dir="auto"`
-            so an English song on the Hebrew UI reads LTR and vice versa,
-            stable `#song-lyrics` id for deep links). v0.11.63 adds
-            `lang` (drives `<pre lang>` so SR voices pronounce the lyric
-            in its actual language) and skips the secondary render when
-            the prominent version was already shown above.
-          */}
-          {!isLyricsOnlyHero && (
-            <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} />
-          )}
-
-          {/*
-            Production Checklist (0.11.43) — owner-managed list of
-            professionals + production steps needed to finish the song.
-            The component itself decides visibility:
-              - Owner sees it always (with empty-state CTA).
-              - Non-owner sees it only if the song has ≥1 checklist
-                row, in read-only mode.
-              - Guests follow the non-owner path (no auth-gated
-                actions live here, so no GuestPrompt is needed).
-            Permissions are enforced at the DB layer via RLS on
-            song_production_checklist — the UI controls just hide
-            buttons; the API also rejects unauthorized writes.
-          */}
-          <SongProductionChecklist
-            songId={song.id}
-            ownerId={song.owner_id}
-            currentUserId={user?.id}
-          />
-
-          {/* Suggestions */}
-          <div className="glass rounded-2xl p-5">
-            <SongSuggestions
-              songId={song.id}
-              currentUserId={user?.id}
-              isAuthenticated={isAuthenticated}
-            />
-          </div>
-        </div>
-
-        {/* Right: info */}
-        <div className="space-y-4">
+        {/*
+          Info column (h1 song title, badges, rating, uploaded
+          date, creator). v0.11.66 moved this FIRST in DOM order
+          so the h1 is encountered before any h2 — fixes the
+          mobile UX (title was buried below the entire content
+          column previously) AND fixes the document-outline order
+          (h2s used to appear before the h1 in source). On desktop
+          `lg:order-2` plus `lg:col-span-2` on the content column
+          keep the visual layout identical to pre-0.11.66.
+        */}
+        <div className="space-y-4 lg:order-2">
           {/* Title + edit */}
           <div className="glass rounded-2xl p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
@@ -435,7 +332,8 @@ export default async function SongDetailPage({ params }: PageProps) {
 
           {/* Creator */}
           <div className="glass rounded-2xl p-5">
-            <h3 className="text-sm text-white/50 mb-3">{t('songs.creator_section')}</h3>
+            {/* v0.11.66 — h3 → h2. Creator is a top-level page section. */}
+            <h2 className="text-sm text-white/50 mb-3">{t('songs.creator_section')}</h2>
             <Link
               href={`/pro/${profile.username}`}
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
@@ -484,6 +382,124 @@ export default async function SongDetailPage({ params }: PageProps) {
             </div>
           )}
         </div>
+
+        {/*
+          Content column (cover, player, lyrics-hero, description,
+          checklist, lyrics, suggestions). Source-order SECOND but
+          `lg:order-1` keeps it on the visual-start side on desktop.
+        */}
+        <div className="lg:col-span-2 space-y-6 lg:order-1">
+          {/* Cover */}
+          {song.cover_url ? (
+            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden">
+              <Image
+                src={song.cover_url}
+                alt={song.title}
+                fill
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <div className="aspect-[16/9] rounded-2xl bg-gradient-to-br from-cyan-500/10 to-violet-500/10 border border-white/5 flex items-center justify-center">
+              <Music2 className="w-16 h-16 text-white/55" />
+            </div>
+          )}
+
+          {/*
+            Prominent lyrics promotion — v0.11.63.
+
+            A `lyrics_only` song with no playable media renders
+            lyrics here (where the player would have been) at the
+            prominent size. The empty player and the secondary
+            lyrics block are both suppressed below so the user
+            sees exactly one lyric surface, in the most prominent
+            slot the page has.
+          */}
+          {isLyricsOnlyHero && (
+            <SongLyrics
+              lyrics={song.lyrics}
+              lang={song.lyrics_lang}
+              variant="prominent"
+            />
+          )}
+
+          {/* Player — accessible to everyone, including guests.
+              v0.11.63 — suppressed for `lyrics_only` songs with no
+              playable media (the lyric block above is the song). */}
+          {!isLyricsOnlyHero && (
+            <SongPlayer
+              audioUrl={audioUrl}
+              youtubeUrl={song.youtube_url}
+              spotifyUrl={song.spotify_url}
+              sunoUrl={song.suno_url}
+              sunoEmbedUrl={song.suno_embed_url}
+              title={song.title}
+            />
+          )}
+
+          {/* Download button — owners and registered users only.
+              Guests see a prompt explaining how to unlock it. */}
+          {primaryFile && (
+            <SongDownloadButton
+              filePath={primaryFile.file_path}
+              fileName={primaryFile.file_name ?? `${song.title}.audio`}
+              isAuthenticated={isAuthenticated}
+            />
+          )}
+
+          {/* Description */}
+          {song.description && (
+            <div className="glass rounded-2xl p-5">
+              {/* v0.11.66 — h3 → h2. About is a top-level page section. */}
+              <h2 className="font-semibold text-white mb-2">{t('songs.about_section')}</h2>
+              <p className="text-white/60 leading-relaxed">{song.description}</p>
+            </div>
+          )}
+
+          {/*
+            Lyrics — extracted in v0.11.62 into the SongLyrics component
+            to give the block proper semantics (`<section>` landmark with
+            `aria-labelledby`, `<pre>` for the lyric body, `dir="auto"`
+            so an English song on the Hebrew UI reads LTR and vice versa,
+            stable `#song-lyrics` id for deep links). v0.11.63 adds
+            `lang` (drives `<pre lang>` so SR voices pronounce the lyric
+            in its actual language) and skips the secondary render when
+            the prominent version was already shown above.
+          */}
+          {!isLyricsOnlyHero && (
+            <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} />
+          )}
+
+          {/*
+            Production Checklist (0.11.43) — owner-managed list of
+            professionals + production steps needed to finish the song.
+            The component itself decides visibility:
+              - Owner sees it always (with empty-state CTA).
+              - Non-owner sees it only if the song has ≥1 checklist
+                row, in read-only mode.
+              - Guests follow the non-owner path (no auth-gated
+                actions live here, so no GuestPrompt is needed).
+            Permissions are enforced at the DB layer via RLS on
+            song_production_checklist — the UI controls just hide
+            buttons; the API also rejects unauthorized writes.
+          */}
+          <SongProductionChecklist
+            songId={song.id}
+            ownerId={song.owner_id}
+            currentUserId={user?.id}
+          />
+
+          {/* Suggestions */}
+          <div className="glass rounded-2xl p-5">
+            <SongSuggestions
+              songId={song.id}
+              currentUserId={user?.id}
+              isAuthenticated={isAuthenticated}
+            />
+          </div>
+        </div>
+
       </div>
     </div>
   )
