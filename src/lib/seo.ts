@@ -193,7 +193,9 @@ export interface PageMetadataInput {
   /** OpenGraph `og:type`. Defaults to `'website'`. */
   ogType?: 'website' | 'music.song' | 'profile' | 'article'
   /** Per-content image (song cover, profile avatar). When undefined,
-   *  the default `/og-default.png` is emitted. */
+   *  the default `/og-default.png` is emitted. Ignored when
+   *  `useFileConventionImage: true` (the File Convention's
+   *  `opengraph-image.tsx` auto-injection drives the image instead). */
   imageUrl?: string | null
   /** Alt text for the image. Falls back to `title` if omitted. */
   imageAlt?: string
@@ -201,6 +203,19 @@ export interface PageMetadataInput {
    *  Otherwise the default `index: true, follow: true` from the root
    *  layout cascades (robots IS shallow-merged, unlike openGraph). */
   noindex?: boolean
+  /** v0.11.73 — when true, this helper does NOT emit `openGraph.images`
+   *  or `twitter.images`. The route is expected to have an
+   *  `opengraph-image.tsx` File Convention alongside its `page.tsx`,
+   *  which Next.js auto-injects into the final metadata as the route's
+   *  `og:image` (and `twitter:image` when `twitter-image.tsx` is
+   *  absent — see Next.js File Conventions docs). If the helper
+   *  emitted `openGraph.images` here, that array would REPLACE the
+   *  File Convention's injection (openGraph is not deep-merged across
+   *  sources — see the helper docstring), and the dynamic image would
+   *  never reach the rendered `<head>`. Used by `/songs/[id]` since
+   *  v0.11.73; future per-content dynamic-image routes (profiles?
+   *  see v0.11.74+) should set the same flag. */
+  useFileConventionImage?: boolean
 }
 
 /** OpenGraph image fallback when no per-content asset is provided. The
@@ -227,26 +242,35 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     imageUrl,
     imageAlt,
     noindex,
+    useFileConventionImage,
   } = input
 
   // Brand-suffixed social title. Next.js's `title.template` doesn't
   // apply to og:/twitter: — see helper docstring.
   const socialTitle = `${title} | ${brand}`
 
-  // Image: per-content if provided, else the brand default.
+  // v0.11.73 — when the route has an `opengraph-image.tsx` File
+  // Convention sibling, we MUST NOT emit `openGraph.images` /
+  // `twitter.images` here. Next.js's File Convention auto-injects the
+  // dynamic image URL into the metadata AFTER this helper runs; if we
+  // emit an `images` array, the auto-injection is suppressed (Next.js
+  // doesn't merge — caller wins). For File-Convention routes, the
+  // resolved image array is computed but never written into `meta`.
   const resolvedImageUrl = imageUrl || DEFAULT_OG_IMAGE
   const resolvedImageAlt = imageAlt ?? title
-  const ogImages = [
-    {
-      url: resolvedImageUrl,
-      // Spec dimensions for the brand default. Per-content images
-      // (covers, avatars) may not match exactly; values document the
-      // INTENT and most crawlers re-inspect the asset themselves.
-      width: 1200,
-      height: 630,
-      alt: resolvedImageAlt,
-    },
-  ]
+  const ogImages = useFileConventionImage
+    ? null
+    : [
+        {
+          url: resolvedImageUrl,
+          // Spec dimensions for the brand default. Per-content images
+          // (covers, avatars) may not match exactly; values document the
+          // INTENT and most crawlers re-inspect the asset themselves.
+          width: 1200,
+          height: 630,
+          alt: resolvedImageAlt,
+        },
+      ]
 
   // v0.11.72: locale-aware canonical + hreflang alternates.
   //
@@ -269,6 +293,13 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
   const canonicalUrl = canonical !== null ? localePath(canonical, locale) : null
   const languageAlternates = canonical !== null ? buildLanguageAlternates(canonical) : null
 
+  // When `useFileConventionImage` is set, neither `openGraph.images`
+  // nor `twitter.images` is emitted. Next.js then auto-injects the
+  // dynamic image (rendered by the route's `opengraph-image.tsx`) into
+  // BOTH `og:image` and `twitter:image` via its File Convention layer.
+  // Emitting either field here would defeat that injection: the
+  // explicit value REPLACES the auto-injected one (openGraph / twitter
+  // are not deep-merged across sources — see helper docstring).
   const meta: Metadata = {
     title,
     description,
@@ -279,13 +310,13 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
       siteName: brand,
       locale: ogLocale(locale),
       alternateLocale: ogAlternateLocale(locale),
-      images: ogImages,
+      ...(ogImages !== null ? { images: ogImages } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title: socialTitle,
       description,
-      images: [resolvedImageUrl],
+      ...(useFileConventionImage ? {} : { images: [resolvedImageUrl] }),
     },
   }
 

@@ -133,7 +133,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     canonical: `/songs/${song.id}`,
     locale,
     ogType: 'music.song',
-    imageUrl: song.cover_url || undefined,
+    // v0.11.73 — defer to the `opengraph-image.tsx` File Convention
+    // sibling for the actual `og:image` / `twitter:image` URL. Next.js
+    // auto-injects `/songs/${id}/opengraph-image` into the rendered
+    // metadata; that route generates a 1200×630 brand-styled card with
+    // the song title + creator name baked in. The previous behaviour
+    // (emit `song.cover_url` as og:image) is preserved as a privacy
+    // fallback INSIDE the File Convention itself — private songs and
+    // missing rows render the generic brand card, so this branch
+    // doesn't need to gate on `isPrivate`. See
+    // `src/app/songs/[id]/opengraph-image.tsx` for the gate logic.
+    useFileConventionImage: true,
     imageAlt: titleText,
     // A private song the OWNER sees still gets noindex — the owner can
     // see it, but search engines shouldn't surface it. Public songs
