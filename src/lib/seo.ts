@@ -2,6 +2,34 @@ import type { Metadata } from 'next'
 import type { LocaleCode } from '@/i18n/config'
 
 /**
+ * Production origin — single source of truth for the canonical site URL.
+ * v0.11.70 introduced this constant so the same value is used by:
+ *   - `metadataBase` in `src/app/layout.tsx` (used by Next.js to resolve
+ *     relative URLs in `<link rel="canonical">`, `og:url`, `og:image` etc).
+ *   - `src/app/sitemap.ts` (sitemap entries must be absolute URLs per the
+ *     sitemaps.org spec; Google rejects relative paths).
+ *   - `src/app/robots.ts` (the `sitemap:` directive value).
+ *
+ * If we ever switch to an env-driven origin (e.g. for a staging tier with
+ * its own crawlable hostname), the swap is:
+ *
+ *   export const SITE_URL =
+ *     process.env.NEXT_PUBLIC_SITE_URL ?? 'https://gather-songs.com'
+ *
+ * Hardcoded for now — Cloudflare Workers preview branches are not publicly
+ * indexed, so a preview deployment emitting canonicals/sitemap entries that
+ * point at the production hostname is harmless (and arguably correct, since
+ * the preview is a mirror of the same content the production URL serves).
+ *
+ * Trailing slash deliberately OMITTED — every caller composes
+ * `${SITE_URL}${path}` where `path` starts with `/`, and a trailing slash
+ * here would produce `https://gather-songs.com//about`. The `new URL()`
+ * wrapper used as `metadataBase` accepts both forms but normalises
+ * differently across Node versions; stripping it here is the safe choice.
+ */
+export const SITE_URL = 'https://gather-songs.com'
+
+/**
  * SEO metadata builder — v0.11.69.
  *
  * Centralizes the per-route shape that every `generateMetadata()` returns

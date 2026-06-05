@@ -1,5 +1,133 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.69 | Project: gather-songs.com
+> Current version: 0.11.70 | Project: gather-songs.com
+
+---
+
+## [0.11.70] — 2026-06-04 — SEO Foundation Phase 2: dynamic sitemap.xml
+
+### 🎯 Why this release
+
+v0.11.69 shipped `robots.txt` declaring `Sitemap: https://gather-songs.com/sitemap.xml`. The URL was a 404 because we hadn't shipped a sitemap yet — robots.txt sitemap directives are advisory, so this was harmless, but it left search engines without a discovery hint for new public content. New songs and profiles still get indexed eventually, but via random crawl; a sitemap accelerates indexing meaningfully, especially in the first few days after a public song or profile is added.
+
+This release closes that gap with a dynamic, DB-driven sitemap that ISR-caches for an hour.
+
+### 🆕 What changed
+
+#### `src/app/sitemap.ts` — new Next.js File Convention
+
+Default export returns `MetadataRoute.Sitemap`. Next.js auto-wires it to `/sitemap.xml` (same shape as the `robots.ts` convention added in v0.11.69 — file existence IS the wiring). Three categories of entries:
+
+| Category | Count | Priority | changefreq | lastmod |
+|---|---|---|---|---|
+| Home | 1 | 1.0 | weekly | build/refresh time |
+| Songs feed (`/songs`) | 1 | 0.9 | daily | build/refresh time |
+| Map (`/map`) | 1 | 0.8 | weekly | build/refresh time |
+| Network (`/net`) | 1 | 0.7 | weekly | build/refresh time |
+| About / TOS / Deals / Contact | 4 | 0.5 | yearly | build/refresh time |
+| Per public song (`/songs/[id]`) | n (DB) | 0.7 | weekly | `song.updated_at` |
+| Per profile w/ username (`/pro/[username]`) | n (DB) | 0.6 | weekly | `profile.updated_at` |
+
+Disallowed routes (the set in robots.ts: `/inbox`, `/dash`, `/mine`, `/favs`, `/write`, `/songs/new`, `/songs/*/edit`, `/pro/*/edit`, `/auth/callback`) are deliberately omitted from the sitemap — they 302 to login for guests, so a crawler hitting them gets no content. Including them would waste Google's crawl budget on URLs whose content depends on a session the crawler doesn't have.
+
+Private songs (`is_public=false`) are also omitted. Their per-page metadata declares `noindex` per v0.11.69's privacy gate; the sitemap honors the same boundary so we don't tell Google "here's a URL" while the page itself says "don't index me".
+
+Profiles with NULL `username` are filtered defensively (the schema declares `username TEXT UNIQUE NOT NULL`, so the filter is redundant against current data — but a future migration that loosened the constraint shouldn't cause `/pro/null` to land in the sitemap).
+
+#### ISR with `export const revalidate = 3600`
+
+The route is statically prerendered at build time and re-rendered every hour. On Cloudflare Workers via OpenNext, the value drives the edge cache headers, so Google fetching `/sitemap.xml` gets the cached XML for an hour — no DB roundtrip per crawler hit. New content takes up to 1 hour to appear in the sitemap; acceptable trade-off, and Google itself often takes hours-to-days to recrawl after a sitemap ping.
+
+Build output now shows:
+```
+├ ○ /sitemap.xml          137 B    103 kB    1h     1y
+```
+`○ (Static)` = prerendered. `1h` = revalidate. `1y` = expire.
+
+#### Cookieless Supabase client (NEW per-route pattern)
+
+The standard `createClient()` helper from `@/lib/sb/server` reads cookies for per-request session handling. Reading `cookies()` in a Next.js route forces it dynamic-per-request and **disables the `revalidate = 3600` ISR cache** — Next.js can't reuse a cached response across users with different cookie jars.
+
+The sitemap reads ONLY public data (already gated by anon-RLS policies in `db/pol.sql`); there's nothing user-specific to read, so cookies are unnecessary. To unlock the cache, the route builds a new Supabase client inline using `@supabase/supabase-js`'s native `createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })`. Cookieless, sessionless, cacheable.
+
+This pattern stays scoped to sitemap.ts — every other route in the project keeps using the cookie-aware server client because they read user-specific data.
+
+#### `SITE_URL` constant in `src/lib/seo.ts`
+
+`export const SITE_URL = 'https://gather-songs.com'` — single source of truth for the canonical origin. Now consumed by three files:
+
+- `src/app/layout.tsx` — `metadataBase: new URL(SITE_URL)` (was hardcoded inline).
+- `src/app/robots.ts` — `sitemap: \`${SITE_URL}/sitemap.xml\`` (was hardcoded inline).
+- `src/app/sitemap.ts` — every `<loc>` entry composes `${SITE_URL}${path}`.
+
+If we ever move the origin to env-driven (`process.env.NEXT_PUBLIC_SITE_URL`), the swap is one line. Trailing slash deliberately omitted — every caller composes `${SITE_URL}${path}` where path starts with `/`; a trailing slash here would produce `https://gather-songs.com//about`.
+
+#### 50,000-entry cap with overflow guard
+
+Per the [sitemaps.org spec](https://www.sitemaps.org/protocol.html#index), a single sitemap file may not contain more than 50,000 URLs. Current content scale is well under that for the foreseeable future. If/when we cross the threshold, the guard slices the array to 50K newest-first (sorted by `updated_at desc` so the most recent content always makes the cut) and logs a `console.error` with a pointer to the sitemap-index spec — exactly the kind of "anomaly worth logging" allowed under the project's "no console.log; console.error only for genuine anomalies" rule.
+
+#### Graceful degradation
+
+The DB queries are wrapped in try/catch. If the DB is unreachable (Supabase outage, env vars missing at build time, etc.), the sitemap falls back to static-only entries — crawlers see a smaller-than-usual sitemap rather than a 500.
+
+There's an explicit `haveEnv` check before the try block — if `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` is unset, the DB call is skipped silently (not via console.error). Missing env vars during build is a known configuration state, not an anomaly; only the "env vars SET but query FAILED" path goes to `console.error`.
+
+#### Locale handling
+
+The site is bilingual (`he-IL` default, `en-US` via the `gather_locale` cookie) but URL-shaped routing is locale-agnostic — `/about` displays Hebrew or English depending on the visitor's cookie, NOT on the path. Emitting separate entries per language with the same URL would mislead crawlers; emitting `<xhtml:link rel="alternate" hreflang="…">` requires distinct URLs per language. Per the brief, hreflang is deferred to a conditional Phase 4 (v0.11.72). Until then the sitemap declares ONE entry per URL and `<html lang>` on the rendered page indicates the active language.
+
+### 🧪 Verification
+
+- `npx tsc --noEmit` — clean.
+- `npx next build` — clean. 19 user-facing pages + 3 internal routes (`/auth/callback`, `/robots.txt` static, `/sitemap.xml` static-with-ISR).
+- `/sitemap.xml` shows `○ (Static) ... 1h ... 1y` in the route table.
+- Live HTTP probe against `next start` (with placeholder env vars to satisfy middleware): `curl http://localhost:3000/sitemap.xml` returns:
+  - `Content-Type: application/xml`
+  - `<?xml version="1.0" encoding="UTF-8"?>` declaration
+  - `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` wrapper
+  - 8 `<url>` entries (DB call against fake host hit the try/catch fallback — exactly the static-only degradation path)
+  - Every `<loc>` prefixed with `https://gather-songs.com/`
+  - Every entry has `<lastmod>`, `<changefreq>`, `<priority>`
+  - `</urlset>` close
+- `curl http://localhost:3000/robots.txt` correctly references `https://gather-songs.com/sitemap.xml` (composed via the shared `SITE_URL`).
+- Audit greps `useRef<T>()` empty / `useState(() =>` / `console.log` all zero. The only `console.error` calls in the new code are the documented anomaly-only paths (50K overflow guard + DB query failure with env vars set).
+
+### 📦 What didn't change
+
+- No DB schema change.
+- No RLS policy change.
+- No storage bucket change.
+- No env var change.
+- No Realtime publication change.
+- No new dependencies (`@supabase/supabase-js` was already a direct dependency — the sitemap's cookieless client uses it natively rather than via `@supabase/ssr`).
+- CSV translations unchanged (sitemap is pure structured data, no UI text).
+- All client bundle sizes unchanged (sitemap is fully server-side; doesn't ship JS to clients).
+
+### 🛠️ Manual op
+
+**NONE.** Pull, `npm install`, `npm run build` (or your usual deploy flow).
+
+The sitemap auto-populates with songs + profiles on the first build that has real Supabase env vars set, and re-populates every hour from there.
+
+### 🔁 Upgrading from 0.11.69 → 0.11.70
+
+No migration. Files added:
+- `src/app/sitemap.ts` (new)
+
+Files modified:
+- `src/lib/seo.ts` (added `SITE_URL` export)
+- `src/app/layout.tsx` (imports `SITE_URL`)
+- `src/app/robots.ts` (imports `SITE_URL`, comment updated)
+- `package.json` (version bump)
+- `.ai-context.md`, `README.md`, `CHANGELOG.md`, `INSTALL_GUIDE_v0.11.69.md` → `INSTALL_GUIDE_v0.11.70.md`
+
+### 🔮 Identified but deferred (for v0.11.71+)
+
+- **SEO Foundation Phase 3 — Schema.org JSON-LD structured data.** `MusicRecording` schema on `/songs/[id]`, `Person` on `/pro/[username]`, `WebSite` + `Organization` on `/`. New helper `src/c/seo/JsonLd.tsx`. Verify via Google Rich Results Test.
+- **SEO Foundation Phase 4 — hreflang alternates** (CONDITIONAL). Depends on whether we keep cookie-based i18n (then hreflang is mostly redundant — defer indefinitely) or switch to URL-based (`/he/...`, `/en/...` — substantial refactor, requires its own brief).
+- **Per-song dynamic OG images** via `src/app/songs/[id]/opengraph-image.tsx` and `next/og` `ImageResponse`. Requires Hebrew font loading and OpenNext compatibility verification.
+- **Sitemap-index** if/when public content count approaches the 50,000-entry cap. The overflow guard already logs `console.error` so the operator gets a clear signal when the threshold approaches.
+
+Everything else from v0.11.67's "do not touch" set carries forward unchanged — see the continuation prompt for the full list.
 
 ---
 

@@ -10,6 +10,7 @@ import { getAllDictionaries, getDictionary } from '@/i18n/load'
 import { getCurrentLocale } from '@/i18n/getLocale'
 import { getLocaleMeta } from '@/i18n/config'
 import { getServerT } from '@/i18n/serverT'
+import { SITE_URL } from '@/lib/seo'
 
 /**
  * Root metadata — v0.11.59 + v0.11.69
@@ -60,7 +61,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerT()
   const brand = t('meta.brand_suffix')
   return {
-    metadataBase: new URL('https://gather-songs.com'),
+    // v0.11.70 — origin now sourced from the SITE_URL constant in
+    // `src/lib/seo.ts` so `layout.tsx`, `sitemap.ts`, and `robots.ts`
+    // all reference the same value. Previously hardcoded inline here.
+    metadataBase: new URL(SITE_URL),
     title: {
       template: `%s | ${brand}`,
       default: t('meta.root_default.title'),
@@ -69,7 +73,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: brand,
       description: t('common.app_tagline'),
-      url: 'https://gather-songs.com',
+      url: SITE_URL,
       siteName: brand,
       locale: locale === 'en' ? 'en_US' : 'he_IL',
       alternateLocale: locale === 'en' ? 'he_IL' : 'en_US',

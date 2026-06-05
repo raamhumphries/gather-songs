@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/seo'
 
 /**
- * robots.txt — v0.11.69
+ * robots.txt — v0.11.69, v0.11.70
  *
  * Next.js File Conventions: this file's default export is invoked at
  * build time and emits `/robots.txt` automatically. No route handler
@@ -38,15 +39,17 @@ import type { MetadataRoute } from 'next'
  * `src/app/songs/[id]/page.tsx#generateMetadata`). robots.txt is a
  * BROAD prefilter, not the privacy boundary — the per-page noindex is.
  *
- * Sitemap reference: declared even though `sitemap.xml` isn't shipped
- * in this release. v0.11.70 will add `src/app/sitemap.ts` (Next.js
- * File Convention) that emits a dynamic sitemap. Until then Google
- * will receive a 404 on this URL, which is harmless — robots.txt
- * sitemap directives are advisory; missing-sitemap is the most common
- * state on the web.
+ * Sitemap reference: declared as part of v0.11.69. v0.11.70 shipped the
+ * actual `src/app/sitemap.ts` (Next.js File Convention) emitting a
+ * dynamic sitemap with the 8 indexable static routes plus every public
+ * song and every profile with a username. The URL emitted here MUST
+ * remain absolute (robots.txt `Sitemap:` directive only accepts
+ * absolute URLs per https://www.sitemaps.org/protocol.html#submit_robots).
  *
  * Hardcoded origin matches the `metadataBase` in `src/app/layout.tsx`;
- * if that URL ever moves to an env-driven value, update both.
+ * if that URL ever moves to an env-driven value, update the
+ * `SITE_URL` constant in `src/lib/seo.ts` — this file already imports
+ * from there.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -67,6 +70,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: 'https://gather-songs.com/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
   }
 }
