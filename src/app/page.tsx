@@ -7,7 +7,11 @@ import { SongCard } from '@/c/sng/SongCard'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
-import { buildWebsiteSchema } from '@/lib/seo'
+import {
+  buildWebsiteSchema,
+  buildLanguageAlternates,
+  localePath,
+} from '@/lib/seo'
 import { JsonLd } from '@/c/seo/JsonLd'
 import type { SongWithProfile } from '@/t/database'
 
@@ -30,6 +34,10 @@ import type { SongWithProfile } from '@/t/database'
 // twitter card type. The duplication here is intentional and load-
 // bearing: see the SEO helper's docstring for why openGraph/twitter
 // are NOT deep-merged across layouts.
+//
+// v0.11.72 — hreflang alternates. canonical now points at the
+// locale-specific URL (/ for he, /en for en); `alternates.languages`
+// declares both versions for hreflang annotations.
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerT()
   const brand = t('meta.brand_suffix')
@@ -38,14 +46,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const socialTitle = `${pageTitle} | ${brand}`
   const ogLocale = locale === 'en' ? 'en_US' : 'he_IL'
   const ogAlternateLocale = locale === 'en' ? 'he_IL' : 'en_US'
+  const canonicalUrl = localePath('/', locale)
   return {
     title: { absolute: socialTitle },
     description,
-    alternates: { canonical: '/' },
+    alternates: {
+      canonical: canonicalUrl,
+      languages: buildLanguageAlternates('/'),
+    },
     openGraph: {
       title: socialTitle,
       description,
-      url: '/',
+      url: canonicalUrl,
       type: 'website',
       siteName: brand,
       locale: ogLocale,
@@ -123,6 +135,7 @@ export default async function HomePage() {
   const websiteSchema = buildWebsiteSchema(
     t('meta.brand_suffix'),
     t('common.app_tagline'),
+    locale,
   )
 
   return (

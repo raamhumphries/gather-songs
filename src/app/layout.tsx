@@ -70,6 +70,19 @@ export async function generateMetadata(): Promise<Metadata> {
       default: t('meta.root_default.title'),
     },
     description: t('home.hero_subtitle'),
+    // v0.11.72 — root-level default for `alternates.languages`. Child
+    // pages OVERRIDE this entirely via their own `buildPageMetadata`
+    // call (alternates is in the REPLACED set per the v0.11.69-A
+    // root cause). The root default exists so the 404 fallback and
+    // any future route that doesn't export its own metadata still
+    // gets hreflang annotations pointing at the language-pair home.
+    alternates: {
+      languages: {
+        'he-IL': `${SITE_URL}/`,
+        'en-US': `${SITE_URL}/en`,
+        'x-default': `${SITE_URL}/`,
+      },
+    },
     openGraph: {
       title: brand,
       description: t('common.app_tagline'),

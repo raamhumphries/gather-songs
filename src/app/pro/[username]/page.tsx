@@ -265,7 +265,7 @@ export default async function ProfilePage({ params }: PageProps) {
     expertise_tags: expertiseTags,
     average_review: profile.average_review,
     review_count: reviewCount,
-  })
+  }, locale)
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">

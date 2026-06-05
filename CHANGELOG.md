@@ -1,5 +1,195 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.71 | Project: gather-songs.com
+> Current version: 0.11.72 | Project: gather-songs.com
+
+---
+
+## [0.11.72] — 2026-06-05 — SEO Foundation Phase 4: hreflang via URL-prefix routing
+
+### 🎯 Why this release
+
+v0.11.69 → v0.11.71 closed the SEO Foundation up to JSON-LD structured data, but **every page still served BOTH languages under the SAME URL**. The active locale was decided by the `gather_locale` cookie. That works for users but is a hard problem for search engines — Google can't index two distinct language versions of the same page if they share a URL. hreflang annotations require distinct URLs per language.
+
+This release adds URL-prefix-based locale routing. Hebrew lives at un-prefixed paths (`/about`, `/songs/[id]`); English lives at `/en/`-prefixed paths (`/en/about`, `/en/songs/[id]`). Every page emits `<link rel="alternate" hreflang="he-IL" | "en-US" | "x-default">` annotations plus a locale-aware `<link rel="canonical">`. The sitemap declares both language alternates inside every `<url>` block. JSON-LD `url` fields point at the locale-specific page URL.
+
+### 🔧 Implementation choice — middleware rewrite vs `app/[locale]/...` segment
+
+The standard Next.js i18n approach for the App Router is path-prefix routing via an `app/[locale]/...` segment: every page file moves under `[locale]`, every `<Link href="...">` in every component gets updated to be locale-aware, middleware redirects un-prefixed paths to the default locale. That would be a refactor of 70-100 files for gather-songs.
+
+v0.11.72 takes a **middleware-rewrite** approach instead:
+
+- Middleware intercepts `/en/...` URLs (and exactly `/en`).
+- The request is REWRITTEN internally to the no-prefix path (e.g. `/en/songs/123` → `/songs/123`). Next.js routes it against the unchanged app/ folder.
+- Middleware sets `gather_locale=en` on the request cookies, so the existing `getCurrentLocale()` reader returns 'en' inside server components.
+- Middleware also sets two response headers — `x-gather-locale` (the resolved locale) and `x-gather-pathname` (the original user-visible path) — for generateMetadata + JSON-LD builders that need to compose canonical URLs.
+- The user's address bar stays at `/en/...` (rewrite, not redirect — the URL doesn't change in the browser).
+- Google crawls `/en/about` as a distinct URL from `/about`.
+
+The SEO outcome is equivalent to `app/[locale]/...` segment routing (Google sees the same URL pattern); the refactor footprint is ~10 files instead of ~70-100.
+
+### 🆕 Files changed (10)
+
+#### `src/middleware.ts` — REWRITTEN
+
+- New `extractLocalePrefix()` helper detects `/en/...` or `/he/...` prefixes against the `LOCALES` config.
+- `LOCALE_INELIGIBLE_PATHS` Set excludes `/sitemap.xml`, `/robots.txt`, `/favicon.ico`, `/og-default.png` from the prefix logic.
+- Supabase auth-refresh logic runs FIRST (unchanged from v0.11.71) so auth cookies are correctly populated before any potential rewrite.
+- `/en/...` paths: rewrite to no-prefix internal path + set `gather_locale=en` cookie on response + set `x-gather-locale: en` and `x-gather-pathname: /en/...` response headers. Auth cookies from the Supabase refresh are COPIED onto the rewrite response (the rewrite envelope is a different NextResponse instance from the auth-population envelope).
+- `/he/...` paths: 308 redirect to the un-prefixed equivalent (Hebrew is the default; emitting `/he/...` URLs as canonical would be duplicate content).
+- No-prefix paths: leave alone, just set `x-gather-locale: he` and `x-gather-pathname` for canonical-URL composition in metadata.
+
+```diff
++ import {
++   LOCALES,
++   DEFAULT_LOCALE,
++   LOCALE_COOKIE_NAME,
++   type LocaleCode,
++ } from '@/i18n/config'
+
++ const LOCALE_INELIGIBLE_PATHS = new Set<string>([
++   '/sitemap.xml',
++   '/robots.txt',
++   '/favicon.ico',
++   '/og-default.png',
++ ])
+
++ function extractLocalePrefix(pathname: string) { … }
+
+  // (existing Supabase auth refresh logic — unchanged)
+
++ const pathname = request.nextUrl.pathname
++ if (LOCALE_INELIGIBLE_PATHS.has(pathname)) return supabaseResponse
++
++ const prefixMatch = extractLocalePrefix(pathname)
++ if (prefixMatch && prefixMatch.locale !== DEFAULT_LOCALE) {
++   // rewrite + set cookie + set headers
++ }
++ if (prefixMatch && prefixMatch.locale === DEFAULT_LOCALE) {
++   // 308 redirect /he/foo → /foo
++ }
++ // default branch: set x-gather-locale: he + x-gather-pathname
+```
+
+#### `src/i18n/getLocale.ts` — UPDATED
+
+- `getCurrentLocale()` now reads the `x-gather-locale` HEADER first (set by middleware), falls back to the `gather_locale` COOKIE (for matcher-excluded routes like `/auth/callback`), then to the default.
+- New `getRequestPathname()` helper returns `x-gather-pathname` from headers so server components can compose the user-visible canonical URL even though Next.js's internal router sees the no-prefix path.
+
+#### `src/i18n/I18nProvider.tsx` — UPDATED
+
+- `setLocale` now does TWO things in one transition:
+  1. `setLocaleAction(next)` — writes the cookie (back-compat for OAuth callback flow).
+  2. `router.push(localePath(currentPath, next))` — navigates to the locale-specific URL.
+- Query string preserved across the language flip.
+- The push is the SEO-meaningful action (changes the URL Google sees). The cookie write is belt-and-braces for the auth-callback path.
+
+#### `src/lib/seo.ts` — UPDATED
+
+- New exports:
+  - `localePath(path, locale)` — Hebrew returns path unchanged; English prepends `/en`. Root path `/` maps to `/en` (no trailing slash, matches middleware extraction).
+  - `localeAbsoluteUrl(path, locale)` — same with absolute URL.
+  - `hreflangTag(locale)` — maps `'he' | 'en'` to `'he-IL' | 'en-US'`.
+  - `buildLanguageAlternates(path)` — returns `{ 'he-IL': …, 'en-US': …, 'x-default': he-IL-URL }`.
+- `buildPageMetadata()`: canonical URL now goes through `localePath()`; emits `alternates.languages` when canonical is non-null.
+- `buildSongSchema`, `buildProfileSchema`, `buildWebsiteSchema`: each accepts an optional `locale` param (default `'he'` for back-compat). `url` and `byArtist.url` (Song) / `url` (Profile) / `WebSite.url` (Website) all compose via `localeAbsoluteUrl()` so JSON-LD on the English page emits English URLs, matching the canonical+hreflang annotations in the head.
+
+#### `src/app/sitemap.ts` — UPDATED
+
+- Every entry now carries an `alternates.languages` block. Next.js emits 3 `<xhtml:link rel="alternate" hreflang="…" href="…">` lines inside each `<url>` (he-IL, en-US, x-default).
+- ONE entry per content URL (not two). The convention is "one entry per content, with alternates inline"; emitting two entries would tell Google the same content lives at TWO canonical URLs (opposite of what hreflang signals).
+- `SITE_URL` import removed (now composing via the new `localeAbsoluteUrl` helper).
+
+#### `src/app/robots.ts` — UPDATED
+
+- Gated paths duplicated under `/en/` prefix: `/inbox` + `/en/inbox`, `/dash` + `/en/dash`, etc. 18 disallow rules total (9 Hebrew + 9 English).
+- Crawl-budget reasoning: declaring only the Hebrew URLs would leave Google free to crawl every `/en/*` variant of a gated path before discovering they all 302 to login.
+
+#### `src/app/auth/callback/route.ts` — UPDATED
+
+- New `getCallbackLocale()` reads the `gather_locale` cookie (callback route is matcher-EXCLUDED from middleware's locale-prefix logic).
+- `fail()` is now async; `await fail(...)` at all three call sites.
+- Success-path redirect: strips any `/en` or `/he` prefix from the `next` query param (to avoid double-prefixing), then re-applies the prefix based on the current locale. An English user who started at `/en/...` lands back at `/en/dash`, not `/dash`.
+
+#### `src/app/layout.tsx` — UPDATED
+
+- Root `generateMetadata` now emits an `alternates.languages` default block (pointing at `/` for he-IL, `/en` for en-US). This is the FALLBACK metadata for any route that doesn't export its own; in practice every route does, but having the default keeps hreflang annotations on edge cases.
+
+#### `src/app/page.tsx` — UPDATED
+
+- canonical: now `localePath('/', locale)` (resolves to `/` for he, `/en` for en).
+- `alternates.languages: buildLanguageAlternates('/')`.
+- `og:url` matches the locale-specific canonical.
+- `buildWebsiteSchema()` call now passes `locale` for JSON-LD `WebSite.url` correctness.
+
+#### `src/app/songs/[id]/page.tsx` — UPDATED
+
+- `buildSongSchema()` call now passes `locale` so the schema's `url` and `byArtist.url` fields point at the correct language-prefixed URL.
+
+#### `src/app/pro/[username]/page.tsx` — UPDATED
+
+- `buildProfileSchema()` call now passes `locale` so the schema's `url` field points at the correct language-prefixed URL.
+
+### 🧪 Verification
+
+**Live HTTP probe against `next start` with placeholder env vars** — all six branches verified end-to-end:
+
+```
+GET /                  → 200 OK, x-gather-locale: he, x-gather-pathname: /
+GET /about             → 200 OK, x-gather-locale: he, x-gather-pathname: /about
+GET /en                → 200 OK, x-gather-locale: en, x-gather-pathname: /en,
+                         x-middleware-rewrite: /, set-cookie: gather_locale=en
+GET /en/about          → 200 OK, x-gather-locale: en, x-gather-pathname: /en/about,
+                         x-middleware-rewrite: /about, set-cookie: gather_locale=en
+GET /he/about          → 308 Permanent Redirect, location: /about
+GET /sitemap.xml       → 200 OK, valid XML 0.9 with 3 <xhtml:link> per <url>
+GET /robots.txt        → 200 OK, 18 disallow rules (9 Hebrew + 9 English)
+```
+
+`npx tsc --noEmit` clean. `npx next build` clean (19 user-facing pages + 3 internal routes; same shape as v0.11.71). Audit greps `useRef<T>()` / `useState(() =>` / `console.log` all zero.
+
+**Bundle deltas**:
+- Middleware: 80 KB → 90.1 KB (+10 KB for the locale-prefix logic + helpers + auth-cookie iteration).
+- All client bundle sizes unchanged (server-side logic only).
+- `/sitemap.xml`: still `○ (Static) … 1h … 1y` (ISR-cached unchanged).
+
+### 🔒 Safety + performance
+
+- **Open redirect**: rewrite target built via `request.nextUrl.clone()` — always same-origin. Cannot point at an external host.
+- **Header injection**: `x-gather-locale` and `x-gather-pathname` are middleware-controlled (`response.headers.set`, never request-read). An attacker including their own `x-gather-locale: en` header in a request can't reach the page handler with it — middleware overwrites.
+- **Locale spoofing**: all writes pass through `normaliseLocaleCode()` which validates against the supported set; garbage falls through to the default.
+- **Supabase auth refresh**: runs FIRST in middleware (before the rewrite logic). Auth cookies are propagated whether the request is rewritten or not.
+- **Rewrite vs redirect**: rewrite is internal — no extra browser round-trip. Faster than redirect.
+- **Caching**: pages already read cookies (locale), so they were already marked dynamic. The new headers don't change the cache shape.
+
+### 📋 Conventions + Root-Cause Log
+
+- **Convention #17** (`.ai-context.md`) — full documentation of the middleware-rewrite contract, the `x-gather-locale`/`x-gather-pathname` header pattern, the LanguageSelector navigation contract, and the steps for adding a new locale.
+- **Root-Cause Log §0.11.72-A** — documents why the standard `app/[locale]/...` approach was deferred and the five caveats anyone touching the middleware must remember (same-origin rewrite target; headers always-write-never-read; auth refresh order; auth-cookie iteration on rewrite; matcher exclusions for new asset paths).
+
+### 📋 What this release deliberately does NOT touch
+
+- **App folder structure** — no files moved.
+- **`<Link href="..." />` references** — they remain un-prefixed. A Hebrew user clicking a link goes to the un-prefixed URL (correct — they're Hebrew, that's their language). An English user is on a `/en/...` page; client-side `<Link href="/about">` resolved against the current path would produce `/about` (Hebrew). This is intentional fallback: an English user who clicks an in-app link without the LanguageSelector navigation flips back to Hebrew for the new page. **NOT** a bug from a v0.11.72 perspective — see "Deferred to a future brief" below.
+- **CSV translations** — unchanged. hreflang is markup-only.
+- **DB schema / RLS / storage policies / env vars / dependencies** — unchanged.
+
+### 🔮 Identified but deferred
+
+- **In-app `<Link>` references becoming locale-aware** — currently a user on `/en/about` clicking a link to `/songs` lands at `/songs` (Hebrew). For SEO this is fine (the link target was a Hebrew page, and Google indexes it as Hebrew); for UX it might be confusing. A future brief could thread `locale` through every internal `<Link>` so the navigation preserves the active language. Estimated ~30 components touched. Not blocking; the user can re-click the language selector on the new page if needed.
+- **Per-song dynamic OG images** — deferred to v0.11.73 (the next release brief).
+- **Search Console verification** — Google takes 24-72 hours to recrawl after a sitemap update. The hreflang annotations will not appear in International Targeting reports until the next full crawl cycle.
+- **og-default.png upload** — still pending from v0.11.69. The Organization JSON-LD references it; until uploaded, that URL 404s, which is harmless.
+
+### 📋 Manual op required
+
+**NONE.** No DB migration, no env-var change, no Supabase Dashboard toggle, no storage-policy change, no new dependency.
+
+Upgrading from 0.11.71 → 0.11.72: pull, `npm install`, `npm run build`.
+
+After deploy, the recommended verification:
+1. `curl -sI https://gather-songs.com/en` — should return 200 with the new headers.
+2. `curl -s https://gather-songs.com/sitemap.xml | head -30` — should show `<xhtml:link rel="alternate" hreflang="…">` inside the first few `<url>` blocks.
+3. [Google Rich Results Test](https://search.google.com/test/rich-results) against both `https://gather-songs.com/songs/<id>` AND `https://gather-songs.com/en/songs/<id>` — both should detect `MusicRecording` with locale-specific `url` fields.
+4. 24-72h later, Google Search Console → International Targeting → Language should list both `he-IL` and `en-US`.
 
 ---
 

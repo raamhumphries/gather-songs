@@ -30,6 +30,80 @@ import type { LocaleCode } from '@/i18n/config'
 export const SITE_URL = 'https://gather-songs.com'
 
 /**
+ * Locale URL helpers — v0.11.72.
+ *
+ * The platform serves Hebrew at un-prefixed paths (`/about`) and English
+ * at `/en/`-prefixed paths (`/en/about`). These helpers compose those
+ * URLs consistently so every caller — `buildPageMetadata`, the sitemap,
+ * JSON-LD builders, the LanguageSelector navigation target — uses the
+ * same convention.
+ */
+
+/**
+ * Build the locale-specific path for a given canonical (un-prefixed)
+ * path. Hebrew returns the path unchanged; English prepends `/en`.
+ *
+ * Edge cases:
+ *   - Root path: `/` → he: `/`, en: `/en` (no trailing slash; matches
+ *     middleware extraction). Returning `/en/` would create a `/en/`
+ *     vs `/en` canonical-vs-href inconsistency.
+ *   - Trailing slashes other than root: stripped. The platform doesn't
+ *     emit trailing slashes elsewhere; preserving them here would
+ *     create canonical inconsistencies.
+ */
+export function localePath(path: string, locale: LocaleCode): string {
+  // Normalise: strip trailing slash from non-root paths.
+  const normalised = path !== '/' ? path.replace(/\/+$/, '') : path
+  if (locale === 'he') {
+    return normalised
+  }
+  // English: prepend /en. Root maps to '/en' (not '/en/').
+  if (normalised === '/') return '/en'
+  return `/en${normalised}`
+}
+
+/** Absolute URL for a locale-specific path. Used by `og:url`,
+ *  `canonical`, `<link rel="alternate" hreflang>`, JSON-LD `url`,
+ *  and sitemap `<loc>` entries. */
+export function localeAbsoluteUrl(path: string, locale: LocaleCode): string {
+  return `${SITE_URL}${localePath(path, locale)}`
+}
+
+/** Map app locale codes to BCP-47 lang tags for hreflang annotations.
+ *  hreflang values must be ISO 639-1 lowercase + ISO 3166-1 region —
+ *  `he-IL` and `en-US` are the canonical pairs for this platform.
+ *  See Google's hreflang documentation:
+ *  https://developers.google.com/search/docs/specialty/international/localized-versions */
+export function hreflangTag(locale: LocaleCode): string {
+  return locale === 'en' ? 'en-US' : 'he-IL'
+}
+
+/**
+ * Build the `alternates.languages` object for a `Metadata` response.
+ * Used by `buildPageMetadata` and inline by the home page (which
+ * builds its metadata directly). Returns an object keyed by hreflang
+ * tag + a special `x-default` entry pointing at the Hebrew version
+ * (Israeli audience default).
+ *
+ * The `x-default` is Google's convention for "the version we serve
+ * when none of the language alternates match the user". Pointing it
+ * at the Hebrew version (the platform's primary audience) is the
+ * correct choice — a user with `Accept-Language: fr` arriving at the
+ * site should see the Hebrew version, not be flipped to English by
+ * default. Setting `x-default` to the same URL as `he-IL` makes the
+ * intent explicit.
+ */
+export function buildLanguageAlternates(path: string): Record<string, string> {
+  const heUrl = localeAbsoluteUrl(path, 'he')
+  const enUrl = localeAbsoluteUrl(path, 'en')
+  return {
+    'he-IL': heUrl,
+    'en-US': enUrl,
+    'x-default': heUrl,
+  }
+}
+
+/**
  * SEO metadata builder — v0.11.69.
  *
  * Centralizes the per-route shape that every `generateMetadata()` returns
@@ -174,6 +248,27 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     },
   ]
 
+  // v0.11.72: locale-aware canonical + hreflang alternates.
+  //
+  // Canonical points at the URL for the CURRENT locale (Hebrew →
+  // un-prefixed; English → /en-prefixed). Without this, both
+  // language versions would declare each other as canonical (or
+  // both would point at the un-prefixed path) and Google would
+  // see them as duplicate content rather than language alternates.
+  //
+  // `alternates.languages` declares each language version's URL
+  // via `<link rel="alternate" hreflang="…">`. Both the he-IL and
+  // en-US pages emit the SAME alternates block (the alternates
+  // describe the SET of language versions; they're identical from
+  // either side of the pair). `x-default` points at the Hebrew
+  // version (the platform's default audience).
+  //
+  // Routes that opt out of canonical entirely (404, auth/callback)
+  // also opt out of hreflang — those URLs aren't part of the
+  // indexable surface.
+  const canonicalUrl = canonical !== null ? localePath(canonical, locale) : null
+  const languageAlternates = canonical !== null ? buildLanguageAlternates(canonical) : null
+
   const meta: Metadata = {
     title,
     description,
@@ -194,9 +289,15 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     },
   }
 
-  if (canonical !== null) {
-    meta.alternates = { canonical }
-    if (meta.openGraph) meta.openGraph.url = canonical
+  if (canonicalUrl !== null) {
+    meta.alternates = {
+      canonical: canonicalUrl,
+      languages: languageAlternates ?? undefined,
+    }
+    if (meta.openGraph) {
+      // og:url should match the canonical for the current locale.
+      meta.openGraph.url = canonicalUrl
+    }
   }
 
   if (noindex) {
@@ -308,6 +409,14 @@ export interface SongSchemaInput {
  * Returns `null` for `is_public=false` songs — the caller (the song
  * detail page) MUST guard the `<JsonLd>` render with `{schema && …}`.
  *
+ * v0.11.72: takes `locale` so the `url` (the canonical Music
+ * Recording URL) AND the `byArtist.url` (the canonical Person URL)
+ * point at the LOCALE-SPECIFIC version of each. Without this, the
+ * Hebrew-page JSON-LD would emit the same URLs as the English-page
+ * JSON-LD, contradicting the hreflang alternates declared in the
+ * `<head>` and confusing Google's understanding of the language
+ * relationship between pages.
+ *
  * Conditional fields:
  *   - `description`: only when the song has one (truncated to a
  *     reasonable length to mirror what the meta description shows).
@@ -327,7 +436,10 @@ export interface SongSchemaInput {
  * `isAccessibleForFree: true` because the platform itself is free to
  * browse; this isn't a paywalled product.
  */
-export function buildSongSchema(song: SongSchemaInput): Record<string, unknown> | null {
+export function buildSongSchema(
+  song: SongSchemaInput,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> | null {
   if (!song.is_public) return null
 
   const ownerName = song.owner.display_name?.trim() || song.owner.username
@@ -335,13 +447,13 @@ export function buildSongSchema(song: SongSchemaInput): Record<string, unknown> 
     '@context': 'https://schema.org',
     '@type': 'MusicRecording',
     name: song.title,
-    url: `${SITE_URL}/songs/${song.id}`,
+    url: localeAbsoluteUrl(`/songs/${song.id}`, locale),
     datePublished: song.created_at,
     isAccessibleForFree: true,
     byArtist: {
       '@type': 'Person',
       name: ownerName,
-      url: `${SITE_URL}/pro/${song.owner.username}`,
+      url: localeAbsoluteUrl(`/pro/${song.owner.username}`, locale),
     },
   }
 
@@ -442,13 +554,16 @@ export interface ProfileSchemaInput {
  *     aggregateRating on Person for creator reviews, distinct from
  *     reviews of products.
  */
-export function buildProfileSchema(profile: ProfileSchemaInput): Record<string, unknown> {
+export function buildProfileSchema(
+  profile: ProfileSchemaInput,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> {
   const name = profile.display_name?.trim() || profile.username
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name,
-    url: `${SITE_URL}/pro/${profile.username}`,
+    url: localeAbsoluteUrl(`/pro/${profile.username}`, locale),
   }
 
   // alternateName: only when display_name is set AND differs from username.
@@ -526,14 +641,23 @@ export function buildProfileSchema(profile: ProfileSchemaInput): Record<string, 
  *     `/og-default.png` doubles as the brand mark for now. When a
  *     dedicated square logo ships, swap the `logo` reference here.
  */
-export function buildWebsiteSchema(brand: string, tagline: string): Record<string, unknown> {
+export function buildWebsiteSchema(
+  brand: string,
+  tagline: string,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> {
+  // Home URL points to the locale-specific home page (un-prefixed for
+  // Hebrew, /en for English). The WebSite + Organization pair declares
+  // ONE language version of the site; the hreflang annotations in the
+  // <head> tell Google about the alternate.
+  const homeUrl = localeAbsoluteUrl('/', locale)
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite',
         name: brand,
-        url: SITE_URL,
+        url: homeUrl,
         description: tagline,
         // Both supported locales. Order doesn't carry semantic weight
         // for schema.org consumers, but he-IL first matches the

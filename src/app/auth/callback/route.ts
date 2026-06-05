@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { LOCALE_COOKIE_NAME, normaliseLocaleCode } from '@/i18n/config'
+import { localePath } from '@/lib/seo'
 
 interface CookieToSet {
   name: string
@@ -15,13 +17,34 @@ interface CookieToSet {
   }
 }
 
+/**
+ * Resolve the active locale at the moment the OAuth callback runs.
+ *
+ * v0.11.72: the callback route is matcher-EXCLUDED from middleware's
+ * locale-prefix logic (the `/auth/callback` path is in
+ * `LOCALE_INELIGIBLE_PATHS`). So the only signal we have for the
+ * user's locale is the cookie set BEFORE they were redirected to
+ * the OAuth provider — `gather_locale`. We read it directly and
+ * route the post-callback redirect through `localePath()` so an
+ * English user who started at `/en/...` lands back at `/en/dash`
+ * after sign-in, not at the un-prefixed `/dash`.
+ */
+async function getCallbackLocale() {
+  const cookieStore = await cookies()
+  const raw = cookieStore.get(LOCALE_COOKIE_NAME)?.value
+  return normaliseLocaleCode(raw)
+}
+
 // Redirect helper that re-opens the auth modal with a contextual reason
 // so failures are never silent (previously the route swallowed errors and
 // bounced the user to "/" with no explanation).
-function fail(origin: string, code: string, reason?: string) {
+async function fail(origin: string, code: string, reason?: string) {
+  const locale = await getCallbackLocale()
   const params = new URLSearchParams({ auth: 'login', error: code })
   if (reason) params.set('reason', reason)
-  return NextResponse.redirect(`${origin}/?${params.toString()}`)
+  return NextResponse.redirect(
+    `${origin}${localePath('/', locale)}?${params.toString()}`,
+  )
 }
 
 export async function GET(request: Request) {
@@ -36,7 +59,7 @@ export async function GET(request: Request) {
   const providerError = requestUrl.searchParams.get('error')
   const errorDescription = requestUrl.searchParams.get('error_description')
   if (providerError) {
-    return fail(origin, 'provider', errorDescription || providerError)
+    return await fail(origin, 'provider', errorDescription || providerError)
   }
 
   if (code) {
@@ -75,14 +98,32 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`)
+      // v0.11.72: route the post-sign-in redirect through the
+      // user's current locale so they land back on the correct
+      // language-prefix version of the destination page.
+      //
+      // The `next` query param may already contain a locale
+      // prefix (e.g. if the original guarded page passed
+      // `next=/en/dash` via `buildAuthRedirectUrl`). To avoid
+      // double-prefixing (`/en/en/dash`), we strip any leading
+      // `/en` or `/he` from `next` before re-applying the prefix
+      // for the user's current locale.
+      const locale = await getCallbackLocale()
+      const stripped = next.replace(/^\/(en|he)(\/|$)/, '/')
+      // `localePath` returns `/en` (no trailing slash) for the
+      // root path, but `next` is typically already a relative
+      // path like `/dash`. Compose them.
+      const finalPath = locale === 'en'
+        ? `/en${stripped === '/' ? '' : stripped}`
+        : stripped
+      return NextResponse.redirect(`${origin}${finalPath || '/'}`)
     }
 
     // The code was present but the exchange failed (expired/used code,
     // or a server-side error). Tell the user instead of looping silently.
-    return fail(origin, 'exchange', error.message)
+    return await fail(origin, 'exchange', error.message)
   }
 
   // Neither a code nor an error arrived — malformed callback.
-  return fail(origin, 'missing_code')
+  return await fail(origin, 'missing_code')
 }

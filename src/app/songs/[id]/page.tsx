@@ -295,7 +295,7 @@ export default async function SongDetailPage({ params }: PageProps) {
       username: profile.username,
       display_name: profile.display_name,
     },
-  })
+  }, locale)
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">

@@ -8,7 +8,7 @@ import {
   useTransition,
   type ReactNode,
 } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   DEFAULT_LOCALE,
   getLocaleMeta,
@@ -94,6 +94,8 @@ export function I18nProvider({
   children,
 }: I18nProviderProps) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const [isChangingLocale, startTransition] = useTransition()
 
   // Stable `t` — depends only on `initialLocale` and `dictionaries`, both
@@ -127,18 +129,39 @@ export function I18nProvider({
   const setLocale = useCallback(
     (next: LocaleCode) => {
       // No-op if the user clicked the already-active locale. Saves a
-      // pointless cookie write and a full layout re-render.
+      // pointless navigation and a full layout re-render.
       if (next === initialLocale) return
       startTransition(async () => {
+        // v0.11.72: persist the choice via the cookie (so subsequent
+        // direct visits respect the preference) AND navigate to the
+        // locale-specific URL (so the SEO-meaningful canonical URL
+        // matches the active locale).
+        //
+        // Compute the destination URL by stripping any current
+        // `/en` prefix from `pathname` and re-applying it based on
+        // the chosen locale.
+        //   /about       he → en   →   /en/about
+        //   /en/about    en → he   →   /about
+        //   /en          en → he   →   /
+        //   /            he → en   →   /en
         await setLocaleAction(next)
-        // `revalidatePath('/', 'layout')` inside the action invalidates
-        // the server cache, but the client router doesn't automatically
-        // know to fetch the new tree — `router.refresh()` is what
-        // requests it. Together they produce a clean, flash-free swap.
-        router.refresh()
+        const stripped = pathname.replace(/^\/(en|he)(\/|$)/, '/')
+        const path = next === 'en'
+          ? stripped === '/' ? '/en' : `/en${stripped}`
+          : stripped
+        // Preserve any query string that was on the current URL.
+        // (e.g. `/songs?genre=…&readiness=…` should still carry the
+        // filters across the language flip.)
+        const qs = searchParams.toString()
+        const url = qs ? `${path}?${qs}` : path
+        router.push(url)
+        // router.push triggers a server roundtrip that will re-render
+        // the root layout with the new `<html lang dir>`. No extra
+        // refresh() call needed — push() already invalidates the route
+        // cache for the new URL.
       })
     },
-    [initialLocale, router]
+    [initialLocale, router, pathname, searchParams]
   )
 
   const value = useMemo<I18nContextValue>(

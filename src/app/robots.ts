@@ -2,72 +2,67 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/seo'
 
 /**
- * robots.txt — v0.11.69, v0.11.70
+ * robots.txt — v0.11.69, v0.11.70, v0.11.72.
  *
  * Next.js File Conventions: this file's default export is invoked at
- * build time and emits `/robots.txt` automatically. No route handler
- * registration needed; the file's existence under `src/app/robots.ts`
- * (alongside the route segments) IS the wiring.
+ * build time and emits `/robots.txt` automatically.
  *
- * Why disallow this specific set:
+ * # v0.11.72 — duplicate disallows for /en/-prefixed paths
  *
- *   `/inbox`, `/dash`, `/mine`, `/favs` — owner-gated routes. A guest
- *   hitting any of them redirects to `/?auth=login&reason=…` (per the
- *   v0.11.67 server-component redirect machinery), so a crawler would
- *   never see the actual page content anyway. Listing the routes in
- *   `Disallow` saves crawl budget — Google won't waste fetches on URLs
- *   that always 302 to the login modal.
+ * The Hebrew version of the gated routes lives at the un-prefixed paths
+ * (`/inbox`, `/dash`, etc.) — they all redirect a guest to
+ * `/?auth=login&reason=…`. The English version of those routes lives
+ * at `/en/inbox`, `/en/dash`, etc. — middleware rewrites them to the
+ * same internal handler so the same redirect logic fires. Both should
+ * be Disallowed for crawl-budget reasons; declaring only the Hebrew
+ * URLs would leave Google free to crawl every `/en/*` variant of a
+ * gated path before discovering they all 302.
  *
- *   `/write` — songwriting workspace. Drafts live in localStorage; the
- *   page renders identical chrome for every visitor and has no shared
- *   stable content to index.
+ * Same logic: declare BOTH for every gated path.
  *
- *   `/songs/new`, `/songs/*\/edit`, `/pro/*\/edit` — write/edit flows.
- *   Same logic as the dashboard set: gated routes whose content depends
- *   entirely on the signed-in user. The wildcard pattern matches every
- *   song id and every username; Google's robots-txt syntax supports
- *   `*` matching but NOT regex.
+ * # What we DON'T disallow
  *
- *   `/auth/callback` — OAuth provider callback. A pure redirect handler
- *   with no rendered HTML; indexing it is meaningless.
+ * `/songs/[id]`, `/pro/[username]`, `/songs`, `/map`, `/net`,
+ * `/about`, `/contact`, `/tos`, `/deals`, `/` AND their `/en/`
+ * counterparts — those ARE the indexable public surface of the site
+ * in both languages.
  *
- * Why NO disallow for `/songs/[id]`, `/pro/[username]`, `/songs`,
- * `/map`, `/net`, `/about`, `/contact`, `/tos`, `/deals`, `/` — those
- * ARE the indexable public surface of the site. Private songs are
- * gated by `is_public=false` at the row level, and their metadata sets
- * `robots: { index: false, follow: false }` at the page level (see
- * `src/app/songs/[id]/page.tsx#generateMetadata`). robots.txt is a
- * BROAD prefilter, not the privacy boundary — the per-page noindex is.
+ * # Sitemap reference
  *
- * Sitemap reference: declared as part of v0.11.69. v0.11.70 shipped the
- * actual `src/app/sitemap.ts` (Next.js File Convention) emitting a
- * dynamic sitemap with the 8 indexable static routes plus every public
- * song and every profile with a username. The URL emitted here MUST
- * remain absolute (robots.txt `Sitemap:` directive only accepts
- * absolute URLs per https://www.sitemaps.org/protocol.html#submit_robots).
+ * Single sitemap entry — the dynamic sitemap declares both language
+ * versions of every URL via hreflang alternates within ONE `<url>`
+ * block (v0.11.72), so there's still only one sitemap.xml URL to
+ * point Google at.
  *
- * Hardcoded origin matches the `metadataBase` in `src/app/layout.tsx`;
- * if that URL ever moves to an env-driven value, update the
- * `SITE_URL` constant in `src/lib/seo.ts` — this file already imports
- * from there.
+ * Hardcoded origin matches the `metadataBase` in `src/app/layout.tsx`
+ * via the shared `SITE_URL` constant in `src/lib/seo.ts`.
  */
 export default function robots(): MetadataRoute.Robots {
+  // Build the disallow set once; both Hebrew (un-prefixed) and
+  // English (/en-prefixed) versions of every gated route get
+  // declared so crawlers don't waste budget on the alternate-language
+  // variant of a gated URL.
+  const gatedPaths = [
+    '/inbox',
+    '/dash',
+    '/mine',
+    '/favs',
+    '/write',
+    '/songs/new',
+    '/songs/*/edit',
+    '/pro/*/edit',
+    '/auth/callback',
+  ]
+  const disallow = [
+    ...gatedPaths,
+    ...gatedPaths.map((p) => `/en${p}`),
+  ]
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: [
-          '/inbox',
-          '/dash',
-          '/mine',
-          '/favs',
-          '/write',
-          '/songs/new',
-          '/songs/*/edit',
-          '/pro/*/edit',
-          '/auth/callback',
-        ],
+        disallow,
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

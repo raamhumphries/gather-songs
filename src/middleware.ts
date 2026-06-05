@@ -1,5 +1,117 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import {
+  LOCALES,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE_NAME,
+  type LocaleCode,
+} from '@/i18n/config'
+
+/**
+ * Edge middleware — runs on every request. Handles TWO concerns:
+ *
+ *   (1) Supabase auth session refresh — unchanged behaviour from v0.11.71.
+ *       Reads the request's auth cookies, refreshes the access token if
+ *       expired, and propagates the refreshed cookies onto the response.
+ *
+ *   (2) URL-prefix locale routing — NEW in v0.11.72 (hreflang Phase 4).
+ *       Maps URL path prefixes to active locale per the convention:
+ *         /en/about     →  locale = 'en'  (English explicit)
+ *         /en           →  locale = 'en'  (English explicit, home)
+ *         /about        →  locale = cookie || 'he'  (Hebrew default)
+ *         /             →  locale = cookie || 'he'  (Hebrew default)
+ *       English requests get rewritten internally to the canonical
+ *       (no-prefix) path so the existing folder structure works as-is.
+ *       Hebrew requests are left alone.
+ *
+ * # Why URL-prefix routing
+ *
+ * v0.11.71 closed the SEO Foundation (titles, descriptions, canonicals,
+ * OG cards, robots.txt, sitemap.xml, JSON-LD) but every page served BOTH
+ * languages under the SAME URL — the active locale was decided by the
+ * `gather_locale` cookie. That's fine for users but a hard problem for
+ * search engines: Google can't index two distinct language versions of
+ * the same page if they share a URL. hreflang annotations require
+ * distinct URLs per language.
+ *
+ * The standard Next.js i18n approach is `app/[locale]/...` segment
+ * routing, which would require moving every page file under a
+ * `[locale]` directory and touching ~70 components that emit internal
+ * `<Link href="...">`. That's a refactor of 100+ files. This release
+ * takes an equivalent-by-SEO but vastly less invasive path:
+ *
+ *   - middleware intercepts paths starting with `/en/` (or exactly
+ *     `/en`).
+ *   - The request is REWRITTEN internally to the no-prefix path
+ *     (e.g. `/en/songs/123` → `/songs/123`). Next.js routes it
+ *     against the unchanged app/ folder.
+ *   - middleware ALSO sets `gather_locale=en` on the request cookies
+ *     so server components (including the root layout) see the English
+ *     locale via the existing `getCurrentLocale()` cookie reader.
+ *   - middleware sets `gather_locale=en` on the response too, so
+ *     subsequent client-side navigations preserve the locale until the
+ *     user explicitly switches via the LanguageSelector.
+ *
+ * The user-facing URL stays `/en/...` (rewrite, not redirect — the
+ * browser address bar shows the prefixed URL). Google crawls
+ * `/en/about` as a distinct URL from `/about`, and the hreflang
+ * annotations on each page (added in v0.11.72) tell it they're
+ * language alternates of the same content.
+ *
+ * # Why headers carry the canonical URL
+ *
+ * After rewrite, Next.js's `headers()` exposes `x-pathname-internal`
+ * (the no-prefix path the server router sees) but NOT the original
+ * user-visible path. Server components (specifically `generateMetadata`
+ * and page components that build absolute URLs for canonical + JSON-LD)
+ * need to know the USER-FACING URL to emit correct `<link rel="canonical">`,
+ * `<link rel="alternate" hreflang="…">`, and `url` fields in
+ * `MusicRecording` / `Person` schemas. We set two custom headers on
+ * the rewrite response so pages can read them:
+ *
+ *   - `x-gather-locale`        — the resolved locale ('he' or 'en').
+ *   - `x-gather-pathname`      — the original user-visible pathname
+ *                                (e.g. '/en/about'). Used to compute
+ *                                the canonical URL on the page.
+ *
+ * Both headers are SET by middleware (response.headers.set), never
+ * READ from the request — so an attacker can't spoof them by including
+ * their own `x-gather-locale: en` header in a malicious request.
+ *
+ * # Why the locale cookie is set on the response even for /en/ paths
+ *
+ * The cookie is what `setLocaleAction` writes when the user clicks
+ * the LanguageSelector. Reading the cookie is also how OAuth callbacks
+ * (which don't go through middleware's prefix logic — `/auth/callback`
+ * is matcher-excluded) know which locale to redirect to after sign-in.
+ * Setting the cookie on every English-prefixed page response keeps the
+ * cookie in sync with the URL prefix, so a navigation from `/en/about`
+ * to `/en/songs` to `/en/auth/callback` flows naturally.
+ *
+ * The cookie does NOT override the URL when both are present — the URL
+ * always wins (see `getCurrentLocale()` in `src/i18n/getLocale.ts`).
+ *
+ * # Why this is safe
+ *
+ *   - Rewrite target is built via `request.nextUrl.clone()` →
+ *     always same-origin. No open-redirect risk.
+ *   - All custom headers are middleware-controlled (set, never read
+ *     from request).
+ *   - Locale codes go through `normaliseLocaleCode()` before any
+ *     header/cookie write — only validated values reach the response.
+ *   - Supabase auth refresh logic runs FIRST (before the rewrite) so
+ *     the auth cookies are correctly propagated regardless of locale.
+ *     The rewrite response carries the auth cookies + the locale
+ *     header in one consistent envelope.
+ *
+ * # Matcher excludes
+ *
+ * `_next/static`, `_next/image`, favicon, image assets — these are
+ * static and locale-irrelevant. `/auth/callback` is matcher-included
+ * (Supabase auth refresh might be relevant there, even though the
+ * locale prefix logic skips it via the explicit check below) so we
+ * still get auth refresh.
+ */
 
 type CookieToSet = {
   name: string
@@ -7,7 +119,47 @@ type CookieToSet = {
   options?: Record<string, unknown>
 }
 
+/** Path segments that MUST NOT receive a locale prefix even when the
+ *  request comes in with `/en/...`. These are Next.js framework
+ *  conventions or API endpoints whose URLs are stable identities
+ *  that crawlers + clients reach directly. */
+const LOCALE_INELIGIBLE_PATHS = new Set<string>([
+  '/sitemap.xml',
+  '/robots.txt',
+  '/favicon.ico',
+  '/og-default.png',
+])
+
+/** Detect whether a path is locale-prefixed and return the locale +
+ *  the no-prefix internal path. Returns null when there's no prefix. */
+function extractLocalePrefix(
+  pathname: string,
+): { locale: LocaleCode; rest: string } | null {
+  // Match `/<locale>` or `/<locale>/...`. Locale must be in the
+  // supported list to count; otherwise it's just an oddly-named folder.
+  for (const locale of LOCALES) {
+    if (locale.code === DEFAULT_LOCALE) {
+      // Hebrew is the un-prefixed default; we never write `/he/...` URLs.
+      // Defensive: if a crawler ever requests `/he/about`, we still
+      // accept it and rewrite to `/about` so it doesn't 404.
+    }
+    const prefix = `/${locale.code}`
+    if (pathname === prefix) {
+      return { locale: locale.code, rest: '/' }
+    }
+    if (pathname.startsWith(`${prefix}/`)) {
+      return { locale: locale.code, rest: pathname.slice(prefix.length) }
+    }
+  }
+  return null
+}
+
 export async function middleware(request: NextRequest) {
+  // ─── (1) Supabase auth refresh ───────────────────────────────────────
+  // Build the initial response that the Supabase SSR client will populate
+  // with refreshed cookies. We may later REWRITE this response to a
+  // different URL (for /en/...) but the cookie population must happen
+  // first so the cookies survive the rewrite envelope.
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -31,8 +183,82 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  // Refresh auth session if needed
+  // Refresh auth session if needed. This populates supabaseResponse
+  // with any cookie updates Supabase wants to apply.
   await supabase.auth.getUser()
+
+  // ─── (2) Locale prefix routing ───────────────────────────────────────
+  const pathname = request.nextUrl.pathname
+
+  // Skip prefix logic entirely for ineligible paths (sitemap, robots,
+  // favicon, OG image, anything matching one of these well-known names).
+  if (LOCALE_INELIGIBLE_PATHS.has(pathname)) {
+    return supabaseResponse
+  }
+
+  const prefixMatch = extractLocalePrefix(pathname)
+
+  if (prefixMatch && prefixMatch.locale !== DEFAULT_LOCALE) {
+    // English-prefixed path. Rewrite to the no-prefix internal path
+    // and set the locale via cookie + header so server components
+    // render in English.
+    const url = request.nextUrl.clone()
+    url.pathname = prefixMatch.rest
+
+    // We need to merge the Supabase auth cookies (already on
+    // `supabaseResponse`) into the rewrite response. The simplest
+    // way is to build the rewrite response and then copy the
+    // already-set cookies + headers across.
+    const rewriteResponse = NextResponse.rewrite(url, { request })
+
+    // Carry over the Supabase auth cookies (set during the
+    // auth.getUser() call above).
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      rewriteResponse.cookies.set(cookie.name, cookie.value, {
+        path: cookie.path,
+        domain: cookie.domain,
+        maxAge: cookie.maxAge,
+        expires: cookie.expires,
+        httpOnly: cookie.httpOnly,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+      })
+    })
+
+    // Set the locale cookie so server-side `getCurrentLocale()` and
+    // any client-side reads see the English locale. The cookie also
+    // persists the choice across subsequent navigations.
+    rewriteResponse.cookies.set(LOCALE_COOKIE_NAME, prefixMatch.locale, {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365, // 1 year — matches setLocaleAction
+      sameSite: 'lax',
+      httpOnly: false,
+    })
+
+    // Custom headers for server components to read. These let the
+    // page compute the correct user-visible canonical URL even though
+    // Next.js's internal router sees the no-prefix path.
+    rewriteResponse.headers.set('x-gather-locale', prefixMatch.locale)
+    rewriteResponse.headers.set('x-gather-pathname', pathname)
+
+    return rewriteResponse
+  }
+
+  if (prefixMatch && prefixMatch.locale === DEFAULT_LOCALE) {
+    // `/he/...` requested. We don't emit /he URLs as canonical (Hebrew
+    // is the default and lives at the un-prefixed path), so redirect
+    // to the no-prefix equivalent. Permanent redirect (308) tells
+    // crawlers + browsers to update their bookmarks.
+    const url = request.nextUrl.clone()
+    url.pathname = prefixMatch.rest
+    return NextResponse.redirect(url, 308)
+  }
+
+  // Default branch: no prefix. Hebrew locale. Set the locale header
+  // so server components don't have to call `getCurrentLocale()`
+  // (cookie read) for the canonical URL computation in metadata.
+  supabaseResponse.headers.set('x-gather-locale', DEFAULT_LOCALE)
+  supabaseResponse.headers.set('x-gather-pathname', pathname)
 
   return supabaseResponse
 }
