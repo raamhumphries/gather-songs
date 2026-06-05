@@ -7,6 +7,8 @@ import { SongCard } from '@/c/sng/SongCard'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
+import { buildWebsiteSchema } from '@/lib/seo'
+import { JsonLd } from '@/c/seo/JsonLd'
 import type { SongWithProfile } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -110,8 +112,24 @@ export default async function HomePage() {
   // numeric formatting is locale-driven via Intl, not via the CSV.
   const numberLocale = locale === 'he' ? 'he-IL' : 'en-US'
 
+  // ── JSON-LD WebSite + Organization schema (v0.11.71, SEO Phase 3) ──
+  //
+  // Combined @graph payload for the home page. `brand` and `tagline`
+  // come from the existing dictionary keys (`meta.brand_suffix` is the
+  // brand name; `common.app_tagline` is the platform's one-liner used
+  // elsewhere in the UI). Constructed once and rendered at the top of
+  // the JSX — placement inside <body> is fine; crawlers parse JSON-LD
+  // wherever it lands.
+  const websiteSchema = buildWebsiteSchema(
+    t('meta.brand_suffix'),
+    t('common.app_tagline'),
+  )
+
   return (
     <div className="min-h-screen">
+
+      {/* JSON-LD WebSite + Organization — emitted on the home page. */}
+      <JsonLd data={websiteSchema} />
 
       {/* ── HERO SECTION ─────────────────────────────────── */}
       <section className="relative pt-20 pb-24 px-4 overflow-hidden">

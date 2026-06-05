@@ -9,7 +9,8 @@ import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
 import { getServerT } from '@/i18n/serverT'
 import { localizeRole } from '@/lib/constants'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, buildProfileSchema } from '@/lib/seo'
+import { JsonLd } from '@/c/seo/JsonLd'
 import { truncateDescription } from '@/lib/utils'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
@@ -105,7 +106,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // Type definition for the profile query result.
-// Includes 0.11.42 review aggregate columns.
+// Includes 0.11.42 review aggregate columns + v0.11.71 social URLs
+// (used by JSON-LD `sameAs`; the page UI doesn't render them yet, but
+// extending the SELECT is cheap and keeps the data available).
 type ProfileViewData = {
   id: string
   username: string
@@ -113,6 +116,11 @@ type ProfileViewData = {
   avatar_url: string | null
   bio: string | null
   city: string | null
+  website_url: string | null
+  youtube_url: string | null
+  spotify_url: string | null
+  instagram_url: string | null
+  soundcloud_url: string | null
   average_review: number | string | null   // numeric → string via PostgREST
   review_count: number
   profile_expertise_tags: { tag: string }[]
@@ -157,10 +165,15 @@ export default async function ProfilePage({ params }: PageProps) {
   const { t, locale } = await getServerT()
 
   // ── Fetch profile + tags ────────────────────────────────────────────
+  // v0.11.71 — adds social URL columns for JSON-LD `sameAs` (consumed
+  // by buildProfileSchema below). The page UI does not render these
+  // yet; they are public-safe columns covered by the public-SELECT
+  // RLS policy on profiles.
   const { data: profile } = await supabase
     .from('profiles')
     .select(`
       id, username, display_name, avatar_url, bio, city,
+      website_url, youtube_url, spotify_url, instagram_url, soundcloud_url,
       average_review, review_count,
       profile_expertise_tags (tag),
       profile_looking_for_tags (tag)
@@ -228,8 +241,37 @@ export default async function ProfilePage({ params }: PageProps) {
   const reviewCount = Number(profile.review_count ?? 0)
   const displayName = profile.display_name || profile.username
 
+  // ── JSON-LD Person schema (v0.11.71, SEO Phase 3) ──────────────────
+  //
+  // Profiles are public — no privacy gate needed (unlike songs). The
+  // schema always emits. We feed the schema with the source-form
+  // expertise tags (Hebrew) rather than `localizeRole(tag, locale)`:
+  // schema.org `knowsAbout` is a structured-data signal for crawlers,
+  // not user-facing display. Crawlers handle Hebrew tags correctly,
+  // and feeding through `localizeRole` would mean the en/he versions
+  // of the profile emit DIFFERENT knowsAbout values for the SAME
+  // creator — which is wrong (the creator's expertise doesn't change
+  // by viewer locale).
+  const profileSchema = buildProfileSchema({
+    username: profile.username,
+    display_name: profile.display_name,
+    bio: profile.bio,
+    avatar_url: profile.avatar_url,
+    website_url: profile.website_url,
+    youtube_url: profile.youtube_url,
+    spotify_url: profile.spotify_url,
+    instagram_url: profile.instagram_url,
+    soundcloud_url: profile.soundcloud_url,
+    expertise_tags: expertiseTags,
+    average_review: profile.average_review,
+    review_count: reviewCount,
+  })
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
+      {/* JSON-LD Person — emitted for every profile. v0.11.71. */}
+      <JsonLd data={profileSchema} />
+
       {/* Profile header */}
       <div className="glass rounded-2xl p-6 mb-8">
         <div className="flex items-start gap-6">

@@ -24,7 +24,8 @@ import {
   localizeGenre,
 } from '@/lib/constants'
 import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL, truncateDescription } from '@/lib/utils'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, buildSongSchema } from '@/lib/seo'
+import { JsonLd } from '@/c/seo/JsonLd'
 import type { SongWithDetails } from '@/t/database'
 
 interface PageProps {
@@ -268,8 +269,43 @@ export default async function SongDetailPage({ params }: PageProps) {
     CONTRACT_COLORS[song.contract_type as keyof typeof CONTRACT_COLORS] ??
     'bg-gray-500/20 text-gray-300'
 
+  // ── JSON-LD structured data (v0.11.71, SEO Phase 3) ─────────────────
+  //
+  // Build a schema.org `MusicRecording` payload for this song. The
+  // builder returns `null` for private songs — even when the OWNER is
+  // viewing their own draft, we don't emit structured data, because
+  // structured data is a rich-results eligibility signal and a draft
+  // shouldn't be eligible. Public songs always get a payload.
+  //
+  // We construct the input shape directly from the joined `song` and
+  // `profile` rows already in scope; no extra DB roundtrip.
+  const songSchema = buildSongSchema({
+    id: song.id,
+    title: song.title,
+    description: song.description,
+    cover_url: song.cover_url,
+    duration_seconds: song.duration_seconds,
+    genre: song.genre,
+    lyrics_lang: song.lyrics_lang,
+    created_at: song.created_at,
+    is_public: song.is_public,
+    average_rating: song.average_rating,
+    rating_count: song.rating_count,
+    owner: {
+      username: profile.username,
+      display_name: profile.display_name,
+    },
+  })
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
+      {/* JSON-LD MusicRecording — only for public songs (builder
+          returns null for `is_public=false`, so a private song viewed
+          by its owner emits no structured data). Rendered first in the
+          body so crawlers see it early; placement inside <body> is
+          fine — crawlers parse JSON-LD wherever it lands. */}
+      {songSchema && <JsonLd data={songSchema} />}
+
       {/* Back */}
       <Link
         href="/songs"

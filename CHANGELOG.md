@@ -1,5 +1,105 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.70 | Project: gather-songs.com
+> Current version: 0.11.71 | Project: gather-songs.com
+
+---
+
+## [0.11.71] — 2026-06-05 — SEO Foundation Phase 3: schema.org JSON-LD structured data
+
+### 🎯 Why this release
+
+v0.11.69 + v0.11.70 told search engines WHICH URLs exist on the site (`robots.txt`, `sitemap.xml`) and gave each URL a description, canonical, OpenGraph card, and Twitter card. That's the "where" and "what to call it" layer. This release closes the SEO Foundation by adding the **"what it actually IS, semantically"** layer.
+
+A song detail page in v0.11.70 looks like a generic web page to Google — title, description, image, canonical. Adding `MusicRecording` JSON-LD tells Google the page is specifically a music recording with an artist, duration, genre, language, and aggregate rating. That unlocks:
+- richer SERP snippets (star ratings, artist name) when Google chooses to surface them
+- better topical relevance signals (the genre + language tags act as structured categorisation)
+- correct attribution flow (the `byArtist → Person` relationship ties each song to its creator's profile)
+- eligibility for music-specific search experiences as Google rolls them out (Search Console's "Music recording" enhancement)
+
+Same logic for creator profiles (`Person` schema with `knowsAbout`, `sameAs`, `aggregateRating`) and the home page (`WebSite` + `Organization` `@graph`).
+
+### 🆕 What changed
+
+#### `src/c/seo/JsonLd.tsx` — new component (new folder)
+
+Server component (no `'use client'`, no hooks) that renders `<script type="application/ld+json">` with `dangerouslySetInnerHTML`. Takes a `data: Record<string, unknown>` prop, stringifies it, and applies the safety escape `<` → `\u003c` so a song title containing literal `<` (or pathologically `</script>`) can't break out of the script tag. Tested via round-trip: `JSON.parse(stringified.replace(/</g, '\\u003c'))` recovers the original value bit-for-bit.
+
+The component is rendered inline in each target page's body (not in `<head>`). Modern crawlers parse JSON-LD wherever it lands in the document; placement inside `<body>` is documented as valid per schema.org and per Google's structured-data guidelines.
+
+**New folder `src/c/seo/`**. SEO surfaces already span multiple modules (`src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`); putting the presentational JSON-LD component there keeps them as a sibling family without crowding `src/c/ui/` (cross-feature primitives) or `src/lib/` (which would feel wrong — the others there return plain values, this one returns JSX).
+
+#### `src/lib/seo.ts` — three new schema builders + helper
+
+Added under the existing `buildPageMetadata()`:
+
+**`formatIsoDuration(seconds: number) → string`** — converts duration in seconds to schema.org's ISO 8601 duration shape (PT3M45S for 3:45). Handles edge cases: 0 → 'PT0S', sub-minute → 'PT45S' (not PT0M45S), exact hour → 'PT1H' (not PT1H0M0S), composite → 'PT1H1M5S'. Six verification cases all passing.
+
+**`buildSongSchema(SongSchemaInput) → Record<string, unknown> | null`** — emits `MusicRecording`. Returns `null` for `is_public=false` (privacy gate — even when the owner views their own draft, we don't emit structured data because that's a rich-results eligibility signal a draft shouldn't have). Conditional fields: `description` only when set; `image` only when `cover_url` set; `duration` only when `duration_seconds > 0`; `genre` / `inLanguage` only when set; `aggregateRating` ONLY when `rating_count > 0` (Google rejects MusicRecording with an aggregateRating that lacks `ratingValue`, so emitting the block with `rating_count=0` would trigger a Rich Results warning). PostgREST returns DECIMAL as string; the builder coerces `Number(average_rating)` and re-validates `Number.isFinite(avg) && avg > 0` before emitting the rating block. `byArtist` is `Person` with the owner's display_name (falling back to username) and absolute `${SITE_URL}/pro/${username}`.
+
+**`buildProfileSchema(ProfileSchemaInput) → Record<string, unknown>`** — emits `Person`. No privacy gate (profiles are public-by-default). Conditional fields: `alternateName` only when `display_name` differs from `username` (otherwise emitting `alternateName: 'alice'` for someone whose `name` is also `alice` would be noise); `description` from bio when set; `image` from avatar; `knowsAbout` from expertise tags (kept in their source-form Hebrew — schema.org `knowsAbout` accepts free-text strings and crawlers handle Hebrew, while routing through `localizeRole(tag, locale)` would mean the en/he views emit DIFFERENT `knowsAbout` values for the SAME creator, which is wrong — expertise doesn't change by viewer locale); `sameAs` from non-null socials (`website_url`, `youtube_url`, `spotify_url`, `instagram_url`, `soundcloud_url`); `aggregateRating` only when `review_count > 0`. Person reviews use the same `bestRating: 5, worstRating: 1` shape as song ratings.
+
+**`buildWebsiteSchema(brand, tagline) → Record<string, unknown>`** — emits `WebSite` + `Organization` joined via `@graph` (schema.org's idiomatic way to emit multiple top-level schemas in one block). `WebSite` declares `name`, `url: SITE_URL`, `description: tagline`, `inLanguage: ['he-IL', 'en-US']`. `Organization` declares `name`, `url`, `logo: ${SITE_URL}/og-default.png` (no separate logo asset yet — `og-default.png` doubles as the brand mark; when a dedicated square logo ships, this is the swap point). **No `potentialAction: SearchAction`** in this version: we don't have a sitewide search bar yet (it's on the long-term "do not touch" list); declaring one Google can't find would either get the schema ignored or get us a "broken SearchAction" warning. When a global search bar ships, this is the place to add it — the schema URL pattern would be `${SITE_URL}/search?q={search_term_string}`.
+
+#### Three pages wired
+
+**`src/app/songs/[id]/page.tsx`** — builds the schema from data already in scope (`song` + `profile` joined rows; no extra DB roundtrip) and renders `{songSchema && <JsonLd data={songSchema} />}` at the top of the JSX. The `&&` guard handles the private-song-owner-view case (builder returns null → no `<script>` emitted).
+
+**`src/app/pro/[username]/page.tsx`** — extends the existing profile SELECT to include `website_url, youtube_url, spotify_url, instagram_url, soundcloud_url` (already public-safe columns per RLS; the page UI doesn't render them yet, but extending the SELECT is cheap and keeps the data available for the `sameAs` block). `expertiseTags` is reused from the existing extraction; the schema is built and rendered before the `<div>` opener.
+
+**`src/app/page.tsx`** — builds the schema using `t('meta.brand_suffix')` + `t('common.app_tagline')` (both keys already present in the dictionary; no CSV change needed). Renders at the top of the JSX before the hero section.
+
+### 🧪 Verification
+
+- **`npx tsc --noEmit`**: clean (zero output).
+- **`npx next build`**: clean. Route table unchanged: 19 user-facing pages + 3 internal routes (`/auth/callback`, `/robots.txt`, `/sitemap.xml`). Bundle sizes:
+  - `/songs/[id]`: 12.3 kB → 12.3 kB (no change — JSON-LD is server-side only, ships zero client bytes).
+  - `/pro/[username]`: 5.07 kB → 5.07 kB.
+  - `/`: 1.19 kB → 1.19 kB.
+- **Audit greps** (`useRef<T>()`, `useState(() =>`, `console.log`): all zero.
+- **Compiled-bundle inspection**: `application/ld+json` literal appears exactly once in each of `.next/server/app/songs/[id]/page.js`, `.next/server/app/pro/[username]/page.js`, `.next/server/app/page.js` — confirming the `<JsonLd>` component is reachable from all three target routes.
+- **Direct builder verification via tsx script** (deleted after run — was an isolated integrity check, not project code): exercised 56 assertions including:
+  - public song with full data → `MusicRecording` payload with all expected fields
+  - private song → `null` (privacy gate)
+  - `rating_count=0` → omits `aggregateRating` (avoids Google's "missing ratingValue" warning)
+  - duration formatting edge cases: 45s → `PT45S`, 3600s → `PT1H`, 3665s → `PT1H1M5S`
+  - PostgREST string-numeric coercion: `'4.2'` → number `4.2` in payload
+  - full profile → `Person` with `alternateName` set when display_name differs from username
+  - same display_name === username → no `alternateName` (noise avoidance)
+  - minimal profile → no `description`/`image`/`knowsAbout`/`sameAs`/`aggregateRating` (all conditional)
+  - website schema → `@graph` array with `WebSite` first, `Organization` second
+  - `<` escape: `'The < 5 Hours </script>'` round-trips through `JSON.stringify(...).replace(/</g, '\u003c')` → `JSON.parse(...)` bit-for-bit identical
+- **Live HTTP probing not possible in this sandbox** — the sandbox's network stack closes the listener after the first connection, killing `next start` before a second probe lands. The compiled-bundle + direct-builder verification covers the same contract from both ends (the `application/ld+json` literal is the JsonLd component's exact output template; the builders produce the schema objects that get passed to it; the rendering pipeline between them is unchanged since v0.11.69). After deploy, the operator should run the Google Rich Results Test against a production URL to confirm — see the INSTALL_GUIDE.
+
+### 📋 Privacy gate verification
+
+The `buildSongSchema` privacy gate was specifically exercised in the verification:
+- `is_public: false` input → builder returns `null` → caller's `{songSchema && …}` renders no `<script>` tag.
+
+Confirms the v0.11.69 metadata-side privacy gate (private songs already noindex) is mirrored at the structured-data layer (private songs emit no `MusicRecording`).
+
+### 📋 What this release deliberately does NOT touch
+
+- **`/og-default.png` upload** — still pending from v0.11.69 per the INSTALL_GUIDE. The Organization schema references it; until uploaded, that URL 404s, which is harmless (Google falls back to omitting the logo from any knowledge panel).
+- **Translation CSV** — unchanged (no new UI text; JSON-LD is structured data, not user-facing copy).
+- **DB schema / RLS / storage policies / env vars / dependencies** — unchanged.
+- **`/songs` listing page, `/map`, `/net`, `/about`, etc.** — no JSON-LD added. Schema.org has no good `@type` for "list of songs" or "creator directory" — `ItemList` exists but adds little signal Google doesn't already infer from the rendered HTML. We add JSON-LD where it advances rich-result eligibility (songs → `MusicRecording`, creators → `Person`, home → `WebSite` + `Organization`).
+
+### 🔮 Identified but deferred
+
+- **`SearchAction` on `WebSite` schema** — wire when a sitewide search ships (currently in the "do not touch" list per v0.11.67's brief).
+- **`MusicGroup` distinction** — profiles for bands are still typed as `Person`. Would need a profile-level `creator_kind` enum first; future enhancement when band features warrant it.
+- **`MusicComposition` for `lyrics_only` songs** — `MusicRecording` is what we emit for every song regardless of `song_type`. A `lyrics_only` song is technically more accurately typed as `MusicComposition` (the abstract work) than `MusicRecording` (a particular recorded performance). Keeping things simple for now; revisit if rich-results coverage for `lyrics_only` matters.
+- **hreflang** — Phase 4 (v0.11.72), conditional on a product decision about whether the platform serves non-Israeli users.
+
+### 📋 Manual op required
+
+**NONE** for the JSON-LD itself. (The standing v0.11.69 `og-default.png` upload is still pending but doesn't block this release — Organization schema with a 404 logo URL is harmless.)
+
+Upgrading from 0.11.70 → 0.11.71: pull, `npm install` (no new deps), `npm run build`. No DB migration, no env-var change, no Supabase Dashboard toggle.
+
+After deploy, the recommended verification is to run the [Google Rich Results Test](https://search.google.com/test/rich-results) against:
+- a public song URL — should detect `MusicRecording`
+- a profile URL — should detect `Person`
+- the home page — should detect `WebSite` + `Organization`
 
 ---
 
