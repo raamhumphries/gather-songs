@@ -1,5 +1,110 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.73 | Project: gather-songs.com
+> Current version: 0.11.74 | Project: gather-songs.com
+
+---
+
+## [0.11.74] — 2026-06-05 — Security patches: RLS hardening + open-redirect + popup XSS + dangerouslySetInnerHTML removal
+
+### 🚨 Why this release
+
+External code review surfaced four security issues across the SELECT-side of `profiles` RLS, the `/auth/callback` route, the map popup's HTML escaping, and a `dangerouslySetInnerHTML` in ListeningMode. v0.11.74 is a **PATCH SECURITY** release that fixes all four as one coordinated change — no new features, no schema changes beyond what's required to close the holes.
+
+### 🧩 What changed
+
+**1a. RLS Hardening on `profiles` — Option A: split to `profile_private`**
+
+The original `profiles_select_public USING (true)` policy allowed any anon caller to SELECT every column of every row — including `phone`, `map_lat`, `map_lng`, `email_public`, `phone_public`, `map_location_label`. The `/map` page's WHERE filter for opt-in users was application-side only; a direct PostgREST query without that WHERE returned coordinates for users who chose NOT to appear.
+
+Audit: 21 `from('profiles')` call sites + 12 FK embed joins. Only ONE (the public map query) actually read the sensitive columns; the rest were either owner-self reads or read only safe public columns.
+
+After analysis the chosen architectural fix is **Option A**: a new owner-only `profile_private` table holding the six sensitive columns, plus a public `public_map_creators` view that JOINs both and exposes lat/lng ONLY for opt-in users (DB-enforced gate, not application-side WHERE).
+
+**Atomicity of Option A — two risks addressed**:
+
+- **Data migration** wrapped in `BEGIN ... COMMIT` with a `RAISE EXCEPTION` verification block: if `profile_private` row count ends up less than `profiles` row count, the COMMIT never runs and the schema rolls back to its pre-migration state. The backfill itself is idempotent (`INSERT ... ON CONFLICT (id) DO UPDATE`) AND dynamic-SQL-aware (works on a second run even after columns are dropped, via `information_schema.columns` checks).
+- **Cross-table UPDATE** routed through a new `update_my_map_location()` PL/pgSQL function. The three client call sites that previously updated `profiles.show_on_map` AND `profile_private.*` together (ProfileEditForm geocode-on-save, SetLocationModal, CreatorMap removeFromMap) now call `supabase.rpc('update_my_map_location', { ... })`. The function executes both UPDATEs in an implicit transaction — either both commit or both roll back. `SECURITY INVOKER` keeps the caller's RLS in force; the function cannot touch another user's row.
+
+The RPC also enforces an Israel bounding-box (29.4–33.4 lat / 34.2–35.95 lng) at the DB level so client bypass of `SetLocationModal`'s bbox check is impossible.
+
+`handle_new_user()` trigger updated to seed an empty `profile_private` row alongside the `profiles` row on signup. `INSERT ... ON CONFLICT DO NOTHING` so re-running it (e.g. on reseed) stays idempotent.
+
+`profiles_select_public USING (true)` is KEPT — but the table now only holds public-by-design columns (display_name, username, avatar_url, bio, city, social URLs, show_on_map opt-in flag, review aggregates, timestamps), so the open SELECT no longer leaks anything sensitive. The §0.11.74-A Root-Cause Log entry documents why `USING (true)` is unsafe on mixed-sensitivity tables and what the lesson is for future schema work.
+
+PostgREST FK embeds (`profiles:owner_id (id, username, ...)`) across 12 call sites continue to work unchanged — they all read only safe columns.
+
+**1b. Open-redirect on `/auth/callback`**
+
+`src/app/auth/callback/route.ts` accepted `?next=<anything>` and stitched `${origin}${next}` for the post-sign-in redirect. Crafted values like `?next=//evil.com/phish` or `?next=https://evil.com` (technically composed unsafely) could be used to bounce users to attacker-controlled URLs.
+
+Fix: new shared helper `src/lib/auth-redirect.ts::sanitizeAuthRedirect(raw)` — rejects empty, non-string, non-`/`-prefixed, `//`-prefixed, and backslash-containing inputs. Three-layer defence: (1) validate `next` at read in the route handler — null falls back to `/dash`; (2) re-validate the composed final path after locale-prefix logic; (3) the in-page `AuthModalTrigger` already used the same logic inline (since v0.11.67) — refactored to import the shared helper so both surfaces share one validator.
+
+**1c. CreatorMap popup — `escapeHtml` extension + CSS URL guard**
+
+`escapeHtml()` in `src/c/map/CreatorMap.tsx` previously escaped `& < > "` but not `'`. The popup template embeds `creator.avatar_url` inside `style="background:url('${escapeHtml(creator.avatar_url)}')"` — note the inner SINGLE quotes around `url(...)`. A user-controlled `avatar_url` containing `'` could break out of the CSS string.
+
+Two-part fix: (1) extend `escapeHtml` to also escape `'` → `&#x27;` (defence at the HTML level). (2) add a new `safeUrlForCss(raw)` validator that rejects anything not beginning with `https://` or `/` — blocks `javascript:`, `data:`, `file:` schemes that the CSS `url()` function would otherwise accept. The `<div style="background:url('...')">` line now goes through BOTH guards in sequence.
+
+Documentation added inline above `escapeHtml` enumerating what the function does and does NOT cover (CSS embedding requires `safeUrlForCss`; JS embedding requires DOM event listeners, not string concatenation — none currently exist in this file, and the comment makes clear it must stay that way).
+
+Audit of the 13 `escapeHtml` call sites in the popup builder + self-marker builder: 12 are HTML text-node contexts (safe with the extended escape); 1 (line 303) is a double-quoted HTML attribute (safe); 1 (line 284) is the CSS context that now uses both guards. No JS embedding contexts exist in this file.
+
+**1d. `dangerouslySetInnerHTML` removed from `ListeningMode.tsx`**
+
+Line 1271 previously rendered `t('listening.queue_size')` (`"בתור: <strong>{count}</strong> שירים"` / `"Queue: <strong>{count}</strong> songs"`) via `dangerouslySetInnerHTML` because the translation embedded `<strong>` markup. The translation came from a CSV that any future translator could modify; an attacker who gains write access to the CSV (or a careless translator) could inject arbitrary HTML.
+
+Fix: split the translation into `listening.queue_prefix` (`"בתור: "` / `"Queue: "`) and `listening.queue_suffix` (`" שירים"` / `" songs"`) with a real `<strong>{songCount}</strong>` JSX node between them. `dangerouslySetInnerHTML` removed entirely from the file. The CSV's `listening.queue_size` row deleted; two new rows added. UTF-8 BOM preserved; `node scripts/build-translations.mjs` regenerated `src/i18n/translations.generated.ts` (95,758 → 95,737 bytes — slightly smaller due to less markup per row).
+
+### 🗂️ Files changed (15)
+
+**Database**:
+- `db/m018_profiles_rls_hardening.sql` — **NEW**, ~280 lines (idempotent, atomic, dynamic-SQL backfill, RPC, view, GRANTs, verification block)
+- `db/schema.sql` — Profile table trimmed; `profile_private` added; trigger; RLS policies for both tables; VIEW + RPC + GRANTs; `handle_new_user` updated
+
+**TypeScript types**:
+- `src/t/database.ts` — `Profile` interface stripped of moved columns; new `ProfilePrivate`, `PublicMapCreator`; new `Tables.profile_private`, `Views.public_map_creators`, `Functions.update_my_map_location`
+
+**Pages**:
+- `src/app/map/page.tsx` — reads from `public_map_creators` view; self read split into `profile_private` (lat/lng/label) + `profiles` (city)
+- `src/app/pro/[username]/edit/page.tsx` — `ProfileEditData` type trimmed
+- `src/app/auth/callback/route.ts` — `next` sanitized at read AND post-composition
+
+**Client components**:
+- `src/c/pro/ProfileEditForm.tsx` — geocode UPDATE → `update_my_map_location` RPC; props type cleaned
+- `src/c/map/SetLocationModal.tsx` — split into optional `profiles.city` UPDATE + RPC
+- `src/c/map/CreatorMap.tsx` — `removeFromMap` → RPC; `escapeHtml` extended; new `safeUrlForCss` helper; avatar CSS embed protected
+- `src/c/auth/AuthModalTrigger.tsx` — inline `sanitizeReturnTo` removed; imports shared helper
+- `src/c/sng/ListeningMode.tsx` — `dangerouslySetInnerHTML` removed
+
+**Shared**:
+- `src/lib/auth-redirect.ts` — **NEW**, ~50 lines, the shared sanitizer
+
+**Translations**:
+- `src/i18n/translations.csv` — `listening.queue_size` row removed; `listening.queue_prefix` + `_suffix` rows added; UTF-8 BOM preserved
+- `src/i18n/translations.generated.ts` — regenerated
+
+**Docs**:
+- `package.json` — version `0.11.74`
+- `README.md` — banner updated
+- `.ai-context.md` — Quick Index entry + §0.11.74-A + §0.11.74-B Root-Cause Log entries + Convention #19 (Two-table UPDATE via RPC) + Permission Model update
+- `INSTALL_GUIDE_v0.11.74.md` — **NEW** (replaces v0.11.73 install guide which is removed)
+
+### ⚠️ Manual operations required
+
+**1. DB backup** — recommended before m018 because the migration drops columns (idempotent + atomic, but a backup is cheap insurance for any data-moving migration).
+
+**2. Run `db/m018_profiles_rls_hardening.sql`** in Supabase SQL Editor for each environment. The script is wrapped in `BEGIN ... COMMIT` so a failure rolls back automatically. Verify with the four post-commit verification queries documented at the bottom of the migration file (`profile_private` row count matches `profiles`; column list on `profiles` matches the new shape; `public_map_creators` queryable as anon; `profile_private` RLS denies anon).
+
+**3. Deploy frontend** as usual.
+
+No new env vars; no new buckets; no storage policy changes; no new dependencies. Pull, `npm install`, run the migration, then `npm run build`.
+
+### ✅ Build verification
+
+- `npx tsc --noEmit` clean
+- `npx next build` clean (20 user-facing pages + 3 internal routes; bundle sizes byte-identical to v0.11.73 except `/map` 21.7 kB unchanged — view-based fetch is same wire shape)
+- `npx opennextjs-cloudflare build` clean; WASM still bundled at expected paths
+- Audit greps: `useRef<T>()` empty 0; `useState(() => …)` 0; `console.log` 0; operational `dangerouslySetInnerHTML` 1 (`JsonLd.tsx` — server-side JSON-LD, the documented SEO use)
+- All `.rpc()` calls have `as never` cast per the extended convention (see §0.11.74-B in Root-Cause Log)
 
 ---
 

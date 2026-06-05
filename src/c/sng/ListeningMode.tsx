@@ -1267,8 +1267,15 @@ export function ListeningMode({
               <div className="flex items-center justify-between text-[11px] text-white/65 flex-wrap gap-2">
                 <div className="inline-flex items-center gap-1.5">
                   <Music2 className="w-3.5 h-3.5" />
+                  {/* v0.11.74 — dangerouslySetInnerHTML removed.
+                      The translation used to embed `<strong>{count}</strong>`
+                      as inline HTML; now it's three plain JSX nodes,
+                      with the count wrapped in a real <strong> element.
+                      Split keys: listening.queue_prefix / suffix. */}
                   <span>
-                    <span dangerouslySetInnerHTML={{ __html: t('listening.queue_size').replace('{count}', String(songCount)) }} />
+                    {t('listening.queue_prefix')}
+                    <strong>{songCount}</strong>
+                    {t('listening.queue_suffix')}
                   </span>
                   {currentSong && (
                     <>

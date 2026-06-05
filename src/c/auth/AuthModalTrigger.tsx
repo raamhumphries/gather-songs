@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { AuthModal } from './AuthModal'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { isAuthRedirectReason, type AuthRedirectReason } from '@/lib/constants'
+import { sanitizeAuthRedirect } from '@/lib/auth-redirect'
 
 interface AuthModalTriggerProps {
   children?: React.ReactNode
@@ -173,16 +174,10 @@ function mapAuthReasonAria(
   }
 }
 
-// v0.11.67 — internal-URL guard for the `returnTo` query parameter.
-// Open-redirect protection: only honour values that start with '/' AND
-// don't start with '//' (protocol-relative). Anything else returns null
-// so the modal falls back to its legacy `router.refresh()` behaviour.
-function sanitizeReturnTo(raw: string | null): string | null {
-  if (!raw) return null
-  if (!raw.startsWith('/')) return null
-  if (raw.startsWith('//')) return null
-  return raw
-}
+// v0.11.67 introduced the internal-URL guard inline here.
+// v0.11.74 extracted it to `src/lib/auth-redirect.ts` so the
+// `/auth/callback` route handler can use the same validator.
+// See that file for the rules.
 
 export function AuthModalTrigger({ children, defaultTab, mode, className }: AuthModalTriggerProps) {
   const resolvedTab = mode ?? defaultTab ?? 'login'
@@ -216,7 +211,8 @@ export function AuthModalTrigger({ children, defaultTab, mode, className }: Auth
         setInitialAriaLabel(mapAuthReasonAria(reason, t))
         // v0.11.67 — capture the validated returnTo so the modal can
         // navigate back to the original guarded page after sign-in.
-        setReturnTo(sanitizeReturnTo(rawReturnTo))
+        // v0.11.74 — validator extracted to a shared module.
+        setReturnTo(sanitizeAuthRedirect(rawReturnTo))
       }
     }
 

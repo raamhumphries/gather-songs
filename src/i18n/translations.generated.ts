@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-05T09:14:13.510Z
-// Source size:     118530 bytes
-// Source SHA-256:  2319324743736a1ce0f4dbabd7ea92a7ebff8b6a9531466d4fb1f742e0a57fd1
+// Generated at:    2026-06-05T10:52:34.383Z
+// Source size:     118509 bytes
+// Source SHA-256:  654dfb654aa8b6f78ce66f13f946cf73e3c303a0c679d181c675e0d9c63daa82
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1126,7 +1126,8 @@ listening.genre_label,ז'אנר,Genre
 listening.readiness_label,שלב הפקה,Production stage
 listening.all,הכל,All
 listening.loading_library_short,טוען מאגר שירים…,Loading library…
-listening.queue_size,בתור: <strong>{count}</strong> שירים,Queue: <strong>{count}</strong> songs
+listening.queue_prefix,בתור: ,Queue: 
+listening.queue_suffix, שירים, songs
 listening.now_playing_label,כעת מתנגן ,Now playing 
 listening.help_blurb,"מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).","Listening mode plays every format: audio file, Suno, YouTube and Spotify (Spotify — 30-second previews on free accounts)."
 media.err_not_ready,הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.,The player isn't ready yet. Try again in a moment.

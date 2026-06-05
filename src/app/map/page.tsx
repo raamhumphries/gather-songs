@@ -3,7 +3,7 @@ import { createClient } from '@/lib/sb/server'
 import { MapPageClient } from '@/c/map/MapPageClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
-import type { MapCreator, CreatorTeamWithMembers, TeamColor } from '@/t/database'
+import type { MapCreator, CreatorTeamWithMembers, TeamColor, PublicMapCreator } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
 // v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
@@ -18,32 +18,24 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-// Type definition for the raw creators query result
-type ProfileMapData = {
-  id: string
-  username: string
-  display_name: string | null
-  avatar_url: string | null
-  bio: string | null
-  city: string | null
-  map_lat: number | null
-  map_lng: number | null
+// v0.11.74 — Subset of the current signed-in user's own data used
+// to seed the distance-filter "use my profile location" option
+// (added 0.11.40). We query this SEPARATELY from the main creators
+// query because the main query is filtered to opt-in users, and
+// the current user might want to use distance filtering even if
+// they HAVEN'T placed themselves on the public map yet (e.g., they
+// set a city in their profile but haven't dropped a pin). If they
+// have neither, the filter option is disabled.
+//
+// Lat/lng/label live in `profile_private` (owner-only RLS), city
+// lives in `profiles`. Two reads, two row shapes. We compose them
+// after both resolve.
+type SelfPrivateMap = {
+  map_lat: number | string | null
+  map_lng: number | string | null
   map_location_label: string | null
-  expertise_tags: { tag: string }[]
-  looking_for_tags: { tag: string }[]
 }
-
-// Subset of the current signed-in user's own profile used to seed the
-// distance-filter "use my profile location" option (added 0.11.40). We
-// query this SEPARATELY from the main `creators` query because the main
-// query is filtered to `show_on_map = true`, and the user might want to
-// use distance filtering even if they HAVEN'T placed themselves on the
-// public map yet (e.g., they set a city in their profile but haven't
-// dropped a pin). If they have neither, the filter option is disabled.
-type SelfMapData = {
-  map_lat: number | null
-  map_lng: number | null
-  map_location_label: string | null
+type SelfPublicCity = {
   city: string | null
 }
 
@@ -80,33 +72,37 @@ export default async function MapPage() {
   // Get current user
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Fetch creators (public), the current user's own profile, AND the
-  // user's teams (private) in parallel. All three are independent
-  // queries, so we kick them off together. RLS on creator_teams /
-  // creator_team_members ensures the teams query returns ONLY the
-  // current user's rows; for a guest we skip the query entirely.
-  const [creatorsRes, selfRes, teamsRes] = await Promise.all([
+  // v0.11.74 — fan-out across four parallel reads. The first
+  // (creators) goes through the `public_map_creators` view, which
+  // enforces the opt-in privacy gate at the DB level (WHERE
+  // show_on_map = true). Previously this was a `from('profiles')`
+  // SELECT with the WHERE filter applied client-side — exploitable
+  // by an anon caller dropping the WHERE clause. The view fixes
+  // that and also pre-aggregates expertise + looking-for tags as
+  // TEXT[] arrays, so the old PostgREST embed syntax goes away.
+  //
+  // The self lat/lng/label now lives in `profile_private`
+  // (owner-only RLS); the city stays on `profiles`. We fetch both
+  // for the signed-in user and compose them below.
+  const [creatorsRes, selfPrivateRes, selfPublicRes, teamsRes] = await Promise.all([
     supabase
-      .from('profiles')
+      .from('public_map_creators')
       .select(`
-        id,
-        username,
-        display_name,
-        avatar_url,
-        bio,
-        city,
-        map_lat,
-        map_lng,
-        map_location_label,
-        expertise_tags:profile_expertise_tags(tag),
-        looking_for_tags:profile_looking_for_tags(tag)
-      `)
-      .eq('show_on_map', true)
-      .not('map_lat', 'is', null),
+        id, username, display_name, avatar_url, bio, city,
+        map_lat, map_lng, map_location_label,
+        expertise_tags, looking_for_tags
+      `),
+    user
+      ? supabase
+          .from('profile_private')
+          .select('map_lat, map_lng, map_location_label')
+          .eq('id', user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
     user
       ? supabase
           .from('profiles')
-          .select('map_lat, map_lng, map_location_label, city')
+          .select('city')
           .eq('id', user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -127,15 +123,16 @@ export default async function MapPage() {
           .order('created_at', { ascending: true })
       : Promise.resolve({ data: null }),
   ]) as [
-    { data: ProfileMapData[] | null },
-    { data: SelfMapData | null },
+    { data: PublicMapCreator[] | null },
+    { data: SelfPrivateMap | null },
+    { data: SelfPublicCity | null },
     { data: RawTeamRow[] | null },
   ]
 
   // NOTE: Postgres `numeric`/`decimal` columns (map_lat, map_lng) are
   // serialized by Supabase as STRINGS. Leaflet needs real numbers, so we
   // coerce here - otherwise markers land at NaN and nothing shows on the map.
-  const creators: MapCreator[] = ((creatorsRes.data ?? []) as ProfileMapData[])
+  const creators: MapCreator[] = ((creatorsRes.data ?? []) as PublicMapCreator[])
     .map((p) => ({
       id: p.id,
       username: p.username,
@@ -146,24 +143,30 @@ export default async function MapPage() {
       map_lat: Number(p.map_lat),
       map_lng: Number(p.map_lng),
       map_location_label: p.map_location_label,
-      expertise_tags: p.expertise_tags?.map((t) => t.tag) ?? [],
-      looking_for_tags: p.looking_for_tags?.map((t) => t.tag) ?? [],
+      expertise_tags: p.expertise_tags ?? [],
+      looking_for_tags: p.looking_for_tags ?? [],
     }))
     // Drop any rows whose coordinates didn't parse to finite numbers.
     .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
 
-  // Build the current user's own location object - same numeric coercion
+  // Build the current user's own location object — same numeric coercion
   // as above; null when the user is anonymous or hasn't placed a pin.
-  const selfRaw = selfRes.data
+  // We combine the private (lat/lng/label) and public (city) reads.
+  const selfPrivate = selfPrivateRes.data
+  const selfPublic = selfPublicRes.data
   let currentUserMapLocation: { lat: number; lng: number; label: string | null } | null = null
-  if (selfRaw && selfRaw.map_lat !== null && selfRaw.map_lng !== null) {
-    const lat = Number(selfRaw.map_lat)
-    const lng = Number(selfRaw.map_lng)
+  if (
+    selfPrivate &&
+    selfPrivate.map_lat !== null &&
+    selfPrivate.map_lng !== null
+  ) {
+    const lat = Number(selfPrivate.map_lat)
+    const lng = Number(selfPrivate.map_lng)
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       currentUserMapLocation = {
         lat,
         lng,
-        label: selfRaw.map_location_label ?? selfRaw.city ?? null,
+        label: selfPrivate.map_location_label ?? selfPublic?.city ?? null,
       }
     }
   }

@@ -150,12 +150,67 @@ function categoryOf(tags: string[]): MarkerCategory {
   return 'other'
 }
 
+/**
+ * Escape a value for use as the body of an HTML *text node* or as
+ * the value of an HTML *attribute* (single- or double-quoted).
+ *
+ * v0.11.74 — extended the escape set to include `'`. Earlier the
+ * function escaped only `& < > "`. That left attributes quoted with
+ * single quotes (e.g. `style="background:url('...')"` — the URL
+ * itself sits inside an attribute that's double-quoted, but the
+ * inner `url('...')` uses SINGLE quotes; a `'` in the embedded
+ * value would break out of the inner string) and any future
+ * single-quoted HTML attribute (`href='...'`) vulnerable to an
+ * input containing `'`.
+ *
+ * THIS FUNCTION IS NOT ENOUGH FOR:
+ *
+ *   - **CSS contexts** (`style="background:url('${value}')"`,
+ *     `style="color:${value}"`). Even with `'` escaped, the CSS
+ *     parser interprets schemes like `javascript:` and the `url()`
+ *     function accepts any URL. CSS embedding REQUIRES an additional
+ *     scheme/structure check via `safeUrlForCss()` below.
+ *
+ *   - **JavaScript embedding** (`onclick="doStuff('${value}')"`,
+ *     `<script>${value}</script>`). These should be replaced with
+ *     DOM-level event listeners (Leaflet's `popupopen` event), not
+ *     baked into the string. This file does not currently do any
+ *     JS embedding — keep it that way.
+ *
+ *   - **URL/path components**. Use `encodeURIComponent()` for query
+ *     params and path segments.
+ *
+ * In short: text + attributes are covered; CSS and JS are not.
+ */
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+}
+
+/**
+ * Validate a URL for embedding inside a CSS `url()` function.
+ *
+ * Returns the original URL if it begins with `https://` or `/`,
+ * otherwise returns an empty string. This blocks `javascript:`,
+ * `data:`, `file:`, and any non-https-origin redirect that could
+ * be used to load arbitrary content as a background image (which
+ * could leak referer / IP / read responses via CSP bypass).
+ *
+ * The HTTP scheme is rejected on purpose — every image we generate
+ * via Supabase Storage publicUrl() comes back as HTTPS, and we
+ * don't want a downgrade vector.
+ *
+ * The returned value still must pass through `escapeHtml()` before
+ * being inserted into the HTML attribute that wraps the `url()`.
+ */
+function safeUrlForCss(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return ''
+  if (raw.startsWith('https://') || raw.startsWith('/')) return raw
+  return ''
 }
 
 /** Build the inner HTML of a marker (the colored shape + the inline icon). */
@@ -279,9 +334,15 @@ function buildPopupHtml(
   // `direction:${dir}` so the popup mirrors the rest of the UI when the
   // user is in English mode. Inner labels (מומחיות / מחפש/ת / ...) are
   // now passed in via `labels` rather than hardcoded.
+  // v0.11.74 — CSS embedding of `avatar_url` goes through two
+  // guards: (1) `safeUrlForCss()` rejects anything that isn't an
+  // https:// or relative-path URL (no `javascript:` / `data:` /
+  // `file:`); (2) `escapeHtml()` then escapes any `'` so a URL
+  // with embedded quotes can't break out of the inner `url('...')`.
+  const safeAvatarUrl = safeUrlForCss(creator.avatar_url)
   return `
     <div style="font-family:Heebo,sans-serif;direction:${dir};min-width:220px;max-width:280px">
-      ${creator.avatar_url ? `<div style="width:100%;height:120px;background:url('${escapeHtml(creator.avatar_url)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
+      ${safeAvatarUrl ? `<div style="width:100%;height:120px;background:url('${escapeHtml(safeAvatarUrl)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
       <div style="font-weight:700;font-size:16px;color:#fff;margin-bottom:4px">${name}</div>
       ${loc ? `<div style="color:rgba(255,255,255,0.7);font-size:12px;margin-bottom:8px">📍 ${escapeHtml(loc)}</div>` : ''}
       ${bio ? `<div style="color:rgba(255,255,255,0.82);font-size:13px;margin-bottom:8px;line-height:1.4">${bio}</div>` : ''}
@@ -1063,15 +1124,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     if (!confirm(t('map.confirm_remove_self'))) return
     setRemoving(true)
     const supabase = createClient()
-    await supabase
-      .from('profiles')
-      .update({
-        show_on_map: false,
-        map_lat: null,
-        map_lng: null,
-        map_location_label: null,
-      } as never)
-      .eq('id', currentUserId)
+    // v0.11.74 — atomic two-table update via RPC. The previous
+    // direct UPDATE on `profiles` is no longer possible because
+    // map_lat/map_lng/map_location_label moved to `profile_private`.
+    // The RPC sets show_on_map=false AND clears the coords in one
+    // PL/pgSQL function so the two tables can never diverge.
+    await supabase.rpc('update_my_map_location', {
+      p_show_on_map: false,
+      p_map_lat: null,
+      p_map_lng: null,
+      p_map_location_label: null,
+    } as never)
     window.location.reload()
   }
 

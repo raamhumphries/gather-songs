@@ -60,7 +60,12 @@ CREATE TYPE checklist_status_enum AS ENUM (
 
 -- ============================================================
 -- TABLE: profiles
--- Extends auth.users — one row per registered user
+-- Extends auth.users — one row per registered user.
+--
+-- v0.11.74 — sensitive columns (phone, email_public, phone_public,
+-- map_lat, map_lng, map_location_label) moved to `profile_private`.
+-- The SELECT policy `profiles_select_public USING (true)` is safe
+-- on THIS table because every remaining column is public-by-design.
 -- ============================================================
 CREATE TABLE profiles (
   id                  UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -74,21 +79,38 @@ CREATE TABLE profiles (
   spotify_url         TEXT,
   instagram_url       TEXT,
   soundcloud_url      TEXT,
-  -- Private fields — never exposed publicly unless user opts in
-  phone               TEXT,
-  email_public        BOOLEAN NOT NULL DEFAULT FALSE,
-  phone_public        BOOLEAN NOT NULL DEFAULT FALSE,
-  -- Map visibility
+  -- Map opt-in FLAG only. The actual coordinates live in
+  -- `profile_private.map_lat` / `map_lng` and are exposed publicly
+  -- ONLY via the `public_map_creators` view (see m018).
   show_on_map         BOOLEAN NOT NULL DEFAULT FALSE,
-  map_lat             DECIMAL(10, 8),
-  map_lng             DECIMAL(11, 8),
-  map_location_label  TEXT,
   -- Creator review aggregates (0.11.42) — cached for fast profile-page
   -- rendering. Maintained by update_creator_review_stats() trigger on
   -- creator_reviews INSERT/UPDATE/DELETE.
   average_review      DECIMAL(3, 2),
   review_count        INTEGER NOT NULL DEFAULT 0,
   -- Timestamps — immutable creation timestamp for proof
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- TABLE: profile_private  (v0.11.74)
+-- Owner-only mirror of sensitive columns. 1:1 with profiles.id.
+-- RLS restricts every operation to auth.uid() = id.
+-- See db/m018_profiles_rls_hardening.sql for the architectural
+-- rationale (privacy regression closure).
+-- ============================================================
+CREATE TABLE profile_private (
+  id                  UUID PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  -- Personal contact
+  phone               TEXT,
+  email_public        BOOLEAN NOT NULL DEFAULT FALSE,
+  phone_public        BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Map opt-in coordinates (only meaningful when profiles.show_on_map = true)
+  map_lat             DECIMAL(10, 8),
+  map_lng             DECIMAL(11, 8),
+  map_location_label  TEXT,
+  -- Timestamps
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -446,6 +468,11 @@ CREATE TRIGGER trg_profiles_updated_at
   BEFORE UPDATE ON profiles
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- profile_private updated_at (v0.11.74)
+CREATE TRIGGER trg_profile_private_updated_at
+  BEFORE UPDATE ON profile_private
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 CREATE TRIGGER trg_songs_updated_at
   BEFORE UPDATE ON songs
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -624,6 +651,13 @@ BEGIN
   )
   ON CONFLICT (id) DO NOTHING;
 
+  -- v0.11.74 — also seed the owner-only mirror row so future
+  -- updates can UPDATE in place. Empty defaults are safe; the
+  -- user fills phone / map_* via the editor once signed in.
+  INSERT INTO public.profile_private (id)
+  VALUES (NEW.id)
+  ON CONFLICT (id) DO NOTHING;
+
   RETURN NEW;
 
 EXCEPTION
@@ -684,6 +718,7 @@ CREATE TRIGGER trg_song_rating_delete
 -- ============================================================
 
 ALTER TABLE profiles               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profile_private        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE profile_expertise_tags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE profile_looking_for_tags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE songs                  ENABLE ROW LEVEL SECURITY;
@@ -703,7 +738,13 @@ ALTER TABLE song_production_checklist ENABLE ROW LEVEL SECURITY;
 -- RLS POLICIES: profiles
 -- ============================================================
 
--- Anyone (including guests) can read profiles
+-- Anyone (including guests) can read profiles.
+-- v0.11.74 — USING (true) is SAFE on this table because every
+-- column it now holds is public-by-design (display_name, bio,
+-- avatar_url, social URLs, opt-in flag, review aggregates).
+-- All sensitive columns moved to `profile_private`, which has
+-- strict owner-only RLS. See db/m018_profiles_rls_hardening.sql
+-- AND the §0.11.74-A Root-Cause Log entry in .ai-context.md.
 CREATE POLICY "profiles_select_public"
   ON profiles FOR SELECT
   USING (true);
@@ -722,6 +763,30 @@ CREATE POLICY "profiles_update_own"
 -- Only the owner can delete their own profile
 CREATE POLICY "profiles_delete_own"
   ON profiles FOR DELETE
+  USING (auth.uid() = id);
+
+-- ============================================================
+-- RLS POLICIES: profile_private  (v0.11.74)
+-- All four are auth.uid() = id. NO public read at all — the
+-- public read surface is the `public_map_creators` view, which
+-- joins through and filters by show_on_map.
+-- ============================================================
+
+CREATE POLICY "profile_private_select_own"
+  ON profile_private FOR SELECT
+  USING (auth.uid() = id);
+
+CREATE POLICY "profile_private_insert_own"
+  ON profile_private FOR INSERT
+  WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "profile_private_update_own"
+  ON profile_private FOR UPDATE
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "profile_private_delete_own"
+  ON profile_private FOR DELETE
   USING (auth.uid() = id);
 
 -- ============================================================
@@ -1118,6 +1183,123 @@ CREATE POLICY "song_production_checklist_delete_own"
         AND s.owner_id = auth.uid()
     )
   );
+
+-- ============================================================
+-- VIEW: public_map_creators  (v0.11.74)
+-- Public read surface for the /map page. Joins profiles +
+-- profile_private and exposes lat/lng ONLY for opt-in users
+-- (show_on_map = true). Replaces the old anon-readable
+-- `select(map_lat, map_lng).eq(show_on_map, true)` pattern that
+-- depended on application-side WHERE filtering.
+--
+-- security_invoker=false (default, stated explicitly) means the
+-- view runs with the rights of the view OWNER (postgres super-
+-- user under Supabase), which bypasses profile_private's
+-- owner-only RLS. The view's own WHERE clause enforces the
+-- privacy gate. anon + authenticated get SELECT via the GRANTs
+-- below.
+--
+-- Expertise + looking-for tags are aggregated inline via
+-- subqueries (TEXT[] arrays) because PostgREST embed joins
+-- need FK constraints on the target, which views can't carry.
+-- ============================================================
+CREATE OR REPLACE VIEW public_map_creators
+WITH (security_invoker = false) AS
+SELECT
+  p.id,
+  p.username,
+  p.display_name,
+  p.avatar_url,
+  p.bio,
+  p.city,
+  pp.map_lat,
+  pp.map_lng,
+  pp.map_location_label,
+  COALESCE(
+    (SELECT array_agg(tag ORDER BY tag)
+       FROM profile_expertise_tags
+       WHERE profile_id = p.id),
+    ARRAY[]::TEXT[]
+  ) AS expertise_tags,
+  COALESCE(
+    (SELECT array_agg(tag ORDER BY tag)
+       FROM profile_looking_for_tags
+       WHERE profile_id = p.id),
+    ARRAY[]::TEXT[]
+  ) AS looking_for_tags
+FROM profiles p
+JOIN profile_private pp ON pp.id = p.id
+WHERE p.show_on_map = TRUE
+  AND pp.map_lat   IS NOT NULL
+  AND pp.map_lng   IS NOT NULL;
+
+GRANT SELECT ON public_map_creators TO anon;
+GRANT SELECT ON public_map_creators TO authenticated;
+
+-- ============================================================
+-- FUNCTION: update_my_map_location  (v0.11.74)
+-- Atomic two-table UPDATE for the caller's map opt-in state +
+-- coordinates. PL/pgSQL implicit transaction means either both
+-- UPDATEs commit or both roll back. SECURITY INVOKER keeps the
+-- caller's RLS in force inside the function — the function
+-- cannot touch another user's row.
+-- Called by ProfileEditForm (geocode-on-save), SetLocationModal,
+-- and CreatorMap removeFromMap().
+-- ============================================================
+CREATE OR REPLACE FUNCTION update_my_map_location(
+  p_show_on_map         BOOLEAN,
+  p_map_lat             NUMERIC,
+  p_map_lng             NUMERIC,
+  p_map_location_label  TEXT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  my_id UUID := auth.uid();
+BEGIN
+  IF my_id IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  END IF;
+
+  IF (p_map_lat IS NULL) <> (p_map_lng IS NULL) THEN
+    RAISE EXCEPTION 'map_lat and map_lng must both be set or both be null'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_map_lat IS NOT NULL THEN
+    IF p_map_lat < 29.4 OR p_map_lat > 33.4
+       OR p_map_lng < 34.2 OR p_map_lng > 35.95 THEN
+      RAISE EXCEPTION 'Coordinates outside Israel bounding box: lat=%, lng=%',
+        p_map_lat, p_map_lng
+        USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  IF p_map_location_label IS NOT NULL AND LENGTH(p_map_location_label) > 500 THEN
+    RAISE EXCEPTION 'map_location_label too long (max 500 chars)'
+      USING ERRCODE = '22001';
+  END IF;
+
+  UPDATE profiles
+  SET show_on_map = p_show_on_map,
+      updated_at  = NOW()
+  WHERE id = my_id;
+
+  INSERT INTO profile_private (id, map_lat, map_lng, map_location_label)
+  VALUES (my_id, p_map_lat, p_map_lng, p_map_location_label)
+  ON CONFLICT (id) DO UPDATE
+    SET map_lat            = EXCLUDED.map_lat,
+        map_lng            = EXCLUDED.map_lng,
+        map_location_label = EXCLUDED.map_location_label;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) FROM anon;
+GRANT  EXECUTE ON FUNCTION update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) TO authenticated;
 
 -- ============================================================
 -- END OF SCHEMA

@@ -16,8 +16,6 @@ interface ProfileEditFormProps {
     display_name?: string
     bio?: string
     city?: string
-    map_lat?: number
-    map_lng?: number
     avatar_url?: string
   }
   expertiseTags: string[]
@@ -99,19 +97,23 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
       // → appear on the creator map" works without any extra step. We only
       // touch map fields when a city is present, so a manually-placed pin
       // isn't wiped when the city field is left empty.
+      //
+      // v0.11.74 — show_on_map lives on `profiles` but map_lat/lng/label
+      // live on `profile_private`. The RPC `update_my_map_location` does
+      // both updates inside a PL/pgSQL function so they commit or roll
+      // back as one unit. A failed RPC leaves the city update from the
+      // step above in place — acceptable degradation (the user has a
+      // city, just no map pin), and no data corruption across tables.
       const cityText = form.city.trim()
       if (cityText) {
         const geo = await geocodeIsrael(cityText)
         if (geo) {
-          await supabase
-            .from('profiles')
-            .update({
-              map_lat: geo.lat,
-              map_lng: geo.lng,
-              map_location_label: geo.city || cityText,
-              show_on_map: true,
-            } as never)
-            .eq('id', profile.id)
+          await supabase.rpc('update_my_map_location', {
+            p_show_on_map: true,
+            p_map_lat: geo.lat,
+            p_map_lng: geo.lng,
+            p_map_location_label: geo.city || cityText,
+          } as never)
         }
       }
 

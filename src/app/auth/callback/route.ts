@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { LOCALE_COOKIE_NAME, normaliseLocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
+import { sanitizeAuthRedirect } from '@/lib/auth-redirect'
 
 interface CookieToSet {
   name: string
@@ -50,7 +51,14 @@ async function fail(origin: string, code: string, reason?: string) {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  const next = requestUrl.searchParams.get('next') ?? '/dash'
+  // v0.11.74 — sanitize `next` against open-redirect.
+  // sanitizeAuthRedirect rejects anything that isn't a same-origin
+  // relative path (no protocol-relative `//evil.com`, no absolute
+  // `https://evil.com`, no `\` Windows-style paths). On failure
+  // we fall back to `/dash`, the same default the previous code
+  // used when the query param was absent.
+  const rawNext = requestUrl.searchParams.get('next')
+  const next = sanitizeAuthRedirect(rawNext) ?? '/dash'
   const origin = requestUrl.origin
 
   // Supabase may redirect back here with an OAuth/provider error instead
@@ -108,15 +116,22 @@ export async function GET(request: Request) {
       // double-prefixing (`/en/en/dash`), we strip any leading
       // `/en` or `/he` from `next` before re-applying the prefix
       // for the user's current locale.
+      //
+      // v0.11.74 — `next` is already sanitized at read; we
+      // sanitize the COMPOSED final path one more time as
+      // defence in depth. If composition somehow produced an
+      // unsafe path, we fall back to the locale-aware default.
       const locale = await getCallbackLocale()
       const stripped = next.replace(/^\/(en|he)(\/|$)/, '/')
       // `localePath` returns `/en` (no trailing slash) for the
       // root path, but `next` is typically already a relative
       // path like `/dash`. Compose them.
-      const finalPath = locale === 'en'
+      const composedFinal = locale === 'en'
         ? `/en${stripped === '/' ? '' : stripped}`
         : stripped
-      return NextResponse.redirect(`${origin}${finalPath || '/'}`)
+      const safeFinal =
+        sanitizeAuthRedirect(composedFinal) ?? localePath('/dash', locale)
+      return NextResponse.redirect(`${origin}${safeFinal}`)
     }
 
     // The code was present but the exchange failed (expired/used code,

@@ -1110,7 +1110,8 @@ listening.genre_label,ז'אנר,Genre
 listening.readiness_label,שלב הפקה,Production stage
 listening.all,הכל,All
 listening.loading_library_short,טוען מאגר שירים…,Loading library…
-listening.queue_size,בתור: <strong>{count}</strong> שירים,Queue: <strong>{count}</strong> songs
+listening.queue_prefix,בתור: ,Queue: 
+listening.queue_suffix, שירים, songs
 listening.now_playing_label,כעת מתנגן ,Now playing 
 listening.help_blurb,"מצב האזנה מנגן כל פורמט: קובץ אודיו, Suno, YouTube ו-Spotify (Spotify — 30 שניות לחשבון חינמי).","Listening mode plays every format: audio file, Suno, YouTube and Spotify (Spotify — 30-second previews on free accounts)."
 media.err_not_ready,הנגן עדיין לא מוכן. נסה/י שוב בעוד רגע.,The player isn't ready yet. Try again in a moment.

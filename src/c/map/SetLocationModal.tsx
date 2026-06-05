@@ -274,7 +274,19 @@ export function SetLocationModal({
   }, [manualLat, manualLng, fetchAddressFromCoords])
 
   // -------------------------------------------------------------------
-  // Save — unchanged from the previous version.
+  // Save
+  //
+  // v0.11.74 — split into TWO operations:
+  //   1) Optional `profiles.city` UPDATE — only if reverse-geocoding
+  //      detected a city. Atomic on its own. Failure aborts the save.
+  //   2) `update_my_map_location` RPC — atomic two-table UPDATE that
+  //      sets profiles.show_on_map AND profile_private.map_lat /
+  //      map_lng / map_location_label in one PL/pgSQL function.
+  //
+  // If step 1 succeeds and step 2 fails, the user has an updated
+  // city but no map pin. The error surfaces and the modal stays
+  // open so the user can retry. The DB stays consistent because
+  // the RPC is internally atomic.
   // -------------------------------------------------------------------
 
   const handleSaveLocation = async () => {
@@ -287,20 +299,24 @@ export function SetLocationModal({
 
     try {
       const supabase = createClient()
-      const payload: Record<string, unknown> = {
-        map_lat: currentLat,
-        map_lng: currentLng,
-        map_location_label: locationLabel || null,
-        show_on_map: true,
+
+      // Step 1: city update (only if we have a reverse-geocoded city).
+      if (detectedCity) {
+        const { error: cityErr } = await supabase
+          .from('profiles')
+          .update({ city: detectedCity } as never)
+          .eq('id', userId)
+        if (cityErr) throw cityErr
       }
-      if (detectedCity) payload.city = detectedCity
 
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update(payload as never)
-        .eq('id', userId)
-
-      if (updateError) throw updateError
+      // Step 2: atomic map location RPC.
+      const { error: rpcErr } = await supabase.rpc('update_my_map_location', {
+        p_show_on_map: true,
+        p_map_lat: currentLat,
+        p_map_lng: currentLng,
+        p_map_location_label: locationLabel || null,
+      } as never)
+      if (rpcErr) throw rpcErr
 
       onSuccess?.()
       onClose()

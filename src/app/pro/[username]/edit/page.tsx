@@ -29,7 +29,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   })
 }
 
-// Type definition for the profile query result
+// Type definition for the profile query result.
+//
+// v0.11.74 — `phone`, `email_public`, `phone_public`, `map_lat`,
+// `map_lng`, `map_location_label` moved to `profile_private`.
+// The edit form currently doesn't expose phone editing (the
+// translation keys exist but the form doesn't wire them yet);
+// when it does, the form will need to ALSO fetch profile_private
+// via a second await + pass it through. For now the form only
+// edits public-on-profiles fields, so this type drops the moved
+// columns entirely.
 type ProfileEditData = {
   id: string
   username: string
@@ -42,13 +51,7 @@ type ProfileEditData = {
   spotify_url: string | null
   instagram_url: string | null
   soundcloud_url: string | null
-  phone: string | null
-  email_public: boolean
-  phone_public: boolean
   show_on_map: boolean
-  map_lat: number | null
-  map_lng: number | null
-  map_location_label: string | null
   profile_expertise_tags: { tag: string }[]
   profile_looking_for_tags: { tag: string }[]
 }
@@ -76,7 +79,10 @@ export default async function ProfileEditPage({ params }: PageProps) {
 
   const { t } = await getServerT()
 
-  // Normalize null to undefined for component compatibility
+  // Normalize null to undefined for component compatibility.
+  // v0.11.74 — phone/map_lat/map_lng no longer live on profiles;
+  // the form's `save()` updates map data via the
+  // `update_my_map_location` RPC, not by reading prior coords.
   const normalizedProfile = {
     ...profile,
     display_name: profile.display_name ?? undefined,
@@ -88,10 +94,6 @@ export default async function ProfileEditPage({ params }: PageProps) {
     spotify_url: profile.spotify_url ?? undefined,
     instagram_url: profile.instagram_url ?? undefined,
     soundcloud_url: profile.soundcloud_url ?? undefined,
-    phone: profile.phone ?? undefined,
-    map_lat: profile.map_lat ?? undefined,
-    map_lng: profile.map_lng ?? undefined,
-    map_location_label: profile.map_location_label ?? undefined,
   }
 
   return (

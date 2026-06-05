@@ -19,6 +19,13 @@ export type NotificationType =
 
 // ─── Database shape (matches Supabase tables) ──────────────
 
+/**
+ * v0.11.74 — `profiles` now holds ONLY public-by-design columns.
+ * Sensitive data (phone, email_public, phone_public, map_lat,
+ * map_lng, map_location_label) moved to `profile_private`. The
+ * public-readable `public_map_creators` view exposes lat/lng
+ * conditionally on `show_on_map`. See db/m018_profiles_rls_hardening.sql.
+ */
 export interface Profile {
   id: string
   username: string
@@ -31,19 +38,56 @@ export interface Profile {
   spotify_url: string | null
   instagram_url: string | null
   soundcloud_url: string | null
-  phone: string | null
-  email_public: boolean
-  phone_public: boolean
+  // Map opt-in flag (the coords themselves live in profile_private)
   show_on_map: boolean
-  map_lat: number | null
-  map_lng: number | null
-  map_location_label: string | null
   // Creator review aggregates (0.11.42) — kept in sync by
   // update_creator_review_stats() trigger on creator_reviews.
   average_review: number | null
   review_count: number
   created_at: string
   updated_at: string
+}
+
+/**
+ * v0.11.74 — owner-only mirror of sensitive profile data. 1:1 with
+ * profiles.id. RLS restricts all reads + writes to auth.uid() = id.
+ * Updates that change both `profiles.show_on_map` AND any of these
+ * fields must go through the RPC `update_my_map_location` so the
+ * two-table UPDATE is atomic.
+ */
+export interface ProfilePrivate {
+  id: string
+  phone: string | null
+  email_public: boolean
+  phone_public: boolean
+  map_lat: number | null
+  map_lng: number | null
+  map_location_label: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * v0.11.74 — public read surface for the /map page. Backed by the
+ * `public_map_creators` view which JOINs profiles + profile_private
+ * and exposes lat/lng only for opt-in users (show_on_map = true).
+ * Expertise + looking-for tags arrive as TEXT[] arrays (aggregated
+ * inside the view).
+ */
+export interface PublicMapCreator {
+  id: string
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+  bio: string | null
+  city: string | null
+  // String due to PostgREST DECIMAL → string serialization; coerce
+  // to Number() at the call site before passing to Leaflet.
+  map_lat: number | string
+  map_lng: number | string
+  map_location_label: string | null
+  expertise_tags: string[]
+  looking_for_tags: string[]
 }
 
 export interface ProfileExpertiseTag {
@@ -355,6 +399,29 @@ export type Database = {
         }
         Update: Partial<Omit<Profile, 'id' | 'created_at'>>
       }
+      // v0.11.74 — owner-only mirror of sensitive columns. The
+      // narrow Update shape forbids changing `id` (cascade-FK)
+      // or timestamps; everything else is editable by the owner.
+      // Cross-table updates (this + profiles.show_on_map) must
+      // use the `update_my_map_location` RPC for atomicity.
+      profile_private: {
+        Row: ProfilePrivate
+        Insert: Omit<ProfilePrivate, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<
+          Pick<
+            ProfilePrivate,
+            | 'phone'
+            | 'email_public'
+            | 'phone_public'
+            | 'map_lat'
+            | 'map_lng'
+            | 'map_location_label'
+          >
+        >
+      }
       songs: {
         Row: Song
         Insert: Omit<Song, 'id' | 'created_at' | 'updated_at' | 'play_count' | 'average_rating' | 'rating_count'> & {
@@ -495,6 +562,27 @@ export type Database = {
       suggestion_type_enum: SuggestionType
       notification_type_enum: NotificationType
       checklist_status_enum: ChecklistStatus
+    }
+    // v0.11.74 — read-only views surfaced via PostgREST.
+    Views: {
+      public_map_creators: {
+        Row: PublicMapCreator
+      }
+    }
+    // v0.11.74 — PL/pgSQL RPC functions callable via .rpc().
+    // Registering the signature here is what gives the .rpc() helper
+    // its typed Args/Returns; without this, Supabase's generic client
+    // narrows the arg parameter to `undefined` (a TS2345 error).
+    Functions: {
+      update_my_map_location: {
+        Args: {
+          p_show_on_map: boolean
+          p_map_lat: number | null
+          p_map_lng: number | null
+          p_map_location_label: string | null
+        }
+        Returns: void
+      }
     }
   }
 }
