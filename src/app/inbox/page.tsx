@@ -29,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MessagesPage({ searchParams }: InboxPageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
   // Preserve `?to=…` through the auth flow so when the guest finishes
   // registering they land back at the right person.
   const sp = await searchParams
@@ -43,8 +44,10 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
     // five server redirects ('upload-song', 'edit-song', etc.).
     // returnTo includes the `?to=…` param so the guest lands on the
     // exact conversation they were trying to open after sign-in.
+    // v0.11.75 — `locale` threaded so returnTo is the locale-prefixed
+    // path.
     const returnTo = toParam ? `/inbox?to=${encodeURIComponent(toParam)}` : '/inbox'
-    redirect(buildAuthRedirectUrl('message-creator', returnTo))
+    redirect(buildAuthRedirectUrl('message-creator', returnTo, locale))
   }
 
   // Load every message where the user is sender OR recipient, plus the joined
@@ -85,7 +88,7 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <h1 className="text-3xl font-bold text-white mb-8">{(await getServerT()).t('inbox.title')}</h1>
+      <h1 className="text-3xl font-bold text-white mb-8">{t('inbox.title')}</h1>
       <MessagesClient
         messages={(conversations ?? []) as ConversationMessage[]}
         currentUserId={user.id}

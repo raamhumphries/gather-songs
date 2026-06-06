@@ -25,7 +25,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { useRouter } from 'next/navigation'
 import {
   Bell, Check, MessageCircle, Star, MessageSquare,

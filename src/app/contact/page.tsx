@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Mail, MessageCircle, FileText, HelpCircle, Shield } from 'lucide-react'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { getServerT } from '@/i18n/serverT'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 
 /**
  * /contact — dedicated Contact page.
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
@@ -126,7 +126,7 @@ export default async function ContactPage() {
               {t('contact.user_to_user_body')}
             </p>
             <Link
-              href="/map"
+              href={localePath('/map', locale)}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-300 hover:text-violet-200 transition-colors"
             >
               {/* v0.11.57 — "Go to creator map" is a FORWARD navigation
@@ -142,7 +142,7 @@ export default async function ContactPage() {
       {/* Back to home */}
       <div className="text-center">
         <Link
-          href="/"
+          href={localePath('/', locale)}
           className="inline-flex items-center gap-2 text-sm text-white/50 hover:text-white/80 transition-colors"
         >
           {/* v0.11.57 — "Back to home" is a BACK action — direction

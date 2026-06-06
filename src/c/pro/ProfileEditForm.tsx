@@ -8,6 +8,7 @@ import { EXPERTISE_TAGS, LOOKING_FOR_TAGS, localizeRole } from '@/lib/constants'
 import { generateAvatarPath } from '@/lib/utils'
 import { geocodeIsrael } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 interface ProfileEditFormProps {
   profile: {
@@ -125,7 +126,7 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
       if (lookingForTags.length > 0)
         await supabase.from('profile_looking_for_tags').insert(lookingForTags.map((tag) => ({ profile_id: profile.id, tag })) as never)
 
-      router.push(`/pro/${profile.username}`)
+      router.push(localePath(`/pro/${profile.username}`, locale))
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('profile_edit.error_save_fallback'))
     } finally { setLoading(false) }

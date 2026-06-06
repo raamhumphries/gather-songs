@@ -22,6 +22,7 @@ import { generateStoragePath, normalizeSunoEmbedInput } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 interface UploadSongFormProps {
   userId: string
@@ -248,7 +249,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
           .insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
       }
 
-      router.push(`/songs/${song.id}`)
+      router.push(localePath(`/songs/${song.id}`, locale))
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('upload.err_unexpected'))
     } finally {

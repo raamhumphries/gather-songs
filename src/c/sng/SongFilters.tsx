@@ -9,6 +9,7 @@ import {
 } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 /**
@@ -18,6 +19,9 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  * they flip per locale; the underlying value stored in the URL query
  * string stays the canonical Hebrew (for genres) or enum code (for
  * type/readiness/contract), matching what's persisted on each row.
+ *
+ * v0.11.75: `router.push` targets carry the locale prefix so the soft
+ * navigation stays in the user's chosen language.
  */
 export function SongFilters() {
   const router = useRouter()
@@ -32,12 +36,12 @@ export function SongFilters() {
       if (value) params.set(key, value)
       else params.delete(key)
       params.delete('page')
-      router.push(`/songs?${params.toString()}`, { scroll: false })
+      router.push(localePath(`/songs?${params.toString()}`, locale), { scroll: false })
     },
-    [router, searchParams]
+    [router, searchParams, locale]
   )
 
-  const clear = () => router.push('/songs', { scroll: false })
+  const clear = () => router.push(localePath('/songs', locale), { scroll: false })
 
   const hasFilters = ['genre', 'type', 'readiness', 'contract'].some((k) => searchParams.has(k))
 

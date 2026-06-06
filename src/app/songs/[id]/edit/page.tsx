@@ -4,7 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { Song } from '@/t/database'
 
 interface PageProps {
@@ -38,11 +38,14 @@ export default async function EditSongPage({ params }: PageProps) {
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
 
   // v0.11.67 — guest redirect now carries a reason + returnTo so
   // the auth modal shows the edit-song explanation and lands the
   // user back on this exact song's edit page after sign-in.
-  if (!user) redirect(buildAuthRedirectUrl('edit-song', `/songs/${id}/edit`))
+  // v0.11.75 — `locale` threaded so post-sign-in lands on the
+  // same-language URL.
+  if (!user) redirect(buildAuthRedirectUrl('edit-song', `/songs/${id}/edit`, locale))
 
   const { data: song } = await supabase
     .from('songs')
@@ -51,9 +54,8 @@ export default async function EditSongPage({ params }: PageProps) {
     .single() as { data: SongEditData | null }
 
   if (!song) notFound()
-  if (song.owner_id !== user.id) redirect('/mine')
-
-  const { t } = await getServerT()
+  // v0.11.75 — locale-aware `/mine` redirect for non-owner case.
+  if (song.owner_id !== user.id) redirect(localePath('/mine', locale))
 
   // Normalize null to undefined for component compatibility
   const normalizedSong = {

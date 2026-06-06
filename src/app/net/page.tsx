@@ -7,7 +7,7 @@ import { createClient } from '@/lib/sb/server'
 import { PartnerFilters } from '@/c/net/PartnerFilters'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { getServerT } from '@/i18n/serverT'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
@@ -77,10 +77,14 @@ type Creator = {
 function CreatorCard({
   creator,
   isLoggedIn,
+  locale,
   labels,
 }: {
   creator: Creator
   isLoggedIn: boolean
+  /** Active locale — threaded through so internal URLs get the right
+   *  prefix. v0.11.75. */
+  locale: 'he' | 'en'
   labels: {
     lookingFor: string
     profile: string
@@ -145,17 +149,17 @@ function CreatorCard({
       )}
 
       <div className="flex gap-2 mt-auto pt-2 border-t border-white/5">
-        <Link href={`/pro/${creator.username}`} className="btn-ghost flex-1 text-sm py-1.5 text-center">
+        <Link href={localePath(`/pro/${creator.username}`, locale)} className="btn-ghost flex-1 text-sm py-1.5 text-center">
           {labels.profile}
         </Link>
         {isLoggedIn ? (
-          <Link href={`/inbox?to=${creator.id}`} className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
+          <Link href={localePath(`/inbox?to=${creator.id}`, locale)} className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
             <MessageCircle className="w-3.5 h-3.5" />
             {labels.sendMessage}
           </Link>
         ) : (
           <Link
-            href={`/?auth=login&reason=contact&to=${creator.id}`}
+            href={localePath(`/?auth=login&reason=contact&to=${creator.id}`, locale)}
             className="btn-ghost flex-1 text-sm py-1.5 text-center text-white/50 hover:text-cyan-300 transition-colors"
             title={labels.signinTitle}
           >
@@ -170,7 +174,7 @@ function CreatorCard({
 
 export default async function NetworkPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t }, creators, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  const [{ t, locale }, creators, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
 
   // Card-level labels resolved once and passed as a single prop bag —
   // avoids 60 cards × N keys of redundant dictionary access per request.
@@ -225,7 +229,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {(creators as Creator[]).map((c) => (
-                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} labels={cardLabels} />
+                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} locale={locale} labels={cardLabels} />
               ))}
             </div>
           )}

@@ -38,7 +38,7 @@
  */
 
 import { Lock, LogIn, UserPlus } from 'lucide-react'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from '@/i18n/I18nProvider'
 

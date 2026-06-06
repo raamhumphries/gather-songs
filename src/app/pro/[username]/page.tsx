@@ -9,7 +9,7 @@ import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
 import { getServerT } from '@/i18n/serverT'
 import { localizeRole } from '@/lib/constants'
-import { buildPageMetadata, buildProfileSchema } from '@/lib/seo'
+import { buildPageMetadata, buildProfileSchema, localePath } from '@/lib/seo'
 import { JsonLd } from '@/c/seo/JsonLd'
 import { truncateDescription } from '@/lib/utils'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
@@ -297,7 +297,7 @@ export default async function ProfilePage({ params }: PageProps) {
                 <p className="text-white/60 text-sm">@{profile.username}</p>
               </div>
               {isOwnProfile && (
-                <Link href={`/pro/${profile.username}/edit`} className="btn-ghost flex items-center gap-2 text-sm">
+                <Link href={localePath(`/pro/${profile.username}/edit`, locale)} className="btn-ghost flex items-center gap-2 text-sm">
                   <Edit className="w-4 h-4" />
                   {t('profile.edit_short')}
                 </Link>

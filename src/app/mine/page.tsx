@@ -6,7 +6,7 @@ import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { SongWithProfile } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -25,10 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MySongsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
   // v0.11.67 — guest redirect carries reason + returnTo.
-  if (!user) redirect(buildAuthRedirectUrl('view-mine', '/mine'))
-
-  const { t } = await getServerT()
+  // v0.11.75 — `locale` threaded for same-language post-sign-in.
+  if (!user) redirect(buildAuthRedirectUrl('view-mine', '/mine', locale))
 
   const { data } = await supabase
     .from('songs')
@@ -45,7 +45,7 @@ export default async function MySongsPage() {
           <h1 className="text-3xl font-bold text-white">{t('mine.title')}</h1>
           <p className="text-white/50 mt-1">{t('songs.results_count_short').replace('{count}', String(songs.length))}</p>
         </div>
-        <Link href="/songs/new" className="btn-cyan flex items-center gap-2">
+        <Link href={localePath('/songs/new', locale)} className="btn-cyan flex items-center gap-2">
           <Plus className="w-4 h-4" />
           {t('mine.new_song')}
         </Link>

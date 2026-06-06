@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { useState } from 'react'
 import {
   Play, Heart, Star, Clock, Music2, FileText, Mic2,
@@ -15,6 +15,7 @@ import {
 import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 interface SongCardProps {
   song: SongWithProfile
@@ -55,13 +56,18 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
       // signature is the hyphenated `AuthRedirectReason` union
       // (reserved for server-component redirects). Client-side
       // callers use legacy single-word reasons by convention.
+      //
+      // v0.11.75 — the modal host URL is routed through `localePath`
+      // so an English user on `/en/songs/...` who clicks the save
+      // heart lands on `/en/?auth=…` — the modal opens on the
+      // same-language home page, not a Hebrew-default flash.
       const currentPath = window.location.pathname + window.location.search
       const safeReturnTo = currentPath.startsWith('/') && !currentPath.startsWith('//') ? currentPath : '/'
       const params = new URLSearchParams()
       params.set('auth', 'login')
       params.set('reason', 'save')
       params.set('returnTo', safeReturnTo)
-      window.location.href = `/?${params.toString()}`
+      window.location.href = `${localePath('/', locale)}?${params.toString()}`
       return
     }
     if (savingInProgress) return

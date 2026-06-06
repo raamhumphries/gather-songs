@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { MicVocal, Heart } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
+import { localePath } from '@/lib/seo'
 
 /**
  * Footer — sits below every page. Server-rendered so its string content
@@ -10,9 +11,16 @@ import { getServerT } from '@/i18n/serverT'
  * v0.11.56 — all visible strings routed through the i18n dictionary via
  * `getServerT()`. Keys live in the `footer.*` namespace plus a few
  * cross-section nav/common keys.
+ *
+ * v0.11.75 — every `<Link href="…">` resolved through `localePath` so a
+ * user on `/en/...` clicking a footer link lands on the English version
+ * of the target page. Server components can't use the `<LLink>` client
+ * wrapper, so we call `localePath(href, locale)` manually on each link
+ * (the array entries already carry canonical paths; the loop interpolates
+ * the resolved href into `<Link>`).
  */
 export async function Footer() {
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
   const year = new Date().getFullYear()
 
   const navLinks = [
@@ -92,7 +100,7 @@ export async function Footer() {
             <ul className="space-y-2">
               {navLinks.map(link => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm transition-colors hover:text-white"
+                  <Link href={localePath(link.href, locale)} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
                     {link.label}
                   </Link>
@@ -109,7 +117,7 @@ export async function Footer() {
             <ul className="space-y-2">
               {accountLinks.map(link => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm transition-colors hover:text-white"
+                  <Link href={localePath(link.href, locale)} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
                     {link.label}
                   </Link>
@@ -126,7 +134,7 @@ export async function Footer() {
             <ul className="space-y-2">
               {legalLinks.map(link => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm transition-colors hover:text-white"
+                  <Link href={localePath(link.href, locale)} className="text-sm transition-colors hover:text-white"
                     style={{ color: 'var(--text-secondary)' }}>
                     {link.label}
                   </Link>

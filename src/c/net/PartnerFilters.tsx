@@ -6,11 +6,12 @@ import { X } from 'lucide-react'
 import { EXPERTISE_TAGS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 export function PartnerFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
@@ -19,9 +20,11 @@ export function PartnerFilters() {
       const params = new URLSearchParams(searchParams.toString())
       if (value) params.set(key, value)
       else params.delete(key)
-      router.push(`/net?${params.toString()}`, { scroll: false })
+      // v0.11.75 — router.push targets must carry the locale prefix
+      // when the user is on /en/... so the soft-nav stays in English.
+      router.push(localePath(`/net?${params.toString()}`, locale), { scroll: false })
     },
-    [router, searchParams]
+    [router, searchParams, locale]
   )
 
   const hasFilters = ['expertise', 'looking'].some((k) => searchParams.has(k))
@@ -59,7 +62,7 @@ export function PartnerFilters() {
 
       {hasFilters && (
         <button
-          onClick={() => router.push('/net')}
+          onClick={() => router.push(localePath('/net', locale))}
           className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-colors"
         >
           <X className="w-3 h-3" />

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Music2, Users, Map, FileText, Heart } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 
 // Per-route browser title — v0.11.59. The visible H1 is the brand
 // wordmark "Gather Songs"; the document title uses `meta.about.title`
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       {/* Hero */}
@@ -71,7 +71,7 @@ export default async function AboutPage() {
           <Heart className="w-4 h-4 text-red-400" />
           {t('about.cta_love')}
         </p>
-        <Link href="/songs" className="btn-cyan">
+        <Link href={localePath('/songs', locale)} className="btn-cyan">
           {t('about.cta_discover')}
         </Link>
       </div>

@@ -7,6 +7,7 @@ import FocusTrap from 'focus-trap-react'
 import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 interface AuthModalProps {
   onClose: () => void
@@ -43,7 +44,7 @@ export function AuthModal({
   initialAriaLabel = null,
   returnTo = null,
 }: AuthModalProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -167,7 +168,12 @@ export function AuthModal({
 
       } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/auth/callback?next=/dash`,
+          // v0.11.75 — `next=/dash` becomes `next=/en/dash` for English
+          // users so the post-recovery landing matches their language.
+          // The /auth/callback route itself is locale-agnostic (matcher-
+          // excluded from middleware's locale rewrite), so the origin
+          // stays bare — only the `next` path needs the locale prefix.
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(localePath('/dash', locale))}`,
         })
         if (error) throw error
         setSuccess(t('auth.success_password_reset'))

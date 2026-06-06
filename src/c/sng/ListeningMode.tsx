@@ -65,7 +65,7 @@
 // ============================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle,
   Volume2, VolumeX, X, ChevronDown, ChevronUp,

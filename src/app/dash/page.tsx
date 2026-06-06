@@ -11,7 +11,7 @@ import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { Profile } from '@/t/database'
 
 // Per-route browser title — v0.11.59. The dashboard is gated; guests are
@@ -58,9 +58,10 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   // v0.11.67 — guest redirect carries reason + returnTo so the auth
   // modal explains the dashboard gate and returns the user here.
-  if (!user) redirect(buildAuthRedirectUrl('view-dashboard', '/dash'))
-
+  // v0.11.75 — `locale` threaded into `buildAuthRedirectUrl` so the
+  // auth modal opens on the same-language URL prefix the guest was on.
   const { t, locale } = await getServerT()
+  if (!user) redirect(buildAuthRedirectUrl('view-dashboard', '/dash', locale))
 
   // ── Parallel fan-out of everything the dashboard needs ───────────────
   const [
@@ -113,18 +114,18 @@ export default async function DashboardPage() {
       value: unreadMessageCount ?? 0,
       icon: MessageCircle,
       color: 'text-cyan-400',
-      href: '/inbox',
+      href: localePath('/inbox', locale),
       priority: (unreadMessageCount ?? 0) > 0,
     },
-    { label: t('dash.stat_my_songs'),         value: songCount ?? 0,       icon: Music2,         color: 'text-violet-400', href: '/mine' },
-    { label: t('dash.stat_saved'),            value: saveCount ?? 0,       icon: Heart,          color: 'text-red-400',    href: '/favs' },
-    { label: t('dash.stat_suggestions_sent'), value: suggestionCount ?? 0, icon: MessageSquare,  color: 'text-lime-300',   href: '/mine' },
+    { label: t('dash.stat_my_songs'),         value: songCount ?? 0,       icon: Music2,         color: 'text-violet-400', href: localePath('/mine', locale) },
+    { label: t('dash.stat_saved'),            value: saveCount ?? 0,       icon: Heart,          color: 'text-red-400',    href: localePath('/favs', locale) },
+    { label: t('dash.stat_suggestions_sent'), value: suggestionCount ?? 0, icon: MessageSquare,  color: 'text-lime-300',   href: localePath('/mine', locale) },
   ]
 
   const quickLinks = [
-    { label: t('dash.quick_upload_label'),   href: '/songs/new', icon: Upload,     desc: t('dash.quick_upload_desc') },
-    { label: t('dash.quick_discover_label'), href: '/songs',     icon: TrendingUp, desc: t('dash.quick_discover_desc') },
-    { label: t('dash.quick_edit_label'),     href: profile?.username ? `/pro/${profile.username}/edit` : '/dash', icon: Settings, desc: t('dash.quick_edit_desc') },
+    { label: t('dash.quick_upload_label'),   href: localePath('/songs/new', locale), icon: Upload,     desc: t('dash.quick_upload_desc') },
+    { label: t('dash.quick_discover_label'), href: localePath('/songs', locale),     icon: TrendingUp, desc: t('dash.quick_discover_desc') },
+    { label: t('dash.quick_edit_label'),     href: localePath(profile?.username ? `/pro/${profile.username}/edit` : '/dash', locale), icon: Settings, desc: t('dash.quick_edit_desc') },
   ]
 
   const displayedName = profile?.display_name || profile?.username || ''
@@ -181,8 +182,7 @@ export default async function DashboardPage() {
             incomingAria: t('a11y.incoming_message'),
             outgoingAria: t('a11y.outgoing_message'),
           }}
-        />
-      </div>
+        />      </div>
 
       {/* ── Quick actions ─────────────────────────────────────────────── */}
       <div className="glass rounded-2xl p-6">
@@ -248,7 +248,7 @@ function RecentMessagesPanel({
           {labels.heading}
         </h2>
         <Link
-          href="/inbox"
+          href={localePath('/inbox', locale)}
           className="text-xs text-violet-300 hover:text-violet-200 transition-colors flex items-center gap-1"
         >
           {labels.all}
@@ -273,7 +273,8 @@ function RecentMessagesPanel({
             if (!other?.username) return null
             const unread = incoming && !m.is_read
             // /inbox?to=<other-user-id> pre-selects the thread.
-            const href = `/inbox?to=${other.id}`
+            // v0.11.75 — wrap through localePath to preserve locale prefix.
+            const href = localePath(`/inbox?to=${other.id}`, locale)
             return (
               <li key={m.id}>
                 <Link

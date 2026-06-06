@@ -28,10 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SavedPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
   // v0.11.67 — guest redirect carries reason + returnTo.
-  if (!user) redirect(buildAuthRedirectUrl('view-favorites', '/favs'))
-
-  const { t } = await getServerT()
+  // v0.11.75 — `locale` threaded for same-language post-sign-in.
+  if (!user) redirect(buildAuthRedirectUrl('view-favorites', '/favs', locale))
 
   const { data } = await supabase
     .from('song_saves')

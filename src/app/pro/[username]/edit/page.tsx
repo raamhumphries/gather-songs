@@ -4,7 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -60,13 +60,15 @@ export default async function ProfileEditPage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
   // v0.11.68 — was `redirect('/?auth=login')` until v0.11.67. Closes the
   // last of v0.11.67's "Identified but deferred" items: the route used to
   // bounce guests to a generic auth modal with no context. Now sends
   // `reason=edit-profile` so the modal explains why the redirect happened,
   // and `returnTo=/pro/<username>/edit` so a successful sign-in lands the
   // user right back on the editor instead of the home page.
-  if (!user) redirect(buildAuthRedirectUrl('edit-profile', `/pro/${username}/edit`))
+  // v0.11.75 — `locale` threaded so the returnTo is the locale-prefixed path.
+  if (!user) redirect(buildAuthRedirectUrl('edit-profile', `/pro/${username}/edit`, locale))
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -75,9 +77,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
     .single() as { data: ProfileEditData | null }
 
   if (!profile) notFound()
-  if (profile.id !== user.id) redirect(`/pro/${username}`)
-
-  const { t } = await getServerT()
+  // v0.11.75 — non-owner falls back to the locale-aware profile page.
+  if (profile.id !== user.id) redirect(localePath(`/pro/${username}`, locale))
 
   // Normalize null to undefined for component compatibility.
   // v0.11.74 — phone/map_lat/map_lng no longer live on profiles;

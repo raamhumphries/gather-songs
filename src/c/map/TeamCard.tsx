@@ -39,7 +39,7 @@ import {
   Loader2,
   UserCircle2,
 } from 'lucide-react'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import type { CreatorTeamWithMembers, TeamColor } from '@/t/database'
 import { useTranslation } from '@/i18n/I18nProvider'
 

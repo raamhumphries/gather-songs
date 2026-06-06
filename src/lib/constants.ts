@@ -4,6 +4,7 @@ import type {
   ContractType,
   ChecklistStatus,
 } from '@/t/database'
+import { localePath } from '@/lib/seo'
 
 // ─── Song Type Labels (Hebrew) ─────────────────────────────
 
@@ -976,18 +977,51 @@ export function isAuthRedirectReason(value: string | null | undefined): value is
  *  again before using it.
  *
  *  Returns the full redirect URL ready to pass to Next's
- *  `redirect(...)`, e.g. `/?auth=login&reason=upload-song&returnTo=%2Fsongs%2Fnew`. */
+ *  `redirect(...)`, e.g. `/?auth=login&reason=upload-song&returnTo=%2Fsongs%2Fnew`.
+ *
+ *  v0.11.75 — optional `locale` parameter. When supplied, BOTH the
+ *  outer URL (the `/?` host of the auth modal) AND the `returnTo`
+ *  path are run through `localePath()` so an English user redirected
+ *  from `/en/songs/new` lands on `/en/?auth=…&returnTo=/en/songs/new`
+ *  rather than the Hebrew-default `/?auth=…&returnTo=/songs/new`.
+ *  The post-sign-in navigation then preserves the English URL prefix
+ *  end-to-end (modal opens at `/en`, modal closes by `router.push`ing
+ *  to `/en/songs/new`).
+ *
+ *  Defence in depth — even with the locale prefix, the auth-callback
+ *  route at `src/app/auth/callback/route.ts` strips and re-applies the
+ *  locale prefix on `next`, so a double-prefixed value (e.g. from a
+ *  stale bookmark) is normalised before redirect. See §0.11.72-A and
+ *  the callback's `stripped` step.
+ *
+ *  Backwards-compat: when `locale` is omitted, the function behaves
+ *  identically to its v0.11.67 shape — un-prefixed URLs, Hebrew default
+ *  ride-along. Server components that haven't been updated to call
+ *  `getServerT()` first still work, they just lose locale awareness
+ *  on the redirect (the user lands on Hebrew until middleware reads
+ *  the cookie). All seven v0.11.67/v0.11.68 server call sites are
+ *  upgraded to pass `locale` in v0.11.75.
+ */
 export function buildAuthRedirectUrl(
   reason: AuthRedirectReason,
   path: string,
+  locale?: LocaleCode,
 ): string {
   // Defensive: callers should already pass an internal path, but
   // we drop anything that doesn't start with `/` rather than risk
   // sending the user to an external host after login.
   const safeReturnTo = path.startsWith('/') ? path : '/'
+  // v0.11.75 — apply locale to the returnTo so post-sign-in
+  // navigation lands on the same-language URL.
+  const localizedReturnTo = locale ? localePath(safeReturnTo, locale) : safeReturnTo
   const params = new URLSearchParams()
   params.set('auth', 'login')
   params.set('reason', reason)
-  params.set('returnTo', safeReturnTo)
-  return `/?${params.toString()}`
+  params.set('returnTo', localizedReturnTo)
+  // v0.11.75 — the auth modal host itself is also locale-aware.
+  // Without this the user on `/en/...` would be 302'd to `/?…` (root,
+  // Hebrew) and the AuthModalTrigger would render the modal on top of
+  // the Hebrew home page — losing the English chrome briefly mid-flow.
+  const host = locale ? localePath('/', locale) : '/'
+  return `${host}?${params.toString()}`
 }

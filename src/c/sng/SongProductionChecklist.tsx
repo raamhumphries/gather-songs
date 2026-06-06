@@ -54,7 +54,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { createClient } from '@/lib/sb/client'
 import {
   CHECKLIST_STATUS_LABELS,

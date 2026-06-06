@@ -19,6 +19,7 @@ import {
 import { normalizeSunoEmbedInput } from '@/lib/utils'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
@@ -116,7 +117,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       await supabase.from('song_tags').delete().eq('song_id', form.id)
       if (tags.length > 0) await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: form.id, tag })) as never)
 
-      router.push(`/songs/${form.id}`)
+      router.push(localePath(`/songs/${form.id}`, locale))
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('edit.error_save_fb'))
     } finally { setLoading(false) }
@@ -126,7 +127,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
     if (!confirm(t('edit.confirm_delete_simple'))) return
     setDeleting(true)
     await supabase.from('songs').delete().eq('id', form.id)
-    router.push('/mine')
+    router.push(localePath('/mine', locale))
   }
 
   const inputClass = 'input-glass w-full'

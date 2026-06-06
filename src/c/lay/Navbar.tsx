@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
@@ -13,6 +13,7 @@ import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/t/database'
 import { LanguageSelector } from '@/i18n/LanguageSelector'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 
 interface NavbarProps {
   user: User | null
@@ -31,7 +32,7 @@ export function Navbar({
   unreadMessageCount = 0,
   unreadNotificationCount = 0,
 }: NavbarProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   // Live unread counters. Initialised from server-rendered props; bumped by
@@ -108,7 +109,8 @@ export function Navbar({
 
   async function handleLogout() {
     await supabase.auth.signOut()
-    router.push('/')
+    // v0.11.75 — locale-aware post-logout navigation.
+    router.push(localePath('/', locale))
     router.refresh()
     setUserMenuOpen(false)
     setMobileOpen(false)

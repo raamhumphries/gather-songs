@@ -50,16 +50,40 @@ export const SITE_URL = 'https://gather-songs.com'
  *   - Trailing slashes other than root: stripped. The platform doesn't
  *     emit trailing slashes elsewhere; preserving them here would
  *     create canonical inconsistencies.
+ *   - Query strings (`/songs?genre=pop`) and hash fragments (`/about#x`)
+ *     (v0.11.75): split off BEFORE the slash-normalisation, then
+ *     reattach AFTER the prefix is applied. The locale prefix attaches
+ *     to the path body only — `/songs?genre=pop` → `/en/songs?genre=pop`,
+ *     not `/en/songs?genre=pop` with the `?` somehow consumed by the
+ *     normaliser. Verified for these inputs:
+ *       localePath('/songs?genre=pop', 'en')        → '/en/songs?genre=pop'
+ *       localePath('/songs?genre=pop&q=x', 'en')    → '/en/songs?genre=pop&q=x'
+ *       localePath('/about#reviews', 'en')          → '/en/about#reviews'
+ *       localePath('/songs?genre=pop#top', 'en')    → '/en/songs?genre=pop#top'
+ *       localePath('/', 'en')                       → '/en'
+ *       localePath('/?auth=login', 'en')            → '/en?auth=login'
+ *       localePath('/songs/', 'en')                 → '/en/songs'
+ *       localePath('/songs/abc-123', 'he')          → '/songs/abc-123'
+ *       localePath('/?auth=login&reason=x', 'he')   → '/?auth=login&reason=x'
  */
 export function localePath(path: string, locale: LocaleCode): string {
+  // v0.11.75 — split off query/hash before normalisation. `search('[?#]')`
+  // returns the index of the first `?` or `#` (whichever comes first).
+  // Splitting here means the slash-strip below only touches the path
+  // body, not the query value.
+  const queryIndex = path.search(/[?#]/)
+  const body = queryIndex === -1 ? path : path.slice(0, queryIndex)
+  const tail = queryIndex === -1 ? '' : path.slice(queryIndex)
+
   // Normalise: strip trailing slash from non-root paths.
-  const normalised = path !== '/' ? path.replace(/\/+$/, '') : path
+  const normalised = body !== '/' ? body.replace(/\/+$/, '') : body
+
   if (locale === 'he') {
-    return normalised
+    return normalised + tail
   }
   // English: prepend /en. Root maps to '/en' (not '/en/').
-  if (normalised === '/') return '/en'
-  return `/en${normalised}`
+  if (normalised === '/') return '/en' + tail
+  return `/en${normalised}${tail}`
 }
 
 /** Absolute URL for a locale-specific path. Used by `og:url`,

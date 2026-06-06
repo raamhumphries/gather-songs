@@ -23,12 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function UploadSongPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const { t, locale } = await getServerT()
 
   // v0.11.67 — guest redirect now carries a reason + returnTo so
   // the auth modal shows the upload-song explanation and lands the
   // user back here after sign-in.
-  if (!user) redirect(buildAuthRedirectUrl('upload-song', '/songs/new'))
-  const { t } = await getServerT()
+  // v0.11.75 — `locale` threaded into `buildAuthRedirectUrl` so the
+  // English user lands back on `/en/songs/new` after sign-in.
+  if (!user) redirect(buildAuthRedirectUrl('upload-song', '/songs/new', locale))
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">

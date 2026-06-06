@@ -188,11 +188,11 @@ export default async function HomePage() {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <Link href="/songs/new" className="btn-cyan text-base px-8 py-4 rounded-xl">
+            <Link href={localePath('/songs/new', locale)} className="btn-cyan text-base px-8 py-4 rounded-xl">
               <Upload className="w-5 h-5" />
               {t('home.cta_upload')}
             </Link>
-            <Link href="/map" className="btn-ghost text-base px-8 py-4 rounded-xl">
+            <Link href={localePath('/map', locale)} className="btn-ghost text-base px-8 py-4 rounded-xl">
               <Map className="w-5 h-5" />
               {t('home.cta_find_partners')}
             </Link>
@@ -288,7 +288,7 @@ export default async function HomePage() {
               </h2>
             </div>
             <Link
-              href="/songs"
+              href={localePath('/songs', locale)}
               className="flex items-center gap-2 btn-ghost text-sm px-4 py-2 rounded-xl"
             >
               {t('home.see_all_songs')}
@@ -312,7 +312,7 @@ export default async function HomePage() {
               <p className="mb-6" style={{ color: 'var(--text-secondary)' }}>
                 {t('home.empty_first_upload')}
               </p>
-              <Link href="/songs/new" className="btn-cyan inline-flex">
+              <Link href={localePath('/songs/new', locale)} className="btn-cyan inline-flex">
                 <Upload className="w-4 h-4" />
                 {t('nav.upload_song')}
               </Link>
@@ -356,7 +356,7 @@ export default async function HomePage() {
                   {t('home.cta_join')}
                 </AuthModalTrigger>
               </Suspense>
-              <Link href="/songs" className="btn-ghost text-base px-8 py-4 rounded-xl">
+              <Link href={localePath('/songs', locale)} className="btn-ghost text-base px-8 py-4 rounded-xl">
                 <Search className="w-5 h-5" />
                 {t('home.cta_discover')}
               </Link>

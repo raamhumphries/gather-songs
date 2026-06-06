@@ -24,7 +24,7 @@ import {
   localizeGenre,
 } from '@/lib/constants'
 import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL, truncateDescription } from '@/lib/utils'
-import { buildPageMetadata, buildSongSchema } from '@/lib/seo'
+import { buildPageMetadata, buildSongSchema, localePath } from '@/lib/seo'
 import { JsonLd } from '@/c/seo/JsonLd'
 import type { SongWithDetails } from '@/t/database'
 
@@ -318,7 +318,7 @@ export default async function SongDetailPage({ params }: PageProps) {
 
       {/* Back */}
       <Link
-        href="/songs"
+        href={localePath('/songs', locale)}
         className="inline-flex items-center gap-2 text-white/50 hover:text-white mb-6 transition-colors text-sm"
       >
         {/* v0.11.57 — was hardcoded `ArrowRight` (correct in RTL where
@@ -375,7 +375,7 @@ export default async function SongDetailPage({ params }: PageProps) {
               </h1>
               {isOwner && (
                 <Link
-                  href={`/songs/${song.id}/edit`}
+                  href={localePath(`/songs/${song.id}/edit`, locale)}
                   className="btn-ghost p-2 flex-shrink-0"
                   aria-label={t('songs.edit_song')}
                 >
@@ -448,7 +448,7 @@ export default async function SongDetailPage({ params }: PageProps) {
             {/* v0.11.66 — h3 → h2. Creator is a top-level page section. */}
             <h2 className="text-sm text-white/50 mb-3">{t('songs.creator_section')}</h2>
             <Link
-              href={`/pro/${profile.username}`}
+              href={localePath(`/pro/${profile.username}`, locale)}
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
               {profile.avatar_url ? (

@@ -36,6 +36,8 @@ import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { createClient } from '@/lib/sb/client'
 import { haversineDistanceKm } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
+import type { LocaleCode } from '@/i18n/config'
+import { localePath } from '@/lib/seo'
 import {
   MapPin,
   User,
@@ -315,7 +317,14 @@ function buildPopupHtml(
   /** Active document direction. Threaded through so the popup container
    *  reads RTL on a Hebrew page and LTR on an English page. */
   dir: 'rtl' | 'ltr',
-  labels: PopupLabels
+  labels: PopupLabels,
+  /** v0.11.75 — active locale, threaded through so the popup's three
+   *  internal hrefs (`/pro/<username>`, `/inbox?to=…`, `/?auth=login…`)
+   *  resolve to the same-language URL the user is on. Leaflet popups
+   *  are HTML strings injected into the DOM, not React `<Link>` nodes,
+   *  so the locale prefix has to be applied here at template time
+   *  rather than via the `<LLink>` client wrapper. */
+  locale: LocaleCode,
 ): string {
   const name = escapeHtml(creator.display_name || creator.username)
   const loc = creator.city || creator.map_location_label
@@ -339,7 +348,13 @@ function buildPopupHtml(
   // https:// or relative-path URL (no `javascript:` / `data:` /
   // `file:`); (2) `escapeHtml()` then escapes any `'` so a URL
   // with embedded quotes can't break out of the inner `url('...')`.
+  // v0.11.75 — `localePath()` applied to all three href strings so
+  // an English user on `/en/map` sees `/en/pro/<u>` / `/en/inbox?to=…`
+  // / `/en/?auth=login…` instead of falling back to the Hebrew root.
   const safeAvatarUrl = safeUrlForCss(creator.avatar_url)
+  const profileHref = localePath(`/pro/${encodeURIComponent(creator.username)}`, locale)
+  const inboxHref = localePath(`/inbox?to=${creator.id}`, locale)
+  const guestHref = localePath(`/?auth=login&reason=contact&to=${creator.id}`, locale)
   return `
     <div style="font-family:Heebo,sans-serif;direction:${dir};min-width:220px;max-width:280px">
       ${safeAvatarUrl ? `<div style="width:100%;height:120px;background:url('${escapeHtml(safeAvatarUrl)}') center/cover;border-radius:8px;margin-bottom:8px"></div>` : ''}
@@ -357,11 +372,11 @@ function buildPopupHtml(
           <div style="display:flex;flex-wrap:wrap;gap:4px">${lookingFor.map((t) => `<span style="background:rgba(168,85,247,0.15);color:#A855F7;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500">${escapeHtml(t)}</span>`).join('')}</div>
         </div>` : ''}
       <div style="display:flex;gap:6px;margin-top:12px">
-        <a href="/pro/${encodeURIComponent(creator.username)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.profile)}</a>
+        <a href="${escapeHtml(profileHref)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.profile)}</a>
         ${isAuthenticated && currentUserId !== creator.id
-          ? `<a href="/inbox?to=${creator.id}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.sendMessage)}</a>`
+          ? `<a href="${escapeHtml(inboxHref)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.sendMessage)}</a>`
           : !isAuthenticated
-          ? `<a href="/?auth=login&reason=contact&to=${creator.id}" title="${escapeHtml(labels.signInToContactTooltip)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">${escapeHtml(labels.signInToContact)}</a>`
+          ? `<a href="${escapeHtml(guestHref)}" title="${escapeHtml(labels.signInToContactTooltip)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">${escapeHtml(labels.signInToContact)}</a>`
           : ''}
       </div>
     </div>`
@@ -399,7 +414,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   // Memoised on `dir` + `t` (both stable per locale — `t` is a
   // useCallback inside I18nProvider) so the marker-rebuild effect's
   // dependency list doesn't churn on every render.
-  const { t, dir } = useTranslation()
+  const { t, dir, locale } = useTranslation()
   const popupLabels = useMemo(
     () => ({
       expertise: t('map.popup_expertise'),
@@ -814,7 +829,10 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
           // v0.11.57 — pass `dir` + `popupLabels` so the popup renders
           // in the active language and reading direction. See the
           // `PopupLabels` interface and `buildPopupHtml` above.
-          buildPopupHtml(creator, !!isAuthenticated, currentUserId, dir, popupLabels)
+          // v0.11.75 — `locale` threaded so the three popup hrefs
+          // (profile, inbox, guest sign-in) resolve to the same-language
+          // URL the user is on.
+          buildPopupHtml(creator, !!isAuthenticated, currentUserId, dir, popupLabels, locale)
         )
 
         const marker = L.marker([creator.map_lat, creator.map_lng], { icon }).bindPopup(popup)
@@ -875,11 +893,17 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       cancelled = true
     }
     // v0.11.57 — `dir` and `popupLabels` added to deps. Both are stable
-    // per locale (memoised against `t`), so this does NOT trigger extra
-    // marker rebuilds during normal interaction — only on a language
-    // switch, which is exactly what we want (the popups then re-render
-    // with the new translations on the next click).
-  }, [mapReady, filteredCreators, isAuthenticated, currentUserId, dir, popupLabels])
+    // per locale (dir is derived from locale; popupLabels is memoised on
+    // `t` which is `useCallback` per locale), so the marker rebuild runs
+    // once per locale change rather than on every render.
+    // v0.11.75 — `locale` itself added to deps for the popup-href
+    // computation. Same stability shape as the others — locale doesn't
+    // change mid-render. The rebuild on locale change is intentional:
+    // the popup's three internal hrefs (`/pro/<u>` / `/inbox?to=…` /
+    // `/?auth=login…`) flip to the locale-prefixed form so a user who
+    // switched language while looking at the map sees correctly-routed
+    // popup links the next time they open one.
+  }, [mapReady, filteredCreators, isAuthenticated, currentUserId, dir, popupLabels, locale])
 
   // ─── Distance overlay: radius circle + reference marker (0.11.40) ─────
   // Keeps the visual representation of the distance filter in sync with

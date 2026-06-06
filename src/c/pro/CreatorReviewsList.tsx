@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { LLink as Link } from '@/c/ui/LLink'
 import { Star, MessageCircle, Calendar } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
