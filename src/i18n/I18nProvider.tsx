@@ -5,16 +5,16 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useTransition,
+  useState,
   type ReactNode,
 } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import {
   DEFAULT_LOCALE,
+  LOCALE_COOKIE_NAME,
   getLocaleMeta,
   type LocaleCode,
 } from './config'
-import { setLocaleAction } from './setLocale'
 import type { AllDictionaries } from './types'
 
 /**
@@ -40,19 +40,51 @@ interface I18nContextValue {
    */
   t: (key: string) => string
   /**
-   * Change the active locale. Persists to a cookie via a Server Action
-   * and triggers a layout-level revalidation so `<html lang dir>` and
-   * every server-rendered string updates on the next paint.
+   * Change the active locale. v0.11.77 — REWRITTEN.
    *
-   * Returns immediately; the actual UI swap happens asynchronously after
-   * Next.js refreshes. UI that wants to disable the switcher during the
-   * transition can read `isChangingLocale`.
+   * The v0.11.72 implementation used a Server Action + `router.push`
+   * combo inside `startTransition`. The pattern looked correct on paper,
+   * but had a long-tail failure mode in production: in some
+   * Cloudflare Workers + OpenNext + Next.js 15 combinations, the
+   * `router.push('/en')` call after the awaited Server Action did not
+   * complete a navigation — the address bar stayed put, the layout
+   * never re-rendered, and the LanguageSelector's `isChangingLocale`
+   * remained `true` indefinitely, leaving the button disabled. From
+   * the user's perspective: "click EN, nothing happens."
+   *
+   * v0.11.77 takes a deliberately simpler path that is robust across
+   * every environment we deploy to (Vercel, Cloudflare Workers, local
+   * `next start`):
+   *
+   *   1. Write the `gather_locale` cookie directly via `document.cookie`
+   *      — instant, doesn't depend on Server Action machinery,
+   *      doesn't depend on revalidation timing. The cookie is
+   *      `HttpOnly: false` (config.ts:LOCALE_COOKIE_NAME comment) so
+   *      client-side writes are supported by design.
+   *   2. Use `window.location.assign(url)` for the navigation — full
+   *      page reload. This bypasses Next.js's client router entirely,
+   *      so any router-internal edge case (RSC payload caching,
+   *      middleware-rewrite + push interaction, etc.) is irrelevant.
+   *      The middleware on the next request handles everything:
+   *      detects the prefix, sets the cookie again on response,
+   *      sets the `x-gather-locale` header, rewrites internally.
+   *
+   * Trade-off: a full page reload costs ~100-300ms over an RSC swap.
+   * For a deliberate, rare action like language switching, this is
+   * an acceptable cost in exchange for guaranteed-to-work reliability.
+   * Users won't switch language often enough to care about the diff;
+   * the silent-no-op failure mode of the previous implementation is
+   * a much worse UX.
    */
   setLocale: (next: LocaleCode) => void
   /**
-   * True while a `setLocale` transition is pending. Useful for disabling
-   * the LanguageSelector to prevent double-clicks during the brief
-   * window between the cookie write and the layout re-render.
+   * True while a `setLocale` is mid-flight. The new implementation
+   * sets this synchronously on click and the full-page reload that
+   * follows clears the entire React tree, so this only stays true
+   * for a brief moment before the new page renders. Useful for
+   * showing a `cursor-wait` style on the LanguageSelector buttons
+   * so a user clicking twice in quick succession doesn't trigger
+   * two reloads back-to-back.
    */
   isChangingLocale: boolean
 }
@@ -93,10 +125,15 @@ export function I18nProvider({
   dictionaries,
   children,
 }: I18nProviderProps) {
-  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [isChangingLocale, startTransition] = useTransition()
+  // v0.11.77 — local loading state replaces `useTransition`'s `isPending`.
+  // Set true synchronously on click; the full-page reload that follows
+  // unmounts everything, so we never actually need to set false ourselves
+  // (the new page renders with fresh state). Kept as plain useState for
+  // clarity — useTransition's async-function handling is the root cause
+  // of the silent-no-op bug we're fixing.
+  const [isChangingLocale, setIsChangingLocale] = useState(false)
 
   // Stable `t` — depends only on `initialLocale` and `dictionaries`, both
   // of which are stable for the lifetime of a single render pass (and on
@@ -129,39 +166,64 @@ export function I18nProvider({
   const setLocale = useCallback(
     (next: LocaleCode) => {
       // No-op if the user clicked the already-active locale. Saves a
-      // pointless navigation and a full layout re-render.
+      // pointless reload.
       if (next === initialLocale) return
-      startTransition(async () => {
-        // v0.11.72: persist the choice via the cookie (so subsequent
-        // direct visits respect the preference) AND navigate to the
-        // locale-specific URL (so the SEO-meaningful canonical URL
-        // matches the active locale).
-        //
-        // Compute the destination URL by stripping any current
-        // `/en` prefix from `pathname` and re-applying it based on
-        // the chosen locale.
-        //   /about       he → en   →   /en/about
-        //   /en/about    en → he   →   /about
-        //   /en          en → he   →   /
-        //   /            he → en   →   /en
-        await setLocaleAction(next)
-        const stripped = pathname.replace(/^\/(en|he)(\/|$)/, '/')
-        const path = next === 'en'
-          ? stripped === '/' ? '/en' : `/en${stripped}`
+
+      // Compute the destination URL. The logic mirrors v0.11.72's
+      // unchanged: strip any current `/(en|he)/` prefix, then re-apply
+      // the prefix iff the target locale is non-default (English).
+      //   /about       he → en   →   /en/about
+      //   /en/about    en → he   →   /about
+      //   /en          en → he   →   /
+      //   /            he → en   →   /en
+      const stripped = pathname.replace(/^\/(en|he)(\/|$)/, '/')
+      const path =
+        next === 'en'
+          ? stripped === '/'
+            ? '/en'
+            : `/en${stripped}`
           : stripped
-        // Preserve any query string that was on the current URL.
-        // (e.g. `/songs?genre=…&readiness=…` should still carry the
-        // filters across the language flip.)
-        const qs = searchParams.toString()
-        const url = qs ? `${path}?${qs}` : path
-        router.push(url)
-        // router.push triggers a server roundtrip that will re-render
-        // the root layout with the new `<html lang dir>`. No extra
-        // refresh() call needed — push() already invalidates the route
-        // cache for the new URL.
-      })
+      // Preserve any query string that was on the current URL
+      // (e.g. `/songs?genre=…&readiness=…` should still carry the
+      // filters across the language flip). Guard against the rare
+      // case where `searchParams` returns null mid-render — the
+      // ?? '' fallback keeps us safe even though `useSearchParams`
+      // is typed as non-null in App Router client components.
+      const qs = searchParams?.toString() ?? ''
+      const url = qs ? `${path}?${qs}` : path
+
+      // 1. Write the cookie directly. The cookie is non-HttpOnly by
+      //    design (see config.ts:LOCALE_COOKIE_NAME comment) so this
+      //    works. Wrapped in try/catch because document.cookie can
+      //    throw in very restrictive contexts (Safari ITP with the
+      //    site in third-party context, sandboxed iframes, etc.) —
+      //    but in those cases the middleware on the destination URL
+      //    will set the cookie via response header anyway, so the
+      //    swallow is safe.
+      try {
+        const oneYear = 60 * 60 * 24 * 365
+        // Same attributes as `setLocaleAction` in `setLocale.ts` and as
+        // the middleware writes — kept aligned so reads are consistent.
+        document.cookie =
+          `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=${oneYear}; samesite=lax`
+      } catch {
+        // Intentional — see comment above.
+      }
+
+      // 2. Mark loading state. The page is about to reload entirely,
+      //    so this only matters during the brief moment between the
+      //    click and the navigation taking effect (browsers typically
+      //    show their own loading indicator within ~50ms).
+      setIsChangingLocale(true)
+
+      // 3. Full-page navigation. window.location.assign rather than
+      //    window.location.href = ... — assign() is the documented,
+      //    spec-compliant API and behaves identically across all
+      //    browsers. router.push is deliberately NOT used (see the
+      //    big v0.11.77 docstring on `setLocale` above).
+      window.location.assign(url)
     },
-    [initialLocale, router, pathname, searchParams]
+    [initialLocale, pathname, searchParams]
   )
 
   const value = useMemo<I18nContextValue>(
