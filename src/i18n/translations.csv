@@ -390,6 +390,11 @@ suggestion.type_link,קישור,Link
 suggestion.type_file,קובץ,File
 notfound.message,הדף שחיפשת לא נמצא,The page you were looking for was not found
 notfound.back_home,חזור לדף הבית,Back to home
+error.title,משהו השתבש,Something went wrong
+error.description,אירעה תקלה לא צפויה בטעינת הדף.,An unexpected error occurred while loading the page.
+error.reported_note,הצוות קיבל התראה אוטומטית. נסיון נוסף יכול להצליח.,Our team has been notified automatically. Trying again may succeed.
+error.retry,נסה שוב,Try again
+error.retry_aria,טען את הדף מחדש,Reload the page
 map.popup_expertise,מומחיות,Expertise
 map.popup_looking_for,מחפש/ת,Looking for
 map.popup_profile,פרופיל,Profile

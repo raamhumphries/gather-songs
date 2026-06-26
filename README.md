@@ -1,5 +1,7 @@
 # 🎵 Gather Songs — Full Setup Guide
-Version 0.11.79 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+Version 0.11.80 | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+
+> 📡 **Release 0.11.80 — Error monitoring (Option A hybrid: Cloudflare Workers Observability + Sentry browser-only).** After a six-provider comparison (Sentry / Highlight.io / Axiom / Better Stack / Baselime / HyperDX) with a 2026-Q1 reality check, the operator picked the hybrid path. **Server-side** observability stays on **Cloudflare Workers Observability** (already enabled in `wrangler.jsonc` via `observability: { enabled: true }` — the successor to Baselime which CF acquired April 2024). **Browser-side** gets a new **Sentry** init that NEVER ships server code, avoiding the documented `@sentry/nextjs` + OpenNext + Workers integration issues (upstream GitHub #18842 production outage from AsyncLocalStorage, #18843 module resolution failure, #19213 source-map upload failure). **(A) `instrumentation-client.ts`** new file at project root — Next 15.3+ auto-loads it for client runtime only. Runtime gate: `Sentry.init` only fires when `NEXT_PUBLIC_SENTRY_DSN` is set AND `NEXT_PUBLIC_SENTRY_ENVIRONMENT === 'production'`. Privacy gates: `sendDefaultPii: false`, `tracesSampleRate: 0`, `replaysSessionSampleRate: 0`, `replaysOnErrorSampleRate: 0`, and the Replay integration is excluded from `integrations: []` (defence in depth — Replay would record Hebrew lyric text the platform PROTECTS). **(B) Privacy redaction layer** in new `src/lib/monitoring/sanitize.ts` — recursive walker that strips keys matching `email` / `phone` / `lyric*` / `password` / `token` / `secret` / `cookie` / `authorization` / `session` / `apikey` / `api_key` / `api-key` (case-insensitive substring; the entire subtree under a sensitive key gets `[REDACTED]`, not just nested strings). Bounded to MAX_DEPTH=8 (guards against circular references in Sentry event payloads). `beforeSend` also explicitly deletes cookie + authorization request headers. **(C) Manual capture** via `src/lib/monitoring/index.ts::captureMonitoredError(error, { route, userId, extra })` — safe to call when Sentry uninit'd (Sentry hub no-ops). **(D) App Router error boundaries** — new `src/app/error.tsx` (route-level, i18n-aware via `useTranslation`, new keys `error.title` / `.description` / `.reported_note` / `.retry` / `.retry_aria` in he+en) and `src/app/global-error.tsx` (root-layout-level, self-contained `<html dir="rtl" lang="he">` with hardcoded Hebrew + English fallback because I18nProvider context is gone when this triggers). Both attach `digest` + `boundary` tags so Sentry can group separately. **(E) Conditional `withSentryConfig`** in `next.config.ts` — activates only when ALL THREE of `SENTRY_AUTH_TOKEN` + `SENTRY_ORG` + `SENTRY_PROJECT` are set. Local dev / preview-without-secret uses the raw config (fast, no Sentry CLI). Configured: `silent: true`, `sourcemaps.deleteSourcemapsAfterUpload: true` (don't ship `.map` files publicly), `disableLogger: true`, `automaticVercelMonitors: false`. **(F) Six new env vars** documented in `.env.example`: `NEXT_PUBLIC_SENTRY_DSN` (public by design), `NEXT_PUBLIC_SENTRY_ENVIRONMENT`, `NEXT_PUBLIC_SENTRY_RELEASE`, `SENTRY_AUTH_TOKEN` (BUILD-ONLY secret), `SENTRY_ORG`, `SENTRY_PROJECT`. If operator leaves all six empty, app behaves identically to v0.11.79 — the SDK ships in the browser bundle but never initialises. **(G) 45 new tests** in `src/test/monitoring-sanitize.test.ts`. **Build verified**: tsc 0 errors; vitest 125 pass / 16 skip / 0 fail (was 80); `next build` clean (20 user-facing + 3 internal + 1 OG); `opennextjs-cloudflare build` clean (worker.js 2.3 KB, handler.mjs 1.75 MiB gzipped — well under both 3-MiB free and 10-MiB paid Worker limits); audit greps zero; operational `dangerouslySetInnerHTML` count 1 (unchanged). Bundle deltas: First Load JS shared 102→176 kB (+74 kB Sentry browser SDK, ~25-30 kB gzipped — within brief tolerance); `/map` 22.8 kB byte-identical; middleware 90.2→88.2 kB (-2 kB withSentryConfig cleanup). **MANUAL OP REQUIRED**: sign up for Sentry, copy DSN + auth token + org + project slugs, add 6 env vars to Cloudflare Workers (Workers → gather-songs → Settings → Variables and Secrets), redeploy. Full step-by-step in `INSTALL_GUIDE_v0.11.80.md` (Hebrew + English). Convention #21 added to `.ai-context.md`. **Carried forward**: per-profile dynamic OG images (was the v0.11.80 SECONDARY brief, punted because monitoring was the bigger piece) — primary brief candidate for v0.11.81.
 
 > 🛠️ **Release 0.11.79 — File-splitting refactor: CreatorMap + ListeningMode.** Two of the biggest components in the codebase were decomposed into smaller hooks and sub-components, with **zero behaviour change**. The operator chose this refactor (Option 2 of the v0.11.79 brief) ahead of the originally-planned error-monitoring research (Option 1 — Sentry / Highlight / Axiom / Better Stack / Baselime / Hyperdx), which is now carried forward to v0.11.80. **What moved**: `src/c/map/CreatorMap.tsx` 1,656 → 753 lines (-55%) by extracting six siblings under `src/c/map/` — `markerStyles.ts` (pure helpers, now unit-tested), `useLeafletMap.ts` (Leaflet + markercluster init + cleanup), `useCreatorMarkers.ts` (marker rebuild + focus + fitBounds budget), `useDistanceFilter.ts` (state + overlay effect + handlers), `CreatorMapLegend.tsx`, `CreatorList.tsx`. `src/c/sng/ListeningMode.tsx` 1,381 → 847 lines (-39%) by extracting three siblings under `src/c/sng/` — `useListeningPool.ts` (lazy pool fetch), `useResolvedSource.ts` (URL signing **with the v0.11.78 resolving-leak fix preserved verbatim**), `ListeningModePanel.tsx` (the expanded panel sub-component). **Behavioural promise**: every effect dep, every callback signature, every conditional render, every aria-label is preserved. The 10 player-button-state canaries from v0.11.78 still pass. **Plus 35 new unit tests** in `src/test/marker-styles.test.ts` covering `categoryOf()` (14 tests, including precedence pin), `escapeHtml()` (9 tests, including the v0.11.74 single-quote coverage), and `safeUrlForCss()` (12 tests including a documented "current behaviour — known soft spot" for scheme-relative URLs that a future hardening pass can tighten). **Build verified**: tsc clean; `next build` clean (`/map` 22.8 kB byte-identical, `/songs` 13.1→13.5 kB +400 B from the three new code-split chunks, middleware byte-identical, every other route byte-identical); `opennextjs-cloudflare build` clean (Worker generated successfully); vitest 80 pass / 16 skip / 0 fail (was 45 pass — the 35 new are the marker-styles set; the 10 player-button-state canaries are still green); audit greps `useRef<T>()` / `useState(() =>` / `console.log` all zero; operational `dangerouslySetInnerHTML` is 1 (JsonLd.tsx:86). Live HTTP probe confirms `/about` is he/rtl, `/en/about` is en/ltr, `/map` and `/songs` return 200. Every new file is under the 500-line cap from the brief (largest new: markerStyles.ts at 372). **MANUAL OP: NONE** — no DB migration, no env vars, no storage policy changes, no new dependencies. Pull, `npm install` (no-op vs v0.11.78 deps), `npm run build`. See `INSTALL_GUIDE_v0.11.79.md` for the verification smoke-test and rollback notes.
 
@@ -187,6 +189,19 @@ git push -u origin main
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Variable | `eyJhbGci...` (anon key) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | `eyJhbGci...` (service role, optional) |
 
+**Optional — Sentry (browser-side error monitoring, v0.11.80)**. Add these 6 to enable Sentry; leave them out to skip monitoring entirely (the app runs identically without them):
+
+| Key | Type | Value | Where to find it |
+|---|---|---|---|
+| `NEXT_PUBLIC_SENTRY_DSN` | Variable | `https://...@o000000.ingest.sentry.io/...` | Sentry → Settings → Client Keys (DSN) |
+| `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Variable | `production` | hardcoded |
+| `NEXT_PUBLIC_SENTRY_RELEASE` | Variable | `0.11.80` | match the deployed app version |
+| `SENTRY_AUTH_TOKEN` | **Secret** | `sntrys_xxxxx...` | Sentry → Settings → Auth Tokens → Create New Token (scopes: `project:releases` + `project:write`) |
+| `SENTRY_ORG` | Variable | your org slug | Sentry → Settings → General Settings |
+| `SENTRY_PROJECT` | Variable | your project slug | Sentry → Settings → Projects |
+
+See `INSTALL_GUIDE_v0.11.80.md` for the full step-by-step Sentry setup (in Hebrew + English).
+
 ### 3.3 Add 4 Secrets to GitHub
 **GitHub repo → Settings → Secrets and variables → Actions:**
 
@@ -196,6 +211,8 @@ git push -u origin main
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → right sidebar |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Settings → API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Settings → API |
+
+If you enabled Sentry source-map upload, also add `SENTRY_AUTH_TOKEN` + `SENTRY_ORG` + `SENTRY_PROJECT` to GitHub Secrets — same values as in 3.2.
 
 ### 3.4 Deploy
 
@@ -230,6 +247,24 @@ SSL is automatic.
 ### 3.7 Update Site URL
 Supabase → Authentication → URL Configuration:
 - **Site URL:** `https://gather-songs.com`
+
+### 3.8 Error monitoring & logs (v0.11.80)
+
+After deploy, the project has two observability surfaces — one for the server and one for the browser. Both are **optional**: if you skip the Sentry env vars above, the browser side stays silent and only the server side runs.
+
+**Server side (always on)** — Cloudflare Workers Observability is already enabled in `wrangler.jsonc` via `observability: { enabled: true }`. To view server-side logs and errors:
+
+1. Cloudflare Dashboard → **Workers & Pages** → `gather-songs` → **Logs** tab.
+2. The default view shows the live invocation stream: every request, every `console.log` / `console.error`, every unhandled exception, with the URL, status code, CPU time, and user agent.
+3. Use the search field at the top to filter (e.g. `level=error` or a substring of a stack trace).
+
+**Browser side (only when Sentry env vars are set)** — Sentry catches client-side render errors and exceptions in event handlers. After Sentry is wired (see 3.2 + the full step-by-step in `INSTALL_GUIDE_v0.11.80.md`):
+
+1. sentry.io → your project → **Issues** tab.
+2. Each issue groups together every event with the same fingerprint (same error, same stack frame). The page shows recurrence count, affected users, first/last seen, full stack trace mapped back to your source code, and the breadcrumb trail (what the user did before the error).
+3. Per Sentry's free tier, the first 5,000 events/month are free.
+
+**Privacy posture**: the Sentry layer ships under a privacy redaction wrapper that scrubs `email`, `phone`, `lyric*`, `password`, `token`, `cookie`, `authorization`, `session`, and API-key headers from every event before transmission. Session Replay is forbidden by design (would capture Hebrew lyric text the platform is supposed to protect). Performance tracing is off. The DSN is public by Sentry's design — only the `SENTRY_AUTH_TOKEN` is secret.
 
 ---
 

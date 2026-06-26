@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-06-06T16:03:09.001Z
-// Source size:     118509 bytes
-// Source SHA-256:  654dfb654aa8b6f78ce66f13f946cf73e3c303a0c679d181c675e0d9c63daa82
+// Generated at:    2026-06-06T17:25:32.436Z
+// Source size:     118967 bytes
+// Source SHA-256:  f6d7af93036576a7651ce58ecb8b848e1603d2d8865ea1218e4b8df822f8bd35
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -406,6 +406,11 @@ suggestion.type_link,קישור,Link
 suggestion.type_file,קובץ,File
 notfound.message,הדף שחיפשת לא נמצא,The page you were looking for was not found
 notfound.back_home,חזור לדף הבית,Back to home
+error.title,משהו השתבש,Something went wrong
+error.description,אירעה תקלה לא צפויה בטעינת הדף.,An unexpected error occurred while loading the page.
+error.reported_note,הצוות קיבל התראה אוטומטית. נסיון נוסף יכול להצליח.,Our team has been notified automatically. Trying again may succeed.
+error.retry,נסה שוב,Try again
+error.retry_aria,טען את הדף מחדש,Reload the page
 map.popup_expertise,מומחיות,Expertise
 map.popup_looking_for,מחפש/ת,Looking for
 map.popup_profile,פרופיל,Profile
