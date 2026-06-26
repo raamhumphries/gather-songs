@@ -1,108 +1,97 @@
 'use client'
 
 // ============================================================
-// ListeningMode (0.11.46 → 0.11.48 hotfix → 0.11.49 multi-driver)
+// ListeningMode — the sticky bottom "radio"-style player
+// surfaced from /songs.
 //
-// A sticky bottom "radio"-style player surfaced from /songs.
+// v0.11.79 refactor: this component was 1,381 lines pre-split.
+// The implementation has been decomposed into:
 //
-// History of this file:
+//   • src/c/sng/useListeningPool.ts       — lazy-fetch hook for
+//                                            saves / creators /
+//                                            recommended pools.
+//   • src/c/sng/useResolvedSource.ts      — URL signing hook +
+//                                            the v0.11.78
+//                                            resolving-leak fix.
+//   • src/c/sng/ListeningModePanel.tsx    — the expanded panel
+//                                            (source picker +
+//                                            filters + queue info).
+//
+// What stays here:
+//   • the queue state + the shuffle-and-build effect;
+//   • the transport handlers (togglePlay/next/prev/reshuffle);
+//   • the media-controller hook wiring + the localized error map;
+//   • the toast auto-dismiss effect;
+//   • the JSX layout — toast, compact strip, progress bar,
+//     Spotify + YouTube mounts, lyrics panel, and the
+//     <ListeningModePanel /> handoff.
+//
+// Behavioural promise: zero semantic change vs v0.11.78. Every
+// effect dep, every aria-label, every conditional render, every
+// debugged-into-place layout trick (Spotify mount staying in the
+// DOM, the YouTube 240×135 sizing, the offscreen 1×1 fallback)
+// is preserved. The 10 player-button-state tests are the canary
+// for the v0.11.78 fix.
+//
+// History (pre-refactor):
 //
 //   0.11.46 — initial implementation. Native HTMLAudioElement
-//             only; the queue was filtered to songs with a
-//             primary `audio/*` file. YouTube/Spotify/Suno-only
-//             songs were intentionally dropped.
+//             only.
 //
-//   0.11.48 — CRITICAL hotfix: the 0.11.46 `<audio>` element
-//             was rendered with NO `src` attribute, and no
-//             effect ever assigned `audioRef.current.src`. The
-//             `currentSrc` state was computed and signed
-//             correctly, but never reached the DOM element, so
-//             `el.load()` and `el.play()` operated on a
-//             source-less audio element and silently failed
-//             with "no supported source". Even file-uploaded
-//             songs that made it into the queue could not play.
-//             Fix: bind `src` via JSX (same pattern as
-//             SongPlayer.tsx). Documented in the Root-Cause Log.
+//   0.11.48 — CRITICAL hotfix: the audio element was rendered
+//             with no `src`, no effect ever assigned it. Bound
+//             via JSX.
 //
-//   0.11.49 — Multi-driver refactor. The queue now accepts
-//             ALL four song formats — uploaded audio file,
-//             Suno URL, YouTube URL, Spotify track URL — each
-//             played through the most appropriate driver:
-//             native <audio> for uploaded / Suno, YouTube
-//             IFrame Player API for YouTube, Spotify IFrame
-//             API for Spotify. The driver logic lives in
-//             `useMediaController`; this component is just
-//             the UI shell + queue management.
+//   0.11.49 — Multi-driver: native / YouTube / Spotify / Suno
+//             all in one queue, dispatched by useMediaController.
 //
-// Source pools (unchanged from 0.11.46):
+//   0.11.50 — Spotify + YouTube mounts kept in the DOM with
+//             offscreen 1×1 fallback so the IFrame controllers
+//             can hold stable references.
 //
-//   1. current     — songs already loaded by the page's filters
-//                    (server prop). Available to guests.
-//   2. saves       — songs the user has saved (auth only).
-//   3. creators    — songs by creators the user has saved at
-//                    least one song from (auth only).
-//   4. recommended — songs matching the genres OR creators of
-//                    the user's saves, minus already-saved songs
-//                    (auth only).
+//   0.11.58 — every visible label routed through the dictionary;
+//             error map memoised.
 //
-// Two layered micro-filters narrow whatever pool is active:
-//   • genre        (any value from GENRES[] or '')
-//   • readiness    (ReadinessType or '')
+//   0.11.65 — read-along lyrics panel toggle.
 //
-// Audio source restriction: REMOVED in 0.11.49. The queue
-// includes songs as long as `resolveSource(song)` returns
-// non-null — i.e. as long as ANY of the four candidates is
-// present and parseable. Lyrics-only songs with no external
-// URL are still excluded.
+//   0.11.74 — security: dangerouslySetInnerHTML removed
+//             (queue_prefix/suffix split).
 //
-// Signed URLs: uploaded audio files live in the PRIVATE
-// `song-files` bucket; the m002 storage policy allows anon
-// SELECT for files attached to public songs, so
-// `createSignedUrl` works for guests on the `current` pool too.
+//   0.11.78 — play/pause button hardened against stuck-spinner
+//             bug (derivePlayButtonState helper). Resolving-leak
+//             fix in the signing effect.
 //
-// Hook order: strictly top-of-function before any conditional
-// return (project rule).
+//   0.11.79 — file-splitting refactor (this header).
 // ============================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LLink as Link } from '@/c/ui/LLink'
 import {
   Play, Pause, SkipBack, SkipForward, Shuffle,
-  Volume2, VolumeX, X, ChevronDown, ChevronUp,
-  Loader2, Radio, Heart, Users, Sparkles, Music2,
-  ExternalLink, Info, ListFilter, AlertTriangle,
+  X, ChevronDown, ChevronUp,
+  Loader2, Radio,
+  ExternalLink, Info, AlertTriangle,
   Eye, EyeOff, ScrollText,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
-import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { SongLyricsView } from '@/c/sng/SongLyricsView'
 import {
-  GENRES,
-  READINESS_LABELS,
-  LISTENING_SOURCE_LABELS,
-  LISTENING_SOURCE_SHORT_LABELS,
-  LISTENING_SOURCE_DESCRIPTIONS,
-  LISTENING_SOURCE_EMPTY_MESSAGES,
-  MEDIA_SOURCE_TOOLTIPS,
-  SPOTIFY_PREVIEW_NOTICE,
-  localizeGenre,
-  localizeReadiness,
-  localizeListeningSourceLabel,
-  localizeListeningSourceShortLabel,
-  localizeListeningSourceDescription,
   localizeListeningSourceEmpty,
-  localizeListeningGuestBlock,
   localizeMediaSourceTooltip,
   localizeSpotifyPreviewNotice,
+  localizeReadiness,
   type ListeningSource,
 } from '@/lib/constants'
 import { cn, formatDuration, shuffle } from '@/lib/utils'
-import { resolveSource, isPlayable, type ResolvedSource } from '@/lib/media/resolveSource'
 import { useMediaController } from '@/lib/media/useMediaController'
 import { derivePlayButtonState } from '@/lib/media/playerButtonState'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile, ReadinessType } from '@/t/database'
+
+import { useListeningPool } from './useListeningPool'
+import { useResolvedSource } from './useResolvedSource'
+import { ListeningModePanel } from './ListeningModePanel'
 
 // ─── Component ─────────────────────────────────────────────
 
@@ -119,26 +108,13 @@ interface ListeningModeProps {
   onClose: () => void
 }
 
-const SOURCE_ICONS: Record<ListeningSource, React.ComponentType<{ className?: string }>> = {
-  current:     ListFilter,
-  saves:       Heart,
-  creators:    Users,
-  recommended: Sparkles,
-}
-
 export function ListeningMode({
   initialSongs,
   currentUserId,
   onClose,
 }: ListeningModeProps) {
   // v0.11.58 — every visible label + every aria-label + status copy
-  // routed through the dictionary. The source-picker labels + tooltips
-  // + empty messages + the Spotify-preview banner + the
-  // media-source-unavailable tooltip all derive from the
-  // `localizeListening*` / `localizeMediaSourceTooltip` /
-  // `localizeSpotifyPreviewNotice` helpers in `lib/constants.ts` so the
-  // text flips per locale even though the underlying enum/source value
-  // is the canonical English code.
+  // routed through the dictionary.
   const { t, locale } = useTranslation()
 
   // ── State ──────────────────────────────────────────────
@@ -146,25 +122,16 @@ export function ListeningMode({
   const [genreFilter, setGenreFilter] = useState<string>('')
   const [readinessFilter, setReadinessFilter] = useState<ReadinessType | ''>('')
 
-  // Cached pools per source. `current` is seeded from props; the
-  // other three are lazy-fetched on first selection and stay cached
-  // until the player is closed.
-  const [poolBySource, setPoolBySource] = useState<Record<ListeningSource, SongWithProfile[] | null>>({
-    current: initialSongs.filter(isPlayable),
-    saves: null,
-    creators: null,
-    recommended: null,
+  // Pool state lives in the useListeningPool hook (v0.11.79).
+  const { currentPool, loadingSource, sourceError } = useListeningPool({
+    initialSongs,
+    currentUserId,
+    source,
+    fallbackErrorMessage: t('listening.err_load'),
   })
-  const [loadingSource, setLoadingSource] = useState(false)
-  const [sourceError, setSourceError] = useState<string | null>(null)
 
   const [queue, setQueue] = useState<SongWithProfile[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
-  // ResolvedSource for the currently-playing track. Includes any
-  // already-signed storage URL for native sources. Null until the
-  // resolution effect produces it.
-  const [resolvedSource, setResolvedSource] = useState<ResolvedSource | null>(null)
-  const [resolving, setResolving] = useState(false)
 
   const [volume, setVolume] = useState(0.8)
   const [muted, setMuted] = useState(false)
@@ -202,7 +169,6 @@ export function ListeningMode({
 
   // ── Derived values ─────────────────────────────────────
   const isGuest = !currentUserId
-  const currentPool = poolBySource[source] ?? []
 
   const filteredPool = useMemo(() => {
     return currentPool.filter((s) => {
@@ -214,155 +180,6 @@ export function ListeningMode({
 
   const currentSong: SongWithProfile | null = queue[currentIndex] ?? null
   const personalSourceBlocked = isGuest && source !== 'current'
-
-  // ── Sync `current` pool when initialSongs prop changes ─
-  // The page filters live in URL params and re-render the parent
-  // server component; the new song list arrives as a new prop.
-  useEffect(() => {
-    setPoolBySource((prev) => ({
-      ...prev,
-      current: initialSongs.filter(isPlayable),
-    }))
-  }, [initialSongs])
-
-  // ── Fetch pool lazily on source change ─────────────────
-  useEffect(() => {
-    if (source === 'current') return
-    if (!currentUserId) return
-    if (poolBySource[source] !== null) return
-
-    let cancelled = false
-    setLoadingSource(true)
-    setSourceError(null)
-
-    void (async () => {
-      try {
-        let pool: SongWithProfile[] = []
-
-        if (source === 'saves') {
-          const { data, error } = await supabase
-            .from('song_saves')
-            .select(
-              `songs (
-                 *,
-                 profiles:owner_id (id, username, display_name, avatar_url),
-                 song_tags (id, tag),
-                 song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
-               )`,
-            )
-            .eq('user_id', currentUserId)
-            .order('created_at', { ascending: false })
-          if (error) throw error
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          pool = ((data as any[] | null) ?? [])
-            .map((row) => row.songs as SongWithProfile)
-            .filter(Boolean)
-        } else if (source === 'creators') {
-          const { data: savesData, error: savesErr } = await supabase
-            .from('song_saves')
-            .select('songs (owner_id)')
-            .eq('user_id', currentUserId)
-          if (savesErr) throw savesErr
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const ownerIds = Array.from(
-            new Set(
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              ((savesData as any[] | null) ?? [])
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                .map((row: any) => row.songs?.owner_id)
-                .filter(Boolean) as string[],
-            ),
-          )
-          if (ownerIds.length === 0) {
-            pool = []
-          } else {
-            const { data, error } = await supabase
-              .from('songs')
-              .select(
-                `*,
-                 profiles:owner_id (id, username, display_name, avatar_url),
-                 song_tags (id, tag),
-                 song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)`,
-              )
-              .in('owner_id', ownerIds)
-              .eq('is_public', true)
-              .order('created_at', { ascending: false })
-              .limit(200)
-            if (error) throw error
-            pool = (data as SongWithProfile[] | null) ?? []
-          }
-        } else if (source === 'recommended') {
-          const { data: savesData, error: savesErr } = await supabase
-            .from('song_saves')
-            .select('songs (id, owner_id, genre)')
-            .eq('user_id', currentUserId)
-          if (savesErr) throw savesErr
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const saved = ((savesData as any[] | null) ?? [])
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            .map((row: any) => row.songs)
-            .filter(Boolean) as Array<{ id: string; owner_id: string; genre: string | null }>
-          const savedIds = saved.map((s) => s.id)
-          const ownerIds = Array.from(new Set(saved.map((s) => s.owner_id)))
-          const genres = Array.from(
-            new Set(saved.map((s) => s.genre).filter((g): g is string => !!g)),
-          )
-
-          if (ownerIds.length === 0 && genres.length === 0) {
-            pool = []
-          } else {
-            const orParts: string[] = []
-            if (genres.length > 0) {
-              const csv = genres
-                .map((g) => `"${g.replace(/"/g, '\\"')}"`)
-                .join(',')
-              orParts.push(`genre.in.(${csv})`)
-            }
-            if (ownerIds.length > 0) {
-              orParts.push(`owner_id.in.(${ownerIds.join(',')})`)
-            }
-
-            let q = supabase
-              .from('songs')
-              .select(
-                `*,
-                 profiles:owner_id (id, username, display_name, avatar_url),
-                 song_tags (id, tag),
-                 song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)`,
-              )
-              .eq('is_public', true)
-              .or(orParts.join(','))
-              .order('created_at', { ascending: false })
-              .limit(200)
-            if (savedIds.length > 0) {
-              q = q.not('id', 'in', `(${savedIds.join(',')})`)
-            }
-            const { data, error } = await q
-            if (error) throw error
-            pool = (data as SongWithProfile[] | null) ?? []
-          }
-        }
-
-        if (cancelled) return
-        // 0.11.49 — filter via isPlayable (any of 4 sources)
-        // instead of the old hasPlayableAudio (file-only).
-        const playable = pool.filter(isPlayable)
-        setPoolBySource((prev) => ({ ...prev, [source]: playable }))
-      } catch (e) {
-        if (cancelled) return
-        const msg =
-          e instanceof Error ? e.message : t('listening.err_load')
-        setSourceError(msg)
-        setPoolBySource((prev) => ({ ...prev, [source]: [] }))
-      } finally {
-        if (!cancelled) setLoadingSource(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [source, currentUserId, supabase, poolBySource])
 
   // ── Build/refresh the queue when the filtered pool changes ─
   useEffect(() => {
@@ -384,106 +201,23 @@ export function ListeningMode({
   }, [filteredPool])
 
   // ── Resolve the current track into a ResolvedSource ────────
-  // For native songs, this also signs the storage URL.
-  // Re-runs only on currentSong identity change.
+  // For native songs this also signs the storage URL. The hook
+  // owns the resolving leak fix from v0.11.78 — see useResolvedSource.ts.
   //
-  // v0.11.78 — resolving leak fix. The previous version of this
-  // effect only called `setResolving(false)` inside the success/error
-  // branches of the async signing IIFE. Every OTHER exit path —
-  // `!currentSong`, `!initial`, non-native source, `!audioFilePath`,
-  // AND the `cancelled` early-return inside the async IIFE — left
-  // `resolving` at whatever its previous value was. If the user
-  // started on a native (signing-pending) track and then rapidly
-  // advanced to a non-native track BEFORE signing completed, the
-  // sequence was:
-  //   1. Native effect: `setResolving(true)`. Signing in flight.
-  //   2. User clicks next → non-native track.
-  //   3. Cleanup fires: `cancelled = true`. New effect body runs.
-  //   4. Non-native branch: `setResolvedSource(initial); return`.
-  //      `setResolving(false)` was never called.
-  //   5. Old signing eventually resolves → `if (cancelled) return`
-  //      early-return WITHOUT clearing resolving.
-  // Result: `resolving` stuck true forever. Combined with the play
-  // button's old disable/icon logic, that locked the user out of
-  // pausing. The button fix above is the visible UX fix; this is
-  // the underlying state-leak fix.
-  //
-  // Pattern adopted: `setResolving(false)` at the TOP of every
-  // non-signing branch (idempotent, safe to call when already false)
-  // PLUS the existing reset inside the async IIFE. The combination
-  // guarantees `resolving` is correctly cleared regardless of which
-  // path the effect takes.
-  useEffect(() => {
-    let cancelled = false
-    if (!currentSong) {
-      setResolvedSource(null)
-      setResolving(false)
-      return
-    }
-    const initial = resolveSource(currentSong)
-    if (!initial) {
-      // Shouldn't happen — pool filtering already removed these,
-      // but be safe.
-      setResolvedSource(null)
-      setResolving(false)
-      setCurrentIndex((idx) =>
-        queue.length === 0 ? 0 : (idx + 1) % queue.length,
-      )
-      return
-    }
+  // The advance-on-error callback re-creates each time queue.length
+  // changes, which intentionally re-runs the resolve effect on
+  // queue size changes (matching the pre-refactor deps).
+  const advanceOnError = useCallback(() => {
+    setCurrentIndex((idx) =>
+      queue.length === 0 ? 0 : (idx + 1) % queue.length,
+    )
+  }, [queue.length])
 
-    // Non-native sources (or Suno with directAudioUrl) are
-    // immediately ready.
-    if (initial.driver !== 'native' || initial.directAudioUrl) {
-      setResolvedSource(initial)
-      setResolving(false)
-      return
-    }
-
-    // Native source from an uploaded file — sign the storage URL.
-    if (!initial.audioFilePath) {
-      // Shouldn't happen given the resolver, but defensive.
-      setResolvedSource(null)
-      setResolving(false)
-      setCurrentIndex((idx) =>
-        queue.length === 0 ? 0 : (idx + 1) % queue.length,
-      )
-      return
-    }
-    setResolving(true)
-    void (async () => {
-      const { data, error } = await supabase
-        .storage
-        .from('song-files')
-        .createSignedUrl(initial.audioFilePath!, 3600)
-      if (cancelled) {
-        // v0.11.78 — clear resolving even on cancel so the next
-        // non-native track doesn't inherit a stuck spinner. The
-        // new effect body (if it ran) will have its own correct
-        // value via the branches above; this is the failsafe.
-        setResolving(false)
-        return
-      }
-      if (error || !data?.signedUrl) {
-        // The storage-policy guard rejected this file (e.g. the
-        // song was just made private), or the path is stale.
-        // Advance so playback doesn't dead-end.
-        setResolvedSource(null)
-        setCurrentIndex((idx) =>
-          queue.length === 0 ? 0 : (idx + 1) % queue.length,
-        )
-      } else {
-        setResolvedSource({
-          driver: 'native',
-          song: initial.song,
-          sourceLabel: initial.sourceLabel,
-          directAudioUrl: data.signedUrl,
-        })
-      }
-      setResolving(false)
-    })()
-    return () => { cancelled = true }
-  }, [currentSong, supabase, queue.length])
+  const { resolvedSource, resolving } = useResolvedSource({
+    currentSong,
+    supabase,
+    advanceOnError,
+  })
 
   // ── Wire up the media controller hook ──────────────────
   // The hook owns the three players; we pass the source and
@@ -528,8 +262,8 @@ export function ListeningMode({
   // ── Auto-dismiss toast after 3s ────────────────────────
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(t)
+    const tm = setTimeout(() => setToast(null), 3000)
+    return () => clearTimeout(tm)
   }, [toast])
 
   // ── Imperative actions ─────────────────────────────────
@@ -573,81 +307,6 @@ export function ListeningMode({
   const onSeekRange = (e: React.ChangeEvent<HTMLInputElement>) => {
     seek(Number(e.target.value))
   }
-
-  // ── Helpers for the render ─────────────────────────────
-  const guestPersonalLink = (s: ListeningSource) =>
-    `/?auth=login&reason=listen_personal&listen=${s}`
-
-  const SourceChip = ({ s }: { s: ListeningSource }) => {
-    const Icon = SOURCE_ICONS[s]
-    const blocked = isGuest && s !== 'current'
-    const active = source === s
-    if (blocked) {
-      return (
-        <Link
-          href={guestPersonalLink(s)}
-          className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-            'border-cyan-400/30 bg-cyan-400/5 text-white/55 hover:text-cyan-300 hover:border-cyan-400/60',
-          )}
-          title={localizeListeningSourceDescription(s, locale) + t('listening.source_signin_suffix')}
-        >
-          <Icon className="w-3.5 h-3.5" />
-          {localizeListeningSourceShortLabel(s, locale)}
-          <span className="text-[10px] text-cyan-300/70">{t('listening.signin_marker')}</span>
-        </Link>
-      )
-    }
-    return (
-      <button
-        type="button"
-        onClick={() => setSource(s)}
-        className={cn(
-          'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-          active
-            ? 'bg-cyan-400/20 border-cyan-400/60 text-cyan-300 shadow-[0_0_18px_rgba(0,229,255,0.25)]'
-            : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:border-white/30',
-        )}
-        aria-pressed={active}
-        title={localizeListeningSourceDescription(s, locale)}
-      >
-        <Icon className="w-3.5 h-3.5" />
-        {localizeListeningSourceShortLabel(s, locale)}
-      </button>
-    )
-  }
-
-  const GenreChip = ({ g }: { g: string }) => (
-    <button
-      type="button"
-      onClick={() => setGenreFilter((cur) => (cur === g ? '' : g))}
-      className={cn(
-        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
-        genreFilter === g
-          ? 'bg-violet-500/20 border-violet-400/60 text-violet-200'
-          : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
-      )}
-    >
-      {g}
-    </button>
-  )
-
-  const ReadinessChip = ({ k }: { k: ReadinessType }) => (
-    <button
-      type="button"
-      onClick={() =>
-        setReadinessFilter((cur) => (cur === k ? '' : (k as ReadinessType)))
-      }
-      className={cn(
-        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
-        readinessFilter === k
-          ? 'bg-lime-400/20 border-lime-400/60 text-lime-200'
-          : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
-      )}
-    >
-      {localizeReadiness(k, locale)}
-    </button>
-  )
 
   // ── Render ─────────────────────────────────────────────
 
@@ -893,30 +552,16 @@ export function ListeningMode({
             </button>
             {/*
               v0.11.78 — play/pause button hardened against stuck-spinner bug.
-              Previously, the disabled condition was
-                `!hasPlayableNow || resolving || isLoading`
-              and the icon was
-                `(resolving || isLoading) ? Loader : isPlaying ? Pause : Play`.
-              That meant a stuck `isLoading=true` (e.g. from a YouTube onError
-              firing before onReady, or a `resolving` state that wasn't reset
-              when the user advanced to a non-native track while signing was
-              in flight) left the user with NO WAY to pause an audibly-playing
-              song. The button correctly showed a spinner, but the song kept
-              playing — the user reported the only escape was closing the
-              player entirely.
-
-              Fix: when `isPlaying` is true, the button ALWAYS shows the Pause
-              icon and is ALWAYS enabled. The user's expectation is "I hear
-              audio → the button stops it". Honour that expectation
-              unconditionally. The spinner state is still surfaced when we're
-              truly waiting (resolving or loading AND nothing is playing yet).
-
-              The button-state contract is encoded in `derivePlayButtonState`
+              The contract is encoded in `derivePlayButtonState`
               (src/lib/media/playerButtonState.ts) and pinned by tests in
               `src/test/player-button-state.test.ts`. See Root-Cause Log
               §0.11.78-A for the underlying state leaks that motivated this
-              defensive change; those are also fixed in this release but this
-              UI guard is the last line of defence.
+              defensive change.
+
+              Rule: when `isPlaying` is true, the button ALWAYS shows the Pause
+              icon and is ALWAYS enabled. Otherwise the spinner state shows
+              only when truly waiting (resolving or loading AND nothing is
+              playing yet).
             */}
             {(() => {
               const btn = derivePlayButtonState({
@@ -983,18 +628,7 @@ export function ListeningMode({
               lyrics text). Reasoning: the toggle controls the panel's
               VISIBILITY, not the lyric's availability. When the panel
               is open and the current track has no lyrics, the panel
-              itself shows a polite "no lyrics available" empty state
-              — the user knows they asked to see lyrics and the
-              answer is "none for this one"; the next track may have
-              them.
-
-              Disabling/hiding the toggle when the current track has
-              no lyrics would create awkward UX: the icon would flicker
-              on/off as the queue auto-advanced, and a user who'd
-              opened the panel for a track with lyrics would lose the
-              panel state the moment the queue rolled over to a
-              lyrics-less track. Keeping the toggle always present
-              gives stable controls and consistent muscle memory.
+              itself shows a polite "no lyrics available" empty state.
 
               `aria-pressed` is the correct ARIA pattern for a toggle
               button (vs `aria-expanded`, which is for disclosure
@@ -1184,196 +818,28 @@ export function ListeningMode({
 
         {/* ── Expanded panel (sources + filters + queue info) ─ */}
         {expanded && (
-          <div
-            className="px-3 sm:px-4 pb-3 pt-2 space-y-3"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-          >
-            {/* Sources */}
-            <div>
-              <p className="text-[11px] text-white/65 mb-1.5 font-medium">
-                {t('listening.queue_source_heading')}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                <SourceChip s="current" />
-                <SourceChip s="saves" />
-                <SourceChip s="creators" />
-                <SourceChip s="recommended" />
-              </div>
-              <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
-                {localizeListeningSourceDescription(source, locale)}
-              </p>
-            </div>
-
-            {/* Personal source blocked → GuestPrompt */}
-            {personalSourceBlocked && (
-              <GuestPrompt
-                action={t('listening.guest_action')}
-                variant="banner"
-                reason="listen_personal"
-              />
-            )}
-
-            {/* Source error */}
-            {sourceError && !personalSourceBlocked && (
-              <div
-                className="rounded-xl px-3 py-2 text-xs text-amber-200"
-                style={{
-                  background: 'rgba(255,184,0,0.10)',
-                  border: '1px solid rgba(255,184,0,0.30)',
-                }}
-              >
-                {sourceError}
-              </div>
-            )}
-
-            {/* Filters toggle */}
-            {!personalSourceBlocked && (
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs text-white/60 hover:text-white transition-colors"
-                  aria-expanded={filtersOpen}
-                >
-                  <ListFilter className="w-3.5 h-3.5" />
-                  {t('listening.filter_more')}
-                  {(genreFilter || readinessFilter) && (
-                    <span className="text-[10px] bg-cyan-400/20 text-cyan-300 border border-cyan-400/40 rounded-full px-2 py-0.5">
-                      {[genreFilter, readinessFilter && localizeReadiness(readinessFilter, locale)]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  )}
-                </button>
-
-                {/* Volume — desktop only (mobile uses device buttons) */}
-                <div className="hidden sm:flex items-center gap-1.5" dir="ltr">
-                  <button
-                    type="button"
-                    onClick={() => setMuted((m) => !m)}
-                    className="text-white/55 hover:text-white transition-colors p-1"
-                    aria-label={muted ? t('listening.unmute_aria') : t('listening.mute_aria')}
-                  >
-                    {muted ? (
-                      <VolumeX className="w-3.5 h-3.5" />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={volume}
-                    onChange={(e) => setVolume(Number(e.target.value))}
-                    aria-label={t('listening.volume_aria')}
-                    className="w-20 h-1 appearance-none bg-white/10 rounded-full cursor-pointer
-                      [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5
-                      [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:bg-white
-                      [&::-webkit-slider-thumb]:rounded-full"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Genre + Readiness chips */}
-            {filtersOpen && !personalSourceBlocked && (
-              <div className="space-y-2.5 pt-1">
-                <div>
-                  <p className="text-[11px] text-white/65 mb-1.5">{t('listening.genre_label')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setGenreFilter('')}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
-                        !genreFilter
-                          ? 'bg-violet-500/20 border-violet-400/60 text-violet-200'
-                          : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
-                      )}
-                    >
-                      {t('listening.all')}
-                    </button>
-                    {GENRES.map((g) => (
-                      <GenreChip key={g} g={g} />
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-[11px] text-white/65 mb-1.5">{t('listening.readiness_label')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setReadinessFilter('')}
-                      className={cn(
-                        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
-                        !readinessFilter
-                          ? 'bg-lime-400/20 border-lime-400/60 text-lime-200'
-                          : 'bg-white/5 border-white/10 text-white/55 hover:text-white hover:border-white/30',
-                      )}
-                    >
-                      {t('listening.all')}
-                    </button>
-                    {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => (
-                      <ReadinessChip key={k} k={k} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Queue info / empty state / loading */}
-            {loadingSource ? (
-              <div className="text-xs text-white/50 inline-flex items-center gap-1.5">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                {t('listening.loading_library_short')}
-              </div>
-            ) : emptyMessage ? (
-              <div
-                className="rounded-xl px-3 py-2.5 text-xs text-white/65 leading-relaxed"
-                style={{
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                }}
-              >
-                {emptyMessage}
-              </div>
-            ) : !personalSourceBlocked ? (
-              <div className="flex items-center justify-between text-[11px] text-white/65 flex-wrap gap-2">
-                <div className="inline-flex items-center gap-1.5">
-                  <Music2 className="w-3.5 h-3.5" />
-                  {/* v0.11.74 — dangerouslySetInnerHTML removed.
-                      The translation used to embed `<strong>{count}</strong>`
-                      as inline HTML; now it's three plain JSX nodes,
-                      with the count wrapped in a real <strong> element.
-                      Split keys: listening.queue_prefix / suffix. */}
-                  <span>
-                    {t('listening.queue_prefix')}
-                    <strong>{songCount}</strong>
-                    {t('listening.queue_suffix')}
-                  </span>
-                  {currentSong && (
-                    <>
-                      <span className="text-white/55 mx-1">·</span>
-                      <span>
-                        {t('listening.now_playing_label')}{' '}
-                        <span className="text-cyan-300 font-semibold">
-                          {currentIndex + 1}/{songCount}
-                        </span>
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div className="inline-flex items-start gap-1.5 text-white/55">
-                  <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  <span className="text-[10px] leading-snug">
-                    {t('listening.help_blurb')}
-                  </span>
-                </div>
-              </div>
-            ) : null}
-          </div>
+          <ListeningModePanel
+            source={source}
+            onSourceChange={setSource}
+            genreFilter={genreFilter}
+            onGenreFilterChange={setGenreFilter}
+            readinessFilter={readinessFilter}
+            onReadinessFilterChange={setReadinessFilter}
+            isGuest={isGuest}
+            personalSourceBlocked={personalSourceBlocked}
+            sourceError={sourceError}
+            songCount={songCount}
+            currentIndex={currentIndex}
+            currentSong={currentSong}
+            loadingSource={loadingSource}
+            emptyMessage={emptyMessage}
+            filtersOpen={filtersOpen}
+            onFiltersOpenChange={setFiltersOpen}
+            volume={volume}
+            onVolumeChange={setVolume}
+            muted={muted}
+            onMutedToggle={() => setMuted((m) => !m)}
+          />
         )}
       </div>
     </div>

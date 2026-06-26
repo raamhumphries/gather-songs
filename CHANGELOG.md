@@ -1,10 +1,103 @@
 # CHANGELOG — Gather Songs
-> Current version: 0.11.78 | Project: gather-songs.com
+> Current version: 0.11.79 | Project: gather-songs.com
 
 > **Note**: entries for versions pre-0.11.60 have been moved to
 > `CHANGELOG_archive_pre_0_11_60.md` to keep this file at a workable
 > size. The archive file is committed alongside this one — full
 > historical record is preserved, just split across two files.
+
+---
+
+## [0.11.79] — 2026-06-06 — File-splitting refactor: CreatorMap + ListeningMode
+
+### 🎯 Why this release
+
+Two of the biggest components in the codebase had grown to a size where they were hard to navigate, hard to review, and starting to discourage incremental fixes. `src/c/c/map/CreatorMap.tsx` was 1,656 lines and `src/c/sng/ListeningMode.tsx` was 1,381 lines. v0.11.79 decomposes both — extracting pure helpers, hooks, and sub-components into siblings under the same folder — with zero behaviour change. The operator chose this refactor (Option 2 of the v0.11.79 brief) ahead of the originally-planned error-monitoring research (Option 1), which is deferred to v0.11.80.
+
+### 🧰 What changed
+
+**(A) `src/c/map/CreatorMap.tsx` — 1,656 → 753 lines (-55%).** The map's pure presentational helpers, the Leaflet lifecycle, the marker rebuild logic, the distance-filter overlay, the legend, and the right-side list all moved to their own files. The shell component now wires hooks together and owns only state that genuinely cross-cuts (selected creator, hover point, modal flags, team menu, remove-self loading flag, the `requestRefitRef` budget). Six new files under `src/c/map/`:
+
+| File | Purpose | Lines |
+|---|---|---:|
+| `markerStyles.ts` | Pure helpers: `categoryOf()`, `escapeHtml()`, `safeUrlForCss()`, `buildMarkerHtml()`, `buildSelfMarkerHtml()`, `buildClusterHtml()`, `buildPopupHtml()`, `PopupLabels` type, plus all `CATEGORY_*` maps and `SELF_MARKER_ICON`. No React, no Leaflet — unit-testable. | 372 |
+| `useLeafletMap.ts` | Hook for Leaflet init + markercluster plugin + map click/mousemove + cleanup. Owns the eight Leaflet-related refs (map, cluster group, markers-by-id, self-marker, distance circle, distance center marker, plus the map div). | 318 |
+| `useCreatorMarkers.ts` | Marker rebuild useEffect + `focusCreator()` imperative action + the fitBounds budget (`hasInitiallyFitRef`). | 283 |
+| `useDistanceFilter.ts` | `distance` state + pick-mode flag (state + live ref) + the overlay effect that draws the radius circle and crosshair marker + the three handlers passed to `<MapFilters />`. | 281 |
+| `CreatorMapLegend.tsx` | Bottom-right legend sub-component. | 81 |
+| `CreatorList.tsx` | Right-side scrollable creator list + per-row team button. | 240 |
+
+**(B) `src/c/sng/ListeningMode.tsx` — 1,381 → 847 lines (-39%).** The lazy-fetch of `saves`/`creators`/`recommended` pools, the URL-signing effect (with the v0.11.78 resolving-leak fix), and the expanded source/filters panel all moved to siblings. The shell keeps queue management + transport handlers + the media controller wiring + the JSX layout. Three new files under `src/c/sng/`:
+
+| File | Purpose | Lines |
+|---|---|---:|
+| `useListeningPool.ts` | Lazy-fetch hook for the three personal pools (`saves`/`creators`/`recommended`). The `current` pool is seeded synchronously from `initialSongs`. Owns `poolBySource`, `loadingSource`, `sourceError`. | 222 |
+| `useResolvedSource.ts` | URL-signing hook for native uploaded songs (Supabase Storage `createSignedUrl`, 60-min TTL). **The v0.11.78 resolving-leak fix is preserved verbatim** — `setResolving(false)` at every early-return path, plus the failsafe inside the cancelled-after-await branch. The 10 player-button-state regression tests still pass. | 156 |
+| `ListeningModePanel.tsx` | The expanded panel below the compact strip — source picker (with `<GuestPrompt />` for blocked personal sources), source-error banner, desktop volume slider, filters toggle, genre/readiness chips, queue info / empty / loading row. | 366 |
+
+**(C) NEW `src/test/marker-styles.test.ts` — 35 unit tests.** Pure tests for the three security/routing helpers that moved out of `CreatorMap.tsx`:
+- `categoryOf()` — 14 tests: empty list returns `other`, each of the four Hebrew keyword sets routes correctly, precedence (singer > producer > musician > writer) is pinned via a multi-tag input.
+- `escapeHtml()` — 9 tests: each of the five escaped characters (`& < > " '`), the v0.11.74 single-quote coverage, a typical XSS payload, the ordering pin (& must run BEFORE the entity insertions to avoid double-encoding).
+- `safeUrlForCss()` — 12 tests: `https://` and `/relative` allow-list passes, all four rejected schemes (`javascript:`, `data:`, `file:`, plain `http:`), defensive guards for null/undefined/empty/non-string, plus a documented "current behaviour" pin for scheme-relative URLs (`//host.example/img.png`) which the existing `startsWith('/')` accepts — a known soft spot logged for a future hardening pass.
+
+### 🛡️ Behavioural promise
+
+The refactor is purely structural. Every effect dependency array, every callback signature, every conditional render, every aria-label, and every CSS class is preserved. Specifically:
+- v0.11.42 fitBounds budget intact (filter changes don't pan/zoom).
+- v0.11.50 Spotify + YouTube mount-stable-across-songs trick intact.
+- v0.11.57 popup i18n thread (`dir`, `popupLabels`) intact.
+- v0.11.65 read-along lyrics panel intact.
+- v0.11.74 security perimeter (`escapeHtml` + `safeUrlForCss`) intact and now unit-tested.
+- v0.11.75 locale-aware popup hrefs intact.
+- v0.11.78 play/pause button state-leak hardening intact — the 10 canary tests pass.
+
+### 🛠️ Files modified
+
+| File | Change |
+|---|---|
+| `src/c/map/markerStyles.ts` | NEW |
+| `src/c/map/useLeafletMap.ts` | NEW |
+| `src/c/map/useCreatorMarkers.ts` | NEW |
+| `src/c/map/useDistanceFilter.ts` | NEW |
+| `src/c/map/CreatorMapLegend.tsx` | NEW |
+| `src/c/map/CreatorList.tsx` | NEW |
+| `src/c/map/CreatorMap.tsx` | REWRITTEN as orchestration shell (1,656 → 753 lines) |
+| `src/c/sng/useListeningPool.ts` | NEW |
+| `src/c/sng/useResolvedSource.ts` | NEW |
+| `src/c/sng/ListeningModePanel.tsx` | NEW |
+| `src/c/sng/ListeningMode.tsx` | REWRITTEN to use the three new siblings (1,381 → 847 lines) |
+| `src/test/marker-styles.test.ts` | NEW — 35 unit tests |
+| `package.json` | version 0.11.78 → 0.11.79 |
+| `README.md` | banner updated |
+| `.ai-context.md` | Current Version 0.11.79, new Quick Index row, Component Naming & Locations section updated with the nine new files, oldest Quick Index row (0.11.69) moved to archive |
+| `.ai-context-archive-2026Q2.md` | header range extended; 0.11.69 row prepended to its Quick Index |
+| `CHANGELOG.md` | this entry; banner version updated |
+| `INSTALL_GUIDE_v0.11.78.md` | DELETED |
+| `INSTALL_GUIDE_v0.11.79.md` | NEW (refactor release, no DB migration, no env vars, no new deps — just the new code) |
+
+### 🧪 Verification
+
+- `npx tsc --noEmit`: clean.
+- `NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… npx next build`: clean. 20 user-facing pages + 3 internal routes + 1 OG image route. Bundle deltas: `/map` 22.8 kB → 22.8 kB (byte-identical), `/songs` 13.1 kB → 13.5 kB (+400 B for the three new code-split chunks landing alongside the existing route bundle; well within the ~3% noise floor for a chunk-shape change). Middleware 90.2 kB → 90.2 kB (byte-identical). Every other route byte-identical.
+- `npx opennextjs-cloudflare build`: clean. Worker bundle generated successfully.
+- `npm test`: 80 passed (19 migration-idempotency + 16 locale-path + 10 player-button-state + 35 NEW marker-styles) / 16 skipped / 0 failed. The 10 player-button-state tests are the canary that protects the v0.11.78 resolving-leak fix — they still pass after the helper moved into `useResolvedSource.ts`.
+- Audit greps (all empty except where noted):
+  - `useRef<[^>]*>()` without `null` initializer: 0 hits.
+  - `useState(() =>` lazy-init pattern: 0 hits.
+  - `console\.log`: 0 hits.
+  - `dangerouslySetInnerHTML=`: exactly 1 hit at `src/c/seo/JsonLd.tsx:86` (unchanged from v0.11.78).
+- Live HTTP check via `npx next start`:
+  - `/about` → `<html lang="he" dir="rtl">` ✓
+  - `/en/about` → `<html lang="en" dir="ltr">` ✓
+  - `/map` → HTTP 200 ✓
+  - `/songs` → HTTP 200 ✓
+- File-size cap: every new file is under the 500-line limit set by the refactor brief. The two shell components remain over 500 (CreatorMap.tsx 753, ListeningMode.tsx 847) but each is well below the 1,000-line ceiling and the cost of further extraction would be lots of awkward prop drilling for a one-screen render method.
+
+### 📦 Deferred to a later release
+
+- **Error monitoring research + integration (was Option 1 of v0.11.79 brief).** Sentry / Highlight / Axiom / Better Stack / Baselime / Hyperdx are the six candidates surveyed in the v0.11.79 prompt; the operator deferred the choice + integration to v0.11.80. The continuation prompt for v0.11.80 carries the full brief forward.
+- **Per-profile dynamic OG images** (long-pending from v0.11.73). Per-song dynamic OG images already exist; profile pages still ship the static default image. Held off until a real spike in profile-share traffic justifies the build-time cost.
+- **`safeUrlForCss` hardening for scheme-relative URLs.** Surfaced during the v0.11.79 test-pin work — see the inline note in `src/test/marker-styles.test.ts`. Not a current vulnerability (all avatar URLs come from Supabase Storage `publicUrl()` which is HTTPS), but a soft spot worth tightening when convenient.
 
 ---
 
