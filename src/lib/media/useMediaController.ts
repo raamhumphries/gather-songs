@@ -476,8 +476,16 @@ export function useMediaController(
             },
             onError: (e) => {
               if (epochRef.current !== myEpoch) return
-              // Codes: 2=invalid id, 5=html5 player error,
-              // 100=video not found, 101/150=embedding disabled.
+              // v0.11.78 — clear isLoading defensively. YouTube can fire
+              // onError BEFORE onReady (e.g. invalid videoId, embedding
+              // disabled by the uploader, region block). The previous
+              // handler only called onError + onEnded, leaving isLoading
+              // stuck true if onReady never fired — which (combined with
+              // the play button's old `disabled={... || isLoading}` and
+              // its spinner icon) could lock the user into a perpetual
+              // spinner state. We now reset isLoading here regardless of
+              // whether onReady is going to fire later.
+              setIsLoading(false)
               onErrorRef.current(errorMessagesRef.current.youtubeUnavailable)
               onEndedRef.current()
             },
@@ -552,6 +560,12 @@ export function useMediaController(
             })
             controller.addListener('error', () => {
               if (epochRef.current !== myEpoch) return
+              // v0.11.78 — clear isLoading defensively. Same rationale
+              // as the YouTube onError reset above: a Spotify embed error
+              // (track unavailable, market block, embed failure) used to
+              // leave isLoading stuck true if it fired before the initial
+              // playback_update.
+              setIsLoading(false)
               onErrorRef.current(errorMessagesRef.current.spotifyUnavailable)
               onEndedRef.current()
             })

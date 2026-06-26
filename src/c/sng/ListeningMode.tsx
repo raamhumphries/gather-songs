@@ -100,6 +100,7 @@ import {
 import { cn, formatDuration, shuffle } from '@/lib/utils'
 import { resolveSource, isPlayable, type ResolvedSource } from '@/lib/media/resolveSource'
 import { useMediaController } from '@/lib/media/useMediaController'
+import { derivePlayButtonState } from '@/lib/media/playerButtonState'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile, ReadinessType } from '@/t/database'
 
@@ -385,10 +386,38 @@ export function ListeningMode({
   // ── Resolve the current track into a ResolvedSource ────────
   // For native songs, this also signs the storage URL.
   // Re-runs only on currentSong identity change.
+  //
+  // v0.11.78 — resolving leak fix. The previous version of this
+  // effect only called `setResolving(false)` inside the success/error
+  // branches of the async signing IIFE. Every OTHER exit path —
+  // `!currentSong`, `!initial`, non-native source, `!audioFilePath`,
+  // AND the `cancelled` early-return inside the async IIFE — left
+  // `resolving` at whatever its previous value was. If the user
+  // started on a native (signing-pending) track and then rapidly
+  // advanced to a non-native track BEFORE signing completed, the
+  // sequence was:
+  //   1. Native effect: `setResolving(true)`. Signing in flight.
+  //   2. User clicks next → non-native track.
+  //   3. Cleanup fires: `cancelled = true`. New effect body runs.
+  //   4. Non-native branch: `setResolvedSource(initial); return`.
+  //      `setResolving(false)` was never called.
+  //   5. Old signing eventually resolves → `if (cancelled) return`
+  //      early-return WITHOUT clearing resolving.
+  // Result: `resolving` stuck true forever. Combined with the play
+  // button's old disable/icon logic, that locked the user out of
+  // pausing. The button fix above is the visible UX fix; this is
+  // the underlying state-leak fix.
+  //
+  // Pattern adopted: `setResolving(false)` at the TOP of every
+  // non-signing branch (idempotent, safe to call when already false)
+  // PLUS the existing reset inside the async IIFE. The combination
+  // guarantees `resolving` is correctly cleared regardless of which
+  // path the effect takes.
   useEffect(() => {
     let cancelled = false
     if (!currentSong) {
       setResolvedSource(null)
+      setResolving(false)
       return
     }
     const initial = resolveSource(currentSong)
@@ -396,6 +425,7 @@ export function ListeningMode({
       // Shouldn't happen — pool filtering already removed these,
       // but be safe.
       setResolvedSource(null)
+      setResolving(false)
       setCurrentIndex((idx) =>
         queue.length === 0 ? 0 : (idx + 1) % queue.length,
       )
@@ -406,6 +436,7 @@ export function ListeningMode({
     // immediately ready.
     if (initial.driver !== 'native' || initial.directAudioUrl) {
       setResolvedSource(initial)
+      setResolving(false)
       return
     }
 
@@ -413,6 +444,7 @@ export function ListeningMode({
     if (!initial.audioFilePath) {
       // Shouldn't happen given the resolver, but defensive.
       setResolvedSource(null)
+      setResolving(false)
       setCurrentIndex((idx) =>
         queue.length === 0 ? 0 : (idx + 1) % queue.length,
       )
@@ -424,7 +456,14 @@ export function ListeningMode({
         .storage
         .from('song-files')
         .createSignedUrl(initial.audioFilePath!, 3600)
-      if (cancelled) return
+      if (cancelled) {
+        // v0.11.78 — clear resolving even on cancel so the next
+        // non-native track doesn't inherit a stuck spinner. The
+        // new effect body (if it ran) will have its own correct
+        // value via the branches above; this is the failsafe.
+        setResolving(false)
+        return
+      }
       if (error || !data?.signedUrl) {
         // The storage-policy guard rejected this file (e.g. the
         // song was just made private), or the path is stale.
@@ -852,27 +891,64 @@ export function ListeningMode({
             >
               <SkipBack className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={togglePlay}
-              disabled={!hasPlayableNow || resolving || isLoading}
-              className={cn(
-                'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
-                hasPlayableNow
-                  ? 'bg-cyan-400 text-black shadow-[0_0_22px_rgba(0,229,255,0.45)] hover:brightness-110'
-                  : 'bg-white/10 text-white/55',
-              )}
-              aria-label={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
-              title={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
-            >
-              {(resolving || isLoading) ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : isPlaying ? (
-                <Pause className="w-4 h-4" />
-              ) : (
-                <Play className="w-4 h-4 mr-[-2px]" />
-              )}
-            </button>
+            {/*
+              v0.11.78 — play/pause button hardened against stuck-spinner bug.
+              Previously, the disabled condition was
+                `!hasPlayableNow || resolving || isLoading`
+              and the icon was
+                `(resolving || isLoading) ? Loader : isPlaying ? Pause : Play`.
+              That meant a stuck `isLoading=true` (e.g. from a YouTube onError
+              firing before onReady, or a `resolving` state that wasn't reset
+              when the user advanced to a non-native track while signing was
+              in flight) left the user with NO WAY to pause an audibly-playing
+              song. The button correctly showed a spinner, but the song kept
+              playing — the user reported the only escape was closing the
+              player entirely.
+
+              Fix: when `isPlaying` is true, the button ALWAYS shows the Pause
+              icon and is ALWAYS enabled. The user's expectation is "I hear
+              audio → the button stops it". Honour that expectation
+              unconditionally. The spinner state is still surfaced when we're
+              truly waiting (resolving or loading AND nothing is playing yet).
+
+              The button-state contract is encoded in `derivePlayButtonState`
+              (src/lib/media/playerButtonState.ts) and pinned by tests in
+              `src/test/player-button-state.test.ts`. See Root-Cause Log
+              §0.11.78-A for the underlying state leaks that motivated this
+              defensive change; those are also fixed in this release but this
+              UI guard is the last line of defence.
+            */}
+            {(() => {
+              const btn = derivePlayButtonState({
+                isPlaying,
+                resolving,
+                isLoading,
+                hasPlayableNow,
+              })
+              return (
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  disabled={btn.disabled}
+                  className={cn(
+                    'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all',
+                    hasPlayableNow
+                      ? 'bg-cyan-400 text-black shadow-[0_0_22px_rgba(0,229,255,0.45)] hover:brightness-110'
+                      : 'bg-white/10 text-white/55',
+                  )}
+                  aria-label={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
+                  title={isPlaying ? t('listening.pause_aria') : t('listening.play_aria')}
+                >
+                  {btn.icon === 'pause' ? (
+                    <Pause className="w-4 h-4" />
+                  ) : btn.icon === 'loader' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Play className="w-4 h-4 mr-[-2px]" />
+                  )}
+                </button>
+              )
+            })()}
             <button
               type="button"
               onClick={next}
