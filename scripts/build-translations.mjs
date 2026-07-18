@@ -57,7 +57,6 @@
  */
 
 import fs from 'node:fs'
-import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -144,7 +143,19 @@ function main() {
 }
 
 function sha256(buf) {
-  return createHash('sha256').update(buf).digest('hex')
+  // Lazy require so module load stays fast on the hot path; we only
+  // need this for the generated-file banner.
+  return require_('node:crypto').createHash('sha256').update(buf).digest('hex')
+}
+
+function require_(name) {
+  // Tiny shim — node ESM doesn't have `require` available by default.
+  // We could `import('node:crypto')` but that's async; this script is
+  // intentionally synchronous to keep `prebuild` simple.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (globalThis.process?.getBuiltinModule?.(name)) ??
+    // Fall back to dynamic require via module URL (Node 20+)
+    eval('require')(name)
 }
 
 main()

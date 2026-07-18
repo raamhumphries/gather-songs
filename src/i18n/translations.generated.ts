@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-07-18T12:56:02.517Z
-// Source size:     118967 bytes
-// Source SHA-256:  f6d7af93036576a7651ce58ecb8b848e1603d2d8865ea1218e4b8df822f8bd35
+// Generated at:    2026-07-17T22:18:48.006Z
+// Source size:     122681 bytes
+// Source SHA-256:  9d189e47b5b32583096d912bf4ddbb652ea1c65acdda5b6e51e55cc76e3fe769
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -121,8 +121,13 @@ auth.error_user_exists,כתובת אימייל זו כבר רשומה במערכ
 auth.error_password_short,הסיסמה חייבת להכיל לפחות 6 תווים,Password must be at least 6 characters
 auth.error_unexpected,שגיאה לא צפויה. אנא נסה שוב.,Unexpected error. Please try again.
 auth.error_google,שגיאה בהתחברות עם Google,Google sign-in error
-auth.success_email_confirm,שלחנו לך אימייל לאישור. בדוק את תיבת הדואר שלך ולחץ על הקישור.,We've sent you a confirmation email. Check your inbox and click the link.
+auth.success_email_confirm,"שלחנו אימייל לאישור לכתובת שהזנת. פתח אותו ולחץ על הקישור כדי להשלים את ההרשמה.","We've sent a confirmation email to the address you entered. Open it and click the link to complete registration."
 auth.success_password_reset,שלחנו לך קישור לאיפוס סיסמה. בדוק את האימייל שלך.,We've sent you a password reset link. Check your email.
+auth.check_spam_hint,לא רואה את המייל? בדוק גם בתיקיית הספאם / דואר זבל.,Don't see the email? Check your spam / junk folder too.
+auth.resend_email_button,שלח שוב את מייל האישור,Resend the confirmation email
+auth.resend_email_sending,שולח…,Sending…
+auth.resend_email_sent,המייל נשלח שוב ✓,Email sent again ✓
+auth.resend_email_error,לא הצלחנו לשלוח מייל נוסף. נסה שוב בעוד רגע.,We couldn't send another email. Try again in a moment.
 auth.reason.contact,"כדי לשלוח הודעה ליוצר עליך להתחבר. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תוכל/י להתחיל שיחה.","To message a creator you need to sign in. Registration is free, takes under a minute — and right after signing up you can start a conversation."
 auth.reason.message,שליחת הודעות פתוחה רק למשתמשים רשומים. ההרשמה חינמית ומסירה את החסימה מיד.,Messaging is for registered users only. Registration is free and removes the restriction instantly.
 auth.reason.map,כדי להופיע על המפה וליצור קשר עם יוצרים אחרים צריך להירשם. ההרשמה חינמית ולוקחת פחות מדקה.,To appear on the map and contact other creators you need to register. It's free and takes under a minute.
@@ -1183,4 +1188,30 @@ meta.profile_view.description,"פרופיל יוצר — שירים מקוריי
 meta.profile_edit.description,"ערכו את פרטי הפרופיל שלכם — שם תצוגה, ביוגרפיה, אווטאר, תגיות מומחיות, מה אתם מחפשים בשיתוף פעולה, מיקום במפה ופרטי קשר.","Edit your profile details — display name, bio, avatar, expertise tags, what you're looking for in a collaboration, map location, and contact info."
 meta.notfound.description,"העמוד שחיפשתם אינו קיים, הוסר, או שאין לכם הרשאת גישה אליו. חזרו לדף הראשי או חפשו במאגר השירים.","The page you're looking for doesn't exist, was removed, or isn't accessible to you. Go back to the home page or search the song catalog."
 meta.song_detail.private_description,שיר פרטי בפלטפורמת Gather Songs.,A private song on the Gather Songs platform.
+landing.hero_brand,Gather-Songs,Gather-Songs
+landing.hero_slogan,לקחת חלק ביצירה,Take part in the creation
+landing.tile.map.title,מפת יוצרים,Creator map
+landing.tile.map.desc,מוזיקאים ופעילים בכל הארץ על המפה,Musicians and creators across the country on the map
+landing.tile.map.detail,"לחפש שותפים לפי אזור גיאוגרפי, לראות מי מחפש שיתופי פעולה, ולפתוח שיחה.","Search collaborators by area, see who's open to partnerships, and start a conversation."
+landing.tile.net.title,רשת יוצרים,Creator network
+landing.tile.net.desc,לגלות מי עושה מה בסצנה,Discover who does what in the scene
+landing.tile.net.detail,"סינון לפי תפקיד, סגנון וכלי; פרופיל מלא עם היסטוריית שיתופים.","Filter by role, style, and instrument; full profiles with a history of collaborations."
+landing.tile.upload.title,העלאת שיר,Upload a song
+landing.tile.upload.desc,"שיר, מנגינה או מילים — הכל מתועד","Song, melody or lyrics — everything is documented"
+landing.tile.upload.detail,"העלאה עם חותמת זמן, בעלות וסוג חוזה קבוע — תמיד ברור מי יצר מה.","Upload with a timestamp, ownership, and a fixed contract type — it's always clear who created what."
+landing.tile.write.title,כתיבת שירים,Songwriting
+landing.tile.write.desc,מרחב כתיבה עם טיוטות שמורות,A writing space with saved drafts
+landing.tile.write.detail,"לשמור טיוטות של מילים או מנגינות, לחזור אליהן ולהעלות כשמוכן.","Save drafts of lyrics or melodies, come back to them, and upload when ready."
+landing.tile.songs.title,גילוי שירים,Discover songs
+landing.tile.songs.desc,דפדוף בין יצירות של יוצרים אחרים,Browse other creators' work
+landing.tile.songs.detail,"סינון לפי סגנון, אורך ומוכנות; שמירת מועדפים ותגובות.","Filter by style, length, and readiness; save favorites and leave feedback."
+landing.tile.deals.title,סוגי חוזים,Contract types
+landing.tile.deals.desc,חמישה חוזים סטנדרטיים ברורים,Five clear standard contracts
+landing.tile.deals.detail,"חוזים A–E שמאזנים בין יוצר, מפיק, זמר ומוזיקאים — לבחור לפני תחילת שיתוף.","Contracts A–E balancing rights between creator, producer, singer, and musicians — pick one before a collaboration begins."
+landing.tile.about.title,אודות,About
+landing.tile.about.desc,מה זה gather-songs,What Gather-Songs is
+landing.tile.about.detail,הסיפור מאחורי הפרויקט ולמי הוא מיועד.,The story behind the project and who it's for.
+landing.tile.contact.title,יצירת קשר,Contact
+landing.tile.contact.desc,לפנייה אלינו,Get in touch
+landing.tile.contact.detail,"משוב, שאלות ותמיכה טכנית.","Feedback, questions, and technical support."
 `

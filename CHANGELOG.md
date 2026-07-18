@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.83 (2026-07-17)
+> **Current version**: 0.11.85 (2026-07-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.83). Full detail preserved
+  per active release (0.11.60 → 0.11.85). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,19 +30,25 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.83 — Convention #23 (per-release documentation maintenance discipline)](./docs/changelog/v0-11-83.md)** —
-Code-zero. Codifies the "sort/organize like you did in v0.11.82"
-pattern as a mandatory 10-item per-release checklist. This release
-itself is the self-demonstration — it exercises the full checklist
-on a minimal-content change.
+**[0.11.85 — Email verification via external SMTP + confirmation-pending recovery UI](./docs/changelog/v0-11-85.md)** —
+Users can now register with a real email confirmation flow: sign
+up → email arrives → click link → logged in. Enabled by wiring
+Supabase to Resend (external SMTP provider) via `INSTALL_GUIDE_v0.11.85.md`.
+Code side: new "Resend confirmation email" button + "check spam"
+hint on the signup success screen (recovery path when the email
+doesn't arrive), plus 5 new/updated i18n keys and an 8-test i18n
+contract file. Tests: 198 pass / 16 skipped / 0 fail. Root-cause
+entry: §0.11.85-A.
 
 ### 🆕 Prior release
 
-**[0.11.82 — Documentation reorganization + Convention #22](./docs/changelog/v0-11-82.md)** —
-Code-zero. Splits the previously-monolithic documentation into
-topic-focused files under `docs/`, adds Convention #22 (history is
-split, not shortened), and closes a pre-existing gap where
-v0.11.79's CHANGELOG entry was never written.
+**[0.11.84 — Landing page rewrite: hero-centred tile composition](./docs/changelog/v0-11-84.md)** —
+Replaces the old hero + feature-cards + latest-songs feed at `/`
+with a hero-centred composition of 8 navigation tiles (6 primary +
+2 secondary). H1 becomes the brand `Gather-Songs`, tagline is
+`לקחת חלק ביצירה`. Everyone sees the same page (unified). Closes
+the v0.11.81 deferral item. Tests: 190 pass / 16 skipped / 0 fail
+(+28 new i18n-contract tests; 162 prior canaries green).
 
 For every other release, see
 [`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).

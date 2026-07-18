@@ -54,6 +54,16 @@ export function AuthModal({
   const [error, setError] = useState<string | null>(initialError)
   const [info, setInfo] = useState<string | null>(initialInfo)
   const [success, setSuccess] = useState<string | null>(null)
+  // v0.11.85 — signup confirmation-pending UX. `confirmationPending` gates
+  // the "check spam" hint + "resend confirmation email" button that appear
+  // ONLY when the user just signed up but Supabase set no session yet
+  // (email confirmation required, real SMTP now enabled — see INSTALL_GUIDE
+  // v0.11.85 for the operational setup). Distinct from `success` so the
+  // green box on the forgot-password path does NOT get the resend button
+  // attached — that flow's recovery is "click forgot again".
+  const [confirmationPending, setConfirmationPending] = useState(false)
+  const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [resendError, setResendError] = useState<string | null>(null)
 
   // Stable ids for label↔input pairing and aria-describedby targets.
   // Using useId so two AuthModals on the same page (rare, but possible
@@ -112,6 +122,52 @@ export function AuthModal({
     return () => { document.body.style.overflow = '' }
   }, [])
 
+  // v0.11.85 — centralised reset of every transient state field the modal
+  // owns. Called by tab switches (login ↔ register ↔ forgot) so a new
+  // mode always starts from a clean slate — no leftover
+  // confirmationPending message from a previous register attempt, no
+  // stale resendError. Kept in one place so a future new state field
+  // (e.g. a MFA flag) has ONE spot to be added to the reset path.
+  function resetTransientState() {
+    setError(null)
+    setSuccess(null)
+    setConfirmationPending(false)
+    setResendStatus('idle')
+    setResendError(null)
+  }
+
+  // v0.11.85 — Resend the signup confirmation email. Uses
+  // `supabase.auth.resend({ type: 'signup' })` which is rate-limited
+  // server-side by Supabase (typical: 1 request per 60 seconds per
+  // email). The client just surfaces the outcome; it does NOT
+  // impose its own throttle beyond disabling the button while a
+  // request is in flight or in the terminal "sent" state.
+  //
+  // Errors from Supabase (rate limit, invalid email, network) are
+  // localized via `auth.resend_email_error` as a fallback; the raw
+  // provider message is preferred when present so the operator can
+  // see it during triage.
+  async function handleResendConfirmation() {
+    if (resendStatus === 'sending' || resendStatus === 'sent') return
+    setResendError(null)
+    setResendStatus('sending')
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      })
+      if (error) throw error
+      setResendStatus('sent')
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t('auth.resend_email_error')
+      setResendError(message)
+      setResendStatus('error')
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -163,7 +219,13 @@ export function AuthModal({
         } else {
           // Email-confirmation path: SDK has no session yet — user must
           // verify via the email link before the first session can start.
+          // v0.11.85 — also flip `confirmationPending` so the "check spam"
+          // hint + resend-email button appear below the success box. The
+          // resend action uses `supabase.auth.resend({ type: 'signup' })`
+          // and is safe to attempt multiple times (Supabase rate-limits it
+          // server-side).
           setSuccess(t('auth.success_email_confirm'))
+          setConfirmationPending(true)
         }
 
       } else if (mode === 'forgot') {
@@ -307,7 +369,7 @@ export function AuthModal({
               <div className="flex rounded-xl p-1" style={{ background: 'rgba(255,255,255,0.04)' }}>
                 <button
                   type="button"
-                  onClick={() => { setMode('login'); setError(null); setSuccess(null) }}
+                  onClick={() => { setMode('login'); resetTransientState() }}
                   className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
                   style={{
                     background: mode === 'login' ? 'rgba(0,229,255,0.1)' : 'transparent',
@@ -319,7 +381,7 @@ export function AuthModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('register'); setError(null); setSuccess(null) }}
+                  onClick={() => { setMode('register'); resetTransientState() }}
                   className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
                   style={{
                     background: mode === 'register' ? 'rgba(168,85,247,0.1)' : 'transparent',
@@ -402,7 +464,7 @@ export function AuthModal({
                     {t('auth.password')}
                   </label>
                   {mode === 'login' && (
-                    <button type="button" onClick={() => { setMode('forgot'); setError(null) }}
+                    <button type="button" onClick={() => { setMode('forgot'); resetTransientState() }}
                       className="text-xs underline-offset-2 hover:underline" style={{ color: 'var(--cyan)' }}>
                       {t('auth.forgot_password')}
                     </button>
@@ -489,6 +551,57 @@ export function AuthModal({
               </div>
             )}
 
+            {/* v0.11.85 — Signup confirmation-pending recovery UI.
+                Only rendered on the signup path where Supabase requires
+                email confirmation (session is null until the link is
+                clicked). Two things a user in this state needs:
+                (1) a reminder to check spam — the most common cause of
+                    "the email didn't arrive"
+                (2) a way to trigger a fresh send if the original was
+                    lost / expired / never arrived.
+                Deliberately styled as a tertiary action (muted glass
+                fill, thin border) — the primary action is still
+                "check your email", the resend is a fallback. */}
+            {confirmationPending && (
+              <div className="space-y-2">
+                <p className="text-xs text-center leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  {t('auth.check_spam_hint')}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResendConfirmation}
+                  disabled={resendStatus === 'sending' || resendStatus === 'sent'}
+                  aria-describedby={resendError ? `${baseId}-resend-error` : undefined}
+                  className="w-full py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2"
+                  style={{
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    color: resendStatus === 'sent' ? 'var(--lime)' : 'var(--text-secondary)',
+                    opacity: resendStatus === 'sending' ? 0.7 : 1,
+                    cursor: (resendStatus === 'sending' || resendStatus === 'sent') ? 'default' : 'pointer',
+                  }}
+                >
+                  {resendStatus === 'sending' && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                  {resendStatus === 'sending'
+                    ? t('auth.resend_email_sending')
+                    : resendStatus === 'sent'
+                      ? t('auth.resend_email_sent')
+                      : t('auth.resend_email_button')}
+                </button>
+                {resendError && (
+                  <p
+                    id={`${baseId}-resend-error`}
+                    role="alert"
+                    aria-live="polite"
+                    className="text-xs text-center"
+                    style={{ color: '#FF6B6B' }}
+                  >
+                    {resendError}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Submit */}
             {!success && (
               <button
@@ -560,7 +673,7 @@ export function AuthModal({
             {mode === 'forgot' && (
               <button
                 type="button"
-                onClick={() => { setMode('login'); setSuccess(null) }}
+                onClick={() => { setMode('login'); resetTransientState() }}
                 className="w-full text-center text-sm"
                 style={{ color: 'var(--text-muted)' }}
               >

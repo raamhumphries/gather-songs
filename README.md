@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.83** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.85** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -15,9 +15,9 @@
   full project documentation (what changed in v0.11.82).
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — full
   release history, one file per release.
-- **[`docs/changelog/v0-11-83.md`](./docs/changelog/v0-11-83.md)** —
-  latest release notes (Convention #23 per-release maintenance).
-- **[`INSTALL_GUIDE_v0.11.83.md`](./INSTALL_GUIDE_v0.11.83.md)** —
+- **[`docs/changelog/v0-11-85.md`](./docs/changelog/v0-11-85.md)** —
+  latest release notes (email verification via external SMTP).
+- **[`INSTALL_GUIDE_v0.11.85.md`](./INSTALL_GUIDE_v0.11.85.md)** —
   step-by-step upgrade guide for existing operators.
 
 > Historical release notices that used to live at the top of this

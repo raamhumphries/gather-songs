@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.85-A` | Email verification appeared broken because no external SMTP was configured; Supabase's built-in dev SMTP is 4/hour and lands in spam. |
 | `§0.11.78-A` | Listening Mode play/pause stuck-spinner had two state-leak paths + a brittle UI that amplified them. |
 | `§0.11.77-A` | Server Action + `router.push` inside React 19's `startTransition(asyncFn)` is unreliable on Cloudflare Workers via OpenNext for cross-locale navigation. |
 | `§0.11.74-A` | RLS `USING (true)` is unsafe on tables with mixed-sensitivity columns. |

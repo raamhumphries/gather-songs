@@ -17,10 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.83)
+## Active release entries (0.11.60 → 0.11.85)
 
 | Version | Date | Title | File |
 |---|---|---|---|
+| **0.11.85** | 2026-07-18 | Email verification via external SMTP + confirmation-pending recovery UI | [→](./v0-11-85.md) |
+| **0.11.84** | 2026-07-18 | Landing page rewrite: hero-centred tile composition | [→](./v0-11-84.md) |
 | **0.11.83** | 2026-07-17 | Convention #23 (per-release documentation maintenance discipline) | [→](./v0-11-83.md) |
 | **0.11.82** | 2026-07-17 | Documentation reorganization (code-zero) + Convention #22 | [→](./v0-11-82.md) |
 | **0.11.81** | 2026-07-17 | Profile dynamic Open Graph images | [→](./v0-11-81.md) |

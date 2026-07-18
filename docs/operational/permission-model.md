@@ -21,6 +21,20 @@ Everything Tier 1 can do, **PLUS** any action that needs identity:
 - Rate, save, suggest, message, upload, **download**, appear on map
 - Edit own profile, see private inbox
 
+**Since v0.11.85 — email confirmation gate**: a fresh signup does NOT
+land the user in Tier 2 immediately. Supabase's `signUp()` returns a
+null session, and the user is shown a "check your email" screen with a
+resend button; they must click the link inside the email to be
+promoted to Tier 2. Operational prerequisite for this to work at all:
+external SMTP configured (Resend + verified `gather-songs.com` domain
++ `Confirm email` toggle ON in Supabase Providers → Email). See
+`INSTALL_GUIDE_v0.11.85.md`.
+
+Between signup submit and link click, the account exists in
+`auth.users` with `email_confirmed_at = NULL`. Sign-in attempts return
+"Invalid login credentials" (Supabase's canonical error for this
+state). The user is effectively in Tier 1 until they confirm.
+
 ### Tier 3 — Song owner
 Everything Tier 2 can do, **PLUS** ownership-only operations on their songs:
 - Edit metadata, change contract type, delete files

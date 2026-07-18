@@ -9,6 +9,34 @@
 ---
 
 
+## §0.11.85-A — Email verification appeared broken because no external SMTP was configured; Supabase's built-in dev SMTP is 4/hour and lands in spam.
+
+  Operator report: new users complete the signup form, see a success screen ("we sent you an email — click the link"), and then never receive the email. Effect: no user can complete registration beyond the operator themself; the "check your email" screen is a dead end.
+
+  **Investigation.**
+
+  1. **Code review of the signup path** — `src/c/auth/AuthModal.tsx` calls `supabase.auth.signUp({ email, password, options: { emailRedirectTo: '.../auth/callback' } })`. When `data.session` is null (Supabase's "email confirmation required" state), the code sets `success(t('auth.success_email_confirm'))` and hides the submit button. Correct behaviour for the confirmed-email flow. No OTP UI exists — the operator's phrasing "asked to enter a verification code" was a misinterpretation of "check your email and click the link".
+
+  2. **Code review of the callback route** — `src/app/auth/callback/route.ts` calls `supabase.auth.exchangeCodeForSession(code)` on the incoming `?code=...` from the link, sets session cookies via `createServerClient`, and redirects to `next` (default `/dash`). Also correct — errors are surfaced back through `/?auth=login&error=exchange&reason=...` rather than swallowed. No bug.
+
+  3. **Where the flow actually breaks** — the email itself was never delivered. Supabase's default SMTP is an internal service explicitly labelled dev-only in their docs: rate limit 4 emails/hour, poor sender reputation, most consumer providers (Gmail, Outlook, Yahoo) either bounce or route to spam. The success screen tells the truth about what the SDK did; the delivery layer just silently failed downstream.
+
+  **Fix — operational, not code.** External SMTP wired via Resend. Full walkthrough in `INSTALL_GUIDE_v0.11.85.md`:
+
+  - Resend account + verified `gather-songs.com` domain (SPF TXT + DKIM CNAMEs + DMARC TXT, all set to `DNS only` in Cloudflare to bypass proxy).
+  - Resend API key → **Supabase Dashboard → Authentication → Emails → SMTP Settings**: `smtp.resend.com` / port `465` (SSL) or `587` (STARTTLS), user `resend`, password = the API key, sender `no-reply@gather-songs.com`.
+  - Custom Hebrew HTML templates for **Confirm Signup** and **Reset Password** replacing Supabase's English defaults.
+
+  **Small code addition — recovery UI.** Even with SMTP working, users lose emails to spam or accidental deletion. Added a "resend confirmation email" button + "check spam" hint on the confirmation-pending screen. Uses `supabase.auth.resend({ type: 'signup', email })`; rate-limited server-side by Supabase (1 request per 60s per email). See changelog v0.11.85 §(A) for detail.
+
+  **Lesson — SMTP is silent when broken.** The chain (SDK → Supabase → provider → user inbox) has four places where a delivery can fail without surfacing to the client. Supabase's SDK returns success as soon as the request enters their queue; there is NO callback for "the SMTP handshake failed" or "the recipient's server rejected the message". The `auth.success_email_confirm` message is technically accurate ("we sent" — meaning "we handed off to a provider") but the user's mental model is "did it arrive". Two things help going forward:
+
+  - **Check Resend → Logs after any complaint.** Every email attempt shows up with a delivery status (Delivered / Bounced / Complained). If the log doesn't have a row for a user's email, Supabase never dispatched it (likely `Confirm email` was turned off) — check Supabase settings. If the log has a row with "Bounced", check the address for typos. If it says "Delivered" but the user says no email arrived, it's in spam.
+  - **The AuthModal resend button is the user's escape hatch.** Any future "email didn't arrive" report should include "did they try the resend button? did Resend Logs show a delivery?". The button + logs collapse the 4-layer failure into a 1-layer diagnosis.
+
+  **What NOT to do.** Do NOT disable "Confirm email" and hope for the best — accounts without email confirmation can be created with typo'd addresses, then the user can never recover the account. Do NOT try to substitute a magic-link flow for the confirmation-link flow — Supabase's UI already routes both through the same endpoint; switching the SDK call doesn't change what fails. Do NOT increase the "sending rate" from a fresh domain — reputation systems interpret that as spam behaviour; let deliverability warm naturally (see the "sender-domain reputation warming" note in `deferred-work.md`).
+
+
 ## §0.11.78-A — Listening Mode play/pause stuck-spinner bug had two state-leak paths AND a brittle UI that amplified them.
 
   User report (v0.11.77 in production, on `/songs`): clicking PLAY in Listening Mode turned the button into a spinner instead of becoming Pause; the song kept playing audibly but there was no way to stop it short of closing the entire player. The investigation found three related issues that compounded into the user-visible failure.
