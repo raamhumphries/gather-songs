@@ -72,6 +72,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: null,
       locale,
       noindex: true,
+      // v0.11.81 — even the 404 path must NOT emit an explicit
+      // `openGraph.images` here: the File Convention sibling
+      // (`opengraph-image.tsx`) auto-injects the image URL into the
+      // rendered metadata, and any explicit `images` array on this
+      // page metadata REPLACES that injection (openGraph is not
+      // deep-merged across sources — see §0.11.69-A). The File
+      // Convention itself falls through to the brand-default card
+      // when the profile row is missing, so the 404 page still gets
+      // a valid brand image without needing to reference
+      // `/og-default.png` explicitly.
+      useFileConventionImage: true,
     })
   }
 
@@ -97,10 +108,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     canonical: `/pro/${profile.username}`,
     locale,
     ogType: 'profile',
-    // Inherit the root default OG image when the profile has no avatar
-    // (better than passing a tiny square avatar — `og-default.png` is
-    // a proper 1200×630 brand asset).
-    imageUrl: profile.avatar_url || undefined,
+    // v0.11.81 — defer to the `opengraph-image.tsx` File Convention
+    // sibling for the actual `og:image` / `twitter:image` URL. Next.js
+    // auto-injects `/pro/${username}/opengraph-image` into the
+    // rendered metadata; that route generates a 1200×630 brand-styled
+    // card with the display name + @username + up to three expertise
+    // pills + the avatar (or a gradient letter fallback). Before
+    // v0.11.81 this branch emitted `og:image = profile.avatar_url`
+    // (a naked square avatar with no brand markers or contextual
+    // copy). Missing-profile / missing-row cases fall through to the
+    // brand default INSIDE the File Convention itself, so this
+    // branch doesn't need to gate on absence.
+    useFileConventionImage: true,
     imageAlt: titleText,
   })
 }

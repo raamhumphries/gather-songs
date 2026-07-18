@@ -1,0 +1,84 @@
+# 🧰 Conventions Index — the 23 established patterns
+
+> One-line summary + link per convention. When you spot a pattern in
+> the code you don't recognise, check the number in a comment or
+> commit message and look it up here.
+>
+> **File split**: for readability, conventions are grouped by topic
+> across five topical files + one file for the new #22. The numbers
+> below are stable — they never change, so a comment saying
+> "per Convention #18" always points to the same rule regardless of
+> where the convention file lives.
+
+---
+
+## By number (chronological)
+
+| # | Convention | Where | Established |
+|---|---|---|---|
+| 1 | Supabase writes — always `as never` | [core.md#1-supabase-writes--always-as-never](./core.md) | — |
+| 2 | `useRef` — always pass initial value | [core.md#2-useref--always-pass-initial-value](./core.md) | — |
+| 3 | Side effects on prop changes — `useEffect`, not `useState` | [core.md](./core.md#3-side-effects-on-prop-changes--useeffect-not-usestate) | — |
+| 4 | `Promise.all` for independent reads | [core.md](./core.md#4-promiseall-for-independent-reads) | — |
+| 5 | No `console.log` in production code paths | [core.md](./core.md#5-no-consolelog-in-production-code-paths) | — |
+| 6 | Hebrew UI, English code | [core.md](./core.md#6-hebrew-ui-english-code) | — |
+| 7 | Supabase Realtime — add the table to the publication | [core.md](./core.md#7-supabase-realtime--add-the-table-to-the-publication) | — |
+| 8 | Map clustering & per-category symbology | [core.md](./core.md#8-map-clustering--per-category-symbology) | — |
+| 9 | Notifications surface | [core.md](./core.md#9-notifications-surface) | — |
+| 10 | RTL/LTR — prefer logical properties over physical | [ui-a11y-rtl.md](./ui-a11y-rtl.md) | v0.11.57 |
+| 11 | Deployment — Cloudflare Workers via OpenNext | [deployment-domain.md](./deployment-domain.md) | — |
+| 12 | Domain-enum localization — reverse-lookup pattern | [deployment-domain.md](./deployment-domain.md) | v0.11.58 |
+| 13 | Accessibility baseline (WCAG 2.2 AA) | [ui-a11y-rtl.md](./ui-a11y-rtl.md) | v0.11.52 |
+| 14 | Per-route document titles via `generateMetadata` + `title.template` | [seo-metadata.md](./seo-metadata.md) | v0.11.59 |
+| 15 | Per-route SEO metadata via `buildPageMetadata()` | [seo-metadata.md](./seo-metadata.md) | v0.11.69 |
+| 16 | JSON-LD structured data on three pages | [seo-metadata.md](./seo-metadata.md) | v0.11.71 |
+| 17 | hreflang via URL-prefix middleware rewrite | [seo-metadata.md](./seo-metadata.md) | v0.11.72 |
+| 18 | Dynamic OG images via Next.js File Convention + embedded fonts | [seo-metadata.md](./seo-metadata.md) | v0.11.73 |
+| 19 | Two-table UPDATE pattern via RPC | [deployment-domain.md](./deployment-domain.md) | v0.11.74 |
+| 20 | Locale-aware in-app `<Link>` references | [deployment-domain.md](./deployment-domain.md) | v0.11.75 |
+| 21 | Browser-only Sentry monitoring | [monitoring.md](./monitoring.md) | v0.11.80 |
+| 22 | History is split, not shortened | [documentation.md](./documentation.md) | v0.11.82 |
+| 23 | Per-release documentation maintenance discipline | [documentation.md](./documentation.md) | v0.11.83 |
+
+---
+
+## By topic (find what you need)
+
+### 🧵 Foundational patterns — read before ANY non-trivial change
+→ [core.md](./core.md) (Conventions #1–#9)
+
+### 🎨 Visual + accessible surface — before touching layout, focus, or ARIA
+→ [ui-a11y-rtl.md](./ui-a11y-rtl.md) (Conventions #10, #13)
+
+### 🔍 Search + social sharing — before touching metadata, robots, sitemap, OG
+→ [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
+
+### 🚀 Deployment + localisation + RPC + Link — before touching CF setup or i18n
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20)
+
+### 📡 Error monitoring — before touching Sentry init or capture helpers
+→ [monitoring.md](./monitoring.md) (Convention #21)
+
+### 📚 Documentation lifecycle — before deleting/trimming docs OR cutting a release
+→ [documentation.md](./documentation.md) (Conventions #22, #23)
+
+---
+
+## Adding a new convention
+
+When a pattern becomes established enough to be a rule, add it as
+Convention #24 (or the next number). Steps:
+
+1. Pick the topical file it fits into (or create a new topical file
+   if it's a new area — e.g. a "testing conventions" file).
+2. Add a `## N. Title of the convention` header inside the file.
+3. Write the WHY, the WHAT, and the check (grep pattern, test file,
+   whatever proves the rule is respected).
+4. Add a row to the by-number table above **AND** update the
+   relevant "By topic" section.
+5. Reference it by number in code comments or CHANGELOG entries so
+   future readers can look it up.
+
+Convention #22 was added in v0.11.82 (docs reorg). Convention #23
+was added in v0.11.83 (per-release maintenance discipline) — see
+their release entries in `docs/changelog/` for full context.

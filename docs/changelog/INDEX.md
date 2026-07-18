@@ -1,0 +1,81 @@
+# 📝 Changelog — INDEX
+
+> One-line summary per release, newest at top. Full release notes
+> live in per-version files (`v0-11-82.md`, `v0-11-81.md`, …).
+>
+> **Archives**: releases pre-0.11.60 are consolidated in
+> [archived/pre-0-11-60.md](./archived/pre-0-11-60.md) (renamed from
+> `CHANGELOG_archive_pre_0_11_60.md` during v0.11.82 docs reorg).
+> Quick-Index rows 0.11.71 → 0.11.25 (with rich per-release
+> summaries from `.ai-context.md`) live in
+> [archived/2026-q2-quick-index.md](./archived/2026-q2-quick-index.md).
+>
+> _Split from `CHANGELOG.md` during v0.11.82 docs reorg per_
+> _Convention #22 — no content was shortened; all detail preserved_
+> _verbatim in per-version files. The v0.11.79 entry was_
+> _reconstructed from the Quick Index row (see_ [v0-11-79.md](./v0-11-79.md) _for the "why" banner)._
+
+---
+
+## Active release entries (0.11.60 → 0.11.83)
+
+| Version | Date | Title | File |
+|---|---|---|---|
+| **0.11.83** | 2026-07-17 | Convention #23 (per-release documentation maintenance discipline) | [→](./v0-11-83.md) |
+| **0.11.82** | 2026-07-17 | Documentation reorganization (code-zero) + Convention #22 | [→](./v0-11-82.md) |
+| **0.11.81** | 2026-07-17 | Profile dynamic Open Graph images | [→](./v0-11-81.md) |
+| **0.11.80** | 2026-06-06 | Error monitoring — Option A hybrid (CF Workers Observability + Sentry browser-only) | [→](./v0-11-80.md) |
+| **0.11.79** | 2026-06-06 | File-splitting refactor: CreatorMap + ListeningMode _(reconstructed from Quick Index)_ | [→](./v0-11-79.md) |
+| **0.11.78** | 2026-06-06 | Listening Mode play/pause stuck-spinner bug fix | [→](./v0-11-78.md) |
+| **0.11.77** | 2026-06-06 | EN-button hotfix + Vitest scaffold | [→](./v0-11-77.md) |
+| **0.11.76** | 2026-06-06 | Documentation archive split (first split-release) | [→](./v0-11-76.md) |
+| **0.11.75** | 2026-06-06 | Locale-aware in-app `<Link>` references | [→](./v0-11-75.md) |
+| **0.11.74** | 2026-06-05 | Security patches: RLS hardening + open-redirect + popup XSS + `dangerouslySetInnerHTML` removal | [→](./v0-11-74.md) |
+| **0.11.73** | 2026-06-05 | Per-song dynamic Open Graph image (SEO Foundation +1) | [→](./v0-11-73.md) |
+| **0.11.72** | 2026-06-05 | SEO Foundation Phase 4: hreflang via URL-prefix routing | [→](./v0-11-72.md) |
+| **0.11.71** | 2026-06-05 | SEO Foundation Phase 3: schema.org JSON-LD structured data | [→](./v0-11-71.md) |
+| **0.11.70** | 2026-06-04 | SEO Foundation Phase 2: dynamic sitemap.xml | [→](./v0-11-70.md) |
+| **0.11.69** | 2026-06-04 | SEO Foundation Phase 1: descriptions + canonicals + OG/Twitter + robots.txt | [→](./v0-11-69.md) |
+| **0.11.68** | 2026-06-04 | Closes v0.11.67's "Identified but deferred" list — GuestPrompt anti-pattern | [→](./v0-11-68.md) |
+| **0.11.67** | 2026-06-04 | Heading hierarchy on `/` and `/songs` + auth redirect with context | [→](./v0-11-67.md) |
+| **0.11.66** | 2026-06-04 | Song detail page: heading hierarchy + DOM order | [→](./v0-11-66.md) |
+| **0.11.65** | 2026-06-04 | ListeningMode read-along lyrics panel + `<SongLyricsView>` extraction | [→](./v0-11-65.md) |
+| **0.11.64** | 2026-06-04 | Per-stanza ARIA grouping inside `<SongLyrics>` | [→](./v0-11-64.md) |
+| **0.11.63** | 2026-06-04 | Lyrics language tag (`<pre lang>`) + prominent layout for `lyrics_only` songs | [→](./v0-11-63.md) |
+| **0.11.62** | 2026-06-04 | Lyrics surfacing — semantic `<section>`, `<pre>`, `dir="auto"`, deep-link anchor | [→](./v0-11-62.md) |
+| **0.11.61** | 2026-06-03 | Close the two deferred a11y items from 0.11.60 | [→](./v0-11-61.md) |
+| **0.11.60** | 2026-06-03 | Accessible live-region announcements for filter / search results | [→](./v0-11-60.md) |
+
+---
+
+## Archived release entries
+
+- **0.11.71 → 0.11.25** — Quick-Index summaries preserved in
+  [archived/2026-q2-quick-index.md](./archived/2026-q2-quick-index.md)
+  (relocated from `.ai-context-archive-2026Q2.md` during v0.11.82
+  docs reorg). This file gives one-paragraph summaries per release
+  rather than full entries.
+- **0.11.59 → 0.11.15** — Full release notes preserved in
+  [archived/pre-0-11-60.md](./archived/pre-0-11-60.md) (renamed
+  from `CHANGELOG_archive_pre_0_11_60.md` during v0.11.82 docs
+  reorg).
+- **Historical hotfixes deep-dives** (0.11.18, 0.11.25, 0.11.26,
+  0.11.32, 0.11.34) —
+  [archived/historical-hotfixes.md](./archived/historical-hotfixes.md).
+  Case-study format, not release notes.
+
+---
+
+## How to add a new release entry
+
+When you cut a new release:
+
+1. Create `docs/changelog/v0-11-NN.md` with the full release entry.
+2. Add a row at the top of the "Active release entries" table above.
+3. Update `CHANGELOG.md` at the repo root — it's a slim redirector.
+4. Update `.ai-context.md` at the repo root — the Current Version
+   line + "read these first" pointers.
+5. **Per Convention #22**: never shorten this file. When it grows
+   too large, split it (e.g. move older entries to
+   `archived/YYYY-QN.md`) and add a note here explaining what
+   moved where.

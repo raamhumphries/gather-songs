@@ -1,24 +1,34 @@
-# .ai-context.md (archive) — Gather Songs project memory pre-0.11.66
+# Quick Index Archive — 0.11.71 → 0.11.25
 
-> **What this is**: the archive half of `.ai-context.md`. During v0.11.76
-> (2026-06-06), the active `.ai-context.md` was trimmed to keep the file
-> at a workable size for AI sessions. **Nothing was deleted — only relocated.**
-> The full historical record is preserved across the two files together.
-
-> **What lives here**:
-> 1. **Quick Index entries pre-0.11.66** — versions 0.11.65 down to 0.11.25 (41 entries).
-> 2. **Historical Hotfixes (Full Detail)** — the in-depth case studies for 0.11.18, 0.11.25, 0.11.26, 0.11.32, 0.11.34. These were standalone narrative blocks inside the active file before the split.
-
-> **What does NOT live here**: Root-Cause Log entries, Permission Model, Storage Bucket Matrix, Project Conventions, Component Naming Map, and Open Issues all stay in the **active** `.ai-context.md`. They are continuously relevant and must not be split off.
-
-> **This file is read-only in practice** — never add new entries here. New Quick Index rows always go to the active file (and graduate here in a future archive-split release if and when the active file grows too large again).
+> **Provenance**: this file consolidates the Quick Index rows for
+> releases 0.11.71 down to 0.11.25. It was originally
+> `.ai-context-archive-2026Q2.md`, split during v0.11.82 docs reorg
+> per Convention #22.
+>
+> **What lives here**: per-release summary rows in the same rich
+> format used by the (former) top-of-`.ai-context.md` Quick Index.
+> Each row is a paragraph-long summary of what shipped, why, and
+> what carried forward.
+>
+> **What does NOT live here**: full changelog entries. Releases
+> 0.11.60 → 0.11.82 have per-version files under `docs/changelog/`.
+> Releases 0.11.15 → 0.11.59 have full text in
+> [pre-0-11-60.md](./pre-0-11-60.md).
+>
+> **How to search**: this is a single markdown table. `grep` for a
+> version number (`0.11.NN`), a component name (e.g. `CreatorMap`),
+> a feature (e.g. `SEO Foundation`), or a symptom (e.g.
+> `stuck spinner`). Every row is a self-contained summary.
+>
+> **Immutability**: per Convention #22, entries in this file are
+> never edited. If a historical entry is wrong, the correction goes
+> in a new release note that references the original.
 
 ---
 
-## 🩹 Quick Index (archived: 0.11.70 → 0.11.25)
-
 | Version | Summary |
 |---|---|
+| **0.11.71** | SEO Foundation Phase 3 — schema.org JSON-LD structured data on three pages. v0.11.69+v0.11.70 told search engines WHICH URLs exist on the site and gave each a description/canonical/OG/Twitter card; this release closes the SEO Foundation by adding the "what this content IS, semantically" layer. **(1) `src/c/seo/JsonLd.tsx`** (new component, new folder) — server component (no `'use client'`, no hooks) that renders `<script type="application/ld+json">` via `dangerouslySetInnerHTML` with the `<` → `\u003c` safety escape (a song title containing `<` or pathologically `</script>` can't break out of the script tag; `JSON.stringify` doesn't HTML-escape, so we do it explicitly). Round-trip verified: escape produces valid JSON that `JSON.parse` recovers bit-for-bit. New folder `src/c/seo/` reasoning: SEO surfaces already span multiple modules (`src/app/robots.ts`, `src/app/sitemap.ts`, `src/lib/seo.ts`); a presentational JSON-LD component is a sibling of those, not a `src/c/ui/` primitive (that's cross-feature UI) and not a `src/lib/` helper (those return plain values, not JSX). **(2) `src/lib/seo.ts`** — three new schema builders + one helper added under the existing `buildPageMetadata()`. **`formatIsoDuration(seconds)`** converts to ISO 8601 duration: 0→'PT0S', 45→'PT45S', 3600→'PT1H', 3665→'PT1H1M5S' (six edge cases verified). **`buildSongSchema(SongSchemaInput)`** emits `MusicRecording`; returns `null` for `is_public=false` (privacy gate — even owner-of-private-draft gets no structured data because that's a rich-results eligibility signal a draft shouldn't have); conditional fields `description`/`image`/`duration`/`genre`/`inLanguage`/`aggregateRating` (only when present + sensible); `aggregateRating` ONLY when `rating_count > 0` (Google's structured-data validator REJECTS MusicRecording with aggregateRating that lacks ratingValue — emitting the block with `rating_count=0` triggers a "missing field" Rich Results warning, so we omit entirely); PostgREST DECIMAL → string coercion handled via `Number(...)` + `Number.isFinite(avg) && avg > 0` guard; `byArtist` is `Person` with absolute `${SITE_URL}/pro/${owner.username}`. **`buildProfileSchema(ProfileSchemaInput)`** emits `Person`; no privacy gate (profiles are public-by-default); `alternateName` only when display_name differs from username (avoids noise like `alternateName: 'alice'` for someone whose name is also `'alice'`); `knowsAbout` from expertise_tags kept in **source-form Hebrew** (NOT routed through `localizeRole(tag, locale)` — would mean en/he views emit DIFFERENT knowsAbout values for the SAME creator, which is wrong; expertise doesn't change by viewer locale); `sameAs` from non-null socials (website, youtube, spotify, instagram, soundcloud), array omitted entirely when all five are null. **`buildWebsiteSchema(brand, tagline)`** emits combined `WebSite` + `Organization` via `@graph` (idiomatic way to ship multiple top-level schemas in one block); WebSite gets `inLanguage: ['he-IL', 'en-US']`; Organization references `${SITE_URL}/og-default.png` as logo (the same asset OG uses); NO `potentialAction: SearchAction` because there's no sitewide search yet — declaring one Google can't find triggers a "broken SearchAction" warning. **(3) Three pages wired**: `/songs/[id]` builds the schema from already-fetched `song` + `profile` rows (no extra DB roundtrip), renders `{songSchema && <JsonLd …/>}` (the `&&` guard is the rendering side of the privacy gate); `/pro/[username]` extends the existing profile SELECT to include `website_url, youtube_url, spotify_url, instagram_url, soundcloud_url` (public-safe columns per RLS, page UI doesn't render them yet but extending SELECT is cheap), reuses the existing `expertiseTags` extraction, renders `<JsonLd>` unconditionally; `/` builds from `t('meta.brand_suffix')` + `t('common.app_tagline')` (both keys already present in dictionary), renders at top of JSX. **CSV unchanged** (JSON-LD is structured data, not user-facing copy). **Build verified**: 19 user-facing pages + 3 internal routes (`/auth/callback`, `/robots.txt`, `/sitemap.xml`); `/songs/[id]` still 12.3 kB, `/pro/[username]` still 5.07 kB, `/` still 1.19 kB — JSON-LD ships zero client bytes. **`application/ld+json` literal confirmed present** in `.next/server/app/songs/[id]/page.js`, `.next/server/app/pro/[username]/page.js`, `.next/server/app/page.js` (exactly once each). **Direct builder verification via tsx script** (deleted post-run; was an integrity check, not project code) — 56 assertions covered every conditional field, every edge case, privacy gate, PostgREST string-numeric coercion, and the `<` round-trip safety escape; all 56 passed. **Live HTTP probing not feasible in this sandbox** — the sandbox closes the listener after the first connection, killing `next start` mid-probe — but compiled-bundle inspection + direct-builder verification cover the same contract from both ends (the `application/ld+json` literal IS the JsonLd component's exact output template; the builders produce the objects passed to it; the rendering pipeline between them is unchanged since v0.11.69, so any working `<JsonLd>` emits identically to every other inline server-side JSX). **Convention #15** updated to document JSON-LD as the Phase-3 SEO surface alongside `<head>` metadata, robots.ts, sitemap.ts. **Identified but deferred**: SearchAction (when global search ships), MusicGroup vs Person distinction (when bands warrant it), MusicComposition for lyrics-only (when rich-results coverage warrants), hreflang (v0.11.72 conditional). **og-default.png** upload still pending from v0.11.69; harmless — Organization schema with 404 logo URL just omits the logo from Google's knowledge panel. **No DB / env / storage / RLS / realtime / dep changes; no new migrations.** **Manual op: NONE.** Pull, `npm install`, `npm run build`. After deploy, recommended: Google Rich Results Test against a public song URL (`MusicRecording`), a profile URL (`Person`), and the home page (`WebSite` + `Organization`). |
 | **0.11.70** | SEO Foundation Phase 2 — dynamic `sitemap.xml`. v0.11.69 shipped `robots.txt` with a `Sitemap:` directive pointing at `/sitemap.xml`, which was a 404 until this release; that's the gap this release closes. **(1) `src/app/sitemap.ts`** (new file, ~220 lines incl. docstring) — Next.js File Convention, default export returns `MetadataRoute.Sitemap`. Emits 8 static indexable routes (home priority 1.0, `/songs` 0.9, `/map` 0.8, `/net` 0.7, `/about` `/tos` `/deals` `/contact` 0.5) plus one entry per public song (`/songs/[id]` priority 0.7, `lastmod = song.updated_at`) plus one entry per profile with a username (`/pro/[username]` priority 0.6, `lastmod = profile.updated_at`). `changeFrequency` reflects actual update cadence: home weekly, songs feed daily, network/map weekly, legal/marketing yearly. Disallowed routes (`/inbox`, `/dash`, `/mine`, `/favs`, `/write`, `/songs/new`, write/edit paths, `/auth/callback`) deliberately omitted — same set robots.txt blocks; including them would waste crawl budget on URLs that 302 to login. Private songs (`is_public=false`) deliberately omitted — their per-page metadata already declares `noindex` per v0.11.69; including them in the sitemap would contradict that. Profiles with NULL `username` filter is defensive (schema has it `UNIQUE NOT NULL` but a future loosening shouldn't poison `/pro/null` entries). **(2) Cookieless Supabase client** — built inline in `sitemap.ts` using `@supabase/supabase-js`'s native `createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })` instead of the project's standard `createClient()` from `@/lib/sb/server`. Reason: the standard helper reads `cookies()`, which forces Next.js to mark the route dynamic-per-request and **disables the `revalidate = 3600` ISR cache** (Next can't reuse a cached response across users with different cookie jars). The sitemap reads only public data already covered by anon-RLS policies in `db/pol.sql`; there's nothing user-specific to read, so a cookieless client is correct AND gets the ISR cache. **(3) `export const revalidate = 3600`** — Next.js caches the rendered XML for 1 hour. On Cloudflare Workers via OpenNext this also drives the edge cache headers; Google fetching `/sitemap.xml` gets the cached XML for an hour. Build output now shows `○ /sitemap.xml ... 1h ... 1y` (static-prerendered with 1h revalidate, 1y expire). New songs/profiles take up to 1 hour to appear; acceptable trade-off for the cached path. **(4) `SITE_URL` constant** added to `src/lib/seo.ts` — `'https://gather-songs.com'`, single source of truth. `layout.tsx`'s `metadataBase` now imports it (was hardcoded inline); `robots.ts`'s sitemap directive now composes via `${SITE_URL}/sitemap.xml` (was hardcoded too); `sitemap.ts` uses it for every `<loc>` entry. If the origin ever moves to env-driven, the swap is one line. Trailing slash deliberately omitted (callers compose `${SITE_URL}${path}`). **(5) 50,000-entry cap** with `console.error` overflow guard — sitemaps.org spec limits a single file to 50K URLs. With public songs + profiles + 8 static routes well under that for the foreseeable future, no sitemap-index needed yet; if the count ever crosses, the guard slices to 50K newest-first and logs a `console.error` so the operator knows to ship a sitemap-index (the only place `console.error` is used here besides genuine DB failures — per the project rules, anomaly-only). **(6) Graceful degradation** — try/catch around the DB Promise.all. If the DB is unreachable (Supabase outage, env vars missing, etc.), the sitemap falls back to static-only entries. Real users see no impact; crawlers see a smaller-than-usual sitemap. Env-var check (`haveEnv`) skips the DB call entirely when env vars aren't configured — that's a known build state, not an anomaly, so it's a silent skip (no console.error noise during CI builds without secrets). Only "env vars SET but query FAILED" goes to console.error. **Locale handling**: bilingual site is cookie-based (same URL, two languages); sitemap declares ONE entry per URL — emitting separate per-language entries would mislead crawlers. hreflang is deferred to a conditional Phase 4 (v0.11.72) per the brief. **CSV unchanged** — sitemap is pure data, no UI text. **Build verified**: 19 user-facing pages + 3 internal routes (`/auth/callback`, `/robots.txt` static, `/sitemap.xml` static-with-ISR). `/sitemap.xml` shows `○ (Static) ... 1h ... 1y` in the route table. **Live HTTP verified** against `next start` with placeholder env vars: `curl /sitemap.xml` returns valid XML 0.9 with 8 entries (DB call against fake host fell through the try/catch, static-only fallback served), content-type `application/xml`, all URLs prefixed with `https://gather-songs.com/`, `<urlset>` opens, `</urlset>` closes, all entries have `<loc>`, `<lastmod>`, `<changefreq>`, `<priority>`. `/robots.txt` correctly references `https://gather-songs.com/sitemap.xml` via the shared `SITE_URL`. tsc clean; audit greps `useRef<T>()` / `useState(() =>` / `console.log` all zero. **Convention #15 footnote** updated: the sitemap is referenced as a sibling Next.js File Convention alongside robots.ts. **No DB / env / storage / RLS / realtime / dep changes; no `og-default.png` follow-up needed** (still pending from v0.11.69 per INSTALL_GUIDE). **Manual op: NONE.** Pull, `npm install`, `npm run build`. Once a real Supabase env is in place, the sitemap auto-populates with songs + profiles on the next ISR refresh (or on `next build` if you redeploy). |
 | **0.11.69** | SEO Foundation Phase 1 — descriptions + canonicals + OpenGraph/Twitter cards + robots.txt. The SEO audit had been deferred for three releases (v0.11.67's `🔮 Identified but deferred`, v0.11.68's same). v0.11.59 already shipped `metadata.title` per route; this release closes the rest of the foundation. **(1) `metadataBase`**: `new URL('https://gather-songs.com')` in `src/app/layout.tsx`'s `generateMetadata`. The v0.11.59 comment had argued against setting it eagerly because it would "bake a hardcoded origin into every preview deployment" — but that concern was overcautious; preview crawlers don't reach Vercel/CF preview URLs anyway. Hardcoded for simplicity; swappable to `process.env.NEXT_PUBLIC_SITE_URL` later. **(2) Shared `buildPageMetadata()` helper** in new file `src/lib/seo.ts`. Called from 19 routes (every page except `/` which keeps its inline metadata for the `title.absolute` special case from v0.11.59). The helper takes `{ title, description, brand, canonical, locale, ogType?, imageUrl?, imageAlt?, noindex? }` and emits the full set of `og:` / `twitter:` / `<link rel="canonical">` / `<meta name="robots">` / `<meta name="description">` tags. **(3) `truncateDescription()` helper** in `src/lib/utils.ts`. Word-boundary truncation + typographic `…` (single glyph, one char — distinct from the existing `truncate()` which uses three ASCII dots and is word-blind). Used by `/songs/[id]` and `/pro/[username]` to truncate user-authored `song.description` and `profile.bio` to ≤160 chars. **(4) Per-route descriptions** — 20 new CSV rows under `meta.*.description` (`meta.home.description`, `meta.songs.description`, ..., `meta.notfound.description`, plus `meta.song_detail.private_description` for the owner-view-of-private-song case). Dynamic routes use the user content where available with a fallback. **(5) Privacy gate on `/songs/[id]` metadata** — a private song (`is_public=false`) hit by a non-owner returns the generic 404 metadata AND `noindex: true`. The owner's view of a private song gets the real title but ALSO `noindex` so search engines never surface it. **(6) Canonical pattern** — static routes get relative paths (`/about`), dynamic routes get the dynamic path (`/songs/${id}`), query-string-driven UI (`/songs?genre=...`) canonicalizes back to `/songs` (no query — prevents Google from indexing dozens of filter variants as separate pages), 404 + `/auth/callback` emit no canonical. **(7) `og:type` per route** — `'music.song'` for `/songs/[id]`, `'profile'` for `/pro/[username]`, `'website'` for everything else. **(8) Per-content OG images** — songs with `cover_url` use it, profiles with `avatar_url` use it, everything else inherits the root default `/og-default.png`. **(9) `src/app/robots.ts`** new file. Allow `/`, Disallow `/inbox /dash /mine /favs /write /songs/new /songs/*/edit /pro/*/edit /auth/callback`. References `sitemap.xml` (404 until v0.11.70 ships — harmless). **Root-cause discovered during integration**: Next.js does NOT deep-merge `openGraph` / `twitter` across layouts — they're REPLACED, not merged. The brief assumed `siteName`/`locale`/default image set in the root layout would cascade to children; live HTTP probing showed they don't. The helper re-emits every "default" field on every page so the rendered tag set is identical everywhere. Documented as **§0.11.69-A** in the Root-Cause Log. **CSV grew 1143 → 1163 rows; generated bundle 89,608 → 95,758 bytes.** **All client bundle sizes unchanged** (±0–10B noise) — the metadata layer is fully server-side. New convention #15 in this file. **Verified**: tsc clean, build clean (19 pages + 2 internal routes: `/auth/callback` and the new `/robots.txt`), audit greps zero. Live HTTP probe against `next start` confirmed all metadata tags rendered for `/`, `/about`, `/songs`, `/map`, 404, non-existent song UUID, non-existent profile — full og:/twitter:/robots/canonical set, correct privacy behavior, root-relative paths resolve to absolute via metadataBase. **Manual op required**: upload `public/og-default.png` (1200×630, brand-styled) before production deploy — see `INSTALL_GUIDE_v0.11.69.md`. The reference is in every page's `og:image` tag; until the asset exists, share previews render without an image (still valid, just no thumbnail). **No DB / env / storage / RLS / realtime / dep changes.** |
 | **0.11.68** | Closes v0.11.67's "Identified but deferred" list — including the broader anti-pattern the original bullet pointed at with "e.g.". v0.11.67 shipped the big auth-redirect-with-context machinery (eleven-literal `AuthRedirectReason` union, `buildAuthRedirectUrl()`, six wired server-component redirect sites, `AuthModal`'s `returnTo` + `initialAriaLabel` props, three-layer open-redirect protection). v0.11.67's `🔮 Identified but deferred` listed three explicit gaps — `/pro/[username]/edit` server redirect, `SongCard.tsx`'s bare `window.location.href = '/?auth=login'`, `SongSuggestions.tsx`'s `?reason=attachment` falling through to null — and one **broader implicit gap** captured by the wording *"Client-side `auth=login` links that currently emit legacy single-word reasons (e.g. …)"*. The `e.g.` made those examples, not the complete set; per the project's cross-cutting audit rule, v0.11.68 also closes the third place the same anti-pattern lived: `GuestPrompt.tsx`'s internal sign-in / register links, used across six callers. **(1) `/pro/[username]/edit` server redirect**: was `redirect('/?auth=login')` because v0.11.67's union had no clean match. v0.11.68 widens the union: `'edit-profile'` added (12 literals total), `AUTH_REDIRECT_REASONS` array kept in sync, `mapAuthReason()` + `mapAuthReasonAria()` both got new `case 'edit-profile'` arms. Page now uses `redirect(buildAuthRedirectUrl('edit-profile', \`/pro/${username}/edit\`))` — same shape as the other six server-component sites. Two new CSV rows (`auth.reason.edit-profile` + `.aria`). **(2) `SongCard.tsx`'s save-heart redirect**: now built inline as `/?auth=login&reason=save&returnTo=<encoded path>`. Uses the LEGACY single-word `'save'` reason that already existed in `mapAuthReason()` since v0.11.56 — no new translation needed. Does NOT promote the hyphenated `'save-song'` reserved in the union (that stays for a future server-action redirect). `returnTo` from `window.location.pathname + window.location.search`. **(3) `SongSuggestions.tsx`'s attachment-access link**: new `'attachment'` LEGACY single-word reason added to `mapAuthReason()` (no aria suffix per legacy convention), one new CSV row with custom copy mentioning all three attachment types (audio/video/text) and the actual access modality (streaming, not file download — `auth.reason.download` would have been misleading). `usePathname()` from `next/navigation` for the `returnTo`. **(4) `GuestPrompt.tsx`'s six callers — the broader item under "e.g."**: GuestPrompt extended with an optional `reason?: string` prop, threaded into both the banner-variant's login + register Link hrefs AND the inline-variant's single Link href; back-compat preserved (callers that don't pass `reason` still emit the bare URLs they did in v0.11.56–v0.11.67). `usePathname()` + the same sanitisation pattern (`startsWith('/') && !startsWith('//')`) used elsewhere in v0.11.67/68. Six callers updated: `SongRatingControl` → `'rate'` (existing), `SongDownloadButton` → `'download'` (existing), `SongSuggestions` (compose, distinct from the attachment link above) → `'suggest'` (existing), `ListeningMode` (personal source blocked) → `'listen_personal'` (existing), `MapPageClient` (appear-on-map) → `'map'` (existing), `CreatorReviewControl` (write creator review) → `'review'` (NEW legacy single-word reason — reusing `'rate'` would have been misleading because `auth.reason.rate` is worded specifically about rating songs, not reviewing creators). One new CSV row `auth.reason.review`; one new `case 'review'` in `mapAuthReason()` legacy section. **Note about the register URL** — v0.11.67's work touched only the `login` URL (server-component redirects always go to `?auth=login`). GuestPrompt's banner variant has BOTH login and register buttons; v0.11.68 wires the reason on BOTH so a guest clicking "New account" instead of "Sign in" still gets the contextual banner + the same returnTo for post-signup navigation. **Bundle deltas after both phases (items 1-3 + item 4)**: `/songs/[id]` +200B, `/songs` +200B, `/pro/[username]` +100B (CreatorReviewControl), `/map` +100B (MapPageClient), other routes ≤±100B. **CSV grew 1139 → 1143 rows; generated bundle 88,606 → 89,608 bytes.** **After v0.11.68, only TWO bare `/?auth=login` callsites remain**, both intentional: Navbar header sign-in CTA (×2 — explicit user-clicked, no action context to convey). **Identified but deferred (v0.11.69+)**: SEO audit (carried over), plus the "do not touch" set from v0.11.67's brief. **Verified**: tsc clean, build clean (18 pages + 2 internal routes), audit greps `useRef<T>()` / `useState(() =>` / `console.log` all zero. **No DB / env / storage / RLS / realtime / dep changes.** **Manual op: NONE.** Pull, `npm install`, `npm run build`. |
@@ -67,291 +77,3 @@
 | 0.11.25 | Hotfix: `useRef<T \| null>(null)` for React 19 compatibility |
 
 ---
-
-## 🩹 Historical Hotfixes (Full Detail)
-
-### 0.11.34 — Workers Builds Build-Command Hotfix
-
-**Trigger:** v0.11.33 deployed successfully in sandbox via
-`npx opennextjs-cloudflare build` and via the shipped GitHub Actions
-workflow, but the user's actual deploy ran on **Cloudflare Workers
-Builds** (the dashboard's "Connect to Git" feature) which I hadn't
-explicitly tested.
-
-**Failure mode:** Workers Builds runs build and deploy as two separate
-steps:
-
-```
-Executing user build command: npm run build         ← next build (only)
-✓ Compiled successfully — produces .next/
-
-Executing user deploy command: npx wrangler deploy
-OpenNext project detected, calling `opennextjs-cloudflare deploy`
-ERROR Could not find compiled Open Next config
-```
-
-`wrangler@4.95+` auto-detects OpenNext projects (presence of
-`open-next.config.ts` or `wrangler.jsonc` main pointing to
-`.open-next/worker.js`) and reroutes `wrangler deploy` to
-`opennextjs-cloudflare deploy`, which requires `.open-next/` to
-already exist. But `next build` alone doesn't produce `.open-next/` —
-that's what `opennextjs-cloudflare build` does (it runs `next build`
-internally as step 1, then transforms the output as step 2).
-
-**Why this didn't surface in my testing:** I ran the full
-`opennextjs-cloudflare build` in sandbox. The GitHub Actions workflow
-in `.github/workflows/deploy-cloudflare.yml` also explicitly runs
-`npx opennextjs-cloudflare build` before deploy. Only Workers Builds
-defaults to the wrong command.
-
-**Code fix:**
-- `package.json` — added `"build:cloudflare": "opennextjs-cloudflare build"`
-  as a named script. Single source of truth for the right build command;
-  the user (or future-me) can refer to `npm run build:cloudflare` and not
-  have to remember the underlying CLI invocation.
-
-**Documentation fix:**
-- INSTALL_GUIDE A.7 rewritten with explicit two-path documentation —
-  Workers Builds vs GitHub Actions — and a warning not to run both
-  simultaneously.
-- A hotfix banner added at the top of INSTALL_GUIDE for anyone
-  upgrading from 0.11.33.
-
-**Manual op user must perform (one-time):**
-- Cloudflare dashboard → Workers & Pages → gather-songs → Settings →
-  Build → Build command: change `npm run build` to
-  `npx opennextjs-cloudflare build`.
-
-**Pitfalls to remember:**
-- Wrangler's OpenNext auto-detection makes the failure mode confusing:
-  the user explicitly configures `wrangler deploy` as the deploy
-  command, but a different command actually runs under the hood. The
-  error message correctly says "did you run the build command?" but
-  doesn't say WHICH build command. Future debugging tip: read
-  `wrangler.jsonc` for `main:` to see what file the deploy expects.
-- `next build` and `opennextjs-cloudflare build` are NOT
-  interchangeable — the latter is a superset. Don't conflate them in
-  documentation or in CI configs.
-
-### 0.11.33 — Netlify → Cloudflare Workers (OpenNext)
-
-**Trigger:** user wanted to move from Netlify to "Cloudflare Pages" and
-described a SPA-refresh-404 concern. That concern was a category error —
-Gather Songs is full SSR Next.js, not a SPA. The real concern was that
-Cloudflare doesn't run Next.js SSR out of the box.
-
-**Research outcome (May 2026):**
-- `@cloudflare/next-on-pages` (the Pages-targeted adapter) is now
-  **deprecated** on npm. Latest publish Sept 2025. Cloudflare's own
-  docs recommend the new path.
-- `@opennextjs/cloudflare` hit 1.0 GA in Feb 2026 and is officially
-  the preferred adapter. Builds for **Workers** (not Pages, though
-  the two products are merging as "Workers & Pages").
-- Edge runtime support for Next.js features is increasingly
-  constrained; Cloudflare's framework page now positions Workers +
-  Node.js runtime as the future.
-
-**Decision:** OpenNext + Workers. Forces the user to migrate their
-Cloudflare dashboard project from Pages to Workers (10-min UI task,
-re-entering the same env vars), but avoids building on a deprecated
-adapter and avoids touching the 19 server files we'd need
-`runtime = 'edge'` on with next-on-pages.
-
-**Code changes:**
-- Added `wrangler.jsonc`, `open-next.config.ts`,
-  `.github/workflows/deploy-cloudflare.yml`
-- Removed `netlify.toml`
-- `package.json`: removed `@netlify/plugin-nextjs`; added
-  `@opennextjs/cloudflare@^1.0.0` and `wrangler@^4.0.0`; added scripts
-  `preview`, `deploy`, `upload`, `cf-typegen`
-- `next.config.ts`: `images.unoptimized: true` (Workers don't run
-  Next's image service); `initOpenNextCloudflareForDev()` call so
-  `getCloudflareContext()` works in `next dev`
-- `.gitignore`: `.open-next/`, `.wrangler/`, `cloudflare-env.d.ts`
-- **Zero changes to `src/`.** OpenNext handles runtime translation.
-
-**Verified end-to-end:** `npx opennextjs-cloudflare build` produced
-a Worker bundle + 44 static assets without error. The Next.js build
-itself remained identical (17 routes, same sizes).
-
-**Manual ops the user must do (documented in INSTALL_GUIDE_v0.11.33):**
-1. Create a Workers project in Cloudflare dashboard (delete or ignore
-   the old Pages project)
-2. Set env vars on the new Workers project (same 3 keys)
-3. Add 4 GitHub repo secrets so the GitHub Actions workflow can deploy
-4. Push to `main` to trigger the first deploy
-
-**Pitfalls to remember next iteration:**
-- If someone adds `runtime = 'edge'` anywhere, the OpenNext build will
-  reject it. There's an audit grep in the release procedure.
-- Worker size limit: 3 MiB free / 10 MiB paid. Keep an eye on bundle
-  size as features grow.
-- Env vars must be set in BOTH places (GitHub for build, Cloudflare
-  dashboard for runtime). Updating only one looks fine at deploy time
-  and breaks at first request.
-
-### 0.11.32 — Map Regression + Full Notification System
-
-**Two problems addressed:**
-
-1. **Map regression: no markers, no city-search focus.** Introduced in
-   0.11.31 when clustering was added. Root cause discovered by reading
-   `node_modules/leaflet.markercluster/dist/leaflet.markercluster-src.js`:
-   the UMD wrapper passes ONLY `exports` to the factory, and inside the
-   factory `L` is a free variable that resolves to `window.L`. With
-   `import('leaflet')` we got the module but never published it as a
-   global — so the plugin threw `ReferenceError: L is not defined` on
-   its first executable line. Init aborted after tiles rendered. Refs
-   stayed null. Markers effect saw `mapReady=false` and never ran.
-   `handleLocationSelect` saw `mapInstanceRef.current=null` and bailed.
-   **Fix:** before importing markercluster, set
-   `;(window as any).L = ((Lmod as any).default ?? Lmod)`. The
-   `default ?? Lmod` unwrap is required separately because webpack's
-   ESM-from-CJS interop snapshots namespace properties at init time;
-   plugin-added properties like `markerClusterGroup` only show up on
-   `default`. Defense-in-depth: if `L.markerClusterGroup` is still not
-   a function for any reason, fall back to `L.layerGroup()` so markers
-   at least appear (degraded, but visible).
-
-2. **No notification UX for inbound messages.** Before 0.11.32 the user
-   had no way to tell that a message had arrived unless they happened
-   to be in the open inbox at the moment of the realtime event. The
-   schema already had a `notifications` table but nothing wrote to it.
-   **Built end-to-end:**
-   - `m007_message_notification_trigger.sql` — SECURITY DEFINER trigger
-     `create_message_notification()` writes a `new_message` notification
-     for every `messages` INSERT. Exception-guarded so notification
-     failure can't cascade into message failure. Uses `search_path`
-     per the m003 root-cause convention.
-   - `m008_notifications_realtime.sql` — adds `notifications` to
-     `supabase_realtime` and sets REPLICA IDENTITY FULL.
-   - `src/c/lay/Navbar.tsx` — numeric badges next to "Messages" and
-     "Personal Area" in the user dropdown; cyan dot on the avatar button;
-     dot on the mobile hamburger icon; realtime INSERT subscription on
-     both `messages` (filter `recipient_id=eq.<uid>`) and
-     `notifications` (filter `user_id=eq.<uid>`); optimistic reset to 0
-     when user navigates to `/inbox` or `/dash`.
-   - `src/app/layout.tsx` — fetches both `count: 'exact'` totals in
-     parallel with the profile and passes them as Navbar props.
-   - `src/c/msg/DashboardClient.tsx` — new client island for the
-     notifications panel. Mark-all-as-read + per-item mark-and-navigate
-     + realtime INSERT subscription. Icon and accent per `type`;
-     `targetHref()` decides the destination per notification type.
-   - `src/app/dash/page.tsx` — rewritten to surface both panels plus
-     a new "Unread Messages" priority stat in the top grid; also adds
-     a "Recent Messages" server-rendered panel that shows last 8
-     in/out messages with direction arrows, each linking to
-     `/inbox?to=<other-user-id>`.
-
-**Files added:**
-- `db/m007_message_notification_trigger.sql`
-- `db/m008_notifications_realtime.sql`
-- `src/c/msg/DashboardClient.tsx`
-
-**Files updated:**
-- `src/c/map/CreatorMap.tsx` (window.L + default-unwrap + fallback)
-- `src/c/lay/Navbar.tsx` (badges + realtime + optimistic reset)
-- `src/app/layout.tsx` (unread counts)
-- `src/app/dash/page.tsx` (panels + stat)
-- `package.json` (0.11.32)
-
-**Manual step required:** Run `m007` AND `m008` in Supabase → SQL Editor.
-m007 makes counts correct on navigation; m008 makes the badge live.
-
-### 0.11.31 — Messaging End-to-End + Guest Context + Map Clustering
-
-**Three problems fixed at once:**
-
-1. **"Send Message" from the map and partner-search was a dead-end for
-   authenticated users.** The popup linked to `/inbox?to=<id>` since
-   day one, but neither the inbox page nor `MessagesClient` read the
-   `to` parameter. The deep-link landed on "no conversations" with no
-   compose UI. Root-cause class: a cross-page deep link is only useful
-   if the destination both parses the param AND renders a usable
-   "exists-but-empty" state. Fixed by reading `?to=` in
-   `src/app/inbox/page.tsx` (UUID *or* username), passing
-   `initialRecipient` to `MessagesClient`, and rendering a "draft
-   conversation" placeholder in the sidebar plus a friendly empty
-   thread that's ready to type into.
-
-2. **Guests clicking "Contact" saw no Hebrew explanation.** The link
-   already carried `reason=contact`, but `AuthModalTrigger` only used
-   `reason` when there was also an `error=` code from the OAuth
-   callback. Fixed with a separate `mapAuthReason()` table and an
-   `initialInfo` prop on `AuthModal` that renders in cyan (informational)
-   distinct from the red `initialError`. The trigger was also moved
-   from the home page to the root layout (for unauthenticated visitors)
-   so `?auth=login&reason=…` works from every route.
-
-3. **Map symbology depended on color only and dense areas
-   overlapped.** All markers were the same circle; only the gradient
-   changed per category. Fixed by introducing distinct **shapes**
-   (circle / hexagon / squircle / diamond / pentagon) on top of color,
-   plus inline SVG icons per category, AND by adding
-   `leaflet.markercluster` so dense Tel Aviv / Jerusalem areas
-   collapse into a single counting badge that splits on zoom.
-
-**Realtime added:** `MessagesClient` subscribes to `INSERT` events on
-`public.messages` filtered by `recipient_id`. Outgoing messages are
-appended locally after `insert().select()`. Mark-as-read fires when a
-thread is opened with unread incoming messages. Subscription only
-works when `messages` is a member of `supabase_realtime` —
-**`db/m006_messages_realtime.sql` is a mandatory manual step**.
-
-**Files added:**
-- `db/m006_messages_realtime.sql` — adds `public.messages` to the
-  realtime publication + REPLICA IDENTITY FULL. Idempotent.
-
-**Files rewritten:**
-- `src/c/msg/MessagesClient.tsx` (initialRecipient, draft conversations,
-  realtime, mark-as-read, unread badges, mobile 2-pane layout, send
-  error UI).
-- `src/c/map/CreatorMap.tsx` (markercluster integration + shape-per-
-  category constants).
-
-**Files updated:**
-- `src/app/layout.tsx` (markercluster CSS + global AuthModalTrigger).
-- `src/app/page.tsx` (removed duplicate trigger — now global in layout).
-- `src/app/inbox/page.tsx` (reads `?to=…` + redirect with
-  `reason=contact&to=…` when guest).
-- `src/app/net/page.tsx` (guest link → `?auth=login&reason=contact&to=…`).
-- `src/c/auth/AuthModal.tsx` (+initialInfo prop, cyan info banner).
-- `src/c/auth/AuthModalTrigger.tsx` (+mapAuthReason for non-error gates).
-- `package.json` (+leaflet.markercluster + types, version bump).
-
-**Manual step required:** Run `db/m006_messages_realtime.sql` once in
-Supabase → SQL Editor. Without it, sending works but incoming messages
-won't appear live (still appear on refresh).
-
-### 0.11.27 — Guest UX + Audio Access for Anon
-
-**Three problems fixed at once:**
-
-1. **Anon users couldn't listen to uploaded audio files** — only YouTube/Spotify embeds worked. Root cause: the `song-files` storage bucket required `auth.uid() IS NOT NULL` for SELECT, so `createSignedUrl()` failed for anon. Fixed by replacing the policy with one that allows SELECT when the file is attached to a public song (see migration `m002`).
-
-2. **No tooltips/banners explaining why actions were blocked.** Users had no way to know that registering would unlock them. Fixed by creating `GuestPrompt` component, used everywhere a block exists (rating, saving, suggestions, downloads, messaging from map).
-
-3. **`useState(() => …)` in `SetLocationModal.tsx`** — should have been `useEffect`. Fixed alongside a `useCallback` wrap and state reset on close.
-
-**Files added:**
-- `src/c/ui/GuestPrompt.tsx` (the cross-feature primitive)
-- `src/c/sng/SongRatingControl.tsx` (interactive rating with guest variant)
-- `src/c/sng/SongDownloadButton.tsx` (download button + guest banner)
-- `db/m002_public_song_files_select.sql` (idempotent migration)
-
-**Manual step required:** Run `db/m002_public_song_files_select.sql` in Supabase SQL Editor. Without this, the build passes but anon users still can't listen to uploaded songs.
-
-### 0.11.26 — Supabase `.update()` Type Error in SetLocationModal
-
-`@supabase/supabase-js@2.49+` has a type-inference issue. When `createBrowserClient<Database>()` is used with a custom `Database` type, the inferred payload type for `.update()`/`.insert()`/`.upsert()` collapses to `never` in some cases. The project's established workaround is `as never` cast — used on 12 of 13 write calls. `SetLocationModal.tsx` was the only file missing it.
-
-**Fix:** Added `as never` cast to match project convention. All 13 write calls are now consistent.
-
-### 0.11.25 — useRef Build Error
-
-`@types/react@19` removed the zero-argument overload of `useRef`. Any `useRef<T>()` call where `T` does not include `undefined` is now a type error.
-
-**Fix:** changed `useRef<NodeJS.Timeout>()` to `useRef<NodeJS.Timeout | null>(null)` in `src/c/map/MapSearch.tsx`. All other `useRef` calls in the codebase already pass `null` and are unaffected.
-
----
-

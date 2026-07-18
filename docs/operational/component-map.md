@@ -1,0 +1,24 @@
+# Component Naming & Locations
+
+> **Extracted from `.ai-context.md` during v0.11.82 docs reorg.** Maps folder abbreviations (`c/sng`, `c/lay`, etc.) to their real content. The abbreviations stay per the Quality Bar rule — do not rename them without a coordinated initiative.
+
+---
+
+The `src/c/` directory uses 3-letter folder shortcuts (intentional brevity):
+
+| Folder | Purpose |
+|---|---|
+| `src/c/auth/` | Login, register, OAuth flow |
+| `src/c/lay/` | Layout shell (Navbar, Footer) |
+| `src/c/map/` | Map page (Leaflet) — CreatorMap (orchestration shell after v0.11.79), MapFilters, MapSearch, SetLocationModal, AddToTeamMenu, MapPageClient, TeamCard. **v0.11.79 file-splitting refactor** added six siblings: **`markerStyles.ts`** (pure helpers — `categoryOf`, `escapeHtml`, `safeUrlForCss`, `buildMarkerHtml`, `buildSelfMarkerHtml`, `buildClusterHtml`, `buildPopupHtml`, `PopupLabels` type, `SELF_MARKER_ICON`, all CATEGORY_* constant maps; unit-testable from `src/test/marker-styles.test.ts`); **`useLeafletMap.ts`** (Leaflet init + markercluster plugin + click/mousemove handlers + cleanup); **`useCreatorMarkers.ts`** (marker rebuild effect + `focusCreator()` imperative + the v0.11.42 fitBounds budget); **`useDistanceFilter.ts`** (distance state + pick-mode flag + overlay effect drawing the radius circle and crosshair); **`CreatorMapLegend.tsx`** (bottom-right legend); **`CreatorList.tsx`** (right-side scrollable creator list + per-row team button) |
+| `src/c/msg/` | Messages / Inbox |
+| `src/c/net/` | Partner/network discovery page filters |
+| `src/c/pro/` | Profile edit forms, creator reviews |
+| `src/c/sng/` | Song-related UI — Cards, Forms, Player, Rating, Download, Suggestions, **ProductionChecklist** (0.11.43), **ListeningMode** (0.11.46; **v0.11.65 added a read-along lyrics panel** — toggle button between Shuffle and Expand, panel renders above the compact strip when toggled, uses `SongLyricsView` with `scrollable={true}` + `key={currentSong.id}` for clean per-song scroll reset, `role="status"` empty-state for tracks without lyrics; **v0.11.79 file-splitting refactor** decomposed the 1,381-line component into a 847-line orchestration shell + three siblings: **`useListeningPool.ts`** (lazy-fetch hook for saves/creators/recommended pools, seeds current from initialSongs, owns poolBySource/loadingSource/sourceError), **`useResolvedSource.ts`** (URL signing hook with the v0.11.78 resolving-leak fix preserved verbatim), **`ListeningModePanel.tsx`** (the expanded panel: source picker with GuestPrompt, source-error banner, desktop volume slider, filters toggle, genre/readiness chips, queue info / empty / loading row)), **SongLyricsView** (0.11.65 — NEW; shared/sync presentational component, no hooks, no `'use client'`, no async; takes pre-translated labels as plain string props so it can render in both server AND client trees; optional `scrollable` and `idPrefix` props), **SongLyrics** (0.11.62 — accessible region wrapper for `songs.lyrics`; renders `<section id="song-lyrics" aria-labelledby="…">` + `<pre dir="auto">` + per-stanza `<span role="group">` so AT users get region/landmark navigation AND stanza-level navigation; **v0.11.63 added `lang` + `variant='prominent'`**; **v0.11.64 added per-stanza ARIA grouping**; **v0.11.65 became a thin async server wrapper around `SongLyricsView` — public API unchanged but rendering body lives in the shared view so client-tree callers like ListeningMode can use it directly**) |
+| `src/c/seo/` | **SEO presentational components** (v0.11.71 — NEW folder) — `JsonLd.tsx` (server-rendered `<script type="application/ld+json">` with `<` safety escape; takes `data: Record<string, unknown>`). Sibling to `src/app/robots.ts` and `src/app/sitemap.ts` (File Conventions, stay under app/) and `src/lib/seo.ts` (helper functions that return plain values). Future SEO presentational components (BreadcrumbList JSON-LD, structured `<MetaImage>` helpers, etc.) go here. |
+| `src/c/ui/` | **Cross-feature primitives** — GuestPrompt, StarRating, LoadingSpinner, HelpTooltip, **DirectionalIcon** (v0.11.57 — direction-aware arrow / chevron picker, see convention #10), **LLink** (v0.11.75 — locale-aware drop-in `<Link>` wrapper; reads locale from `useTranslation()` and applies `localePath(href, locale)` before forwarding to next/link; skip cases for external URLs, anchor links, mailto/tel; see convention #20) |
+| `src/c/wrt/` | **Songwriting page client** (v0.11.59) — `SongwritingClient.tsx`. Created when `/write` was split from a `'use client'` page into a server-component wrapper + client child so the page could export `generateMetadata`. See convention #14. |
+
+The `src/lib/sb/` directory holds Supabase clients: `client.ts` (browser) and `server.ts` (server components / route handlers).
+
+The `src/t/database.ts` is the single source of truth for DB types. Update it when the schema changes; don't sprinkle types elsewhere.

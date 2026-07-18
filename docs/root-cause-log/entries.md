@@ -1,0 +1,782 @@
+# Root-Cause Log — full case studies
+
+> Every documented bug in the project, in reverse chronological order (newest at top). Each entry gives the reproducer, the fix, the lesson, and a searchable H2 heading (`## §0.11.NN-X`) so you can `grep` for a specific incident tag from any editor.
+
+> _Extracted from `.ai-context.md` during v0.11.82 docs reorg. The [INDEX.md](./INDEX.md) sibling file gives one-line summaries only — use that first if you're not sure which entry you need._
+
+> **Note**: pre-0.11.60 historical hotfixes (0.11.18, 0.11.25, 0.11.26, 0.11.32, 0.11.34) live in [../changelog/archived/historical-hotfixes.md](../changelog/archived/historical-hotfixes.md) per Convention #22.
+
+---
+
+
+## §0.11.78-A — Listening Mode play/pause stuck-spinner bug had two state-leak paths AND a brittle UI that amplified them.
+
+  User report (v0.11.77 in production, on `/songs`): clicking PLAY in Listening Mode turned the button into a spinner instead of becoming Pause; the song kept playing audibly but there was no way to stop it short of closing the entire player. The investigation found three related issues that compounded into the user-visible failure.
+  
+  **Leak 1 — the resolving flag in `ListeningMode.tsx`'s URL-signing effect.** The effect used the standard `let cancelled = false; ...; return () => { cancelled = true }` shape, with the async signing IIFE checking `if (cancelled) return` after the `createSignedUrl` await. The leak: `setResolving(false)` was ONLY called inside the success/error branches that ran AFTER the cancellation check. Every OTHER exit path left the flag at whatever value it had:
+  
+  - `if (!currentSong) { setResolvedSource(null); return }` — leak if previous track had set resolving=true.
+  - `if (!initial) { setResolvedSource(null); setCurrentIndex(...); return }` — same.
+  - `if (initial.driver !== 'native' || initial.directAudioUrl) { setResolvedSource(initial); return }` — same.
+  - `if (!initial.audioFilePath) { setResolvedSource(null); setCurrentIndex(...); return }` — same.
+  - `if (cancelled) return` inside the IIFE — same.
+  
+  The reproducer: start on a native track (signing-pending → `resolving=true`), then rapidly advance to a non-native track BEFORE signing completes. Cleanup fires (`cancelled=true`), new effect body takes the non-native branch (`setResolvedSource(initial); return`) which never touches setResolving, old IIFE's signing eventually resolves and hits the `if (cancelled) return` early-exit WITHOUT clearing → `resolving` stuck true forever.
+  
+  Fix: `setResolving(false)` added to every early-return path (cheap, idempotent) AND to the `cancelled` branch inside the IIFE. Even if the new effect body sets resolving=true again right after, the explicit reset prevents a state where the new branch doesn't touch resolving and inherits the old value.
+  
+  **Leak 2 — `useMediaController`'s driver-error handlers didn't reset `isLoading`.** The YouTube `onError` handler (codes 2/5/100/101/150 — invalid id, html5 error, video not found, embedding disabled) called `onErrorRef.current(...)` + `onEndedRef.current()` but did NOT call `setIsLoading(false)`. If the YouTube IFrame Player fires `onError` BEFORE `onReady` (which happens when the video is unavailable for embedding, or when the videoId is malformed), `isLoading` was stuck at the `true` set when the source effect kicked off the YT load. Same shape on Spotify's `'error'` event listener.
+  
+  Fix: both handlers now call `setIsLoading(false)` defensively. The existing `if (epochRef.current !== myEpoch) return` guard is preserved BEFORE the setIsLoading so stale-epoch errors from a previous track don't reset the new track's loading state.
+  
+  **Brittleness — the play button's display logic.** The pre-fix JSX was:
+  
+  ```jsx
+  disabled={!hasPlayableNow || resolving || isLoading}
+  // ...
+  {(resolving || isLoading) ? <Loader2 ... /> : isPlaying ? <Pause ... /> : <Play ... />}
+  ```
+  
+  This produces the user-reported lockout from EITHER of the two leaks above: a stuck `resolving=true` OR a stuck `isLoading=true` means the button shows a spinner AND is disabled. The user hears audio but can't stop it.
+  
+  The robust contract is **isPlaying-first**: if the song is audibly playing, the button ALWAYS shows the Pause icon AND is enabled, regardless of any loading-flag state. The user's mental model is "I hear audio → press button → audio stops"; the button must honour that even if upstream state has a leak we haven't yet found.
+  
+  Fix: extracted the icon + disabled derivation into a pure helper `src/lib/media/playerButtonState.ts::derivePlayButtonState({isPlaying, resolving, isLoading, hasPlayableNow})`. The helper returns `{icon: 'play'|'pause'|'loader', disabled: boolean}` with `isPlaying` short-circuiting to `{icon: 'pause', disabled: !hasPlayableNow}` before the loading flags are even consulted. Pinned by 10 unit tests in `src/test/player-button-state.test.ts`, four of which are explicit regression cases for the bug (playing-with-resolving-leaked-true, playing-with-isLoading-leaked-true, etc.).
+  
+  **The signal to look for in future code review**: state flags whose lifecycle is "set true at the start of an async path, cleared in the success/error branch" need a complete enumeration of EVERY exit path from the effect, not just the happy-path branches. The cleanup function's `cancelled = true` is a SIGNAL to the async fn, not a state reset — if the async fn returns early on that signal, it must still reset whatever state it set. Equivalent to a missing `finally`. The defensive pattern is "set the loading state false at the top of every non-loading branch" rather than relying on the IIFE's branches alone to clear it.
+  
+  **The UI lesson**: when a UI element's behaviour depends on multiple state flags, ask "what's the user's escape hatch if any of these flags get stuck?" If the answer is "close the entire feature and start over", the disabled/icon logic needs an unconditional override for the dominant state (here `isPlaying`). State leaks happen; UI shouldn't trap the user when they do.
+
+
+## §0.11.77-A — Server Action + `router.push` inside React 19's `startTransition(asyncFn)` is unreliable on Cloudflare Workers via OpenNext for cross-locale navigation.
+
+  v0.11.72 introduced the URL-prefix locale routing (Hebrew un-prefixed, English at `/en/`). The `setLocale` function in `src/i18n/I18nProvider.tsx` was wired to:
+  
+  ```javascript
+  startTransition(async () => {
+    await setLocaleAction(next)   // Server Action: cookies().set + revalidatePath
+    router.push(url)              // navigate to /en or /
+  })
+  ```
+  
+  This pattern is correct on paper for React 19 (async actions are first-class inside `startTransition`). It worked in development against `next start` on a local machine. But a user reported that the EN button on the deployed Cloudflare site "did nothing" — clicking it left the URL untouched, the page in Hebrew, and the button permanently disabled.
+  
+  The mechanics of the failure: `router.push(url)` doesn't return a promise, but it triggers internal state updates in Next.js's client router. React 19's `startTransition` keeps `isPending` (here `isChangingLocale`) `true` while those updates propagate. If the navigation never actually completes — because the destination's RSC payload fetch hangs, fails silently, or returns content the client router can't apply — the transition stays pending forever. The button is `disabled={isChangingLocale}`, so subsequent clicks are ignored.
+  
+  Why specifically Cloudflare Workers + OpenNext: the interaction between Next.js 15's middleware-rewrite, the Server Action's `revalidatePath('/', 'layout')`, and the subsequent `router.push` to a DIFFERENT URL has a window where the client router's cache invalidation, the RSC payload fetch, and the URL-bar update can desynchronise. Other environments (Vercel) tolerate the timing race; OpenNext's Workers runtime exposes it. Repro requires the deployed environment — it can't be reliably triggered in `next start` locally.
+  
+  **The fix** (v0.11.77) — bypass every layer that was implicated:
+  
+  1. Write the locale cookie via `document.cookie` directly. The cookie is `HttpOnly:false` by design (see `src/i18n/config.ts:LOCALE_COOKIE_NAME` block comment), so client-side writes are supported.
+  2. Use `window.location.assign(url)` for the navigation, not `router.push`. Full page reload. The middleware on the next request handles everything correctly — sets the cookie via response header (redundant with step 1 but safe), sets the `x-gather-locale` header, rewrites internally.
+  3. Replace `useTransition` with plain `useState` for the loading state. The full reload unmounts the React tree so we never need to set the state back to `false` ourselves.
+  
+  **Trade-off accepted**: a full page reload (~100-300ms) replaces the RSC swap. For a deliberate, rare action like language switching, this is acceptable in exchange for guaranteed-to-work reliability. The silent-no-op of the previous implementation was a much worse UX.
+  
+  **The signal to look for**: any time a Server Action is followed by `router.push()` to a DIFFERENT URL inside the same `startTransition`, ask whether a full page navigation would also work. If yes, prefer it — the RSC swap is an optimisation, not a guarantee. Especially relevant for navigation that crosses middleware-rewrite boundaries.
+  
+  **What this does NOT impair**: in-page interactions that don't cross URLs (form submissions, optimistic updates, etc.) are still fine with the Server Action + transition pattern. The bug surfaces specifically when the transition's net effect is "navigate to a new URL".
+
+
+## §0.11.74-B — `.rpc()` calls under `supabase-js` typed clients inherit the same TS2345-narrowing issue as `.update/.insert/.upsert`
+
+documented in Convention #18. The signature in `postgrest-js@2.106+` is `rpc<FnName, Args extends Schema['Functions'][FnName]['Args'] = never, ...>`. When the typed Database includes a `Functions` block, the Args type SHOULD be inferred from `Functions[FnName]['Args']` — but in practice the inference doesn't always propagate, and Args defaults to `never`. Passing an object literal then fails with `TS2345: Argument of type '{...}' is not assignable to parameter of type 'undefined'`.
+  
+  Same family as the `as never` cast required on writes; convention #18 is hereby extended to cover `.rpc()` payloads too. Every `.rpc('functionName', { ... } as never)` carries the cast. Long-term, when `@supabase/supabase-js` resolves the upstream type-inference issue (or we explicitly type via `Database['public']['Functions']['<fn>']['Args']`), we can remove the casts in a coordinated refactor. Don't remove them piecemeal — the build passes without them on some files and fails on others (same trap as Convention #18 spells out).
+
+
+## §0.11.74-A — RLS `USING (true)` is unsafe on tables with mixed-sensitivity columns.
+
+  The original `profiles_select_public USING (true)` policy was correct for a public-profile table — but `profiles` ALSO carried `phone`, `map_lat`, `map_lng`, `email_public`, `phone_public`, `map_location_label`. RLS in PostgreSQL is ROW-LEVEL, not column-level: a single SELECT policy is binary across the whole row. Any anon caller could `select phone from profiles` and bypass the privacy toggles the user had set.
+  
+  The application's `/map` page did the right thing functionally (WHERE `show_on_map = true`), but that filter is **applied at the application layer, not the DB**. A direct PostgREST query without the WHERE clause returns the same data. Application-side privacy filters are NOT a substitute for DB-level enforcement.
+  
+  **The lesson**: never use `USING (true)` SELECT policies on tables that hold any privacy-sensitive column, no matter how innocent the rest of the row looks. Two architectural patterns that solve this:
+  
+  1. **Split the sensitive columns into their own table** with owner-only RLS (`USING (auth.uid() = id)`) and a 1:1 FK back to the parent. Public reads of the parent stay safe because the parent no longer has sensitive columns. This is what v0.11.74 does — `profile_private` mirrors `profiles.id` and holds the six privacy-sensitive columns. For places where anon needs conditional access to the private data (the public map), expose a SECURITY-DEFINER-equivalent view with a WHERE that enforces the opt-in flag.
+  
+  2. **Column-level GRANTs** (PostgreSQL feature) — `REVOKE SELECT ON profiles FROM anon;` then `GRANT SELECT (id, username, ...) ON profiles TO anon;`. Less invasive than splitting tables, but requires owner-self reads to use a separate path (RPC or VIEW with SECURITY DEFINER) because column GRANTs are role-based, not row-aware.
+  
+  v0.11.74 chose pattern (1) — Option A in the analysis — because it also keeps PostgREST FK embeds (`profiles:owner_id (id, username, avatar_url)`) working without refactoring the ~12 call sites that depend on them. Pattern (2) would have required either renaming joins to point at a view (PostgREST doesn't infer FK relationships through views) or a column-level grant scheme that's harder to audit.
+  
+  **The signal to look for**: in any future code review, a `USING (true)` (or any non-restrictive USING) SELECT policy on a table is a red flag — open `\d+ <table>` and check every column for sensitivity. If even one column should be private, the policy must be restricted OR the column must move OR a column-level GRANT must constrain anon.
+
+
+## §0.11.73-B — `next/og`'s `FontOptions.data` type is narrowed to
+
+- **§0.11.73-B — `next/og`'s `FontOptions.data` type is narrowed to
+  `ArrayBuffer | Buffer`, NOT `Uint8Array`.** At runtime, Satori
+  accepts all three; at compile time, only the first two satisfy the
+  type. Returning `Uint8Array` from a font-loader helper compiles
+  fine in isolation but fails at the call site
+  (`fonts: [{ data: getHeeboFontData(400), ... }]`) with TS2322. The
+  fix is to convert inside the helper via `new Uint8Array(...).buffer`
+  — but ONLY if the underlying buffer has no offset and no other
+  views (which it does when freshly allocated). For pooled buffers,
+  use `.slice(byteOffset, byteOffset + byteLength)` to return a
+  clean copy. `Buffer` is intentionally avoided because it's
+  Node-only — `ArrayBuffer` is the runtime-universal choice that
+  also satisfies the type.
+
+
+## §0.11.73-A — Next.js `opengraph-image.tsx` File Convention is
+
+- **§0.11.73-A — Next.js `opengraph-image.tsx` File Convention is
+  silently OVERRIDDEN if the route's `generateMetadata` also sets
+  `openGraph.images`.** Next.js docs describe both surfaces as if they
+  compose, but they don't: `openGraph` is REPLACED across sources (the
+  same root-cause as §0.11.69-A documented for layout-vs-page
+  composition). When v0.11.69 wired `openGraph.images: [song.cover_url]`
+  on `/songs/[id]`, the cover URL became the canonical OG image even
+  though we had also dropped an `opengraph-image.tsx` sibling. The
+  rendered `<head>` showed the cover URL; the File Convention's
+  generated `/songs/[id]/opengraph-image` route was BUILT and reachable
+  but never advertised. Same trap for `twitter.images` and
+  `twitter-image.tsx`.
+  
+  **Fix in v0.11.73**: new `useFileConventionImage?: boolean` flag on
+  `buildPageMetadata`. When set, the helper does NOT emit
+  `openGraph.images` or `twitter.images` — leaving the metadata
+  silent on the image surface so Next.js's File Convention layer
+  injects the auto-resolved `/route/opengraph-image` URL at render
+  time. Implementation uses conditional spread:
+  `...(useFileConventionImage ? {} : { images: [resolvedImageUrl] })`
+  rather than setting `images: undefined`, because some Next.js
+  metadata-renderer versions treat `undefined` differently from "key
+  absent" (the former replaces; the latter inherits).
+  
+  **If you ever wire a NEW route to a File Convention image**:
+  1. Drop the `opengraph-image.tsx` (or `.png` / `.jpg`) into the
+     route folder.
+  2. In the route's `generateMetadata`, pass
+     `useFileConventionImage: true` to `buildPageMetadata`. Do NOT
+     pass `imageUrl` — it would be ignored anyway.
+  3. Verify with `curl -s https://gather-songs.com/<route> | grep og:image`
+     — the rendered tag should reference `/<route>/opengraph-image`,
+     not a user-content URL.
+  4. The PRIVACY GATE moves into the File Convention itself. The
+     `opengraph-image.tsx` is a public read endpoint regardless of
+     the page's 404 / auth behaviour, so any "this row shouldn't be
+     visible" logic must be duplicated there. See
+     `src/app/songs/[id]/opengraph-image.tsx` for the canonical
+     three-layer gate (missing row / `is_public=false` / missing
+     title → brand default).
+
+
+## §0.11.72-A — Next.js App Router does NOT support `i18n` config in
+
+- **§0.11.72-A — Next.js App Router does NOT support `i18n` config in
+  `next.config.js`, and the documented "subdirectory localization"
+  pattern is `app/[locale]/...`.** The Pages Router had a built-in
+  `i18n` config; the App Router (Next.js 13+) does NOT. The Next.js
+  i18n routing docs recommend either subdomains (`en.example.com`)
+  or path-prefix segments (`app/[locale]/...`). For a project that
+  was built without `[locale]` segments from the start, retrofitting
+  the segment-based approach means moving every page file under
+  `[locale]` plus updating every internal `<Link href="...">` —
+  ~70-100 files for gather-songs at the v0.11.71 state.
+  
+  **The middleware-rewrite alternative** taken in v0.11.72 is NOT
+  documented as an official Next.js i18n pattern, but it works
+  correctly because (a) middleware runs BEFORE the router resolves
+  the page file to render, so `NextResponse.rewrite` can transparently
+  map `/en/about` → `/about` without the router noticing the prefix,
+  (b) the address bar shows the user-visible URL (rewrite, unlike
+  redirect, doesn't change the URL the browser displays), (c) custom
+  response headers (`x-gather-locale`, `x-gather-pathname`) let server
+  components know about the user-visible URL for canonical+hreflang
+  composition. The result is functionally equivalent to `app/[locale]`
+  routing from Google's perspective, while leaving the existing file
+  tree unchanged.
+  
+  **Caveats to remember if anyone touches the middleware in the future**:
+  
+  1. `request.nextUrl.clone()` is the ONLY safe way to build a rewrite
+     target — it preserves the request's origin and prevents anyone
+     from trying to rewrite to an external URL. Never accept the
+     rewrite target from user input.
+  
+  2. The `x-gather-locale` / `x-gather-pathname` headers MUST be set
+     on the response via `response.headers.set(...)`, NOT read from
+     `request.headers.get(...)`. A user request could include
+     `x-gather-locale: en` as a fake header; if middleware ever READ
+     that value and trusted it, locale spoofing would be trivial.
+     The pattern is: middleware always WRITES these headers, page
+     components always READ them — never the other way.
+  
+  3. Supabase auth refresh logic must run BEFORE the rewrite. The
+     order is: build the initial `supabaseResponse`, call
+     `supabase.auth.getUser()` to refresh tokens, THEN decide whether
+     to rewrite. If we rewrote first, the auth-cookie population on
+     `supabaseResponse` would be discarded.
+  
+  4. When rewriting, the auth cookies (already on `supabaseResponse`)
+     must be COPIED onto the rewrite response. The cookie iterator
+     pattern at the end of the rewrite branch handles this; if it
+     gets refactored, verify with `curl -I -b "sb-access-token=…"
+     http://.../en/dash` that the auth survives.
+  
+  5. The matcher excludes `_next/static`, `_next/image`, favicon, and
+     image asset extensions. If you add a new static-asset path that
+     should be served identically in both locales (e.g. an
+     `/api/<x>` route returning JSON regardless of locale), add it
+     to the matcher exclusions OR add it to `LOCALE_INELIGIBLE_PATHS`
+     inside the middleware.
+
+
+## §0.11.69-A — Next.js does NOT deep-merge `openGraph` / `twitter` /
+
+- **§0.11.69-A — Next.js does NOT deep-merge `openGraph` / `twitter` /
+  `alternates` across layouts and pages.** Per the Next.js metadata
+  docs: "Some keys are shallow-merged (`title`, `description`,
+  `robots`), while others are REPLACED (`openGraph`, `twitter`,
+  `alternates`)." So a root layout that sets, say,
+  `openGraph: { siteName, locale, alternateLocale, images: [...] }`
+  and a child page that sets
+  `openGraph: { title, description, type, url }` does NOT compose into
+  `{ siteName, locale, alternateLocale, images, title, description, type, url }`
+  — the child's object REPLACES the parent's. The child page renders
+  no `og:site_name`, no `og:locale`, no `og:image`, etc. Same for
+  `twitter` (child rendered without `twitter:card`, `twitter:image`)
+  and `alternates` (child rendered without `alternates.canonical`
+  unless explicitly set).
+  
+  **Caught in v0.11.69 by live HTTP probing**: ran `curl http://…/about`
+  and grep'd for `og:`/`twitter:`/`<link rel="canonical">`. The child
+  page had `og:title`/`og:description`/`og:type`/`og:url` but missing
+  `og:site_name`/`og:locale`/`og:image*` despite all four being set in
+  the root layout. Build was clean, tsc was clean, the bug was invisible
+  to static analysis.
+  
+  **Fix**: every child page emits the FULL `openGraph` and `twitter`
+  blocks, including the "default" fields that conceptually live in the
+  root layout. The shared `buildPageMetadata()` helper in
+  `src/lib/seo.ts` centralises this — every call site passes
+  `{ title, description, brand, canonical, locale, ... }` and the
+  helper re-emits the full `og:` / `twitter:` set. The root layout's
+  `openGraph` / `twitter` blocks still serve a purpose: they're the
+  metadata Next.js falls back to if a route doesn't export its own
+  `generateMetadata` (extremely unlikely in this app since every route
+  exports one).
+  
+  **General rule for Next.js metadata**: assume nothing about merging.
+  Verify with `curl` against `next start` — static analysis cannot catch
+  the empty `<meta>` set on rendered pages. If you ever add a new
+  `og:` or `twitter:` field as a "default" in the root layout, the
+  helper in `src/lib/seo.ts` MUST also emit it for every child page or
+  it will silently be missing on every route.
+
+
+## §0.11.67-A — `returnTo` query parameter is an open-redirect attack
+
+- **§0.11.67-A — `returnTo` query parameter is an open-redirect attack
+  vector if not sanitized.** A guarded server component that captures
+  the current path into a `returnTo=…` query for post-login navigation
+  must validate that the path is internal — i.e. starts with `'/'` AND
+  does NOT start with `'//'`. The protocol-relative `//evil.example.com`
+  is the subtle case: `URL` and most router implementations treat it as
+  EXTERNAL (the leading `//` skips the scheme and treats the next token
+  as a host), but a naive `path.startsWith('/')` check passes it. Without
+  the second check, an attacker can craft a phishing link that survives
+  a successful sign-in — the user lands on the attacker's site after
+  authenticating, often with browser-autofill happy to populate the
+  fresh credentials. v0.11.67's three-layer defence pattern: (1) the URL
+  builder (`buildAuthRedirectUrl` in `src/lib/constants.ts`) substitutes
+  `'/'` if the path doesn't start with `/`; (2) the query-string reader
+  (`sanitizeReturnTo` in `AuthModalTrigger`) rejects both non-`/` AND
+  `//`-prefixed values; (3) the navigator (`navigateAfterLogin` inside
+  `AuthModal`) re-runs both checks before calling `router.push`. Any
+  one layer slipping is caught by the others. **General rule**: every
+  value that becomes part of a URL the app navigates to must be
+  validated at every layer it crosses. For internal-only navigation
+  values, the rule is "starts with `/` AND does not start with `//`".
+  For values that may be external (e.g. a user-submitted profile URL),
+  use a real `URL` parse + allow-list of permitted hosts. Never trust
+  a query parameter to be safe just because the previous layer in the
+  call chain "should have" validated it.
+
+
+## §0.11.59-A — Next.js `metadata.title.template` does NOT apply to the
+
+- **§0.11.59-A — Next.js `metadata.title.template` does NOT apply to the
+  same route segment that defined it.** A subtle, easy-to-miss reading of
+  the Next.js docs. The pattern is: define `title.template = '%s | Brand'`
+  in `app/layout.tsx`, then in every child page export
+  `metadata: { title: 'Page Name' }`. Next.js composes the final string as
+  `'Page Name | Brand'`. The catch is that `app/layout.tsx` and
+  `app/page.tsx` BOTH live in the root route segment — `app/page.tsx` is
+  the layout's same-segment sibling, NOT a child. So the template silently
+  no-ops on the home page. The build is clean, type-check is clean, all
+  child routes work — only the home page renders `<title>Page Name</title>`
+  without the brand suffix. Caught in v0.11.59 by HTTP-probing the rendered
+  HTML; would not have been caught by static analysis or by the (now
+  habitual) `next build` static-page generation check. **Fix:** use
+  `title.absolute` on `src/app/page.tsx` (and on any future root-segment
+  file like an `error.tsx` if we ever add one). The Next.js docs phrase
+  this as "title.template only applies to child route segments NOT the
+  segment in which it's defined" — read carefully. The home page is a
+  one-off; every other page in the app is in a child segment and gets the
+  template normally. See also: convention #14.
+
+- **`fs.readFileSync(process.cwd() + '/...')` does NOT work for source-tree
+  asset files on Cloudflare Workers via OpenNext, even with `nodejs_compat`
+  enabled.** OpenNext bundles imported JS modules and explicit static-asset
+  directives, but `fs.readFileSync` calls against runtime-computed paths
+  resolve against the Worker's actual filesystem (which is essentially
+  empty — `process.cwd()` is `/`). The call throws ENOENT, and if the
+  caller has a defensive `try/catch` the failure is silent. v0.11.54's
+  i18n loader did exactly this; the `try/catch` returned empty dictionaries
+  and every `t()` call fell through to the visible-key fallback, so users
+  saw raw keys like `nav.discover_songs` instead of `גלה שירים`. **The
+  correct pattern for shipping non-JS asset content (CSV, JSON, text) on
+  Workers is to embed it into a TypeScript module at build time** — write
+  a small Node script that reads the asset, escapes it for a template
+  literal, and emits an `export const FOO = \`...\`` file. The runtime then
+  `import`s the exported string. This works on every JS platform (Workers,
+  Vercel, Netlify, Node, Bun, Deno) without bundler-specific config.
+  v0.11.55 fixes the i18n loader this way: `scripts/build-translations.mjs`
+  + `src/i18n/translations.generated.ts` + a rewritten `src/i18n/load.ts`
+  that imports the string. If you ever add another asset file (markdown
+  for the terms page, a static JSON config, a fixture for tests), do NOT
+  reach for `fs.readFileSync` — write a codegen script and embed it.
+  The same lesson applies to `?raw` URL imports: Next.js's Turbopack and
+  webpack handle them differently, and OpenNext's bundler pass on top adds
+  another layer of subtlety. A codegen step has zero coupling to any of
+  these toolchains and is the boring-correct choice.
+
+- **Excel-on-Windows opens `.csv` files in the local ANSI codepage by
+  default, NOT in UTF-8.** A perfectly valid UTF-8 CSV with Hebrew or
+  any other non-Latin-1 text will render as mojibake (`×¤×œ×˜×¤×•×¨×ž×ª`
+  for Hebrew, `Ã©Ã ` for French, etc.) when the operator opens the file
+  in Excel — the *file* is fine, the *viewer* is misinterpreting it.
+  Two-part fix and BOTH parts matter:
+  (1) Save the file **with a UTF-8 BOM** (the three bytes `EF BB BF` at
+  the very start). The BOM is the magic-byte signature Excel scans for
+  to override its default codepage and switch to UTF-8 on open. Without
+  the BOM, Excel never knows the file is UTF-8 even if the bytes are
+  valid UTF-8.
+  (2) The runtime CSV parser MUST strip the BOM before yielding the
+  first row's first key — otherwise the first key becomes
+  `"\uFEFFkey_name"` and every `t()` lookup of that key silently misses
+  and falls through to the visible-key fallback (so the FIRST translation
+  in your file mysteriously won't work while everything else does). The
+  `parseCsv.ts` parser handles this at line 26: `if
+  (input.charCodeAt(0) === 0xfeff) { input = input.slice(1) }`. If you
+  ever swap parsers (e.g. to papaparse), verify the replacement does
+  the same thing.
+  Also: when an operator edits the CSV in Excel and saves back, Excel's
+  default Save As is "CSV (Comma delimited)" which writes in the LOCAL
+  CODEPAGE regardless of how the file was opened — it will silently
+  corrupt every Hebrew cell on save. The operator must explicitly pick
+  **"CSV UTF-8 (Comma delimited)"** in the Save As dropdown. Google
+  Sheets, VS Code, and LibreOffice Calc are all safe by default; only
+  Excel needs the warning. Documented in `src/i18n/README.md` and
+  `INSTALL_GUIDE_v0.11.54.md`. (Discovered intra-release in 0.11.54
+  when the maintainer opened the freshly-shipped CSV in Excel and
+  reported "the Hebrew column looks like strange symbols, not words".)
+
+- **A bare `<audio ref={…} preload="…" />` element WITHOUT a `src`
+  attribute AND without a `useEffect` that does
+  `audioRef.current.src = url` plays NOTHING.** `el.load()` and
+  `el.play()` against a source-less audio element fail silently —
+  `play()`'s promise rejects with "no supported source", which
+  every `.catch(() => setPlaying(false))` swallows. The UI looks
+  fully wired (progress bar reads `duration || 100`, play button
+  toggles state, skip buttons advance the queue), but no audio
+  ever starts. This shipped in ListeningMode 0.11.46 and was only
+  caught when a user reported that the player was "visually open
+  but doesn't play". **Always bind the source one of two ways**:
+  either `<audio src={effectiveUrl ?? undefined} …/>` (the JSX
+  pattern `SongPlayer.tsx` uses) OR `useEffect(() => { if (el)
+  el.src = url }, [url])`. Never trust that a `currentSrc` state
+  variable somehow reaches the DOM — it doesn't unless you write
+  one of those two lines. Fixed in 0.11.48 (single-line bind);
+  the 0.11.49 multi-driver hook does the imperative-assignment
+  variant inside `useMediaController` and obsoletes the JSX bind
+  entirely.
+
+- **The YouTube IFrame Player API and the Spotify IFrame API
+  BOTH expose track-end events.** The 0.11.46 ListeningMode
+  commit claimed "iframes don't expose a reliable `ended` event
+  for auto-advance" and used that as the rationale for filtering
+  YouTube/Spotify/Suno-only songs out of the queue. That claim
+  is wrong. YouTube's `onStateChange` fires with `state === 0`
+  (`YT.PlayerState.ENDED`) on natural finish, and `onError` codes
+  100/101/150 cover unavailable/embedding-disabled videos.
+  Spotify's `playback_update` event reports `{isPaused, position,
+  duration}` in ms; `position >= duration && isPaused` is the
+  end-of-track signal (whether full play for Premium users or
+  30s preview for anon/free). Both SDKs also support `loadVideoById()`
+  / `loadUri()` for swapping the track on a SINGLE long-lived
+  player instance — no need to destroy/recreate iframes on every
+  "next". Fixed in 0.11.49 with the multi-driver hook. Whenever
+  you next think "iframes can't do X", first check the provider's
+  official IFrame API docs — they probably can.
+
+- **Don't hide the YouTube iframe with `display: none` if you
+  want audio to keep playing.** Several browser/version combos
+  treat `display:none` on the YT iframe as "iframe is gone" and
+  pause audio. Use `position: fixed; left: -9999px; width: 1px;
+  height: 1px; pointer-events: none` instead to move it off-screen
+  while keeping it "in the page" — audio survives the move. This
+  is what 0.11.49's `showVideo=false` state does on the YouTube
+  mount div.
+
+- **Spotify embed = 30s preview for anon/free users, period.**
+  This is a Spotify business-policy limitation, not a technical
+  one we can route around. Don't burn time looking for an API
+  flag — there isn't one. Surface it honestly to the user (we
+  show an amber `SPOTIFY_PREVIEW_NOTICE` whenever the active
+  driver is Spotify) and let auto-advance carry them to the
+  next track when the 30s ends.
+
+- **Suno's `/embed/{id}` page cannot be iframed cross-origin WITHOUT THE
+  SIGNED TOKEN.** Plain `https://suno.com/embed/{id}` (just a UUID, no query
+  string) fails to render in third-party contexts — Chrome / Safari with
+  strict default cookie policies (2026 defaults) block it, and Suno's
+  X-Frame-Options / CSP `frame-ancestors` headers refuse off-origin framing
+  for the bare URL. 0.11.45 attempted this and shipped a blank player slot.
+  0.11.47 worked around it by switching to direct CDN audio
+  (`https://cdn1.suno.ai/{id}.mp3` — Suno's `og:audio` meta-tag URL, used
+  by yt-dlp / suno-api). But the CDN URL is undocumented, region-/account-
+  sensitive, and started 403'ing for some users in 2026.
+  **0.11.50 update:** Suno's Share dialog has an "Embed" tab that produces
+  an `<iframe ... src="https://suno.com/embed/{id}?...">` snippet where the
+  query string contains a signed token. That URL *can* be iframed
+  cross-origin reliably — it's Suno's official third-party-playback API.
+  The 0.11.50 schema stores it separately as `suno_embed_url` (page URL
+  stays in `suno_url` for the external link). Songs uploaded before 0.11.50
+  have only the page URL; they fall back to the 0.11.47 CDN approach via
+  `getSunoEmbedSrc({suno_url, suno_embed_url})` deriving an embed src from
+  the page URL. If you're adding a new Suno code path: prefer
+  `getSunoEmbedSrc()` for player iframes, `getSunoPageUrl()` for external
+  links, and use the CDN-audio path *only* in `ListeningMode` (where you
+  need a real `ended` event for auto-advance, which cross-origin iframes
+  can't supply). **Do NOT iframe `https://suno.com/embed/{id}` with just a
+  bare UUID — only the Embed URL from the Share dialog (with the signed
+  query string) is supported.**
+
+- **Cross-origin iframe internal links can't be overridden from the parent
+  page.** Concrete case: Suno's embed iframe shows a "SUNO" wordmark, and
+  clicking it always opens Suno's homepage (not the specific song page,
+  even though the song page URL is what the user pasted into our form).
+  That's Suno's HTML, Suno's links, served from a different origin — the
+  Same-Origin Policy means we cannot read, modify, or intercept anything
+  inside that iframe, including its `<a>` tags' `href` attributes or
+  click events. There is no `postMessage` API exposed by Suno that would
+  let us reroute it either. The same constraint applies to YouTube and
+  Spotify embeds: we can use the IFrame Player APIs they DO expose
+  (`YT.Player`, Spotify `IFrameAPI.createController`) for playback
+  control, but any branding/logo links inside their iframes go wherever
+  the provider decided. If a user reports "clicking the provider's logo
+  doesn't go where I expected" — they're right, it doesn't, and we
+  can't fix that from inside our codebase. We CAN provide a prominent,
+  obvious external link/button NEXT TO the iframe that goes to the URL
+  the user pasted. (Fixed 0.11.51 by promoting the song-page link from
+  `text-xs text-white/40` (essentially invisible) to a real bordered
+  CTA button — users were genuinely missing the existing link and
+  clicking the iframe's own logo instead.)
+
+- **Faint text-link "secondary actions" get ignored.** Project-wide
+  pattern observation: `text-xs text-white/40` (12px font at 40% opacity)
+  reads as "decorative metadata" to most users, not "clickable thing
+  that does something important". When the link is the ONLY way to
+  reach a specific action — like "open the song page on Suno" — it
+  must be styled as a real action. Use the project's standard pill
+  button pattern (`px-3 py-1.5 rounded-lg border bg color text-sm
+  font-medium`) for any link that is the user's intended path to
+  something. Reserve `text-xs text-white/40` for genuine metadata
+  (timestamps, character counts) that the user is not expected to
+  interact with. (Realised 0.11.51.)
+
+- **Third-party iframe APIs hate moving DOM.** YouTube's `YT.Player` and
+  Spotify's `IFrameAPI.createController()` both *replace* their mount div
+  with an iframe at construction time, and both keep the constructor's
+  dimensions/parameters for the iframe's lifetime — they do NOT re-read
+  the parent's CSS or resize when the parent re-renders. Two consequences
+  to remember:
+  (1) If you put the mount div inside a `{condition && (...)}` block,
+  React will unmount the wrapper when `condition` flips, taking the
+  iframe with it; any handle you still hold to the player object now
+  points at a dead iframe. Subsequent `loadVideoById()`/`loadUri()`
+  calls quietly do nothing. **Always render the mount div for the
+  entire lifetime of whatever owns the player handle**; toggle
+  visibility with CSS only (`position: fixed; left:-9999`, NOT
+  `display: none` which mutes audio in iframe subtrees).
+  (2) `new YT.Player(el, {width: W, height: H})` constructs the iframe
+  at exactly W×H px. If your visible wrapper is smaller you'll see a
+  clipped slice of the iframe (often the top-left corner, often black
+  before the video frames up); if larger you'll see empty space. Pass
+  the same W and H you actually want to display. ListeningMode uses
+  240×135. (Fixed 0.11.50.)
+
+- **`pg_policies` view exposes the column as `policyname`, not `polname`.**
+  The underlying catalog table is `pg_policy` (with column `polname`),
+  but the public view that user-space queries should hit is
+  `pg_policies` — which renames the column to `policyname`. Using
+  `polname` against `pg_policies` errors with `ERROR: 42703: column
+  "polname" does not exist`. Affects only verification SELECTs at
+  the bottom of migration files (m013 in 0.11.42, m014 in 0.11.43,
+  both fixed in 0.11.44). The migration's own BEGIN/COMMIT block is
+  unaffected, so the schema changes still land — only the post-COMMIT
+  audit query fails. When you add a new migration with a verification
+  block, double-check this column name. Also use `tablename` and
+  `schemaname` (not `tablename`/`schema_name` — both views differ
+  subtly).
+- **A `SECURITY DEFINER` Postgres function MUST declare `SET search_path`.**
+  Otherwise it runs with the definer's (`supabase_admin`) search_path, which
+  excludes `public`; unqualified table refs fail and any AFTER-INSERT trigger
+  on `auth.users` will roll back user creation. Always schema-qualify
+  (`public.profiles`) AND set the path. (Found 0.11.28.)
+- **`auth.users` triggers must never hard-fail.** Wrap profile-creation logic
+  in `EXCEPTION WHEN OTHERS … RAISE WARNING … RETURN NEW;` so a profile hiccup
+  cannot block signup. A missing profile is recoverable; a blocked signup is not.
+- **OAuth callbacks must surface `error`/`error_description`.** A callback that
+  only handles `?code` and silently redirects on failure produces an invisible
+  login loop that is very hard to diagnose. (Fixed 0.11.28.)
+- **Postgres `numeric`/`decimal` columns deserialize as STRINGS in Supabase JS.**
+  `map_lat`/`map_lng` are `DECIMAL`, so they arrive as `"31.5"`, not `31.5`.
+  Anything numeric (coords for Leaflet, math) must be `Number()`-coerced at the
+  boundary. Symptom in 0.11.29: map markers silently absent (placed at NaN).
+- **UI enum values must match the DB enum.** `SongSuggestions` used category
+  keys (`arrangement`, `lyrics`...) that weren't in `suggestion_type_enum`
+  (`text/audio/video/link`), so inserts could fail. Suggestion type is now
+  derived from the attachment (audio/video/file/link/text). Enum gained `file`.
+- **Async-initialized refs need a readiness flag, not just a null-guard.** The
+  map markers effect guarded on `mapInstanceRef.current` and returned early
+  because Leaflet's `import()` hadn't resolved yet — and since its deps didn't
+  change afterward, it never re-ran, so the map stayed empty. Fix: a `mapReady`
+  state set when init completes, included in the dependent effect's deps.
+  General rule: if effect B depends on something effect A creates asynchronously,
+  gate B on a state flag A flips — a ref check alone silently no-ops.
+- **Profile is the source of truth for map presence.** City (geocoded) and a
+  map pin (reverse-geocoded) both write `map_lat/lng/label/show_on_map` on the
+  profile; the map query reads `show_on_map=true AND map_lat IS NOT NULL`.
+- **A deep-link URL is only useful if BOTH sides honour it.** The CreatorMap
+  popup linked to `/inbox?to=<id>` since day one — but the inbox page never
+  read the `to` parameter and `MessagesClient` had no concept of "open a
+  thread with someone you've never messaged". The link looked functional
+  (browser navigates) but landed on an empty inbox with no compose UI.
+  General rule when designing cross-page deep-links: the receiving page
+  must (a) parse the param, (b) resolve it to a real entity, and (c) render
+  a usable state for "entity exists but no data yet" — otherwise the link
+  is a navigation no-op. (Fixed 0.11.31 by reading `?to=` in
+  `src/app/inbox/page.tsx`, supporting `initialRecipient` in
+  `MessagesClient`, and rendering a draft conversation with composer.)
+- **Guest-gating URLs must surface a Hebrew explanation, not just open
+  the modal.** `AuthModalTrigger` historically used `reason=...` only for
+  describing OAuth callback errors. A `reason` without an `error` was
+  ignored entirely — so `/?auth=login&reason=contact` opened the modal
+  with no context, defeating the GuestPrompt principle ("every block
+  must explain itself"). Fix: a separate `mapAuthReason()` table
+  produces an informational Hebrew sentence per known reason and the
+  modal renders it in cyan (not red) via the new `initialInfo` prop.
+  When you add a new gated action, add the reason here too.
+- **Supabase Realtime requires the table to be in the
+  `supabase_realtime` publication.** A `.channel(...).on('postgres_changes',
+  ...).subscribe()` call succeeds silently even when the table isn't in
+  the publication — the channel reports SUBSCRIBED, but no events ever
+  fire. Symptom: works after a refresh, never appears live. New tables
+  that the client subscribes to must be added to the publication via a
+  migration (see `db/m006_messages_realtime.sql` for the pattern, which
+  also sets `REPLICA IDENTITY FULL` so filter columns are streamed).
+- **`leaflet.markercluster` is a side-effecting Leaflet plugin.**
+  `import('leaflet.markercluster')` must be awaited AFTER
+  `import('leaflet')` resolves, because the plugin attaches
+  `L.markerClusterGroup` to the L instance via side-effect. Doing the
+  imports in parallel (e.g. `Promise.all`) can race and the global ends
+  up undefined depending on browser cache state.
+- **`leaflet.markercluster@1.5.3`'s UMD wrapper reads `L` as a FREE
+  VARIABLE — i.e. `window.L` — not via `require('leaflet')`.** Inspect
+  the dist file and you'll see the very first executable line is
+  `var MarkerClusterGroup = L.MarkerClusterGroup = L.FeatureGroup.extend(...)`.
+  No `require()`. The factory only receives `exports`. So a dynamic
+  `import('leaflet')` that doesn't also set `window.L` will cause the
+  plugin to throw `ReferenceError: L is not defined` on the first line,
+  init aborts, and the map looks "alive" (tiles render) but never gets
+  refs or markers. The fix is two-fold and BOTH parts matter:
+  (1) `;(window as any).L = ((Lmod as any).default ?? Lmod)` BEFORE
+  `await import('leaflet.markercluster')`; (2) unwrap `Lmod.default ??
+  Lmod` everywhere we use `L`, because webpack's ESM-from-CJS interop
+  snapshots namespace properties at init time — anything added later
+  by a plugin (`markerClusterGroup`) lives ONLY on `default`. (Bug
+  filed and fixed in 0.11.32; root cause discovered by reading
+  `node_modules/leaflet.markercluster/dist/leaflet.markercluster-src.js`.)
+- **Notification surfaces require BOTH the trigger AND the realtime
+  publication.** `notifications` rows show up correctly on next
+  navigation as soon as `m007_message_notification_trigger.sql` runs.
+  For the dashboard panel and navbar badge to update LIVE you also
+  need `m008_notifications_realtime.sql` (adds the table to
+  `supabase_realtime`). Operators sometimes only run the trigger
+  migration and report "notifications don't appear instantly" — that
+  symptom maps to a missing m008, not a code bug.
+- **TypeScript Update-types are NOT a server-side guard — they only
+  protect the typed write path.** This project uses the
+  `as never` cast convention on every `.update()`/`.insert()`/`.upsert()`
+  call (see SUPABASE WRITE-CALL CONVENTION in the project rules) to
+  work around a known supabase-js 2.49+ type-inference bug. That cast
+  ALSO opts out of compile-time checks for which columns the call is
+  allowed to touch. So even when `Database['public']['Tables']['songs']['Update']`
+  carefully omits `created_at` and `owner_id`, a buggy or malicious
+  client can still send those fields in the payload and PostgREST will
+  apply them as long as the RLS UPDATE policy allows the row (which
+  `songs_update_own` does for the song's owner). **Immutable columns
+  MUST be enforced by a DB trigger**, not just by the Update type.
+  Pattern: a BEFORE UPDATE trigger that silently restores the OLD value
+  (`NEW.col := OLD.col`) — non-failing so legitimate full-row updates
+  keep working, with a diagnostic `RAISE NOTICE` for visibility.
+  See `db/m009_lock_song_immutable_fields.sql` (0.11.40) for the
+  reference implementation locking `songs.created_at` + `songs.owner_id`.
+  If you add a new "immutable after creation" column anywhere in the
+  schema, copy that pattern. The same pattern is now also used on
+  `creator_teams.owner_id` (0.11.41, see `lock_creator_team_owner()`).
+- **HTML disallows nested buttons.** Don't put a `<button>` inside
+  another `<button>` — the inner one won't fire reliably and React
+  will warn in dev. If a single row needs MULTIPLE click-able regions
+  (e.g. a primary "focus map" target AND a secondary "+ לצוות" action),
+  wrap them in a `<div>` (or `<article>`) and use two sibling
+  `<button>` children, each with its own `onClick`. Found 0.11.41 when
+  adding the per-row "+ לצוות" button on the creator list — the row
+  used to be a single `<button>` wrapping everything. Restructured to
+  `<div><button>focus body</button><button>add to team</button></div>`.
+- **Hoist shared state to a wrapper, don't sibling-pass through props.**
+  When two sibling components on the same page need to read/write the
+  same state (e.g. <CreatorMap />'s list row and <TeamsPanel />'s cards
+  both mutate the user's teams), the right move is to introduce a new
+  CLIENT wrapper component that owns the state and renders both as
+  children — NOT to add a callback prop to the server-fetched page or
+  to thread updates through context just to avoid one wrapper. The
+  0.11.41 `<MapPageClient />` is the reference: server page does the
+  initial fetch, hands `creators` + `initialTeams` to the wrapper, and
+  the wrapper exposes a narrow `MapTeamHandlers` object to the map
+  while keeping the teams panel fully internal.
+- **`position: fixed` popovers must NOT be rendered inside a scrolling
+  ancestor that uses `overflow-y-auto`.** Even though `position: fixed`
+  is relative to the viewport, an ancestor with a CSS `transform`,
+  `filter`, or certain `overflow` modes (Safari-quirky) can re-establish
+  a containing block and clip the popover. The 0.11.41 `<AddToTeamMenu />`
+  is rendered at the page level (sibling to `<SetLocationModal />`) and
+  positions itself via `getBoundingClientRect()` from the anchor button
+  — NOT inside the right-column scroller where the anchor lives.
+- **Leaflet `fitBounds` on a slider-controlled effect dependency is a
+  TILE-QUEUE STORM, not a one-off zoom.** A `useMemo` over
+  `[creators, selectedExpertise, selectedLookingFor, distance]` mints
+  a new array reference on every keystroke of a `<input type="range">`
+  bound to `distance.radiusKm`. A markers effect with that memo in
+  its dep array re-runs on every slider tick — and if the effect
+  calls `map.fitBounds(...)` (animated), each tick invalidates the
+  in-flight tile fetch queue. The visible symptom is a tile pane
+  that stays apparently "black" (partial/no tiles) until the slider
+  stops moving. The CSS slate filter on `.leaflet-tile-pane`
+  (`brightness(1.18) saturate(0.85) contrast(1.05)`) amplifies the
+  perception — half-loaded raster looks like a void rather than a
+  blank canvas. **Fix pattern**: a ref-based "fit budget" —
+  `hasInitiallyFitRef` + `requestRefitRef` — so `fitBounds` runs
+  only on (a) first render after mapReady, (b) explicit "clear all
+  filters" actions, (c) upstream prop changes (a fresh dataset
+  landed). Filter-driven changes leave the viewport alone; visible
+  overlays (a dashed circle, a crosshair pin) are the user feedback.
+- **CartoDB tile URLs MUST set `subdomains: 'abcd'` explicitly.**
+  CartoDB serves the dark_all basemap from `a/b/c/d`, but Leaflet's
+  `L.tileLayer` defaults to `subdomains: 'abc'` when not specified.
+  Under any heavy concurrent fetch (e.g. the fitBounds storm above),
+  the missing `'d'` host means the browser's HTTP/1.1 per-host
+  concurrency cap (6 in-flight) is reached sooner. Set the option
+  even if it looks redundant: `subdomains: 'abcd'`. Also pair with
+  `errorTileUrl` (an inline 1×1 transparent PNG) so a single 404
+  doesn't paint a broken-image icon on top of the dark pane and
+  amplify the "black map" perception.
+- **Notification triggers are the canonical way to feed the
+  notifications panel.** Each interaction surface (message, song
+  comment, song rating, creator review, future "follow") gets a
+  dedicated AFTER INSERT trigger that's SECURITY DEFINER, has
+  `SET search_path = public, pg_temp`, and is wrapped in
+  EXCEPTION WHEN OTHERS so a notification hiccup never blocks the
+  parent write. The reference implementations are m007 (messages),
+  m011 (suggestions), m012 (ratings), and m013's inline
+  `create_creator_review_notification`. Skip self-events
+  (commenter == song owner, rater == song owner, reviewer ==
+  reviewee). Use `reference_id` + `reference_type` to route the
+  click target in `DashboardClient.tsx → targetHref()` — and when
+  a new type needs the viewer's username to build the URL (e.g.
+  `new_creator_review` → `/pro/{username}#reviews`), thread the
+  username through props rather than fetching client-side.
+- **Browser autoplay policies block `audio.play()` before any
+  user gesture.** Listening Mode (0.11.46) builds a queue, sets the
+  audio element's `src` to a signed URL, and *would* like the very
+  first track to start playing automatically the moment the user
+  opens the panel. Chrome / Safari / Firefox all refuse this — the
+  promise from `audioRef.current.play()` rejects with
+  `NotAllowedError: The play() request was interrupted by a call
+  to pause(), …` and the UI ends up in a confusing "appears to be
+  playing but produces no sound" state. **Fix pattern**: gate all
+  auto-play on a `hasUserPlayed` flag that flips on the first
+  `togglePlay()` invocation. The track-change effect only calls
+  `.play()` when the flag is true; on first load the audio waits
+  for the user's first click on the big play button. This is the
+  same pattern Spotify Web and YouTube Music use. Don't fight the
+  policy — it cannot be disabled from JS, and "autoplay-policy"
+  flags only exist in browser DevTools for developers.
+- **`audio` elements need both `ended` AND `error` listeners for
+  a hands-off queue.** A queue advance that only fires on `ended`
+  dead-ends as soon as one track fails to load — a stale signed
+  URL, a 404, or a codec the browser can't decode all surface as
+  `error` events on the element, NOT as `ended`. Without an `error`
+  listener, the listening mode looks "stuck on a silent track" with
+  no indication of why. Pattern from 0.11.46: register both, and
+  have both advance to the next queue index. Use the same handler
+  body for both — by the time the user could care about a "skipped
+  due to error" toast they've already clicked next anyway.
+- **PostgREST `.or()` value lists need explicit quoting when values
+  can contain commas — and Hebrew genre labels look safe but
+  defensive quoting is cheap.** Listening Mode's `recommended`
+  source builds
+  `.or('genre.in.("רוק","פולק / אקוסטי",…),owner_id.in.(…)')`. The
+  quoting matters because PostgREST splits the `.in.(…)` list on
+  bare commas; a value with an unescaped comma (the
+  `פולק / אקוסטי` genre contains a forward slash but no comma, and
+  `היפ-הופ / ראפ` similarly is fine, so today this is theoretical —
+  but the moment someone adds `"רוק, קלאסי-קל"` as a genre, an
+  unquoted CSV would silently fragment). Pattern:
+  ```ts
+  const csv = values.map(v => `"${v.replace(/"/g, '\\"')}"`).join(',')
+  query.or(`genre.in.(${csv}),owner_id.in.(${ids.join(',')})`)
+  ```
+  UUIDs in `owner_id.in.(…)` are fine without quotes (they have no
+  commas and no special characters).
+- **`createSignedUrl` failures should advance, not dead-end.** If a
+  song's primary file path becomes unreachable (the song was made
+  private, the file was deleted, the storage path drifted), the
+  signing call returns `{ data: null, error: … }`. The Listening
+  Mode track-change effect treats that as "advance to next" — same
+  policy as `error` on the audio element. This keeps the queue
+  alive even when the underlying data has shifted under the user's
+  feet (e.g. a creator privatised a song while the queue contained
+  it). The alternative — surfacing the error inline — would be
+  noisier and less useful in a hands-off listening flow.
+- **Effects that "shuffle a derived array" must guard against
+  re-shuffling on every track advance.** The natural-looking
+  `useEffect(() => { setQueue(shuffle(pool)); setIndex(0) }, [pool])`
+  works only as long as the user doesn't advance to track 2. The
+  moment `currentSong` (a derived value of `queue[index]`) is
+  *read* inside the effect to preserve playback continuity, you
+  have to choose: include it in deps and re-shuffle on every track
+  change (wrong UX), or exclude it from deps and accept the
+  exhaustive-deps lint suppression. The right answer is the latter,
+  with a one-line `eslint-disable-next-line
+  react-hooks/exhaustive-deps` comment that EXPLAINS the choice —
+  per the project hook-hygiene rule. The 0.11.46 Listening Mode is
+  the reference implementation.
+- **`m002_public_song_files_select.sql` covers the Listening Mode
+  guest path "for free".** The 0.11.27 storage policy already
+  allows anon SELECT on files attached to public songs — which is
+  exactly what `createSignedUrl` needs to do for a guest playing
+  the `current` source. No additional storage policy was needed
+  in 0.11.46. If you ever revoke that policy or change its JOIN
+  semantics (anon access via `is_public = true`), the Listening
+  Mode guest path breaks silently — the audio element gets
+  `setCurrentSrc(null)` and the player shows "מכין את השיר…"
+  perpetually. Worth a comment in any future migration that
+  touches that policy.
+
+---

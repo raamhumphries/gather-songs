@@ -1,0 +1,68 @@
+# 🧠 Root-Cause Log — INDEX
+
+> One-liner per documented incident, reverse chronological order.
+> Full case studies (reproducer + fix + lesson) live in
+> [entries.md](./entries.md) — search for the tag (e.g. `§0.11.78-A`)
+> in that file to jump to the full text.
+>
+> **Naming convention**: every documented bug gets a `§0.11.NN-X` tag,
+> where `NN` is the release the bug surfaced in and `X` is a letter
+> within that release (A / B / C for multiple incidents in one
+> release). Tags are stable — a comment saying "see §0.11.78-A"
+> always points to the same entry regardless of file reorganizations.
+>
+> **Historical entries** (pre-0.11.60 hotfixes for 0.11.18, 0.11.25,
+> 0.11.26, 0.11.32, 0.11.34) live in
+> [../changelog/archived/historical-hotfixes.md](../changelog/archived/historical-hotfixes.md)
+> per Convention #22.
+>
+> _Extracted from `.ai-context.md` during v0.11.82 docs reorg._
+
+---
+
+## Quick-reference table (newest first)
+
+| Tag | One-line summary |
+|---|---|
+| `§0.11.78-A` | Listening Mode play/pause stuck-spinner had two state-leak paths + a brittle UI that amplified them. |
+| `§0.11.77-A` | Server Action + `router.push` inside React 19's `startTransition(asyncFn)` is unreliable on Cloudflare Workers via OpenNext for cross-locale navigation. |
+| `§0.11.74-A` | RLS `USING (true)` is unsafe on tables with mixed-sensitivity columns. |
+| `§0.11.74-B` | `.rpc()` calls under `supabase-js` typed clients inherit the same TS2345-narrowing issue as `.update / .insert / .upsert` (see Convention #1). |
+| `§0.11.73-A` | Next.js `opengraph-image.tsx` File Convention output is REPLACED, not merged, by any explicit `openGraph.images` on the page. |
+| `§0.11.73-B` | `next/og`'s `FontOptions.data` type is narrowed to `ArrayBuffer \| Buffer` (not `Uint8Array`). |
+| `§0.11.72-A` | Next.js App Router does NOT support `i18n` config in `next.config.js` — locale routing must be middleware-driven. |
+| `§0.11.69-A` | Next.js does NOT deep-merge `openGraph` / `twitter` / `robots` across layouts + pages — they're REPLACED, not merged. |
+| `§0.11.67-A` | `returnTo` query parameter is an open-redirect attack surface if not sanitised at read + write + validate again. |
+| `§0.11.59-A` | Next.js `metadata.title.template` does NOT apply to `og:` / `twitter:` metadata — those need explicit brand-suffixed titles. |
+
+---
+
+## How to search
+
+- **By tag**: open [entries.md](./entries.md), search for the tag
+  string (e.g. `§0.11.78-A`). The tag appears in the H2 heading of
+  the full entry.
+
+- **By symptom**: `grep` entries.md for the symptom string. Case
+  studies include reproducer descriptions rich in the symptom
+  vocabulary, so a search for "stuck spinner" or "open-redirect" or
+  "canonical URL" finds the relevant entry.
+
+- **By file touched**: `grep` for the file name (e.g.
+  `ListeningMode.tsx` or `middleware.ts`) — entries mention the
+  files they diagnose.
+
+## How to add a new root-cause entry
+
+When you fix a non-trivial bug or hit a documented pitfall that
+future work should avoid:
+
+1. Pick the next unused letter for the current release (A if none
+   yet exist, else B, C, …).
+2. Add a new `## §0.11.NN-X — <one-line summary>` header at the TOP
+   of [entries.md](./entries.md) (newest first).
+3. Write the WHY, the WHAT, the reproducer, the fix, and the lesson
+   for future readers.
+4. Add a row at the top of the table above.
+5. Reference the tag in the release's changelog entry so the
+   incident-to-release mapping is clear.

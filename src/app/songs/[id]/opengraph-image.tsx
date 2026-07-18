@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@supabase/supabase-js'
 import { getHeeboFontData } from '@/lib/og/fonts'
+import { isRtlScript, truncateForOg } from '@/lib/og/text'
 import type { Database } from '@/t/database'
 
 /**
@@ -115,51 +116,6 @@ function ogSupabase() {
       },
     },
   )
-}
-
-/**
- * Truncate a string to a max display length, appending an ellipsis only
- * when truncation actually happened. Word-boundary aware — we look for
- * the last whitespace before the cap so we don't slice through a word.
- *
- * Used for the song title (≤44 chars) and creator name (≤32 chars).
- * Limits chosen so the rendered text reads cleanly at the 1200×630 size
- * without overflowing the available width even for narrow ascenders +
- * tall descenders. Hebrew characters are roughly equal-width to Latin
- * sans-serif at this point size; the same caps apply to both.
- */
-function truncateForOg(input: string, maxChars: number): string {
-  const cleaned = input.trim()
-  if (cleaned.length <= maxChars) return cleaned
-  // Find last space at or before maxChars - 1 so we don't break mid-word.
-  const slicePoint = cleaned.lastIndexOf(' ', maxChars - 1)
-  const cut = slicePoint > maxChars * 0.6 ? slicePoint : maxChars - 1
-  return cleaned.slice(0, cut).trimEnd() + '…'
-}
-
-/**
- * Detect whether a string starts with Hebrew (or Arabic) script. Used to
- * pick the correct text alignment for the title — Hebrew should land
- * right-aligned, Latin left-aligned. Satori doesn't yet implement
- * `dir="auto"` resolution properly, so we do it ourselves.
- *
- * Range U+0590–05FF covers the Hebrew block. We also fold U+0600–06FF
- * (Arabic) so the gate is robust for arabic-language songs (rare on
- * the platform but cheap to handle).
- */
-function isRtlScript(s: string): boolean {
-  for (let i = 0; i < s.length; i++) {
-    const code = s.charCodeAt(i)
-    if (code >= 0x0590 && code <= 0x06ff) return true
-    // Skip whitespace + punctuation when looking for the dominant script —
-    // a title like "    שלום" should still be detected as RTL.
-    if (code > 0x002f) {
-      // Hit a non-whitespace, non-Hebrew-or-Arabic glyph — that's the
-      // dominant script signal.
-      return false
-    }
-  }
-  return false
 }
 
 /**

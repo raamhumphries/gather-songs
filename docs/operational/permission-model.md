@@ -1,0 +1,131 @@
+# Permission Model — CRITICAL FOR FUTURE WORK
+
+> **Extracted from `.ai-context.md` during v0.11.82 docs reorg.** Read this before touching auth, RLS, or any user-facing data path. Complements [storage-buckets.md](./storage-buckets.md) and the RLS policies in `db/pol.sql`.
+
+---
+
+The app has **3 access tiers**. When adding any new feature, the question is: which tier can use it?
+
+### Tier 1 — Guest (no auth)
+Can do **passive consumption**:
+- Browse home page, song lists, profiles
+- View the creator map
+- **Listen to public songs** (incl. uploaded audio files — added in 0.11.27)
+- View comments/suggestions on public songs
+
+Cannot do **anything that requires user identity**:
+- Rate, save, suggest, message, upload, download, appear on map
+
+### Tier 2 — Authenticated registered user
+Everything Tier 1 can do, **PLUS** any action that needs identity:
+- Rate, save, suggest, message, upload, **download**, appear on map
+- Edit own profile, see private inbox
+
+### Tier 3 — Song owner
+Everything Tier 2 can do, **PLUS** ownership-only operations on their songs:
+- Edit metadata, change contract type, delete files
+- (Cannot rate their own song — DB enforces this in `song_ratings_insert`)
+
+### Tier 2.5 — "Self-only" data on `profile_private` (v0.11.74)
+
+`profile_private` is a 1:1 mirror of `profiles` holding privacy-sensitive columns: `phone`, `email_public`, `phone_public`, `map_lat`, `map_lng`, `map_location_label`. RLS is `auth.uid() = id` on every operation. Direct reads/writes are scoped strictly to the owner. The two access patterns that EXPOSE any of this data to non-owners are:
+
+1. **The `public_map_creators` view** — `WITH (security_invoker = false)` bypasses `profile_private` RLS but enforces the privacy gate via its WHERE clause (`profiles.show_on_map = true AND profile_private.map_lat IS NOT NULL`). anon + authenticated have SELECT on the view. Non-opt-in users are filtered at the DB level — no application-layer WHERE clause needed.
+
+2. **The `update_my_map_location()` RPC** — `SECURITY INVOKER`, callable only by `authenticated`. Updates both `profiles.show_on_map` AND `profile_private.map_lat/map_lng/map_location_label` atomically. Caller can only affect their own row because the function uses `auth.uid()` as the target.
+
+`phone` / `email_public` / `phone_public` have no read or write path outside the owner-self direct table access today. When phone editing is later wired into the UI (the translation keys `profile_edit.field_phone` / `_public` exist but aren't rendered yet), the form's save handler can `.update()` `profile_private` directly because it's owner-only and single-table — no RPC needed.
+
+### When You Need to Gate a New Action
+
+**DO NOT** silently disable buttons or return 401. The product principle is:
+> Every block must tell the user that it's removed by signing up.
+
+**The pattern:**
+```tsx
+import { GuestPrompt } from '@/c/ui/GuestPrompt'
+
+// Option A — inline (small text link)
+{!isAuthenticated && <GuestPrompt action="rate song" />}
+
+// Option B — banner (above the blocked area)
+{!isAuthenticated && (
+  <GuestPrompt action="add reaction" variant="banner" />
+)}
+
+// Option C — replace the button entirely
+{isAuthenticated ? <RatingControl /> : <GuestPrompt action="..." />}
+```
+
+The component lives in `src/c/ui/GuestPrompt.tsx` and is the **single source of truth** for guest-blocking UX language. Don't duplicate the "sign up to unblock" text anywhere else.
+
+### Server-side guest redirects — `buildAuthRedirectUrl()` (v0.11.67)
+
+When a server component needs to redirect an unauthenticated request to
+the auth modal, use `buildAuthRedirectUrl(reason, returnTo)` from
+`src/lib/constants.ts`. It produces a URL that carries BOTH a
+context-aware reason (for the modal info banner + screen-reader
+aria-label) AND a `returnTo` (so the user lands back on the original
+guarded page after sign-in instead of the home page).
+
+```ts
+// In a server component / route handler (v0.11.67+ pattern)
+import { buildAuthRedirectUrl } from '@/lib/constants'
+
+if (!user) redirect(buildAuthRedirectUrl('upload-song', '/songs/new'))
+```
+
+The six server-side call sites updated in v0.11.67:
+
+| Page | Reason | `returnTo` |
+|---|---|---|
+| `/songs/new` | `'upload-song'` | `'/songs/new'` |
+| `/songs/[id]/edit` | `'edit-song'` | `` `/songs/${id}/edit` `` |
+| `/dash` | `'view-dashboard'` | `'/dash'` |
+| `/mine` | `'view-mine'` | `'/mine'` |
+| `/favs` | `'view-favorites'` | `'/favs'` |
+| `/inbox` | `'message-creator'` | `` `/inbox?to=${encodeURIComponent(toParam)}` `` if `?to=` present, else `'/inbox'` |
+
+**Reason values** are constrained by the `AuthRedirectReason` union in
+`src/lib/constants.ts` — eleven hyphenated literals. Six have live call
+sites; the other five (`save-song`, `rate-song`, `suggest-edit`,
+`appear-on-map`, `add-review`) are reserved for future server-action
+redirects. Translations only exist for live reasons — per the
+"don't invent reasons" rule, adding a literal to the union does NOT
+require shipping a translation row until a real call site exists.
+
+**`returnTo` security**: `buildAuthRedirectUrl()` substitutes `'/'` if
+the path doesn't start with `'/'`; `AuthModalTrigger.sanitizeReturnTo()`
+re-validates and additionally rejects `'//'` prefixes (protocol-
+relative URLs); `AuthModal.navigateAfterLogin()` re-validates a third
+time. Three independent checks on a security-relevant parameter is
+defence in depth; never relax any of them without auditing the other
+two at the same time.
+
+**Legacy single-word reasons** (`contact`, `message`, `map`, `rate`,
+`save`, `suggest`, `upload`, `download`, `team`, `listen_personal`)
+remain supported by `mapAuthReason()` — they're emitted by client-side
+`<GuestPrompt>` callers, the CreatorMap popup, and `ListeningMode`.
+**Do not duplicate** a legacy reason and a v0.11.67 hyphenated reason
+that mean the same thing; use the v0.11.67 hyphenated form in NEW
+code, and migrate legacy call sites only if you're already touching
+that file for another reason.
+
+`AuthModalTrigger` is mounted in `src/app/layout.tsx` for unauthenticated
+visitors, so `?auth=…&reason=…&returnTo=…` works from any route — you do
+not need to mount the trigger per-page. (The home page also wraps the
+"join free" CTA in a button-form `<AuthModalTrigger mode="register">` —
+that's a different invocation pattern and stays.)
+
+### When you add a new gated action
+
+1. Add a literal to `AuthRedirectReason` if no existing one fits.
+2. Add a `case` to `mapAuthReason()` AND `mapAuthReasonAria()` in
+   `AuthModalTrigger.tsx` returning the right translation key.
+3. Add two CSV rows: `auth.reason.<KEY>` and `auth.reason.<KEY>.aria`.
+4. Call `redirect(buildAuthRedirectUrl('<KEY>', '<currentPath>'))` from
+   the server component.
+
+Don't skip step 3 — without the translation keys, `t()` falls back to
+the raw key as the visible string and SR users hear "auth.reason.x.aria"
+out loud.

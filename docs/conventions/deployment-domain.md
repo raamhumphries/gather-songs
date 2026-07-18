@@ -1,0 +1,221 @@
+# Deployment, Localization, RPC, and Link Conventions
+
+> Conventions #11, #12, #19, #20 cover deployment (Cloudflare Workers via OpenNext), the domain-enum localization pattern (Hebrew source-of-truth + reverse-lookup), the two-table UPDATE-via-RPC pattern (for atomic multi-row writes), and the locale-aware in-app `<Link>` handling.
+
+> _Extracted from `.ai-context.md` during v0.11.82 docs reorg. Numbers preserved from the original for stable cross-references._
+
+---
+
+
+## 11. Deployment — Cloudflare Workers via OpenNext
+
+As of v0.11.33 the project deploys to **Cloudflare Workers**, not Pages
+or Netlify. The adapter is **`@opennextjs/cloudflare`** (1.0 GA Feb 2026).
+
+Hard rules:
+- **NEVER add `export const runtime = 'edge'`** to a page or route.
+  OpenNext explicitly does not support the Edge runtime directive.
+  The adapter wraps everything in a Node.js-compatible Worker context
+  itself. The audit grep is in the project rules — keep it green.
+- **NEVER reintroduce `@cloudflare/next-on-pages`** — it's deprecated
+  on npm and Cloudflare itself recommends against it.
+- **Build chain**: `next build` → `opennextjs-cloudflare build`
+  → outputs `.open-next/worker.js` + `.open-next/assets/`.
+  Both folders are gitignored.
+- **`compatibility_date` must be ≥ 2025-04-01** in `wrangler.jsonc`
+  or `process.env` won't be populated and the Supabase client will
+  fail at boot with "Missing Supabase URL".
+- **`compatibility_flags = ["nodejs_compat"]`** is mandatory.
+- **Image optimization is OFF** (`images.unoptimized: true` in
+  `next.config.ts`). Workers don't run Next.js's image service.
+  If high-res photo content becomes a feature, integrate Cloudflare
+  Images via a custom loader.
+- **Env vars live in TWO places**:
+  1. GitHub Actions secrets — used at build time by the workflow
+     (`.github/workflows/deploy-cloudflare.yml`)
+  2. Cloudflare Workers dashboard variables/secrets — used at
+     runtime by the deployed Worker
+  Both must be in sync. Updating only one is a class of bug worth
+  remembering: "build succeeded, app errors at runtime because the
+  Worker has empty env".
+- **The Cloudflare Pages dashboard's Git auto-deploy does not support
+  OpenNext.** Use the GitHub Actions workflow we ship, or run
+  `npm run deploy` manually after `wrangler login`.
+- **Workers Builds (the dashboard's Git integration for Workers projects)
+  DOES work**, but its default Build command is `npm run build` which
+  only runs `next build` and does NOT produce `.open-next/`. The deploy
+  step (`wrangler deploy`) auto-detects OpenNext and calls
+  `opennextjs-cloudflare deploy`, which expects `.open-next/` to exist
+  — so without changing the Build command, every deploy fails with
+  "Could not find compiled Open Next config". The fix is to set the
+  dashboard's Build command to `npx opennextjs-cloudflare build` (or
+  the `npm run build:cloudflare` script we ship in package.json from
+  v0.11.34 onward). The Deploy command can stay default. **This is
+  Convention 10's most-stepped-on landmine — Cloudflare's dashboard
+  defaults work for a Next.js project, but not for an OpenNext one.**
+
+
+## 12. Domain-enum localization — reverse-lookup pattern (v0.11.58)
+
+The platform persists Hebrew strings on DB rows for several enum-like
+fields: `songs.genre`, `songs.song_type`, `songs.readiness`,
+`songs.contract_type`, `profiles.expertise_tags[]`,
+`profiles.looking_for_tags[]`, `song_production_checklist.status`,
+plus a handful of `LISTENING_SOURCE_*` / `MEDIA_SOURCE_*` source
+codes that are technically English enums but get hardcoded label
+maps. Localizing them by **migrating the DB** would require a
+constants→key migration, a data backfill of every existing row, and
+an irreversible change to what the form payload looks like at the
+network layer. That's the wrong tradeoff for a UI translation.
+
+The pattern adopted in v0.11.58 instead:
+
+**Persisted values stay canonical.** Hebrew text remains the source of
+truth on every row that's already in the DB. New writes also use the
+canonical Hebrew (or canonical enum code, for `song_type` /
+`readiness` / `contract_type` / `checklist_status`). No migration, no
+backfill, nothing breaks.
+
+**Display swaps via a `localize*()` helper** in `src/lib/constants.ts`.
+For each enum group there's a parallel `*_EN` map, and a tiny helper
+that picks the right map based on the active locale:
+
+```ts
+// In src/lib/constants.ts
+export const GENRES = ['פופ', 'רוק', 'מזרחית', /* … */] as const
+const GENRE_HE_TO_EN: Record<string, string> = {
+  'פופ':    'Pop',
+  'רוק':    'Rock',
+  'מזרחית': 'Mizrahi',
+  // …
+}
+export function localizeGenre(value: string, locale: 'he' | 'en'): string {
+  if (locale === 'he') return value
+  return GENRE_HE_TO_EN[value] ?? value
+}
+```
+
+**Usage rule.** When you DISPLAY a stored enum value, pipe it through
+the helper. When you STORE it (form submission, URL query string,
+filter chip key), use the raw value — the helper is display-only.
+
+```tsx
+// ✅ DO — display localized, persist canonical
+<span>{localizeGenre(song.genre, locale)}</span>          // chip label
+<option key={g} value={g}>{localizeGenre(g, locale)}</option>  // select option
+
+// ❌ DON'T — never persist the localized output
+await supabase.from('songs').update({ genre: localizeGenre('פופ', 'en') } as never)
+//                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ would write 'Pop' to DB
+```
+
+The 14 helpers exported as of v0.11.58: `localizeGenre`,
+`localizeRole` (covers expertise_tags + looking_for_tags),
+`localizeSongType`, `localizeReadiness`, `localizeContractLabel`,
+`localizeContractShortLabel`, `localizeChecklistStatus`,
+`localizeListeningSourceLabel`, `localizeListeningSourceShortLabel`,
+`localizeListeningSourceDescription`,
+`localizeListeningSourceEmpty`, `localizeListeningGuestBlock`,
+`localizeMediaSourceLabel`, `localizeMediaSourceTooltip`,
+`localizeSpotifyPreviewNotice`, `localizeMediaUnavailableToast`.
+
+**Hooks / utilities that can't read `useTranslation()` directly** use
+the same pattern via a prop bag. v0.11.58 example: `useMediaController`
+previously emitted 7 hardcoded Hebrew error sentences when the player
+hit YouTube / Spotify / audio-file errors. Refactored to accept an
+`errorMessages: { notReady, noAudioUrl, youtubeUnavailable, … }` prop
+that the consumer (ListeningMode) builds via `useMemo(() => ({
+  notReady: t('media.err_not_ready'), … }), [t])` and passes in. The
+hook tracks it via a `useRef` so locale flips don't tear down the
+player. Same pattern applies anywhere a hook or pure utility needs to
+emit a user-visible string — keep the t() calls in the component, pass
+pre-resolved strings in.
+
+**When NOT to use this pattern.** When you genuinely need to migrate
+the data layer (e.g. changing the enum codes themselves because a new
+DB constraint requires it). For UI translation alone — never. The
+reverse-lookup pattern is strictly cheaper, safer, and reversible.
+
+
+## 19. Two-table UPDATE pattern via RPC (v0.11.74)
+
+When a single user action conceptually updates fields that physically live in TWO tables, the client MUST go through a PL/pgSQL RPC function. Direct sequential `.update()` calls are forbidden for this pattern because they cannot give atomicity guarantees — if the second one fails, the database is left in an inconsistent state.
+
+The canonical example shipped in v0.11.74 is `update_my_map_location(p_show_on_map, p_map_lat, p_map_lng, p_map_location_label)`:
+
+- `show_on_map` lives on `profiles` (the public opt-in flag).
+- `map_lat`, `map_lng`, `map_location_label` live on `profile_private` (owner-only RLS).
+- All three changes happen together when the user places, moves, or removes a pin.
+
+The RPC is `LANGUAGE plpgsql SECURITY INVOKER` — caller's RLS still applies. The function body does an UPDATE on `profiles` and an `INSERT ... ON CONFLICT (id) DO UPDATE` on `profile_private`. PL/pgSQL function bodies execute in an implicit transaction with savepoint semantics: if either statement raises, both roll back. The function also enforces business rules at the DB level (Israel bounding-box for coordinates, lat/lng-must-travel-together, label length cap) so client-side bypass is impossible.
+
+**Three callers in v0.11.74**:
+1. `src/c/pro/ProfileEditForm.tsx` — `geocodeIsrael(city)` succeeds → RPC with `show_on_map=true`.
+2. `src/c/map/SetLocationModal.tsx` — explicit pin placement → RPC with `show_on_map=true`.
+3. `src/c/map/CreatorMap.tsx` — `removeFromMap()` → RPC with `show_on_map=false` and all coords `null`.
+
+**When to add a new RPC**:
+
+- Two or more `.update()` calls in sequence that the user perceives as one action.
+- The action MUST land atomically (no half-completion path that leaves the DB in a weird state observable to other readers).
+- Any business rule that the DB can enforce more cheaply than the client (range check, scheme check, uniqueness across rows).
+
+**When NOT to add an RPC**:
+
+- Single-table UPDATEs (`.update()` on one table is already atomic).
+- Independent updates whose order doesn't matter and where partial completion is acceptable.
+- Reads — RPCs returning data are valid but a typed `.from('view_or_table').select(...)` is usually cleaner.
+
+**Convention for naming the RPC**:
+
+- Prefix `update_my_` / `delete_my_` / `set_my_` makes the owner-scoped intent obvious.
+- All parameters prefixed `p_` (PostgreSQL standard) so they don't collide with column names inside the function body.
+- `SECURITY INVOKER` unless there's a specific reason for `SECURITY DEFINER` (then it MUST `SET search_path = public, pg_temp` to avoid the search_path attack — see §0.11.46-A in the historical Root-Cause Log).
+- `REVOKE EXECUTE ... FROM PUBLIC, anon; GRANT EXECUTE ... TO authenticated;` — never let anon execute, even if the function checks `auth.uid() IS NULL` internally.
+
+**TypeScript registration** — every new RPC MUST be added to `Database['public']['Functions']` in `src/t/database.ts` with explicit `Args` and `Returns`. Otherwise the `.rpc()` typed helper narrows Args to `never` (see §0.11.74-B). Even with the registration, every `.rpc('fnName', { ... } as never)` callsite carries the `as never` cast — Convention #18 applies to RPC payloads too.
+
+**Migration mechanics** — the RPC's `CREATE OR REPLACE FUNCTION ...` lives in BOTH `db/schema.sql` (for fresh installs) AND the migration that introduced it (for existing environments). Future modifications go into a new migration (`db/m<N+1>_...sql`) and ALSO update `db/schema.sql`. Never silently edit a function that's already been deployed.
+
+---
+
+
+## 20. Locale-aware in-app `<Link>` references (v0.11.75)
+
+v0.11.72 introduced URL-prefix locale routing (Hebrew at un-prefixed paths, English at `/en/...`). The SEO layer was correct — every page has a canonical URL per language and Google indexes them separately. But every internal `<Link href="/songs">` rendered the bare `/songs` for everyone, so a user on `/en/about` clicking that link landed on the Hebrew version of `/songs`. v0.11.75 closes that UX gap.
+
+**The contract**:
+
+```
+Surface                  How href resolves           Locale source
+─────────────────────────────────────────────────────────────────
+Client <LLink>           localePath(href, locale)    useTranslation()
+Server <Link>            localePath(href, locale)    getServerT()
+buildAuthRedirectUrl     localePath both host and    parameter
+                         returnTo (when locale set)
+router.push (client)     localePath(target, locale)  useTranslation()
+window.location.href     localePath(host, locale)    useTranslation()
+CreatorMap popup HTML    localePath(href, locale)    parameter from component
+```
+
+**For client components** — replace `import Link from 'next/link'` with `import { LLink as Link } from '@/c/ui/LLink'`. Every JSX `<Link>` keeps its previous form; the wrapper applies `localePath()` only when the href starts with `/` and isn't protocol-relative. External URLs, anchor links, and `mailto:` / `tel:` schemes pass through untouched. Don't introduce a NEW `<Link>` import from `next/link` in a client component — always go through `<LLink>`.
+
+**For server components** — call `getServerT()` (already required for translations) which returns `{ locale, t }`. Then call `localePath(href, locale)` manually at each `<Link href=…>` site. Server components can't use the client-only `<LLink>` wrapper (it depends on the React Context provided by `<I18nProvider>`). There's no `<ServerLLink>` because the pattern is already terse enough manually — adding a helper would just hide the explicit `locale` flow that helps reviewers see what's localised.
+
+**For `redirect(buildAuthRedirectUrl(...))`** — the helper now accepts an optional third `locale` argument. Pass it from `getServerT()`. Both the modal host (`/?auth=…`) and the `returnTo` get localised so post-sign-in navigation preserves the user's chosen language end-to-end. The `/auth/callback` route's existing strip-and-reapply of the `next` prefix (v0.11.72) handles any double-prefix edge case as defence in depth.
+
+**For `router.push()` and `window.location.href`** — when the target is an internal path that starts with `/`, wrap it in `localePath(target, locale)`. `router.replace()` of the CURRENT path (e.g. `AuthModalTrigger`'s URL-cleanup after modal close) does NOT need the wrap because the existing path already carries the locale prefix.
+
+**For Leaflet popups (the `CreatorMap` special case)** — popups are HTML strings injected into the DOM, not React nodes, so `<LLink>` can't reach them. The popup builder takes `locale: LocaleCode` as a parameter; the three internal hrefs are wrapped in `localePath()` at template-string time. The `locale` value is added to the markers `useEffect` dependency list so popups rebuild when the user switches language mid-session.
+
+**Deliberate skip**: the Navbar's `<Link href="/?auth=login">` and `<Link href="/?auth=register">` stay BARE (no `reason`, no `returnTo`). The `<LLink>` wrapper localises the URL host automatically — so they correctly point at `/en/?auth=login` on English pages — but the URL stays bare because the global header sign-in CTA has no action context to convey. This is an explicit product decision, not an oversight; see Open Issues.
+
+**Adding a new component with internal links**:
+
+1. Decide client vs server.
+2. Client: `import { LLink as Link } from '@/c/ui/LLink'` and use `<Link>` as before.
+3. Server: `const { t, locale } = await getServerT()`, then `<Link href={localePath('/x', locale)}>`.
+4. If the link target embeds dynamic data (`/songs/${id}`), the dynamic interpolation goes BEFORE `localePath()`: `localePath(\`/songs/${id}\`, locale)`. Don't try to interpolate dynamic data INTO an already-localised path — `localePath()` doesn't know about your placeholders.
+5. For redirects (`redirect(buildAuthRedirectUrl(...))`), pass `locale` as the third argument.
+
+---
