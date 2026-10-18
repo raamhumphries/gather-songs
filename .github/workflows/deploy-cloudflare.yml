@@ -59,13 +59,32 @@
 #     npm run deploy          # builds + deploys
 # ============================================================
 
+# ============================================================
+# v0.11.89 — MANUAL ONLY (no longer runs on push to main)
+# ============================================================
+# Production is deployed by Cloudflare **Workers Builds** (the Git
+# integration in the Cloudflare dashboard — the "Workers Builds:
+# gather-songs" check on every PR / push). This workflow has failed on
+# EVERY push since at least v0.11.77: `cloudflare/wrangler-action@v3`
+# installed its default wrangler 3.90.0, which predates
+# `wrangler.jsonc` support (3.91+), so `wrangler deploy` stopped with
+# "Missing entry-point". The site kept updating only because Workers
+# Builds deploys independently.
+#
+# Why not just fix it and keep it on push: two deploy paths would race
+# on every merge, and this one builds with only the two Supabase
+# variables below (no NEXT_PUBLIC_SENTRY_*, no NEXT_PUBLIC_MAP_TILE_*),
+# so whenever it finished last it would overwrite production with a
+# build missing configuration. Root cause: docs/root-cause-log §0.11.90-A.
+#
+# It stays available as a manual fallback (Actions tab → "Run workflow"),
+# with wrangler pinned to the project's major version so it can work.
+# ============================================================
+
 name: Deploy to Cloudflare Workers
 
 on:
-  push:
-    branches:
-      - main
-  # Allow manual trigger from the Actions tab
+  # Manual trigger only — see the banner above.
   workflow_dispatch:
 
 jobs:
@@ -97,6 +116,8 @@ jobs:
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:
+          # v0.11.89 — the action's default (3.90.0) can't read wrangler.jsonc.
+          wranglerVersion: '4'
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy

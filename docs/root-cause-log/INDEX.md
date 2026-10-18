@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.90-A` | GitHub Actions deploy failed on every push since ≥ v0.11.77 (wrangler-action default 3.90.0 can't read wrangler.jsonc); production was deployed by Workers Builds all along — workflow made manual-only |
 | `§0.11.89-A` | Ratings never updated averages/counts (creators + songs): stats triggers lacked SECURITY DEFINER, owner-only RLS filtered their UPDATE silently — fixed by m019 + static test (Convention #25) |
 | `§0.11.89-B` | Creator map showed "API KEY REQUIRED": CARTO keyless tiles became a 200 placeholder — switched to keyless OSM + provider list + failover |
 | `§0.11.85-A` | Email verification appeared broken because no external SMTP was configured; Supabase's built-in dev SMTP is 4/hour and lands in spam. |

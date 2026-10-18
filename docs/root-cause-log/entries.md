@@ -9,6 +9,19 @@
 ---
 
 
+## §0.11.90-A — The GitHub Actions deploy failed on every push since at least v0.11.77; the site kept updating only through Cloudflare Workers Builds.
+
+  Found while confirming the v0.11.89 deploy (the operator asked to merge "so I can see the updated version on the site"). The `Deploy to Cloudflare Workers` workflow run for each merge (PR #2–#5) ended in **failure**, and so did every run back to at least v0.11.77 (June 2026).
+
+  **Cause.** The job builds fine, then `cloudflare/wrangler-action@v3` installs its default wrangler **3.90.0** and runs `wrangler deploy`, which stops with `Missing entry-point … or the 'main' config field`. The project's config is `wrangler.jsonc`; JSON/JSONC config support arrived in wrangler 3.91, so 3.90 never saw it. The repo's own devDependency is `wrangler ^4`, but the action doesn't use it unless `wranglerVersion` is set.
+
+  **Why nobody noticed.** Cloudflare **Workers Builds** (the dashboard Git integration, configured in v0.11.34) builds and deploys every push independently — its check ("Workers Builds: gather-songs") was green on every PR. The site updated; the red Action looked like noise.
+
+  **Fix (v0.11.90).** The workflow is now `workflow_dispatch`-only, with `wranglerVersion: '4'` so a manual run can work. It is deliberately NOT restored to `push`: two deploy paths would race, and the Action's build carries only the two Supabase variables (no Sentry, no map-tile env), so if it finished last it would overwrite production with an under-configured build. Convention #11 updated.
+
+  **Lesson.** A deploy pipeline that is always red stops being read. If two paths exist, keep exactly one automatic; and when a release "works" while CI says otherwise, find out which path actually shipped it.
+
+
 ## §0.11.89-A — Ratings never updated averages or counts (creators AND songs): cross-user stats triggers ran without SECURITY DEFINER and owner-only RLS filtered their UPDATE silently.
 
   Operator report (v0.11.88): "ניסיתי לדרג יוצר ולא הצלחתי. בדוק את כל סוגי הדירוגים." — rating a creator appeared to do nothing.

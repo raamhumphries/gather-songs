@@ -53,6 +53,17 @@ Hard rules:
   v0.11.34 onward). The Deploy command can stay default. **This is
   Convention 10's most-stepped-on landmine — Cloudflare's dashboard
   defaults work for a Next.js project, but not for an OpenNext one.**
+- **v0.11.90 — production is deployed by Workers Builds only.** The
+  GitHub Actions workflow had been failing on every push since at least
+  v0.11.77 (its `wrangler-action` default, wrangler 3.90.0, can't read
+  `wrangler.jsonc`), so in practice Workers Builds was already the only
+  working path. The workflow is now `workflow_dispatch`-only (manual
+  fallback, wrangler pinned to `'4'`). Don't put it back on `push`
+  without removing Workers Builds first: two deploy paths race, and the
+  workflow's build only carries the two Supabase variables. The env-var
+  bullet above therefore reads, today: **build-time variables live in
+  the Workers Builds settings in the Cloudflare dashboard**, runtime
+  variables in the Worker's Variables and Secrets. §0.11.90-A.
 
 
 ## 12. Domain-enum localization — reverse-lookup pattern (v0.11.58)
