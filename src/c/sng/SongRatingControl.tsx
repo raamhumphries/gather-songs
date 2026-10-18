@@ -9,10 +9,12 @@
  */
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Star } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { reportSaveError } from '@/lib/saveError'
 
 interface SongRatingControlProps {
   songId: string
@@ -36,6 +38,7 @@ export function SongRatingControl({
   const [hovered, setHovered] = useState(0)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   // The displayed average updates optimistically once the user rates.
   // We don't recalculate accurately on the client (the server will update
@@ -64,22 +67,30 @@ export function SongRatingControl({
     startTransition(async () => {
       // Upsert: insert if first rating, update otherwise. The DB has a
       // (song_id, rater_id) unique constraint that makes this safe.
+      const raterId = (await supabase.auth.getUser()).data.user?.id
       const { error: rpcErr } = await supabase
         .from('song_ratings')
         .upsert(
           {
             song_id: songId,
-            rater_id: (await supabase.auth.getUser()).data.user?.id,
+            rater_id: raterId,
             rating,
           } as never,
           { onConflict: 'song_id,rater_id' }
         )
 
       if (rpcErr) {
-        setError(t('rating.error_save'))
+        // v0.11.89 — code in the message + details to Sentry
+        // (src/lib/saveError.ts) instead of a bare "try again".
+        setError(reportSaveError(t('rating.error_save'), rpcErr, {
+          route: 'songs/rating', userId: raterId, extra: { songId },
+        }))
         return
       }
       setUserRating(rating)
+      // v0.11.89 — re-render the server page so the new average and
+      // count show (they update in the DB once m019 is applied).
+      router.refresh()
     })
   }
 

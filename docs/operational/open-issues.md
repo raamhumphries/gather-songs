@@ -11,6 +11,9 @@
 ---
 
 ### Ratings never update averages / counts — creator AND song (reported v0.11.88) — OT-6
+**v0.11.89: fix written** — `db/m019_fix_rating_stats_and_profile_cover.sql`
++ step-by-step guide [`../operator-tasks/OT-6-run-m019.md`](../operator-tasks/OT-6-run-m019.md).
+Stays open until the operator runs it. Root cause: §0.11.89-A.
 The stats triggers `update_creator_review_stats` (m013) and
 `update_song_rating_stats` (schema.sql) run with the rater's privileges
 (no `SECURITY DEFINER`) and try to UPDATE another user's `profiles` /
@@ -20,7 +23,9 @@ migration (`m019`, written in v0.11.89) that the operator runs once in the
 Supabase SQL Editor — guide OT-6. Details:
 [`../design/ui-improvements.md`](../design/ui-improvements.md).
 
-### Creator map shows "API KEY REQUIRED" instead of a basemap (reported v0.11.88) — U-1
+### ✅ Creator map shows "API KEY REQUIRED" instead of a basemap (reported v0.11.88) — U-1 — RESOLVED in v0.11.89
+Fixed in code (keyless OpenStreetMap + failover, `src/c/map/basemaps.ts`;
+§0.11.89-B); live once v0.11.89 is merged. Original note:
 CARTO's basemap CDN (`basemaps.cartocdn.com/dark_all/…`, used by
 `src/c/map/useLeafletMap.ts`) now serves an "API KEY REQUIRED" tile for
 keyless requests, so the map shows markers on a placeholder pattern. Not

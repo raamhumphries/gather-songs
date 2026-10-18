@@ -10,7 +10,8 @@
 // What this hook owns:
 //   • the async Leaflet + markercluster dynamic import (with
 //     the window.L UMD-shim that markercluster@1.5.3 requires);
-//   • the L.map() construction + dark-mode tile layer;
+//   • the L.map() construction + the basemap tile layer (provider
+//     list + failover in ./basemaps.ts since v0.11.89);
 //   • the click handler (distance-pick mode OR drop-my-pin mode);
 //   • the mousemove + mouseout handlers (cursor hint);
 //   • the cluster group creation + iconCreateFunction wiring;
@@ -43,6 +44,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { buildClusterHtml } from './markerStyles'
+import { getBasemaps, basemapClass, shouldFailover } from './basemaps'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyLayer = any
@@ -153,66 +155,64 @@ export function useLeafletMap(input: UseLeafletMapInput): UseLeafletMapOutput {
       })
 
       const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true })
-      // Dark basemap raster tiles. The CartoDB "Dark Matter" basemap STYLE is
-      // served from `/dark_all/` for raster (PNG) tiles — the `/dark_matter/`
-      // path only exists as a Mapbox-GL vector style.json and returns 404 for
-      // raster PNGs, which is exactly what happened in 0.11.37: tiles never
-      // loaded and the map went pitch black. Canonical CARTO docs (raster
-      // basemap-styles) list `dark_all`, `dark_nolabels`, `dark_only_labels`
-      // as the only valid raster paths for the dark family.
-      // The slate aesthetic comes from the CSS filter on `.leaflet-tile-pane`
-      // (see globals.css) — it lifts the near-black base of `dark_all` up to
-      // a slate ≈#202028 so the dark-glass overlays float naturally.
+      // Basemap tiles — v0.11.89 (status-board U-1). Providers, their
+      // order and the failover rule live in `./basemaps.ts` (pure,
+      // unit-tested). CARTO `dark_all`, used until v0.11.88, now serves an
+      // "API KEY REQUIRED" placeholder to keyless requests; the default
+      // list is keyless OpenStreetMap, inverted into the dark palette by
+      // the `basemap-invert` class (globals.css).
       //
-      // 0.11.42 explicit-subdomains fix:
-      //   The previous tileLayer call relied on Leaflet's DEFAULT `subdomains:
-      //   'abc'` fallback. CartoDB CDN serves the basemap from a/b/c/d, and
-      //   leaflet.markercluster + the distance-filter useEffect race triggered
-      //   a scenario where the cluster of tiles around the filter's circle
-      //   stayed pinned to a single subdomain — that subdomain's per-host
-      //   request quota would hit the browser's HTTP/1.1 concurrency cap
-      //   (typically 6) and the next batch of tiles after radius re-fit would
-      //   stall, leaving the tile pane apparently "black" until a manual pan
-      //   or zoom retriggered the queue. Setting `subdomains: 'abcd'` makes
-      //   the round-robin use all four hosts and the tiles always finish.
-      //   We also pass `errorTileUrl: ''` so any single 404 just shows blank
-      //   transparent (the slate placeholder underneath) rather than a broken
-      //   image icon that would amplify the "black map" symptom.
-      const tileLayer = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        {
-          attribution: '©OpenStreetMap ©CartoDB',
-          subdomains: 'abcd',
-          maxZoom: 19,
-          // Empty transparent fallback — keeps the slate placeholder visible
-          // for any 404 rather than a broken-image icon.
+      // Kept from the 0.11.42 CARTO setup: an empty transparent
+      // `errorTileUrl` (a failed tile shows the slate background, not a
+      // broken-image icon). Dropped: `crossOrigin` (the map never reads
+      // tile pixels, and demanding CORS would fail any provider that
+      // doesn't send the header) and the blanket `tileerror → redraw()`
+      // (failover below replaces it; a redraw on every error could loop
+      // against a provider that is simply down).
+      const basemaps = getBasemaps()
+      const container = mapRef.current
+      let basemapIndex = 0
+      let tileErrors = 0
+      let tileLoads = 0
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let tileLayer: any = null
+      const showBasemap = (index: number) => {
+        const basemap = basemaps[index]
+        if (tileLayer) map.removeLayer(tileLayer)
+        basemapIndex = index
+        tileErrors = 0
+        tileLoads = 0
+        container.classList.remove('basemap-invert', 'basemap-native')
+        container.classList.add(basemapClass(basemap))
+        tileLayer = L.tileLayer(basemap.url, {
+          attribution: basemap.attribution,
+          ...(basemap.subdomains ? { subdomains: basemap.subdomains } : {}),
+          maxZoom: basemap.maxZoom,
           errorTileUrl:
             'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-          crossOrigin: true,
-        },
-      )
-      tileLayer.addTo(map)
+        })
+        tileLayer.on('tileload', () => { tileLoads++ })
+        // A provider that never delivers a single tile (down, blocked by
+        // an ad-blocker or a network policy) is swapped for the next one.
+        // Once any tile has loaded, later errors are treated as
+        // transient and left to Leaflet's own retry on pan / zoom.
+        tileLayer.on('tileerror', () => {
+          tileErrors++
+          if (shouldFailover({ errors: tileErrors, loads: tileLoads, index: basemapIndex, count: basemaps.length })) {
+            showBasemap(basemapIndex + 1)
+          }
+        })
+        tileLayer.addTo(map)
+      }
+      showBasemap(0)
 
       // Defensive: when the user opens the filter panel or resizes the
       // browser, the map container's `clientWidth/Height` can momentarily
       // disagree with Leaflet's cached size — the symptom is a partially
       // black tile pane until the next pan. `invalidateSize()` forces
-      // Leaflet to re-measure. We listen on the window AND on tile-load
-      // errors so the queue resumes after a transient network failure.
+      // Leaflet to re-measure.
       const onResize = () => map.invalidateSize({ animate: false })
       window.addEventListener('resize', onResize)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ;(tileLayer as any).on('tileerror', () => {
-        // A single failed tile shouldn't matter, but if SEVERAL fail
-        // back-to-back (network flap, ad-blocker, regional CDN hiccup),
-        // try once more by re-redrawing. tileLayer.redraw() is cheap.
-        try {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          ;(tileLayer as any).redraw()
-        } catch {
-          /* swallow — best-effort */
-        }
-      })
       // Stash the cleanup on the map instance so the outer effect's
       // cleanup can remove it without an extra ref.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

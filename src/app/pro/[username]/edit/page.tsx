@@ -51,6 +51,8 @@ type ProfileEditData = {
   spotify_url: string | null
   instagram_url: string | null
   soundcloud_url: string | null
+  /** v0.11.89 — present only once m019 has added the column (OT-6). */
+  cover_url?: string | null
   show_on_map: boolean
   profile_expertise_tags: { tag: string }[]
   profile_looking_for_tags: { tag: string }[]
@@ -95,7 +97,12 @@ export default async function ProfileEditPage({ params }: PageProps) {
     spotify_url: profile.spotify_url ?? undefined,
     instagram_url: profile.instagram_url ?? undefined,
     soundcloud_url: profile.soundcloud_url ?? undefined,
+    cover_url: profile.cover_url ?? undefined,
   }
+  // v0.11.89 — `select('*')` returns `cover_url` only after m019 (OT-6)
+  // has added the column; until then the banner field explains why it
+  // isn't available yet instead of failing on save.
+  const coverSupported = 'cover_url' in profile
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -104,6 +111,7 @@ export default async function ProfileEditPage({ params }: PageProps) {
         profile={normalizedProfile}
         expertiseTags={profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? []}
         lookingForTags={profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? []}
+        coverSupported={coverSupported}
       />
     </div>
   )

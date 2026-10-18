@@ -704,7 +704,7 @@ reviews.publish_btn,פרסם ביקורת,Publish review
 reviews.delete_short,מחק,Delete
 profile_edit.error_save_fallback,שגיאה בשמירה,Save failed
 profile_edit.avatar_aria,העלאת תמונת פרופיל,Upload profile picture
-profile_edit.avatar_hint,לחץ או הקש Enter על התמונה לשינוי,Click or press Enter on the picture to change it
+profile_edit.avatar_hint,"תמונה מרובעת, עד 5MB. מופיעה ליד השם שלכם בכל האתר.","A square image, up to 5MB. Shown next to your name across the site."
 profile_edit.field_city,עיר,City
 profile_edit.field_city_placeholder,"תל אביב, ירושלים...","Tel Aviv, Jerusalem…"
 profile_edit.field_city_help,מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.,Filling in the city auto-places you on the creator map at its approximate location. You can also drop an exact pin on the map.
@@ -1218,3 +1218,32 @@ search.see_all,לכל התוצאות,See all results
 search.page_title,חיפוש,Search
 search.page_prompt,"חפשו שירים לפי שם או תגית, ויוצרים לפי שם, שם משתמש, מומחיות או עיר.","Search songs by title or tag, and creators by name, username, skill or city."
 search.page_results_for,תוצאות עבור: {term},Results for: {term}
+profile.contact_signin,התחברו כדי לשלוח הודעה,Sign in to send a message
+profile.about_empty_own,"עוד לא כתבתם כלום על עצמכם. ספרו מי אתם, מה אתם יוצרים ומה אתם מחפשים — זה הדבר הראשון שיוצרים אחרים קוראים.","You haven't written anything about yourself yet. Say who you are, what you create and what you're looking for — it's the first thing other creators read."
+profile.about_add,כתבו על עצמכם,Write about yourself
+profile.links_heading,קישורים,Links
+profile.link_website,אתר אישי,Website
+profile.link_youtube,YouTube,YouTube
+profile.link_spotify,Spotify,Spotify
+profile.link_instagram,Instagram,Instagram
+profile.link_soundcloud,SoundCloud,SoundCloud
+profile.stat_songs_one,שיר אחד,1 song
+profile.stat_songs_many,{n} שירים,{n} songs
+profile.completeness_title,הפרופיל שלכם מלא ב־{percent}%,Your profile is {percent}% complete
+profile.completeness_hint,פרופיל מלא עוזר ליוצרים אחרים להכיר אתכם ולפנות אליכם.,A complete profile helps other creators get to know you and reach out.
+profile.completeness_item_avatar,הוסיפו תמונת פרופיל,Add a profile picture
+profile.completeness_item_cover,הוסיפו תמונת רקע,Add a cover image
+profile.completeness_item_bio,כתבו כמה שורות על עצמכם,Write a few lines about yourself
+profile.completeness_item_expertise,בחרו תחומי מומחיות,Pick your areas of expertise
+profile.completeness_item_city,הוסיפו עיר,Add your city
+profile.completeness_item_links,"הוסיפו קישור (YouTube, Spotify…)","Add a link (YouTube, Spotify…)"
+profile_edit.field_cover,תמונת רקע (באנר),Cover image (banner)
+profile_edit.cover_hint,"תמונה רחבה — מומלץ 1500×500, עד 5MB. מופיעה בראש הפרופיל.","A wide image — 1500×500 recommended, up to 5MB. Shown at the top of your profile."
+profile_edit.cover_unavailable,תמונת רקע תהיה זמינה אחרי עדכון קצר של מסד הנתונים (משימה OT-6).,Cover images become available after a short database update (task OT-6).
+profile_edit.image_remove,הסרה,Remove
+profile_edit.image_too_large,התמונה גדולה מדי (עד {max}MB).,The image is too large (max {max}MB).
+profile_edit.image_not_image,הקובץ שנבחר אינו תמונה.,The selected file isn't an image.
+profile_edit.links_heading,קישורים,Links
+profile_edit.links_help,הדביקו קישור מלא או רק את הכתובת (למשל instagram.com/השם-שלכם). השאירו ריק כדי להסתיר.,Paste a full link or just the address (e.g. instagram.com/yourname). Leave empty to hide.
+profile_edit.link_invalid,הקישור בשדה „{field}״ לא תקין.,The {field} link isn't valid.
+profile_edit.bio_counter,{n} / {max},{n} / {max}

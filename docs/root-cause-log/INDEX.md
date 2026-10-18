@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.89-A` | Ratings never updated averages/counts (creators + songs): stats triggers lacked SECURITY DEFINER, owner-only RLS filtered their UPDATE silently — fixed by m019 + static test (Convention #25) |
+| `§0.11.89-B` | Creator map showed "API KEY REQUIRED": CARTO keyless tiles became a 200 placeholder — switched to keyless OSM + provider list + failover |
 | `§0.11.85-A` | Email verification appeared broken because no external SMTP was configured; Supabase's built-in dev SMTP is 4/hour and lands in spam. |
 | `§0.11.78-A` | Listening Mode play/pause stuck-spinner had two state-leak paths + a brittle UI that amplified them. |
 | `§0.11.77-A` | Server Action + `router.push` inside React 19's `startTransition(asyncFn)` is unreliable on Cloudflare Workers via OpenNext for cross-locale navigation. |

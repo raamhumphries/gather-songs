@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 24 established patterns
+# 🧰 Conventions Index — the 25 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -40,6 +40,7 @@
 | 22 | History is split, not shortened | [documentation.md](./documentation.md) | v0.11.82 |
 | 23 | Per-release documentation maintenance discipline | [documentation.md](./documentation.md) | v0.11.83 |
 | 24 | Status board + ownership tags (Claude-only work first, operator work deferred) | [documentation.md](./documentation.md) | v0.11.86 |
+| 25 | Cross-user trigger functions are SECURITY DEFINER + pinned search_path | [deployment-domain.md](./deployment-domain.md) | v0.11.89 |
 
 ---
 
@@ -55,7 +56,7 @@
 → [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
 
 ### 🚀 Deployment + localisation + RPC + Link — before touching CF setup or i18n
-→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20)
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25)
 
 ### 📡 Error monitoring — before touching Sentry init or capture helpers
 → [monitoring.md](./monitoring.md) (Convention #21)
@@ -68,7 +69,7 @@
 ## Adding a new convention
 
 When a pattern becomes established enough to be a rule, add it as
-Convention #25 (or the next number). Steps:
+Convention #26 (or the next number). Steps:
 
 1. Pick the topical file it fits into (or create a new topical file
    if it's a new area — e.g. a "testing conventions" file).
@@ -84,3 +85,4 @@ Convention #22 was added in v0.11.82 (docs reorg). Convention #23
 was added in v0.11.83 (per-release maintenance discipline) — see
 their release entries in `docs/changelog/` for full context.
 Convention #24 was added in v0.11.86 (status board + who-acts tags).
+Convention #25 was added in v0.11.89 (SECURITY DEFINER on cross-user triggers, §0.11.89-A).

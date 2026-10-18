@@ -468,22 +468,27 @@ body {
   background: #1A1A24 !important;
   color: #F0F4FF !important;
 }
-.leaflet-tile-pane {
-  /* Dark slate map: lift the deep blacks of dark_matter slightly so the
-     basemap reads as charcoal/slate rather than pure black — sits in the
-     same color family as the app's `--bg: #06060A` shell and lets the
-     dark-glass overlays (filters, search, legend, popups) float without
-     feeling cut out and pasted on.
-       - brightness(1.18) raises the near-black canvas to ≈#202028 — clearly
-         a "surface", not absence of surface.
-       - saturate(0.85) keeps it neutral; CartoDB tints `dark_matter` ever
-         so slightly cool, this trims that down.
-       - contrast(1.05) firms up the label/road tier so streets stay sharp
-         after the brightness lift.
-     History: was `grayscale(1) brightness(0.88) contrast(0.96)` in 0.11.36
-     (bright gray, clashed with the dark-glass UI), `saturate(0.92)` in
-     0.11.35 (untreated light_all, also clashed), and `brightness(0.6)
-     saturate(0.7)` before that (over-darkened dark_all). */
+/* Basemap tone — v0.11.89 (status-board U-1). The tile provider is
+   picked in src/c/map/basemaps.ts and the map container gets ONE of these
+   classes. Only the tile pane is filtered; markers, clusters and popups
+   live in other panes and keep their real colours.
+
+   .basemap-invert — keyless OpenStreetMap tiles are LIGHT. invert(1)
+     turns them dark; hue-rotate(180deg) turns the inverted colours back
+     (water stays blue-ish, parks green-ish); brightness/contrast/saturate
+     pull the result into the site's slate palette (≈ the old CARTO look).
+   .basemap-native — a provider that already serves dark tiles (OT-5
+     custom provider): keep the pre-v0.11.89 slate lift.
+
+   History: until v0.11.88 a single `.leaflet-tile-pane` rule
+   (`brightness(1.18) saturate(0.85) contrast(1.05)`) tuned CARTO
+   dark_all, which now requires an API key. Earlier: `grayscale(1)
+   brightness(0.88) contrast(0.96)` (0.11.36), `saturate(0.92)` (0.11.35),
+   `brightness(0.6) saturate(0.7)` before that. */
+.basemap-invert .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55);
+}
+.basemap-native .leaflet-tile-pane {
   filter: brightness(1.18) saturate(0.85) contrast(1.05);
 }
 

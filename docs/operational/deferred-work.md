@@ -171,6 +171,13 @@ already uses for its expertise filter.
 
 ### 🎨 UI improvements — map, ratings, profile, page guides, UI pass (surfaced by v0.11.88)
 
+> **v0.11.89 progress**: **U-1 ✅** (keyless OSM basemap + failover,
+> §0.11.89-B) · **U-2 ✅** (rich profile page + rebuilt editor) ·
+> **U-3a ✅** (real save errors + Convention #25 test) · **U-3 / U-4**
+> code shipped (`m019`, banner upload/display) — waiting only on the
+> operator running `m019` (**OT-6**). Still open: **U-5**, **U-6**.
+> See [`../changelog/v0-11-89.md`](../changelog/v0-11-89.md).
+
 Operator report (with a phone screenshot of the creator map) and
 follow-up answers, verified against the code — full findings, plan and
 draft copy in [`../design/ui-improvements.md`](../design/ui-improvements.md):

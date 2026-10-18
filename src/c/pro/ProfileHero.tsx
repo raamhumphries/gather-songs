@@ -1,0 +1,144 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import { MapPin, Edit, MessageCircle, Music2, Star } from 'lucide-react'
+import type { LocaleCode } from '@/i18n/config'
+import { localePath } from '@/lib/seo'
+
+/**
+ * src/c/pro/ProfileHero.tsx  (v0.11.89 — status-board U-2 / U-4)
+ *
+ * Top of the creator profile: banner (U-4), overlapping avatar, name,
+ * @username, city, and two stat chips (rating → #reviews, songs). The
+ * action button depends on who is looking:
+ *   - own profile  → "Edit profile"
+ *   - signed in    → "Send message"  → /inbox?to=<id>
+ *   - guest        → "Sign in to send a message" → the auth modal with
+ *                    reason=contact (same flow /net uses), which brings
+ *                    the guest to the conversation after signing in.
+ * Until v0.11.89 the profile page had no way to contact the creator.
+ *
+ * Banner: `cover_url` when set (column added by m019); otherwise a
+ * gradient in the site palette, so the layout is the same either way.
+ *
+ * No hooks — rendered by the server profile page.
+ */
+
+interface ProfileHeroProps {
+  profileId: string
+  username: string
+  displayName: string
+  avatarUrl: string | null
+  coverUrl: string | null
+  city: string | null
+  avgReview: number | null
+  reviewCount: number
+  songCount: number
+  isOwnProfile: boolean
+  isAuthenticated: boolean
+  locale: LocaleCode
+  t: (key: string) => string
+}
+
+function readonlyStars(value: number) {
+  return [1, 2, 3, 4, 5].map((star) => (
+    <Star
+      key={star}
+      className={`w-4 h-4 ${value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/55'}`}
+      aria-hidden="true"
+    />
+  ))
+}
+
+export function ProfileHero({
+  profileId, username, displayName, avatarUrl, coverUrl, city,
+  avgReview, reviewCount, songCount, isOwnProfile, isAuthenticated, locale, t,
+}: ProfileHeroProps) {
+  const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
+    .replace('{n}', String(reviewCount))
+  const songsLabel = (songCount === 1 ? t('profile.stat_songs_one') : t('profile.stat_songs_many'))
+    .replace('{n}', String(songCount))
+
+  return (
+    <div className="glass rounded-2xl overflow-hidden mb-6">
+      {/* Banner — decorative (alt=""): the name below carries the meaning. */}
+      <div className="relative h-32 sm:h-44 bg-gradient-to-br from-cyan-500/30 via-violet-500/25 to-lime-400/15">
+        {coverUrl && (
+          <Image src={coverUrl} alt="" fill sizes="(max-width: 1024px) 100vw, 1024px" className="object-cover" priority />
+        )}
+      </div>
+
+      <div className="px-5 sm:px-6 pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 -mt-10 sm:-mt-12">
+          {avatarUrl ? (
+            <Image
+              src={avatarUrl}
+              alt={displayName}
+              width={96}
+              height={96}
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-4 ring-[#0A0A12] relative"
+            />
+          ) : (
+            <div
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 ring-4 ring-[#0A0A12] relative flex items-center justify-center text-3xl font-bold text-white"
+              aria-hidden="true"
+            >
+              {displayName?.[0]?.toUpperCase()}
+            </div>
+          )}
+
+          {isOwnProfile ? (
+            <Link href={localePath(`/pro/${username}/edit`, locale)} className="btn-ghost flex items-center gap-2 text-sm">
+              <Edit className="w-4 h-4" aria-hidden="true" />
+              {t('profile.edit_short')}
+            </Link>
+          ) : isAuthenticated ? (
+            <Link href={localePath(`/inbox?to=${profileId}`, locale)} className="btn-cyan flex items-center gap-2 text-sm px-4 py-2 rounded-xl">
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              {t('profile.send_message')}
+            </Link>
+          ) : (
+            <Link
+              href={localePath(`/?auth=login&reason=contact&to=${profileId}`, locale)}
+              className="btn-ghost flex items-center gap-2 text-sm"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              {t('profile.contact_signin')}
+            </Link>
+          )}
+        </div>
+
+        <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3">{displayName}</h1>
+        <p className="text-white/60 text-sm" dir="ltr" style={{ textAlign: 'start' }}>@{username}</p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <a
+            href="#reviews"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
+            title={reviewCount > 0
+              ? t('profile.review_title_with').replace('{count}', String(reviewCount))
+              : t('profile.review_title_none')}
+          >
+            <span className="flex items-center gap-0.5" dir="ltr">
+              {readonlyStars(avgReview ? Math.round(avgReview) : 0)}
+            </span>
+            <span className="font-semibold">{avgReview !== null ? avgReview.toFixed(1) : '—'}</span>
+            <span className="text-white/60 text-xs">({reviewLabel})</span>
+          </a>
+          <a
+            href="#songs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
+          >
+            <Music2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
+            {songsLabel}
+          </a>
+          {city && (
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/70">
+              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+              {city}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
