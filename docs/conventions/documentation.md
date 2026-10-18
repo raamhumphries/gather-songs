@@ -1,10 +1,12 @@
 # Documentation Discipline Conventions
 
-> This file holds the two documentation-lifecycle conventions —
+> This file holds the three documentation-lifecycle conventions —
 > **#22** (from v0.11.82) formalises how large doc files are handled
 > (split, not shortened); **#23** (from v0.11.83) formalises the
 > per-release maintenance checklist that keeps the split structure
-> from silently rotting. Read both before deleting, trimming, or
+> from silently rotting; **#24** (from v0.11.86) formalises the
+> status board and the "Claude-only work first, operator work
+> deferred" rule. Read all three before deleting, trimming, or
 > restructuring any doc file.
 
 ---
@@ -297,3 +299,76 @@ minimal-content release.
 - **Not "always add a root-cause entry"**. Most releases don't
   document new bugs. Root-cause entries are for documented
   incidents with reproducers, not for every minor fix.
+
+---
+
+## 24. Status board + ownership tags: Claude-only work first, operator work deferred (v0.11.86)
+
+**The rule.** Every open work item carries a **who-acts tag**, and the
+one-screen [`docs/operational/status-board.md`](../operational/status-board.md)
+always answers three questions: what is done, what Claude can do next
+on its own, and what waits on the operator.
+
+> _Added in v0.11.86 by operator request:_
+> _"אתה יכול לדחות את כל מה שאני צריך לעשות לגרסאות מאוחרות יותר?_
+> _[…] אני רוצה שנעבוד עכשיו על דברים שאתה יכול לעשות לבד ומה שצריך_
+> _ממני ידחה לגרסאות מאוחרות יותר. שהכל יהיה מתועד ומסודר כך שתמיד_
+> _נדע מה עשינו, מה עוד לא עשינו ומה נשאר לעשות"_
+>
+> Loose translation: "Can you defer everything I need to do to later
+> versions? I want us to work now on things you can do alone, and
+> what needs me deferred to later versions — all documented and
+> organised so we always know what we did, what we haven't done yet,
+> and what is left."
+
+### The tags
+
+| Tag | Meaning | ID prefix on the board |
+|---|---|---|
+| 🤖 | Claude can do it alone — code, tests, docs. No dashboard, no SQL to run, no new account. | `C-` |
+| 👤 | Operator action — Supabase / Cloudflare / Google / Resend dashboards, running SQL, creating accounts, secrets. | `OT-` |
+| 🔗 | Claude writes the code, but it only works live after an operator task (typically a migration). | `F-` |
+| ❓ | Operator decision only — a "yes", no work (e.g. merge to `main` = deploy). | `D-` |
+
+### What it requires every release
+
+1. **Pick work from 🤖 only**, unless the operator explicitly asks for
+   a 👤/🔗 item. Do not propose operator steps as part of a release's
+   critical path; if a 🤖 item turns out to need the operator, stop,
+   re-tag it 🔗, and pick another.
+2. **Status board** — move finished items to ✅, add new items to the
+   right table by tag, bump the "עודכן לאחרונה" line. This is part of
+   Convention #23 item 2.
+3. **Every 👤 task gets a permanent guide** in `docs/operator-tasks/`
+   named `OT-N-<slug>.md` (Hebrew first, English after, a status line
+   at the top). Install guides rotate every release (Convention #23
+   item 6) and would otherwise take unfinished operator steps with
+   them — that is how the Google OAuth steps from
+   `INSTALL_GUIDE_v0.11.35.md` were lost before v0.11.86 restored
+   them as OT-2.
+4. **`INSTALL_GUIDE_v0.11.NN.md` lists only what the release itself
+   needs.** For a 🤖-only release that is "nothing to do" (plus, at
+   most, `git pull` / `npm install` for a local checkout). Pending
+   👤 tasks are referenced by ID, never re-required.
+5. **When the operator reports a 👤 task done** — move it to ✅, close
+   the matching `open-issues.md` entry, and re-tag dependent 🔗 items
+   as 🤖.
+
+### The check
+
+```bash
+# Every open deferred-work item has a who-acts line
+grep '^### ' docs/operational/deferred-work.md | grep -vc '✅'   # open items
+grep -c '^\*\*Who acts\*\*' docs/operational/deferred-work.md   # must be ≥ open items
+# Every OT-N on the board has a guide file
+grep -o 'OT-[0-9]*' docs/operational/status-board.md | sort -u
+ls docs/operator-tasks/
+```
+
+### What this rule does NOT sanction
+
+- **Not "never do operator work"** — the operator can pull any 👤 or
+  🔗 item forward at any time by asking for it.
+- **Not "hide blockers"** — a 👤 item that blocks users (e.g. OT-1:
+  email signups receive no email) stays visible at the top of the
+  👤 table with its consequence spelled out.

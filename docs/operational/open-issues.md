@@ -2,12 +2,21 @@
 
 > **Extracted from `.ai-context.md` during v0.11.82 docs reorg.** These are blockers, missing prerequisites, or operational tasks that require the maintainer to act — not bugs in the code. Track additions here whenever a code path needs an external dependency (a Supabase project, an OAuth config, an env var from a third-party service).
 
+> **v0.11.86** — every issue here is an operator task (👤) with a
+> permanent step-by-step guide under [`../operator-tasks/`](../operator-tasks/)
+> and a row on [`status-board.md`](./status-board.md). Per operator
+> request, these are **deferred**: releases keep working on Claude-only
+> items and do not wait on them.
+
 ---
 
-### Vitest stubs need a `gather-songs-test` Supabase project (v0.11.77)
-`src/test/profile-trigger.test.ts` and `src/test/rls-isolation.test.ts` are stubs with all `it.skip`. They document the invariants we want to enforce (handle_new_user trigger seeds both `profiles` AND `profile_private`; cross-user RLS isolation across profile_private / songs / messages / profiles) but can't run without a real Supabase. Action required: provision a dedicated Supabase project (or Supabase Local Dev container), apply `db/m*.sql` to it, wire `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY` via `.env.test` (gitignored), then un-skip the tests in dependency order — `profile-trigger` first (since RLS tests rely on the trigger having seeded the rows). The two stub files contain commented prerequisites for whoever does this.
+### Email delivery not yet confirmed — Resend + DNS + Supabase SMTP (v0.11.85) — OT-1
+The v0.11.85 code (resend-confirmation button + spam hint) is live, but real email delivery depends on operator setup that has not been confirmed done: Resend account, `gather-songs.com` DNS records in Cloudflare (DNS only / grey cloud), Supabase SMTP settings, "Confirm email" ON, Hebrew templates installed. Until then, email signups see "check your email" and no email arrives (Supabase's built-in dev SMTP is 4/hour and non-production). Diagnosis: [`../root-cause-log/entries.md`](../root-cause-log/entries.md) §0.11.85-A. Guide: [`../operator-tasks/OT-1-email-delivery-resend.md`](../operator-tasks/OT-1-email-delivery-resend.md). Google sign-in is unaffected by this (but see OT-2 below).
 
-### Google OAuth login works only for the project owner
-Most likely cause: Google Cloud OAuth Consent Screen is in **Testing** mode (whitelists test users only). Action required in Google Cloud Console + Supabase Auth Redirect URLs — see `INSTALL_GUIDE_v0.11.35.md` for the exact steps.
+### Vitest stubs need a `gather-songs-test` Supabase project (v0.11.77) — OT-3
+`src/test/profile-trigger.test.ts` and `src/test/rls-isolation.test.ts` are stubs with all `it.skip`. They document the invariants we want to enforce (handle_new_user trigger seeds both `profiles` AND `profile_private`; cross-user RLS isolation across profile_private / songs / messages / profiles) but can't run without a real Supabase. Action required: provision a dedicated Supabase project (or Supabase Local Dev container), apply `db/m*.sql` to it, wire `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY` via `.env.test` (gitignored), then un-skip the tests in dependency order — `profile-trigger` first (since RLS tests rely on the trigger having seeded the rows). The two stub files contain commented prerequisites for whoever does this. Guide (v0.11.86): [`../operator-tasks/OT-3-test-supabase-project.md`](../operator-tasks/OT-3-test-supabase-project.md).
+
+### Google OAuth login works only for the project owner — OT-2
+Most likely cause: Google Cloud OAuth Consent Screen is in **Testing** mode (whitelists test users only). Action required in Google Cloud Console + Supabase Auth Redirect URLs. The exact steps used to live in `INSTALL_GUIDE_v0.11.35.md` (since rotated out); as of v0.11.86 they live permanently in [`../operator-tasks/OT-2-google-oauth-publish.md`](../operator-tasks/OT-2-google-oauth-publish.md).
 
 This is **not** in code — `AuthModal.tsx` uses the standard Supabase OAuth flow and works correctly.

@@ -14,9 +14,10 @@
 
 ## 🚨 Read these FIRST at the start of any session
 
-If you're an AI starting a fresh session, read these three files in
+If you're an AI starting a fresh session, read these files in
 this order — they're the smallest and highest-signal:
 
+0. **[operational/status-board.md](./operational/status-board.md)** — v0.11.86: one screen of done / Claude-can-do-next / waiting-on-operator (Convention #24). Start here.
 1. **[operational/open-issues.md](./operational/open-issues.md)** — what's currently blocked and why.
 2. **[operational/deferred-work.md](./operational/deferred-work.md)** — what's queued for future releases.
 3. **[changelog/INDEX.md](./changelog/INDEX.md)** — the last 10 releases in one-liners.
@@ -56,6 +57,11 @@ Read these before writing any query or policy:
 - **[operational/permission-model.md](./operational/permission-model.md)** — check if the new table needs its own tier.
 - Look at existing `db/m*.sql` files for the idempotent + atomic pattern.
 
+### "What does the operator still need to do?"
+
+- **[operational/status-board.md](./operational/status-board.md)** — the 👤 table, with IDs (`OT-N`).
+- **[operator-tasks/](./operator-tasks/)** — one permanent step-by-step guide per operator task (Hebrew + English).
+
 ### "I'm debugging a specific bug"
 
 - **[root-cause-log/INDEX.md](./root-cause-log/INDEX.md)** — every documented bug has a `§0.11.NN-X` entry with reproducer + fix.
@@ -75,7 +81,7 @@ Read these before writing any query or policy:
 ### "How do I write a new project rule?"
 
 - Add it as a section under **[conventions/](./conventions/)**, pick the topical file (or create a new one).
-- Number it as the next in sequence (Conventions are numbered #1–#22 currently).
+- Number it as the next in sequence (Conventions are numbered #1–#24 currently).
 - Update **[conventions/INDEX.md](./conventions/INDEX.md)** with the one-liner + link.
 - Convention #22 (v0.11.82) documents the "history is split, not shortened" rule that shaped this structure.
 
@@ -100,17 +106,23 @@ docs/
 │   ├── permission-model.md             Guest / Auth / Owner tiers + Tier 2.5
 │   ├── storage-buckets.md              Public/Private matrices
 │   ├── component-map.md                Where each folder's files live
+│   ├── status-board.md                 Done / next (Claude) / waiting (operator) — v0.11.86
 │   ├── open-issues.md                  Non-code blockers
 │   └── deferred-work.md                What's queued for future releases
 │
-├── conventions/                        ← established patterns (22 rules)
+├── operator-tasks/                     ← v0.11.86: permanent guides for 👤 tasks
+│   ├── OT-1-email-delivery-resend.md   Resend + DNS + Supabase SMTP
+│   ├── OT-2-google-oauth-publish.md    Google sign-in for everyone
+│   └── OT-3-test-supabase-project.md   Test project for the 16 skipped tests
+│
+├── conventions/                        ← established patterns (24 rules)
 │   ├── INDEX.md                        One-liner per convention with link
 │   ├── core.md                         Conventions #1–#9 (foundational)
 │   ├── ui-a11y-rtl.md                  Conventions #10, #13 (visual + a11y)
 │   ├── seo-metadata.md                 Conventions #14–#18 (search surface)
 │   ├── deployment-domain.md            Conventions #11, #12, #19, #20
 │   ├── monitoring.md                   Convention #21 (Sentry browser-only)
-│   └── documentation.md                Convention #22 (this reorg's rule)
+│   └── documentation.md                Conventions #22, #23, #24
 │
 ├── root-cause-log/                     ← every documented incident
 │   ├── INDEX.md                        Chronological one-liner per §

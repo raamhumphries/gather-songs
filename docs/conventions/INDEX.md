@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 23 established patterns
+# 🧰 Conventions Index — the 24 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -39,6 +39,7 @@
 | 21 | Browser-only Sentry monitoring | [monitoring.md](./monitoring.md) | v0.11.80 |
 | 22 | History is split, not shortened | [documentation.md](./documentation.md) | v0.11.82 |
 | 23 | Per-release documentation maintenance discipline | [documentation.md](./documentation.md) | v0.11.83 |
+| 24 | Status board + ownership tags (Claude-only work first, operator work deferred) | [documentation.md](./documentation.md) | v0.11.86 |
 
 ---
 
@@ -60,14 +61,14 @@
 → [monitoring.md](./monitoring.md) (Convention #21)
 
 ### 📚 Documentation lifecycle — before deleting/trimming docs OR cutting a release
-→ [documentation.md](./documentation.md) (Conventions #22, #23)
+→ [documentation.md](./documentation.md) (Conventions #22, #23, #24)
 
 ---
 
 ## Adding a new convention
 
 When a pattern becomes established enough to be a rule, add it as
-Convention #24 (or the next number). Steps:
+Convention #25 (or the next number). Steps:
 
 1. Pick the topical file it fits into (or create a new topical file
    if it's a new area — e.g. a "testing conventions" file).
@@ -82,3 +83,4 @@ Convention #24 (or the next number). Steps:
 Convention #22 was added in v0.11.82 (docs reorg). Convention #23
 was added in v0.11.83 (per-release maintenance discipline) — see
 their release entries in `docs/changelog/` for full context.
+Convention #24 was added in v0.11.86 (status board + who-acts tags).

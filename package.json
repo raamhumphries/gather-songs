@@ -1,6 +1,6 @@
 {
   "name": "gather-songs",
-  "version": "0.11.85",
+  "version": "0.11.86",
   "private": true,
   "scripts": {
     "build:i18n": "node scripts/build-translations.mjs",
@@ -35,6 +35,9 @@
     "tailwind-merge": "^3.0.2"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.8",
     "@types/leaflet": "^1.9.16",
     "@types/leaflet.markercluster": "^1.5.5",
     "@types/node": "^20",

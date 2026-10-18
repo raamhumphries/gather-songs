@@ -1,30 +1,23 @@
-# INSTALL_GUIDE — gather-songs v0.11.85
+# 👤 משימת מפעיל: הפעלת שליחת מיילים אמיתית (Resend + Cloudflare DNS + Supabase SMTP)
 
-**Version 0.11.85** | Focus: enabling real email verification via external SMTP.
+> **Operator task OT-1** — see [`../operational/status-board.md`](../operational/status-board.md).
+>
+> **סטטוס**: ⏸️ ממתין לך (נדחה בגרסה 0.11.86 לבקשתך — לא חוסם עבודת קוד).
+> **זמן משוער**: כ־45 דקות.
+> **מה זה פותח**: הרשמה עם אימות מייל ושחזור סיסמה עובדים באמת. עד שזה
+> נעשה, משתמשים חדשים רואים "בדוק את המייל" — והמייל לא מגיע.
+>
+> _Moved verbatim (steps 2–10 + verification checklist, Hebrew and English)
+> from `INSTALL_GUIDE_v0.11.85.md` during v0.11.86, per Convention #22 —_
+> _the install guide is deleted every release (Convention #23 item 6), but_
+> _an operator task must survive until it is done. Step 1 of the original_
+> _("pull the code") is dropped because it is release-specific; pull the_
+> _latest version instead. Source release notes:_
+> _[`../changelog/v0-11-85.md`](../changelog/v0-11-85.md)._
 
 ---
 
-## 🇮🇱 מדריך התקנה — עברית
-
-### 0. מה חדש בגרסה הזאת
-
-**שינוי מרכזי**: הרשמת משתמשים חדשים עם אימות מייל כעת עובדת מקצה לקצה. עד גרסה 0.11.84 הזרימה קיבלה משתמשים חדשים למסך "בדוק את המייל" ואז לא הגיע שום מייל, כי Supabase השתמשה בשרת SMTP פנימי לפיתוח שמוגבל ל־4 מיילים בשעה ומגיע לספאם. גרסה 0.11.85 מוסיפה שני דברים:
-
-1. **בצד הקוד** — כפתור "שלח שוב את מייל האישור" + תזכורת "בדוק ספאם" במסך ההצלחה של ההרשמה. לא נוגע ב־zeal של האימות עצמו — רק נותן למשתמש דרך התאוששות אם המייל לא הגיע.
-2. **בצד התפעולי** (זה המדריך הזה) — חיבור Supabase לספק SMTP חיצוני אמיתי (Resend), כולל אימות דומיין ורשומות DNS, כדי שהמיילים באמת ישלחו ויגיעו.
-
-**בלי החלק התפעולי, הקוד לא ישתמש בכלום**. Supabase תמשיך לנסות לשלוח דרך ה־SMTP הפנימי שלה, ומיילים ימשיכו לא להגיע. הצעדים למטה הם חובה.
-
-### 1. עדכון הקוד (2 דקות)
-
-```bash
-git pull                     # מושך את הקוד של 0.11.85
-npm install                  # אין תלויות חדשות מול 0.11.84
-npm run build:i18n           # בונה מחדש את translations.generated.ts
-npm test                     # ⏱ צריך לראות 198 pass / 16 skipped / 0 fail
-```
-
-אם `npm test` נכשל — עצור כאן ותגיד לי לפני שממשיכים. פונקציה שבורה של הקוד תיפגע גם אחרי הגדרת SMTP.
+## 🇮🇱 עברית
 
 ### 2. פתיחת חשבון Resend (5 דקות)
 
@@ -200,27 +193,9 @@ Supabase שולחת ברירת־מחדל תבניות אנגליות. משתמש
 
 ---
 
-## 🇬🇧 Installation guide — English
+---
 
-### 0. What's new in this version
-
-**Main change**: new-user registration with email verification now works end-to-end. Up through 0.11.84 the flow took new users to a "check your email" screen and then no email arrived, because Supabase was using its built-in dev SMTP service (rate-limited to 4/hour, poor deliverability, lands in spam). 0.11.85 ships two things:
-
-1. **Code side** — a "Resend confirmation email" button + a "check spam" reminder on the register success screen. Doesn't change how verification works — gives users a recovery path when the email fails to arrive.
-2. **Operational side** (this guide) — wiring Supabase to a real external SMTP provider (Resend), including domain verification and DNS records, so the emails actually get sent and delivered.
-
-Without the operational side, the code does nothing new. Follow the steps below.
-
-### 1. Pull the code (2 minutes)
-
-```bash
-git pull
-npm install       # no new deps vs 0.11.84
-npm run build:i18n
-npm test          # expect 198 pass / 16 skipped / 0 fail
-```
-
-If `npm test` fails, stop and flag it before proceeding.
+## 🇬🇧 English
 
 ### 2. Create a Resend account (5 minutes)
 
@@ -303,11 +278,6 @@ All SMTP configuration lives in the Supabase Dashboard. Do NOT add `RESEND_API_K
 
 ## 📋 Verification checklist
 
-Before declaring the release deployed, confirm all of these:
-
-- [ ] `package.json` version = `0.11.85`
-- [ ] `npm test` = 198 pass / 16 skipped / 0 fail
-- [ ] `npx tsc --noEmit` = 0 errors
 - [ ] Resend domain `gather-songs.com` shows all green checkmarks
 - [ ] Supabase → Auth → Emails → SMTP Settings shows the Resend config
 - [ ] Supabase → Auth → Providers → Email: `Confirm email` = ON
@@ -317,4 +287,6 @@ Before declaring the release deployed, confirm all of these:
 
 ---
 
-*Related docs*: `docs/changelog/v0-11-85.md` for full release notes; `docs/root-cause-log/entries.md` for `§0.11.85-A`.
+**כשסיימת** — תגיד לי, ואעביר את המשימה ל־"✅ בוצע" בלוח המצב, אסגור את
+ה־Open Issue, ואפתח את המשימות שתלויות בה (OT-4 חימום דומיין, F-2 תבניות
+מייל לפי שפה).

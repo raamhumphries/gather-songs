@@ -204,13 +204,21 @@ describe('safeUrlForCss', () => {
     expect(safeUrlForCss('http://insecure.example.com/img.png')).toBe('')
   })
 
-  // NOTE: scheme-relative URLs (`//host.example/img.png`) currently
-  // pass through because the implementation accepts any string that
-  // starts with `/` (so it can pass site-relative paths). A future
-  // hardening pass could tighten this to reject `//` specifically.
-  // Pinned here so the existing behaviour is at least visible.
-  it('passes scheme-relative URLs through (current behaviour — known soft spot)', () => {
-    expect(safeUrlForCss('//cdn.example.com/img.png')).toBe('//cdn.example.com/img.png')
+  // v0.11.86 — scheme-relative URLs (`//host.example/img.png`) used to
+  // pass through because the implementation accepted any string that
+  // started with `/`. The browser resolves them as `https://host...`,
+  // so they are now rejected explicitly (closes the v0.11.79 soft spot).
+  it('rejects scheme-relative URLs (hardened in v0.11.86)', () => {
+    expect(safeUrlForCss('//cdn.example.com/img.png')).toBe('')
+  })
+
+  it('rejects backslash scheme-relative URLs (/\\host is normalised to //host)', () => {
+    expect(safeUrlForCss('/\\cdn.example.com/img.png')).toBe('')
+  })
+
+  it('still passes nested site-relative paths through', () => {
+    expect(safeUrlForCss('/storage/v1/object/public/avatars/a.png'))
+      .toBe('/storage/v1/object/public/avatars/a.png')
   })
 
   it('rejects non-string inputs defensively', () => {

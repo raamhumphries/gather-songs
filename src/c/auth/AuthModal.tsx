@@ -8,6 +8,7 @@ import { createClient } from '@/lib/sb/client'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { ConfirmationPendingRecovery } from './ConfirmationPendingRecovery'
 
 interface AuthModalProps {
   onClose: () => void
@@ -61,9 +62,8 @@ export function AuthModal({
   // v0.11.85 for the operational setup). Distinct from `success` so the
   // green box on the forgot-password path does NOT get the resend button
   // attached — that flow's recovery is "click forgot again".
+  // v0.11.86 — the resend state itself lives in <ConfirmationPendingRecovery>.
   const [confirmationPending, setConfirmationPending] = useState(false)
-  const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [resendError, setResendError] = useState<string | null>(null)
 
   // Stable ids for label↔input pairing and aria-describedby targets.
   // Using useId so two AuthModals on the same page (rare, but possible
@@ -128,44 +128,12 @@ export function AuthModal({
   // confirmationPending message from a previous register attempt, no
   // stale resendError. Kept in one place so a future new state field
   // (e.g. a MFA flag) has ONE spot to be added to the reset path.
+  // v0.11.86 — resend status/error moved into <ConfirmationPendingRecovery>;
+  // clearing `confirmationPending` unmounts it, which resets that state.
   function resetTransientState() {
     setError(null)
     setSuccess(null)
     setConfirmationPending(false)
-    setResendStatus('idle')
-    setResendError(null)
-  }
-
-  // v0.11.85 — Resend the signup confirmation email. Uses
-  // `supabase.auth.resend({ type: 'signup' })` which is rate-limited
-  // server-side by Supabase (typical: 1 request per 60 seconds per
-  // email). The client just surfaces the outcome; it does NOT
-  // impose its own throttle beyond disabling the button while a
-  // request is in flight or in the terminal "sent" state.
-  //
-  // Errors from Supabase (rate limit, invalid email, network) are
-  // localized via `auth.resend_email_error` as a fallback; the raw
-  // provider message is preferred when present so the operator can
-  // see it during triage.
-  async function handleResendConfirmation() {
-    if (resendStatus === 'sending' || resendStatus === 'sent') return
-    setResendError(null)
-    setResendStatus('sending')
-    try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
-      })
-      if (error) throw error
-      setResendStatus('sent')
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('auth.resend_email_error')
-      setResendError(message)
-      setResendStatus('error')
-    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -551,56 +519,11 @@ export function AuthModal({
               </div>
             )}
 
-            {/* v0.11.85 — Signup confirmation-pending recovery UI.
-                Only rendered on the signup path where Supabase requires
-                email confirmation (session is null until the link is
-                clicked). Two things a user in this state needs:
-                (1) a reminder to check spam — the most common cause of
-                    "the email didn't arrive"
-                (2) a way to trigger a fresh send if the original was
-                    lost / expired / never arrived.
-                Deliberately styled as a tertiary action (muted glass
-                fill, thin border) — the primary action is still
-                "check your email", the resend is a fallback. */}
-            {confirmationPending && (
-              <div className="space-y-2">
-                <p className="text-xs text-center leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  {t('auth.check_spam_hint')}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResendConfirmation}
-                  disabled={resendStatus === 'sending' || resendStatus === 'sent'}
-                  aria-describedby={resendError ? `${baseId}-resend-error` : undefined}
-                  className="w-full py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2"
-                  style={{
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    color: resendStatus === 'sent' ? 'var(--lime)' : 'var(--text-secondary)',
-                    opacity: resendStatus === 'sending' ? 0.7 : 1,
-                    cursor: (resendStatus === 'sending' || resendStatus === 'sent') ? 'default' : 'pointer',
-                  }}
-                >
-                  {resendStatus === 'sending' && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                  {resendStatus === 'sending'
-                    ? t('auth.resend_email_sending')
-                    : resendStatus === 'sent'
-                      ? t('auth.resend_email_sent')
-                      : t('auth.resend_email_button')}
-                </button>
-                {resendError && (
-                  <p
-                    id={`${baseId}-resend-error`}
-                    role="alert"
-                    aria-live="polite"
-                    className="text-xs text-center"
-                    style={{ color: '#FF6B6B' }}
-                  >
-                    {resendError}
-                  </p>
-                )}
-              </div>
-            )}
+            {/* v0.11.85 — Signup confirmation-pending recovery UI ("check
+                spam" hint + resend button). Only rendered on the signup path
+                where Supabase requires email confirmation. Extracted to its
+                own component in v0.11.86. */}
+            {confirmationPending && <ConfirmationPendingRecovery email={email} />}
 
             {/* Submit */}
             {!success && (
