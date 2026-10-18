@@ -17,10 +17,11 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.86)
+## Active release entries (0.11.60 → 0.11.87)
 
 | Version | Date | Title | File |
 |---|---|---|---|
+| **0.11.87** | 2026-10-18 | Site-wide search (Navbar dialog + `/search` page + JSON-LD SearchAction) + landing hover-reveal test | [→](./v0-11-87.md) |
 | **0.11.86** | 2026-10-18 | Claude-only release: status board + Convention #24 + `safeUrlForCss` hardening + AuthModal split + React render tests | [→](./v0-11-86.md) |
 | **0.11.85** | 2026-07-18 | Email verification via external SMTP + confirmation-pending recovery UI | [→](./v0-11-85.md) |
 | **0.11.84** | 2026-07-18 | Landing page rewrite: hero-centred tile composition | [→](./v0-11-84.md) |

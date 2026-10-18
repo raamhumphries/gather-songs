@@ -40,7 +40,8 @@ detail paragraph per tile) and
 `src/test/confirmation-pending-recovery.render.test.tsx` (4 tests —
 behaviour lock for the component extracted from AuthModal). The
 optional hover-reveal stretch for `<SectionTile>` was not done; it
-stays open as status-board item **C-2** (🤖). See
+stays open as status-board item **C-2** (🤖). _(v0.11.87: C-2 done —
+`src/test/section-tile.render.test.tsx`.)_ See
 [`../changelog/v0-11-86.md`](../changelog/v0-11-86.md). Original
 note preserved below per Convention #22.
 
@@ -92,7 +93,17 @@ Time-synced lyrics highlighting the current line as the song plays. Requires a n
 migration file; the operator must run `m019` in the Supabase SQL
 Editor before it works on the live site. Status-board item **F-1**.
 
-### 🔍 Site-wide search bar
+### ✅ Site-wide search bar — CLOSED in v0.11.87
+
+Closed in v0.11.87 (status-board C-1), with no migration as planned:
+`src/lib/search.ts` (`sanitizeSearchTerm` + `searchSite`, two parallel
+queries), `<NavSearch>` dialog in the Navbar (desktop + mobile),
+`/search?q=` results page (no-JS GET form, `noindex`), and the JSON-LD
+`SearchAction` in `buildWebsiteSchema()`. Follow-ups are tracked as
+**C-4** (search by tags / city) below. See
+[`../changelog/v0-11-87.md`](../changelog/v0-11-87.md). Original note
+preserved below per Convention #22.
+
 A cross-table search UI in the Navbar: songs by title, profiles by name. Unblocks the JSON-LD `SearchAction` in `buildWebsiteSchema()` (currently omitted per v0.11.71 because there's no search).
 
 **Considerations**:
@@ -107,6 +118,38 @@ parallel `ilike` queries against public-by-design columns (public
 `songs`, and `profiles` with an explicit column list — never
 `SELECT *` on a guest-reachable query). A unified RPC/view can follow later
 as an optimisation (that step would be 🔗). Status-board item **C-1**.
+
+### ✂️ Split `Navbar.tsx` (surfaced by v0.11.87)
+
+`src/c/lay/Navbar.tsx` is 551 lines — over the 500-line limit for
+source files. It was already 543 before v0.11.87; the search button
+added 8. Natural extraction: `<UserMenu>` (desktop dropdown + its
+Escape handling) and `<MobileNavMenu>` (the hamburger tray), both
+taking `navLinks` / `authLinks` / `onLogout` as props. Behaviour must
+stay identical (badges, realtime counters stay in Navbar).
+
+**Estimated size**: small — 1-2 hours.
+
+**Who acts**: 🤖. Status-board item **C-3**.
+
+### 🔍 Search phase 2 — tags, expertise, city (surfaced by v0.11.87)
+
+v0.11.87 searches song **titles** and creator **display name /
+username** only. Natural next step: also match song tags
+(`song_tags.tag`), creator expertise (`profile_expertise_tags.tag`) and
+`profiles.city`. `city` is a plain `.or()` addition; tags need a
+two-step lookup (tag → ids → `.in('id', ids)`), the same shape `/net`
+already uses for its expertise filter.
+
+**Considerations**:
+- Verify `song_tags` is guest-readable for public songs before
+  building on it (the `/songs` page embeds it, so it likely is). If a
+  new RLS policy is needed, the item becomes 🔗.
+- Every new term interpolation goes through `sanitizeSearchTerm()`.
+
+**Estimated size**: medium — 3-5 hours.
+
+**Who acts**: 🤖 (pending the RLS check above). Status-board item **C-4**.
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.

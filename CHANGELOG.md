@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.86 (2026-10-18)
+> **Current version**: 0.11.87 (2026-10-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.86). Full detail preserved
+  per active release (0.11.60 → 0.11.87). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,19 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.87 — Site-wide search + landing hover-reveal test](./docs/changelog/v0-11-87.md)** —
+A search button in the Navbar (desktop and mobile) opens a dialog
+with instant results for songs (by title) and creators (by name or
+username); Enter goes to the new `/search?q=` page, which also works
+without JavaScript. The home page's JSON-LD now declares a
+`SearchAction`. No migration — two parallel queries on columns that
+are already public, with the search term sanitised before it reaches
+PostgREST's `.or()` syntax. Also closes C-2 (landing hover-reveal
+contract test). No operator action required. Tests: 272 pass /
+16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.86 — Claude-only release: status board + `safeUrlForCss` hardening + AuthModal split + React render tests](./docs/changelog/v0-11-86.md)** —
 New one-screen status board (`docs/operational/status-board.md`):
@@ -40,18 +53,6 @@ confirmation-pending recovery UI moved out of AuthModal into
 `ConfirmationPendingRecovery.tsx` (698 → 621 lines); first React
 render tests via `@testing-library/react`. No operator action
 required. Tests: 209 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.85 — Email verification via external SMTP + confirmation-pending recovery UI](./docs/changelog/v0-11-85.md)** —
-Users can now register with a real email confirmation flow: sign
-up → email arrives → click link → logged in. Enabled by wiring
-Supabase to Resend (external SMTP provider) via `INSTALL_GUIDE_v0.11.85.md`.
-Code side: new "Resend confirmation email" button + "check spam"
-hint on the signup success screen (recovery path when the email
-doesn't arrive), plus 5 new/updated i18n keys and an 8-test i18n
-contract file. Tests: 198 pass / 16 skipped / 0 fail. Root-cause
-entry: §0.11.85-A.
 
 For every other release, see
 [`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).

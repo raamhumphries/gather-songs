@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-07-17T22:18:48.006Z
-// Source size:     122681 bytes
-// Source SHA-256:  9d189e47b5b32583096d912bf4ddbb652ea1c65acdda5b6e51e55cc76e3fe769
+// Generated at:    2026-10-18T21:28:33.400Z
+// Source size:     124048 bytes
+// Source SHA-256:  b1307c2e8c75a8178aef6f9fd423c9f732a5b44a09e7201f3053b459a98bb7c2
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -89,6 +89,7 @@ nav.messages,הודעות,Messages
 nav.open_menu,פתח תפריט,Open menu
 nav.close_menu,סגור תפריט,Close menu
 nav.user_menu,תפריט משתמש,User menu
+nav.search_open,חיפוש,Search
 auth.welcome_back,ברוך הבא חזרה,Welcome back
 auth.join_free,הצטרפות חינם,Join free
 auth.reset_password,שחזור סיסמה,Reset password
@@ -1159,6 +1160,7 @@ meta.dash.title,האזור האישי שלי,My personal area
 meta.inbox.title,הודעות,Messages
 meta.map.title,מפת היוצרים,Creator map
 meta.net.title,חפש שותפי יצירה,Find creative partners
+meta.search.title,חיפוש,Search
 meta.write.title,כתיבת שירים,Songwriting
 meta.about.title,אודות,About
 meta.contact.title,צרו קשר,Contact us
@@ -1179,6 +1181,7 @@ meta.dash.description,"האזור האישי שלכם — סטטיסטיקות �
 meta.inbox.description,"הודעות פרטיות בינכם לבין יוצרים אחרים בפלטפורמה. שלחו וקבלו הודעות בזמן אמת ושמרו על תיעוד התכתבויות לפי שיר ושיתוף פעולה.","Private direct messages between you and other creators on the platform. Send and receive messages in real time and keep a per-song collaboration trail."
 meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוסס OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
 meta.net.description,"חפשו שותפי יצירה לפי תפקיד ומומחיות — זמרים, כותבי שירים, נגני סשן, מפיקים, מעבדים, צלמים ועוד. צפו בפרופילים מלאים ושלחו הודעה ישירה.","Find collaborators by role and expertise — vocalists, songwriters, session players, producers, arrangers, photographers and more. Browse full profiles and send a direct message."
+meta.search.description,"חפשו שירים לפי שם, ויוצרים לפי שם או שם משתמש, ב־Gather Songs.","Search songs by title and creators by name or username on Gather Songs."
 meta.write.description,"סביבת כתיבת שירים מקוונת — מקלדת ייעודית ליצירה, שמירה אוטומטית של טיוטות בדפדפן והעתקה מהירה לשיר חדש בעת השלמה.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
 meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
 meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
@@ -1214,4 +1217,21 @@ landing.tile.about.detail,הסיפור מאחורי הפרויקט ולמי הו
 landing.tile.contact.title,יצירת קשר,Contact
 landing.tile.contact.desc,לפנייה אלינו,Get in touch
 landing.tile.contact.detail,"משוב, שאלות ותמיכה טכנית.","Feedback, questions, and technical support."
+search.dialog_label,חיפוש באתר,Search the site
+search.input_label,חיפוש שירים ויוצרים,Search songs and creators
+search.placeholder,שם שיר או שם יוצר…,Song title or creator name…
+search.submit,חפש,Search
+search.close,סגור חיפוש,Close search
+search.section_songs,שירים,Songs
+search.section_creators,יוצרים,Creators
+search.by_creator,מאת {name},by {name}
+search.min_length,הקלידו לפחות 2 תווים,Type at least 2 characters
+search.loading,מחפש…,Searching…
+search.results_count,{count} תוצאות,{count} results
+search.no_results,לא נמצאו תוצאות עבור: {term},No results for: {term}
+search.error,החיפוש נכשל. נסו שוב.,Search failed. Please try again.
+search.see_all,לכל התוצאות,See all results
+search.page_title,חיפוש,Search
+search.page_prompt,"חפשו שירים לפי שם, ויוצרים לפי שם או שם משתמש.","Search songs by title, and creators by name or username."
+search.page_results_for,תוצאות עבור: {term},Results for: {term}
 `
