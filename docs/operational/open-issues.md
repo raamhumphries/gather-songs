@@ -10,6 +10,16 @@
 
 ---
 
+### Ratings never update averages / counts — creator AND song (reported v0.11.88) — OT-6
+The stats triggers `update_creator_review_stats` (m013) and
+`update_song_rating_stats` (schema.sql) run with the rater's privileges
+(no `SECURITY DEFINER`) and try to UPDATE another user's `profiles` /
+`songs` row; the owner-only UPDATE policies filter that silently. Rating
+rows are stored, but averages and counts never change. The fix is a
+migration (`m019`, written in v0.11.89) that the operator runs once in the
+Supabase SQL Editor — guide OT-6. Details:
+[`../design/ui-improvements.md`](../design/ui-improvements.md).
+
 ### Creator map shows "API KEY REQUIRED" instead of a basemap (reported v0.11.88) — U-1
 CARTO's basemap CDN (`basemaps.cartocdn.com/dark_all/…`, used by
 `src/c/map/useLeafletMap.ts`) now serves an "API KEY REQUIRED" tile for

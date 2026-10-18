@@ -80,7 +80,7 @@ preserved below per Convention #22.
 **Estimated size**: trivial — 30 minutes.
 
 ### 🎤 LRC karaoke (time-synced lyrics in Listening Mode)
-Time-synced lyrics highlighting the current line as the song plays. Requires a new `songs.lyrics_lrc` column (DB migration m019), an LRC-format parser (`src/lib/media/lrc.ts`), and a per-line render inside `ListeningModePanel.tsx` tied to `currentTime` from `useMediaController`.
+Time-synced lyrics highlighting the current line as the song plays. Requires a new `songs.lyrics_lrc` column (DB migration — next free number; `m019` was taken by the v0.11.89 rating fix), an LRC-format parser (`src/lib/media/lrc.ts`), and a per-line render inside `ListeningModePanel.tsx` tied to `currentTime` from `useMediaController`.
 
 **Considerations**:
 - The existing `SongLyrics` component renders full lyrics as-is; the LRC path is additive.
@@ -169,44 +169,56 @@ already uses for its expertise filter.
 
 **Who acts**: 🤖 (pending the RLS check above). Status-board item **C-4**.
 
-### 🎨 UI improvements — map, profile 2.0, ratings, UI pass (surfaced by v0.11.88)
+### 🎨 UI improvements — map, ratings, profile, page guides, UI pass (surfaced by v0.11.88)
 
-Operator report (with a phone screenshot of the creator map), verified
-against the code — full findings and plan in
-[`../design/ui-improvements.md`](../design/ui-improvements.md):
+Operator report (with a phone screenshot of the creator map) and
+follow-up answers, verified against the code — full findings, plan and
+draft copy in [`../design/ui-improvements.md`](../design/ui-improvements.md):
 
 - **U-1** creator-map basemap: CARTO tiles now return "API KEY
-  REQUIRED" → switch to keyless OSM tiles + the existing dark CSS
-  filter, with a fallback provider. **Who acts**: 🤖 (urgent). An
-  optional provider key for a true dark style is **OT-5** (👤).
-- **U-2** profile page 2.0: contact button, "about" card, social links
-  (fetched today but never rendered), own-profile empty states,
-  better edit form (social-link fields, larger bio, clearer avatar
-  upload with real errors). No migration. **Who acts**: 🤖.
-- **U-3** creator-review save path hides the real error → surface it
-  + Sentry, then fix. **Who acts**: 🤖 (needs the operator's answer
-  to question 1 in the design doc to know which rating is meant).
-- **U-4** profile banner image — new `cover_url` column. **Who acts**:
-  🔗 (migration).
-- **U-5** page-by-page UI pass. **Who acts**: 🤖, ongoing.
+  REQUIRED" → keyless OSM tiles + the existing dark CSS filter +
+  fallback provider. **Who acts**: 🤖 (urgent). Optional nicer dark
+  style with a provider key: **OT-5** (👤).
+- **U-3** ⚠️ **both rating types are broken in the database**: the stats
+  triggers `update_creator_review_stats` (m013) and
+  `update_song_rating_stats` (schema.sql) are not `SECURITY DEFINER`,
+  so when user A rates user B's profile / song, the trigger's UPDATE of
+  B's row is silently filtered by the owner-only RLS policy — the
+  rating row is saved, but averages and counts never change. Fix =
+  migration `m019` (SECURITY DEFINER + fixed `search_path` + backfill
+  of all existing stats). **Who acts**: 🔗 — the operator runs `m019`
+  once (**OT-6**). The code half (**U-3a**, 🤖): surface real save
+  errors + a static test that cross-user trigger functions are
+  SECURITY DEFINER.
+- **U-2** profile 2.0: contact button, about card, social links
+  (stored but never rendered), summary card, completeness meter,
+  rebuilt edit form. No migration. **Who acts**: 🤖.
+- **U-4** profile banner (`cover_url`) — in the same `m019`. **Who
+  acts**: 🔗 (OT-6).
+- **U-6** first-visit page guide popup on every page (draft copy for 17
+  routes in the design doc), localStorage, "?" to reopen, global
+  opt-out. **Who acts**: 🤖.
+- **U-5** page-by-page UI pass; first finding: `songs.play_count` is
+  never incremented by any code. **Who acts**: 🤖 (may need a small
+  migration → 🔗, to be checked).
 
-### 📜 Contract builder — toggle questionnaire (surfaced by v0.11.88)
+### 📜 Contract builder — toggle + multiple-choice questionnaire (surfaced by v0.11.88) — parked
 
-Operator request: nuanced contract terms via a short questionnaire of
-on/off toggles that changes the contract type. Design draft with
-questions: [`../design/contract-builder.md`](../design/contract-builder.md).
+Operator request, then refined: only on/off toggles and visible
+multiple-choice buttons (no dropdowns, no typed values), notes on every
+answer plus unlimited custom terms, only the song owner can edit, and
+plain names instead of letters (Claude's choice: שותפות שווה · שותפות
+לפי אחוזים · רישיון שימוש · העברת זכויות · יצירה חופשית). **Parked by
+the operator — "not in the near term"**; no lawyer review yet, so the
+design stays open. Design: [`../design/contract-builder.md`](../design/contract-builder.md).
 
-- **K-0** unify contract-type naming — `src/lib/constants.ts`
-  (`CONTRACT_LABELS`: A היוצר הראשי, B שיתוף שווה, C מפיק מוביל, D שיתוף
-  פתוח, E ביצוע בלבד) contradicts `/deals` (A שיתוף קרדיט, B עיבוד
-  ושיתוף, C רישוי ושימוש, D העברת זכויות מלאה, E קו־רייטינג חופשי).
-  **Who acts**: 🤖 after the operator picks the canonical list (D-2).
-- **K-1** client-only builder on `/deals` (pure rules engine + tests).
-  **Who acts**: 🤖.
-- **K-2** persist terms on the song (`contract_terms` JSON column).
-  **Who acts**: 🔗.
-- **K-3** in-app mutual acceptance. **Who acts**: 🔗.
-- **K-4** lawyer review of clause wording. **Who acts**: 👤.
+- **K-0** apply the new names everywhere (also fixes the live
+  contradiction between `CONTRACT_LABELS` in `constants.ts` and
+  `/deals`). **Who acts**: 🤖.
+- **K-1** client-only builder on `/deals`. **Who acts**: 🤖.
+- **K-2** persist on the song, owner-only edits via RLS. **Who acts**: 🔗.
+- **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
+- **K-4** lawyer review. **Who acts**: 👤.
 
 ### ✂️ Source files over the 500-line limit (surfaced by v0.11.88)
 

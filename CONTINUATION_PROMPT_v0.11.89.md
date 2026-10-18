@@ -55,24 +55,27 @@
 
 ---
 
-## §3 — What to offer (🤖 only)
+## §3 — What to do next
 
-The plan changed at the end of v0.11.88 (operator UI report + contract
-request). Read **`docs/design/ui-improvements.md`** and
-**`docs/design/contract-builder.md`** first. Planned path:
+The plan changed at the end of v0.11.88 (operator UI report + answers).
+Read **`docs/design/ui-improvements.md`** first. Planned path:
 
-- **0.11.89**: **U-1** map basemap fix (urgent — CARTO now returns
-  "API KEY REQUIRED"; switch to keyless OSM tiles + dark CSS filter +
-  fallback) · **U-2** profile 2.0 (contact button, about card, social
-  links, empty states, better edit form — no migration) · **U-3**
-  surface the real review-save error + Sentry, then fix.
-- **0.11.90**: **K-0** unify contract names (needs decision **D-2**) ·
-  **K-1** client-only contract builder on `/deals`.
-- **0.11.91**: **U-5** UI pass · **C-5** split.
-
-Before starting, check whether the operator answered the open
-questions in both design docs (§4 / §6); fold the answers into the
-docs. If D-2 is still open, do 0.11.89 and ask again.
+- **0.11.89**: **U-1** map basemap (urgent) · **U-3** ratings — write
+  `db/m019_*.sql` (recreate `update_creator_review_stats` and
+  `update_song_rating_stats` as `SECURITY DEFINER SET search_path =
+  public, pg_temp`, backfill all averages/counts; add
+  `profiles.cover_url`), its OT-6 guide (Hebrew step-by-step), and
+  **U-3a** (surface real save errors + a static test that cross-user
+  trigger functions are SECURITY DEFINER) · **U-2 + U-4** rich profile
+  (contact button, about card, social links, summary, completeness,
+  banner, rebuilt edit form). Needs decision **D-3** (operator agrees to
+  run m019) — the banner and ratings depend on it; everything else
+  ships without it. Remember the migration-idempotency test.
+- **0.11.90**: **U-6** page guide popups (draft copy in the design doc).
+- **0.11.91**: **U-5** UI pass (first: `play_count` never increments) ·
+  **C-5** split.
+- **Contracts (K-0 … K-4)**: parked by the operator — do NOT start
+  unless asked. Design: `docs/design/contract-builder.md`.
 
 ## §4 — Hard constraints (unchanged; see v0.11.88 prompt history)
 
