@@ -14,6 +14,7 @@ import type { Profile } from '@/t/database'
 import { LanguageSelector } from '@/i18n/LanguageSelector'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { NavSearch } from '@/c/search/NavSearch'
 
 interface NavbarProps {
   user: User | null
@@ -237,6 +238,8 @@ export function Navbar({
                   ... : ...` else-branch, which meant logged-in users on
                   desktop never saw a way to switch language. Rendered here
                   unconditionally so it's always visible to every user. */}
+              {/* v0.11.87 — site-wide search (songs + creators). */}
+              <NavSearch />
               <LanguageSelector />
               {user && profile ? (
                 <>
@@ -395,42 +398,47 @@ export function Navbar({
               )}
             </div>
 
-            {/* Mobile hamburger */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-nav-menu"
-              aria-label={mobileOpen ? t('nav.close_menu') : t('nav.open_menu')}
-              className="md:hidden p-2 rounded-lg relative"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {mobileOpen
-                ? <X className="w-6 h-6" aria-hidden="true" />
-                : <Menu className="w-6 h-6" aria-hidden="true" />}
-              {/* Unread dot — also surfaces on the hamburger icon when the
-                  user menu is collapsed, so notifications aren't hidden
-                  behind a closed tray on mobile.
-                  v0.11.57 — `top-1 left-1` → `top-1 start-1`. In RTL the
-                  hamburger button sits at the LEFT edge of the navbar
-                  (because the logo is first in source order and flex flips
-                  visually), and `start-1` resolves to `left: 0.25rem` —
-                  the dot ends up at the top-left of the button, near the
-                  screen edge, visible at a glance. In LTR the button is
-                  at the RIGHT edge and `start-1` resolves to `right`
-                  (relative to the button) — top-right corner, still the
-                  natural place for a notification dot. */}
-              {hasAnyUnread && !mobileOpen && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1 start-1 w-2 h-2 rounded-full"
-                  style={{
-                    background: 'var(--cyan)',
-                    boxShadow: '0 0 8px rgba(0,229,255,0.7)',
-                  }}
-                />
-              )}
-            </button>
+            {/* Mobile: search + hamburger. v0.11.87 — NavSearch sits next
+                to the hamburger so search is one tap away on phones too
+                (the desktop cluster above is hidden below md). */}
+            <div className="md:hidden flex items-center gap-1">
+              <NavSearch />
+              <button
+                type="button"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-nav-menu"
+                aria-label={mobileOpen ? t('nav.close_menu') : t('nav.open_menu')}
+                className="p-2 rounded-lg relative"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {mobileOpen
+                  ? <X className="w-6 h-6" aria-hidden="true" />
+                  : <Menu className="w-6 h-6" aria-hidden="true" />}
+                {/* Unread dot — also surfaces on the hamburger icon when the
+                    user menu is collapsed, so notifications aren't hidden
+                    behind a closed tray on mobile.
+                    v0.11.57 — `top-1 left-1` → `top-1 start-1`. In RTL the
+                    hamburger button sits at the LEFT edge of the navbar
+                    (because the logo is first in source order and flex flips
+                    visually), and `start-1` resolves to `left: 0.25rem` —
+                    the dot ends up at the top-left of the button, near the
+                    screen edge, visible at a glance. In LTR the button is
+                    at the RIGHT edge and `start-1` resolves to `right`
+                    (relative to the button) — top-right corner, still the
+                    natural place for a notification dot. */}
+                {hasAnyUnread && !mobileOpen && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1 start-1 w-2 h-2 rounded-full"
+                    style={{
+                      background: 'var(--cyan)',
+                      boxShadow: '0 0 8px rgba(0,229,255,0.7)',
+                    }}
+                  />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

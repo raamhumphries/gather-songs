@@ -680,15 +680,14 @@ export function buildProfileSchema(
  *     `name` and `url`). Surfaces our logo in Google's knowledge
  *     panel when one is generated for the brand.
  *
+ * `potentialAction: SearchAction` (v0.11.87) — advertises the
+ *   site-wide search (`/search?q=…`, shipped in v0.11.87) so Google may
+ *   show a sitelinks search box. The target is locale-aware: Hebrew
+ *   home → `/search`, English home → `/en/search`. Before v0.11.87 it
+ *   was deliberately omitted because declaring a search Google can't
+ *   find draws a "broken SearchAction" rich-results warning.
+ *
  * What's deliberately NOT here:
- *   - `potentialAction: SearchAction` — would advertise a sitewide
- *     search to Google. We don't have a sitewide search yet (it's on
- *     the long-term "do not touch" list); declaring one Google can't
- *     find would either get the schema ignored or get us a "broken
- *     SearchAction" rich-results warning. Whenever a global search
- *     bar ships, this is the place to add it: the schema URL pattern
- *     would be `${SITE_URL}/search?q={search_term_string}` with
- *     `query-input: "required name=search_term_string"`.
  *   - `Organization.address`, `.contactPoint`, `.founder` — none of
  *     these are facts the platform exposes about itself publicly.
  *     Inventing them would just add noise.
@@ -718,6 +717,14 @@ export function buildWebsiteSchema(
         // for schema.org consumers, but he-IL first matches the
         // platform's primary audience.
         inLanguage: ['he-IL', 'en-US'],
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${localeAbsoluteUrl('/search', locale)}?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
       },
       {
         '@type': 'Organization',
