@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.87 (2026-10-18)
+> **Current version**: 0.11.88 (2026-10-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.87). Full detail preserved
+  per active release (0.11.60 → 0.11.88). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,18 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.88 — Navbar split + search phase 2](./docs/changelog/v0-11-88.md)** —
+`Navbar.tsx` split into `UserMenu` + `MobileNavMenu` (551 → 342
+lines), guarded by a 12-test behaviour lock written before the split
+and passing unchanged after it. Search now also matches song tags,
+creator expertise and city, with a `#tag` chip explaining tag hits —
+no migration (RLS verified first). Size audit logged 13 older files
+over 500 lines; the two largest components are the next 🤖 items
+(C-5, C-6). No operator action required. Tests: 291 pass / 16 skipped
+/ 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.87 — Site-wide search + landing hover-reveal test](./docs/changelog/v0-11-87.md)** —
 A search button in the Navbar (desktop and mobile) opens a dialog
@@ -40,19 +52,6 @@ are already public, with the search term sanitised before it reaches
 PostgREST's `.or()` syntax. Also closes C-2 (landing hover-reveal
 contract test). No operator action required. Tests: 272 pass /
 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.86 — Claude-only release: status board + `safeUrlForCss` hardening + AuthModal split + React render tests](./docs/changelog/v0-11-86.md)** —
-New one-screen status board (`docs/operational/status-board.md`):
-what's done, what Claude can do next alone, what waits on the
-operator — every item tagged by who acts (Convention #24), with
-permanent operator guides under `docs/operator-tasks/`. Code:
-`safeUrlForCss()` now rejects `//host` and `/\host`; the
-confirmation-pending recovery UI moved out of AuthModal into
-`ConfirmationPendingRecovery.tsx` (698 → 621 lines); first React
-render tests via `@testing-library/react`. No operator action
-required. Tests: 209 pass / 16 skipped / 0 fail.
 
 For every other release, see
 [`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).

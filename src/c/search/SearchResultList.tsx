@@ -18,7 +18,22 @@ import type { SearchResults } from '@/lib/search'
  * valid in both places.
  *
  * Links are locale-aware via `localePath()` (Convention #20).
+ *
+ * v0.11.88 — when a hit came in through a tag (song tag or creator
+ * expertise), the tag is shown as a small `#tag` chip so it's clear why
+ * a result whose title / name doesn't contain the term is listed.
  */
+
+function TagChip({ tag }: { tag: string }) {
+  return (
+    <span
+      className="inline-block px-1.5 py-px rounded-md text-[10px] font-semibold"
+      style={{ background: 'var(--cyan-dim)', color: 'var(--cyan)' }}
+    >
+      #{tag}
+    </span>
+  )
+}
 
 export interface SearchResultLabels {
   songs: string
@@ -78,11 +93,14 @@ export function SearchResultList({
                       <span className="block text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
                         {song.title}
                       </span>
-                      {(ownerName || song.genre) && (
-                        <span className="block text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-                          {ownerName && labels.byCreator.replace('{name}', ownerName)}
-                          {ownerName && song.genre && ' · '}
-                          {song.genre}
+                      {(ownerName || song.genre || song.matched_tag) && (
+                        <span className="flex items-center gap-2 text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                          <span className="truncate">
+                            {ownerName && labels.byCreator.replace('{name}', ownerName)}
+                            {ownerName && song.genre && ' · '}
+                            {song.genre}
+                          </span>
+                          {song.matched_tag && <TagChip tag={song.matched_tag} />}
                         </span>
                       )}
                     </span>
@@ -130,6 +148,7 @@ export function SearchResultList({
                           {creator.city}
                         </span>
                       )}
+                      {creator.matched_tag && <TagChip tag={creator.matched_tag} />}
                     </span>
                   </span>
                 </Link>

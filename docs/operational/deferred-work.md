@@ -119,7 +119,14 @@ parallel `ilike` queries against public-by-design columns (public
 `SELECT *` on a guest-reachable query). A unified RPC/view can follow later
 as an optimisation (that step would be 🔗). Status-board item **C-1**.
 
-### ✂️ Split `Navbar.tsx` (surfaced by v0.11.87)
+### ✅ Split `Navbar.tsx` (surfaced by v0.11.87) — CLOSED in v0.11.88
+
+Closed in v0.11.88 (C-3): `Navbar.tsx` 551 → 342 lines; new
+`UserMenu.tsx` (178), `MobileNavMenu.tsx` (134), `navTypes.ts` (21).
+A 12-test behaviour lock (`src/test/navbar.render.test.tsx`) was
+written against the unsplit Navbar first and passes unchanged after.
+Original note preserved below per Convention #22.
+
 
 `src/c/lay/Navbar.tsx` is 551 lines — over the 500-line limit for
 source files. It was already 543 before v0.11.87; the search button
@@ -132,7 +139,18 @@ stay identical (badges, realtime counters stay in Navbar).
 
 **Who acts**: 🤖. Status-board item **C-3**.
 
-### 🔍 Search phase 2 — tags, expertise, city (surfaced by v0.11.87)
+### ✅ Search phase 2 — tags, expertise, city (surfaced by v0.11.87) — CLOSED in v0.11.88
+
+Closed in v0.11.88 (C-4). RLS check done first: `song_tags_select`
+allows reads when the parent song is public (or to its owner);
+`expertise_tags_select_public` is `USING (true)` — no new policy
+needed, item stayed 🤖. `searchSite()` now runs a round of tag lookups
+before the main queries and adds `id.in.(…)` (UUIDs only) to their
+`.or()`; creators also match on `city`. Hits carry `matched_tag`,
+shown as a `#tag` chip. See
+[`../changelog/v0-11-88.md`](../changelog/v0-11-88.md). Original note
+preserved below per Convention #22.
+
 
 v0.11.87 searches song **titles** and creator **display name /
 username** only. Natural next step: also match song tags
@@ -150,6 +168,34 @@ already uses for its expertise filter.
 **Estimated size**: medium — 3-5 hours.
 
 **Who acts**: 🤖 (pending the RLS check above). Status-board item **C-4**.
+
+### ✂️ Source files over the 500-line limit (surfaced by v0.11.88)
+
+The 500-line rule applies to NEW files; these predate it or grew past
+it. Line counts at v0.11.88 (excluding tests and the generated i18n
+file):
+
+| Lines | File | Note |
+|---|---|---|
+| 1027 | `src/lib/constants.ts` | data tables — may be fine to split by domain, low risk |
+| 958 | `src/c/sng/SongProductionChecklist.tsx` | **C-5** |
+| 847 | `src/c/sng/ListeningMode.tsx` | already split once in v0.11.79 (shell) — check before re-splitting |
+| 753 | `src/c/map/CreatorMap.tsx` | same — v0.11.79 orchestration shell |
+| 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
+| 730 | `src/c/sng/UploadSongForm.tsx` | **C-6** |
+| 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
+| 689 | `src/c/map/SetLocationModal.tsx` | |
+| 621 | `src/c/auth/AuthModal.tsx` | was 698; v0.11.86 extracted one piece |
+| 619 | `src/app/songs/[id]/page.tsx` | |
+| 588 | `src/t/database.ts` | type definitions — can stay |
+| 567 | `src/c/map/MapPageClient.tsx` | |
+| 505 | `src/c/msg/MessagesClient.tsx` | |
+
+**Method** (proven on Navbar in v0.11.88): write a behaviour-lock
+render test against the current file, split, run the same test
+unchanged. One or two files per release, biggest first.
+
+**Who acts**: 🤖. Status-board items **C-5**, **C-6** (next two).
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.

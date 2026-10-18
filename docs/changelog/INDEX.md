@@ -17,10 +17,11 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.87)
+## Active release entries (0.11.60 → 0.11.88)
 
 | Version | Date | Title | File |
 |---|---|---|---|
+| **0.11.88** | 2026-10-18 | Navbar split (behaviour-locked) + search phase 2: tags, expertise, city | [→](./v0-11-88.md) |
 | **0.11.87** | 2026-10-18 | Site-wide search (Navbar dialog + `/search` page + JSON-LD SearchAction) + landing hover-reveal test | [→](./v0-11-87.md) |
 | **0.11.86** | 2026-10-18 | Claude-only release: status board + Convention #24 + `safeUrlForCss` hardening + AuthModal split + React render tests | [→](./v0-11-86.md) |
 | **0.11.85** | 2026-07-18 | Email verification via external SMTP + confirmation-pending recovery UI | [→](./v0-11-85.md) |

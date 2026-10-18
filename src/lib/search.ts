@@ -1,8 +1,8 @@
 // ============================================================
-// src/lib/search.ts (v0.11.87)
+// src/lib/search.ts (v0.11.87, phase 2 in v0.11.88)
 //
-// Site-wide search: songs by title, creators by display name or
-// username. Shared by the `/search` results page (server client) and
+// Site-wide search: songs by title or tag, creators by display name,
+// username, city or expertise tag. Shared by the `/search` results page (server client) and
 // the Navbar search dialog (browser client) — both pass in their own
 // Supabase client, so this file has no environment of its own.
 //
@@ -14,6 +14,16 @@
 //   permits both reads for guests. A unified RPC/view could replace
 //   this later as an optimisation; that step would need the operator
 //   to run a migration (🔗).
+//
+// Phase 2 (v0.11.88, status-board C-4) — two rounds of parallel queries:
+//   round 1: tag lookups — `song_tags` (RLS: readable when the song is
+//            public, or to its owner) and `profile_expertise_tags`
+//            (RLS: `USING (true)`), each → matching ids + the tag text;
+//   round 2: the v0.11.87 queries, with `id.in.(…)` added to their
+//            `.or()` so tag matches join the title / name matches.
+//   Songs still carry `.eq('is_public', true)`, so an owner's private
+//   song can never surface through its tags. A failed tag lookup only
+//   drops the tag matches — round 2 still runs.
 //
 // Why the term is sanitised:
 //   the creators query uses `.or('display_name.ilike.…,username.ilike.…')`.
@@ -40,6 +50,11 @@ export const SEARCH_MAX_LENGTH = 64
 export const SEARCH_PREVIEW_LIMIT = 5
 /** Results per section on the `/search` page. */
 export const SEARCH_PAGE_LIMIT = 24
+/** Max tag rows read per lookup in round 1 (bounds the `id.in.(…)` list). */
+export const SEARCH_TAG_LOOKUP_LIMIT = 50
+
+// Ids from round 1 are embedded in `.or()` too — accept only real UUIDs.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // PostgREST filter syntax ( , ( ) " ' \ : ) + LIKE wildcards ( % _ * ).
 const UNSAFE_CHARS = /[%_*,()"'\\:]/g
@@ -66,6 +81,8 @@ export interface SongHit {
   genre: string | null
   cover_url: string | null
   owner: { username: string; display_name: string | null } | null
+  /** v0.11.88 — the song tag that matched, when the hit came via a tag. */
+  matched_tag?: string | null
 }
 
 export interface CreatorHit {
@@ -74,6 +91,8 @@ export interface CreatorHit {
   display_name: string | null
   avatar_url: string | null
   city: string | null
+  /** v0.11.88 — the expertise tag that matched, when the hit came via one. */
+  matched_tag?: string | null
 }
 
 export interface SearchResults {
@@ -87,9 +106,30 @@ export interface SearchResults {
 
 export const EMPTY_SEARCH: SearchResults = { term: '', songs: [], creators: [], failed: false }
 
+/** First tag per id, keeping only rows whose id is a real UUID. */
+function tagsById<K extends string>(
+  rows: ({ tag: string } & Record<K, string>)[] | null,
+  idKey: K,
+): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const row of rows ?? []) {
+    const id = row[idKey]
+    if (typeof id === 'string' && UUID_RE.test(id) && !map.has(id)) map.set(id, row.tag)
+  }
+  return map
+}
+
+/** `a.ilike.p,b.ilike.p[,id.in.(…)]` — the `.or()` body. */
+function orFilter(columns: string[], pattern: string, ids: Map<string, string>): string {
+  const parts = columns.map(c => `${c}.ilike.${pattern}`)
+  if (ids.size > 0) parts.push(`id.in.(${[...ids.keys()].join(',')})`)
+  return parts.join(',')
+}
+
 /**
- * Run both queries in parallel (Convention #4). `rawTerm` is sanitised
- * here, so callers can pass user input straight through.
+ * Two rounds of parallel queries (Convention #4) — see the header.
+ * `rawTerm` is sanitised here, so callers can pass user input straight
+ * through.
  */
 export async function searchSite(
   supabase: ProjectSupabaseClient,
@@ -100,27 +140,49 @@ export async function searchSite(
   if (!term) return EMPTY_SEARCH
   const pattern = `%${term}%`
 
+  // Round 1 — which songs / creators have a matching tag.
+  const [songTagsRes, expertiseRes] = await Promise.all([
+    supabase
+      .from('song_tags')
+      .select('song_id, tag')
+      .ilike('tag', pattern)
+      .limit(SEARCH_TAG_LOOKUP_LIMIT),
+    supabase
+      .from('profile_expertise_tags')
+      .select('profile_id, tag')
+      .ilike('tag', pattern)
+      .limit(SEARCH_TAG_LOOKUP_LIMIT),
+  ])
+  const songTags = tagsById(songTagsRes.data as { song_id: string; tag: string }[] | null, 'song_id')
+  const expertise = tagsById(expertiseRes.data as { profile_id: string; tag: string }[] | null, 'profile_id')
+
+  // Round 2 — the hits themselves.
   const [songsRes, creatorsRes] = await Promise.all([
     supabase
       .from('songs')
       .select('id, title, genre, cover_url, owner:owner_id (username, display_name)')
       .eq('is_public', true)
-      .ilike('title', pattern)
+      .or(orFilter(['title'], pattern, songTags))
       .order('created_at', { ascending: false })
       .limit(limit),
     supabase
       .from('profiles')
       .select('id, username, display_name, avatar_url, city')
       .not('username', 'is', null)
-      .or(`display_name.ilike.${pattern},username.ilike.${pattern}`)
+      .or(orFilter(['display_name', 'username', 'city'], pattern, expertise))
       .order('created_at', { ascending: false })
       .limit(limit),
   ])
 
+  const songs = ((songsRes.data as SongHit[] | null) ?? [])
+    .map(song => ({ ...song, matched_tag: songTags.get(song.id) ?? null }))
+  const creators = ((creatorsRes.data as CreatorHit[] | null) ?? [])
+    .map(creator => ({ ...creator, matched_tag: expertise.get(creator.id) ?? null }))
+
   return {
     term,
-    songs: (songsRes.data as SongHit[] | null) ?? [],
-    creators: (creatorsRes.data as CreatorHit[] | null) ?? [],
-    failed: Boolean(songsRes.error || creatorsRes.error),
+    songs,
+    creators,
+    failed: Boolean(songTagsRes.error || expertiseRes.error || songsRes.error || creatorsRes.error),
   }
 }
