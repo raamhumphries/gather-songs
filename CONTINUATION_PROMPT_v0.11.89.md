@@ -57,14 +57,22 @@
 
 ## §3 — What to offer (🤖 only)
 
-1. **C-5 ✂️ `SongProductionChecklist.tsx`** (958 lines) — medium.
-2. **C-6 ✂️ `UploadSongForm.tsx`** (730 lines) — medium.
+The plan changed at the end of v0.11.88 (operator UI report + contract
+request). Read **`docs/design/ui-improvements.md`** and
+**`docs/design/contract-builder.md`** first. Planned path:
 
-Both via the split method above. Recommend C-5 + C-6; present in
-Hebrew; wait for the pick. 👤/🔗 items only as "waiting when you're
-ready".
+- **0.11.89**: **U-1** map basemap fix (urgent — CARTO now returns
+  "API KEY REQUIRED"; switch to keyless OSM tiles + dark CSS filter +
+  fallback) · **U-2** profile 2.0 (contact button, about card, social
+  links, empty states, better edit form — no migration) · **U-3**
+  surface the real review-save error + Sentry, then fix.
+- **0.11.90**: **K-0** unify contract names (needs decision **D-2**) ·
+  **K-1** client-only contract builder on `/deals`.
+- **0.11.91**: **U-5** UI pass · **C-5** split.
 
----
+Before starting, check whether the operator answered the open
+questions in both design docs (§4 / §6); fold the answers into the
+docs. If D-2 is still open, do 0.11.89 and ask again.
 
 ## §4 — Hard constraints (unchanged; see v0.11.88 prompt history)
 

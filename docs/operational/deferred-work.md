@@ -169,6 +169,45 @@ already uses for its expertise filter.
 
 **Who acts**: 🤖 (pending the RLS check above). Status-board item **C-4**.
 
+### 🎨 UI improvements — map, profile 2.0, ratings, UI pass (surfaced by v0.11.88)
+
+Operator report (with a phone screenshot of the creator map), verified
+against the code — full findings and plan in
+[`../design/ui-improvements.md`](../design/ui-improvements.md):
+
+- **U-1** creator-map basemap: CARTO tiles now return "API KEY
+  REQUIRED" → switch to keyless OSM tiles + the existing dark CSS
+  filter, with a fallback provider. **Who acts**: 🤖 (urgent). An
+  optional provider key for a true dark style is **OT-5** (👤).
+- **U-2** profile page 2.0: contact button, "about" card, social links
+  (fetched today but never rendered), own-profile empty states,
+  better edit form (social-link fields, larger bio, clearer avatar
+  upload with real errors). No migration. **Who acts**: 🤖.
+- **U-3** creator-review save path hides the real error → surface it
+  + Sentry, then fix. **Who acts**: 🤖 (needs the operator's answer
+  to question 1 in the design doc to know which rating is meant).
+- **U-4** profile banner image — new `cover_url` column. **Who acts**:
+  🔗 (migration).
+- **U-5** page-by-page UI pass. **Who acts**: 🤖, ongoing.
+
+### 📜 Contract builder — toggle questionnaire (surfaced by v0.11.88)
+
+Operator request: nuanced contract terms via a short questionnaire of
+on/off toggles that changes the contract type. Design draft with
+questions: [`../design/contract-builder.md`](../design/contract-builder.md).
+
+- **K-0** unify contract-type naming — `src/lib/constants.ts`
+  (`CONTRACT_LABELS`: A היוצר הראשי, B שיתוף שווה, C מפיק מוביל, D שיתוף
+  פתוח, E ביצוע בלבד) contradicts `/deals` (A שיתוף קרדיט, B עיבוד
+  ושיתוף, C רישוי ושימוש, D העברת זכויות מלאה, E קו־רייטינג חופשי).
+  **Who acts**: 🤖 after the operator picks the canonical list (D-2).
+- **K-1** client-only builder on `/deals` (pure rules engine + tests).
+  **Who acts**: 🤖.
+- **K-2** persist terms on the song (`contract_terms` JSON column).
+  **Who acts**: 🔗.
+- **K-3** in-app mutual acceptance. **Who acts**: 🔗.
+- **K-4** lawyer review of clause wording. **Who acts**: 👤.
+
 ### ✂️ Source files over the 500-line limit (surfaced by v0.11.88)
 
 The 500-line rule applies to NEW files; these predate it or grew past

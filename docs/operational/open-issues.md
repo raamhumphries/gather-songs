@@ -10,6 +10,14 @@
 
 ---
 
+### Creator map shows "API KEY REQUIRED" instead of a basemap (reported v0.11.88) — U-1
+CARTO's basemap CDN (`basemaps.cartocdn.com/dark_all/…`, used by
+`src/c/map/useLeafletMap.ts`) now serves an "API KEY REQUIRED" tile for
+keyless requests, so the map shows markers on a placeholder pattern. Not
+an operator task: the fix is Claude-only (status-board **U-1**, switch to
+keyless OpenStreetMap tiles). An optional provider key for a nicer dark
+style is **OT-5**. Details: [`../design/ui-improvements.md`](../design/ui-improvements.md).
+
 ### Email delivery not yet confirmed — Resend + DNS + Supabase SMTP (v0.11.85) — OT-1
 The v0.11.85 code (resend-confirmation button + spam hint) is live, but real email delivery depends on operator setup that has not been confirmed done: Resend account, `gather-songs.com` DNS records in Cloudflare (DNS only / grey cloud), Supabase SMTP settings, "Confirm email" ON, Hebrew templates installed. Until then, email signups see "check your email" and no email arrives (Supabase's built-in dev SMTP is 4/hour and non-production). Diagnosis: [`../root-cause-log/entries.md`](../root-cause-log/entries.md) §0.11.85-A. Guide: [`../operator-tasks/OT-1-email-delivery-resend.md`](../operator-tasks/OT-1-email-delivery-resend.md). Google sign-in is unaffected by this (but see OT-2 below).
 
