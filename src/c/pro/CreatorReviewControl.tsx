@@ -43,6 +43,7 @@ import { Star, Trash2, Loader2, Save, MessageSquarePlus } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { reportSaveError } from '@/lib/saveError'
 
 const MAX_REVIEW_LENGTH = 1000
 
@@ -114,7 +115,12 @@ export function CreatorReviewControl({
         )
 
       if (upErr) {
-        setError(t('reviews.error_save_retry'))
+        // v0.11.89 — keep the real cause: code in the message, details
+        // to Sentry (src/lib/saveError.ts). See m019 for the bug that
+        // went undiagnosed because this used to be swallowed.
+        setError(reportSaveError(t('reviews.error_save_retry'), upErr, {
+          route: 'pro/review', userId: currentUserId, extra: { op: 'upsert' },
+        }))
         return
       }
       setInfo(
@@ -140,7 +146,9 @@ export function CreatorReviewControl({
         .delete()
         .eq('id', existingReview.id)
       if (delErr) {
-        setError(t('reviews.error_delete_retry'))
+        setError(reportSaveError(t('reviews.error_delete_retry'), delErr, {
+          route: 'pro/review', userId: currentUserId, extra: { op: 'delete' },
+        }))
         return
       }
       setRating(0)
@@ -148,7 +156,7 @@ export function CreatorReviewControl({
       setInfo(t('reviews.success_deleted'))
       router.refresh()
     })
-  }, [existingReview, reviewee_name, router, t])
+  }, [existingReview, reviewee_name, currentUserId, router, t])
 
   // ── Render branches (all hooks already ran) ────────────────────────
 
@@ -283,7 +291,7 @@ export function CreatorReviewControl({
         )}
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
       {info && !error && <p className="text-xs text-lime-300">{info}</p>}
     </div>
   )

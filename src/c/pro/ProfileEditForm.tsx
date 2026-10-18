@@ -2,13 +2,18 @@
 
 import { useState, useId } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Plus, Upload } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { EXPERTISE_TAGS, LOOKING_FOR_TAGS, localizeRole } from '@/lib/constants'
 import { generateAvatarPath } from '@/lib/utils'
 import { geocodeIsrael } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { SOCIAL_LINKS, safeExternalUrl, coverStoragePath, type SocialLinkKey } from '@/lib/profile'
+import { reportSaveError } from '@/lib/saveError'
+import { ImageUploadField } from './ImageUploadField'
+
+/** Soft cap for the "about" text (the column itself is unbounded TEXT). */
+export const BIO_MAX_LENGTH = 2000
 
 interface ProfileEditFormProps {
   profile: {
@@ -18,12 +23,18 @@ interface ProfileEditFormProps {
     bio?: string
     city?: string
     avatar_url?: string
-  }
+    cover_url?: string
+  } & Partial<Record<SocialLinkKey, string>>
   expertiseTags: string[]
   lookingForTags: string[]
+  /** v0.11.89 — false until m019 adds `profiles.cover_url` (OT-6): the
+   *  banner field is then shown as "available after the update". */
+  coverSupported: boolean
 }
 
-export function ProfileEditForm({ profile, expertiseTags: initExpertise, lookingForTags: initLooking }: ProfileEditFormProps) {
+export function ProfileEditForm({
+  profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported,
+}: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
   // render Hebrew tags in Hebrew UI and the English aliases in English
@@ -39,25 +50,31 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
     bio: profile.bio || '',
     city: profile.city || '',
   })
+  // v0.11.89 — the five link columns existed since the schema but had no
+  // fields here (and were never shown on the profile).
+  const [links, setLinks] = useState<Record<SocialLinkKey, string>>(
+    Object.fromEntries(SOCIAL_LINKS.map(({ key }) => [key, profile[key] || ''])) as Record<SocialLinkKey, string>,
+  )
   const [expertiseTags, setExpertiseTags] = useState<string[]>(initExpertise)
   const [lookingForTags, setLookingForTags] = useState<string[]>(initLooking)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile.avatar_url || null)
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(profile.cover_url || null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // Stable ids — see UploadSongForm for the same pattern. Lets every
-  // <label htmlFor> point at a real input id without colliding when
-  // multiple ProfileEditForms render on the same page (e.g. an admin
-  // tooling page in the future).
+  // Stable ids — see UploadSongForm for the same pattern.
   const baseId = useId()
   const id = {
-    avatar: `${baseId}-avatar`,
     displayName: `${baseId}-display-name`,
     bio: `${baseId}-bio`,
+    bioCount: `${baseId}-bio-count`,
     city: `${baseId}-city`,
     cityHelp: `${baseId}-city-help`,
+    linksHelp: `${baseId}-links-help`,
     error: `${baseId}-error`,
+    link: (key: string) => `${baseId}-${key}`,
   }
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
@@ -67,29 +84,43 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
     else if (list.length < max) setList([...list, tag])
   }
 
-  const handleAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setAvatarFile(file)
-    setAvatarPreview(URL.createObjectURL(file))
+  async function uploadImage(path: string, file: File): Promise<string> {
+    const { error: uploadErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true })
+    if (uploadErr) throw uploadErr
+    return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
   }
 
   async function save() {
-    setLoading(true); setError('')
-    try {
-      let avatar_url = profile.avatar_url
+    setError('')
 
-      if (avatarFile) {
-        const path = generateAvatarPath(profile.id, avatarFile.name)
-        const { error: uploadErr } = await supabase.storage.from('avatars').upload(path, avatarFile, { upsert: true })
-        if (uploadErr) throw uploadErr
-        const { data } = supabase.storage.from('avatars').getPublicUrl(path)
-        avatar_url = data.publicUrl
+    // Links: empty → null; anything else must be a real http(s) URL.
+    const linkValues: Partial<Record<SocialLinkKey, string | null>> = {}
+    for (const { key, labelKey } of SOCIAL_LINKS) {
+      const raw = links[key].trim()
+      if (!raw) { linkValues[key] = null; continue }
+      const safe = safeExternalUrl(raw)
+      if (!safe) {
+        setError(t('profile_edit.link_invalid').replace('{field}', t(labelKey)))
+        return
+      }
+      linkValues[key] = safe
+    }
+
+    setLoading(true)
+    try {
+      let avatar_url = avatarPreview ? profile.avatar_url ?? null : null
+      if (avatarFile) avatar_url = await uploadImage(generateAvatarPath(profile.id, avatarFile.name), avatarFile)
+
+      const update: Record<string, unknown> = { ...form, avatar_url, ...linkValues }
+      if (coverSupported) {
+        let cover_url = coverPreview ? profile.cover_url ?? null : null
+        if (coverFile) cover_url = await uploadImage(coverStoragePath(profile.id, coverFile.name), coverFile)
+        update.cover_url = cover_url
       }
 
       const { error: profileErr } = await supabase
         .from('profiles')
-        .update({ ...form, avatar_url } as never)
+        .update(update as never)
         .eq('id', profile.id)
       if (profileErr) throw profileErr
 
@@ -102,9 +133,7 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
       // v0.11.74 — show_on_map lives on `profiles` but map_lat/lng/label
       // live on `profile_private`. The RPC `update_my_map_location` does
       // both updates inside a PL/pgSQL function so they commit or roll
-      // back as one unit. A failed RPC leaves the city update from the
-      // step above in place — acceptable degradation (the user has a
-      // city, just no map pin), and no data corruption across tables.
+      // back as one unit.
       const cityText = form.city.trim()
       if (cityText) {
         const geo = await geocodeIsrael(cityText)
@@ -127,8 +156,12 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         await supabase.from('profile_looking_for_tags').insert(lookingForTags.map((tag) => ({ profile_id: profile.id, tag })) as never)
 
       router.push(localePath(`/pro/${profile.username}`, locale))
+      router.refresh()
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('profile_edit.error_save_fallback'))
+      // v0.11.89 — the code travels with the message; details to Sentry.
+      setError(reportSaveError(t('profile_edit.error_save_fallback'), e, {
+        route: 'pro/edit', userId: profile.id,
+      }))
     } finally { setLoading(false) }
   }
 
@@ -139,15 +172,13 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         {tags.map((tag) => (
           <button
             key={tag}
+            type="button"
             onClick={() => onToggle(tag)}
+            aria-pressed={selected.includes(tag)}
             className={`px-3 py-1 rounded-full text-xs border transition-all ${selected.includes(tag) ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-300' : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30'}`}
           >
-            {/* v0.11.58 — DISPLAY value is the localized form
-                (`localizeRole('מפיק/ה מוזיקלי/ת', 'en') === 'Music producer'`),
-                but the underlying `tag` we pass to `onToggle` stays
-                the Hebrew canonical so the DB column remains stable.
-                See `lib/constants.ts` `localizeRole` + the explanation
-                in the section banner of that file. */}
+            {/* DISPLAY value is localized; the stored `tag` stays the Hebrew
+                canonical (see `localizeRole` in lib/constants.ts). */}
             {localizeRole(tag, locale)}
           </button>
         ))}
@@ -155,51 +186,38 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
     </div>
   )
 
-  return (
-    <div className="glass rounded-2xl p-6 space-y-5">
-      {error && (
-        <div
-          id={id.error}
-          role="alert"
-          aria-live="assertive"
-          className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm"
-        >
-          {error}
-        </div>
-      )}
+  const initial = (form.display_name || profile.username)?.[0]?.toUpperCase()
 
-      {/* Avatar */}
-      <div className="flex items-center gap-4">
-        <label htmlFor={id.avatar} className="cursor-pointer group relative">
-          {avatarPreview ? (
-            <img src={avatarPreview} alt="" className="w-16 h-16 rounded-2xl object-cover" />
-          ) : (
-            <div
-              className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-xl font-bold text-white"
-              aria-hidden="true"
-            >
-              {(form.display_name || profile.username)?.[0]?.toUpperCase()}
-            </div>
-          )}
-          <div
-            className="absolute inset-0 rounded-2xl bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center"
-            aria-hidden="true"
-          >
-            <Upload className="w-5 h-5 text-white" />
-          </div>
-          <input
-            id={id.avatar}
-            type="file"
-            accept="image/*"
-            onChange={handleAvatar}
-            className="sr-only"
-            aria-label={t('profile_edit.avatar_aria')}
+  return (
+    <div className="glass rounded-2xl p-6 space-y-6">
+      {/* Images */}
+      <div className="space-y-5">
+        {coverSupported ? (
+          <ImageUploadField
+            label={t('profile_edit.field_cover')}
+            hint={t('profile_edit.cover_hint')}
+            previewUrl={coverPreview}
+            shape="wide"
+            onSelect={(file) => { setCoverFile(file); setCoverPreview(URL.createObjectURL(file)) }}
+            onRemove={() => { setCoverFile(null); setCoverPreview(null) }}
+            disabled={loading}
           />
-        </label>
-        <div>
-          <p className="text-sm text-white">{t('profile_edit.field_avatar')}</p>
-          <p className="text-xs text-white/65">{t('profile_edit.avatar_hint')}</p>
-        </div>
+        ) : (
+          <div>
+            <p className="text-sm text-white mb-1">{t('profile_edit.field_cover')}</p>
+            <p className="text-xs text-white/60">{t('profile_edit.cover_unavailable')}</p>
+          </div>
+        )}
+        <ImageUploadField
+          label={t('profile_edit.field_avatar')}
+          hint={t('profile_edit.avatar_hint')}
+          previewUrl={avatarPreview}
+          shape="square"
+          fallbackLetter={initial}
+          onSelect={(file) => { setAvatarFile(file); setAvatarPreview(URL.createObjectURL(file)) }}
+          onRemove={() => { setAvatarFile(null); setAvatarPreview(null) }}
+          disabled={loading}
+        />
       </div>
 
       <div>
@@ -217,11 +235,17 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         <textarea
           id={id.bio}
           value={form.bio}
-          onChange={(e) => set('bio', e.target.value)}
-          rows={3}
-          className="input-glass w-full resize-none"
+          onChange={(e) => set('bio', e.target.value.slice(0, BIO_MAX_LENGTH))}
+          rows={7}
+          maxLength={BIO_MAX_LENGTH}
+          dir="auto"
+          aria-describedby={id.bioCount}
+          className="input-glass w-full resize-y leading-relaxed"
           placeholder={t('profile_edit.field_bio_placeholder')}
         />
+        <p id={id.bioCount} className="text-xs text-white/50 mt-1 text-end" dir="ltr">
+          {t('profile_edit.bio_counter').replace('{n}', String(form.bio.length)).replace('{max}', String(BIO_MAX_LENGTH))}
+        </p>
       </div>
 
       <div>
@@ -239,6 +263,26 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         </p>
       </div>
 
+      <fieldset className="space-y-3" aria-describedby={id.linksHelp}>
+        <legend className="text-sm text-white mb-1">{t('profile_edit.links_heading')}</legend>
+        <p id={id.linksHelp} className="text-xs text-white/60">{t('profile_edit.links_help')}</p>
+        {SOCIAL_LINKS.map(({ key, labelKey }) => (
+          <div key={key} className="grid grid-cols-1 sm:grid-cols-[8rem_1fr] sm:items-center gap-1 sm:gap-3">
+            <label htmlFor={id.link(key)} className="text-sm text-white/65">{t(labelKey)}</label>
+            <input
+              id={id.link(key)}
+              type="url"
+              inputMode="url"
+              dir="ltr"
+              value={links[key]}
+              onChange={(e) => setLinks((l) => ({ ...l, [key]: e.target.value }))}
+              placeholder="https://"
+              className="input-glass w-full"
+            />
+          </div>
+        ))}
+      </fieldset>
+
       <TagPicker
         label={t('profile_edit.expertise_label')}
         tags={EXPERTISE_TAGS}
@@ -253,9 +297,22 @@ export function ProfileEditForm({ profile, expertiseTags: initExpertise, looking
         onToggle={(t) => toggleTag(t, lookingForTags, setLookingForTags, 6)}
       />
 
+      {/* v0.11.89 — the error sits next to the buttons (it used to be at
+          the very top of a long form, out of view after "Save"). */}
+      {error && (
+        <div
+          id={id.error}
+          role="alert"
+          aria-live="assertive"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-red-400 text-sm"
+        >
+          {error}
+        </div>
+      )}
+
       <div className="flex gap-3 pt-2">
-        <button onClick={() => router.back()} className="btn-ghost flex-1">{t('profile_edit.cancel_btn')}</button>
-        <button onClick={save} disabled={loading} className="btn-cyan flex-1">
+        <button type="button" onClick={() => router.back()} className="btn-ghost flex-1">{t('profile_edit.cancel_btn')}</button>
+        <button type="button" onClick={save} disabled={loading} className="btn-cyan flex-1">
           {loading ? t('profile_edit.submitting') : t('profile_edit.submit_btn')}
         </button>
       </div>

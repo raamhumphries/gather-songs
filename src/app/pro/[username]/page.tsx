@@ -1,15 +1,17 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import Image from 'next/image'
-import Link from 'next/link'
-import { MapPin, Music2, Edit, Star } from 'lucide-react'
+import { Music2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongGrid } from '@/c/sng/SongGrid'
 import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
 import { getServerT } from '@/i18n/serverT'
-import { localizeRole } from '@/lib/constants'
-import { buildPageMetadata, buildProfileSchema, localePath } from '@/lib/seo'
+import { buildPageMetadata, buildProfileSchema } from '@/lib/seo'
+import { ProfileHero } from '@/c/pro/ProfileHero'
+import { ProfileAbout } from '@/c/pro/ProfileAbout'
+import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
+import { visibleSocialLinks } from '@/c/pro/SocialLinks'
+import { profileCompleteness } from '@/lib/profile'
 import { JsonLd } from '@/c/seo/JsonLd'
 import { truncateDescription } from '@/lib/utils'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
@@ -163,18 +165,6 @@ type RawReviewRow = {
   } | null
 }
 
-function renderReadonlyStars(value: number) {
-  return [1, 2, 3, 4, 5].map((star) => (
-    <Star
-      key={star}
-      className={`w-4 h-4 ${
-        value >= star ? 'fill-amber-400 text-amber-400' : 'text-white/55'
-      }`}
-      aria-hidden="true"
-    />
-  ))
-}
-
 export default async function ProfilePage({ params }: PageProps) {
   const { username } = await params
   const supabase = await createClient()
@@ -204,7 +194,12 @@ export default async function ProfilePage({ params }: PageProps) {
 
   // ── Fan-out: songs, reviews, and (if signed-in) the viewer's own
   //    existing review of this profile, in parallel. ──────────────────
-  const [songsRes, reviewsRes, ownReviewRes] = await Promise.all([
+  // v0.11.89 — the banner column (`cover_url`) is added by m019, which the
+  // operator runs separately (OT-6). Reading it in its own query means a
+  // database without the column just yields no banner instead of failing
+  // the whole profile SELECT above. `coverSupported` also tells the
+  // completeness meter whether to count the banner.
+  const [songsRes, reviewsRes, ownReviewRes, coverRes] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -229,7 +224,14 @@ export default async function ProfilePage({ params }: PageProps) {
           .eq('reviewer_id', user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase
+      .from('profiles')
+      .select('cover_url')
+      .eq('id', profile.id)
+      .maybeSingle() as unknown as Promise<{ data: { cover_url: string | null } | null; error: unknown }>,
   ])
+  const coverSupported = !coverRes.error
+  const coverUrl = coverSupported ? coverRes.data?.cover_url ?? null : null
 
   const songs = songsRes.data as SongWithProfile[] | null
   const rawReviews = (reviewsRes.data ?? []) as unknown as RawReviewRow[]
@@ -291,94 +293,51 @@ export default async function ProfilePage({ params }: PageProps) {
       {/* JSON-LD Person — emitted for every profile. v0.11.71. */}
       <JsonLd data={profileSchema} />
 
-      {/* Profile header */}
-      <div className="glass rounded-2xl p-6 mb-8">
-        <div className="flex items-start gap-6">
-          {/* Avatar */}
-          {profile.avatar_url ? (
-            <Image 
-              src={profile.avatar_url} 
-              alt={displayName} 
-              width={80} 
-              height={80} 
-              className="rounded-2xl object-cover" 
-            />
-          ) : (
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center text-2xl font-bold text-white flex-shrink-0">
-              {displayName?.[0]?.toUpperCase()}
-            </div>
-          )}
+      {/* v0.11.89 (U-2 / U-4) — banner, avatar, name, stats, and the
+          contact / edit action. Before: avatar + name + one-line bio only,
+          and no way to contact the creator. */}
+      <ProfileHero
+        profileId={profile.id}
+        username={profile.username}
+        displayName={displayName}
+        avatarUrl={profile.avatar_url}
+        coverUrl={coverUrl}
+        city={profile.city}
+        avgReview={avgReview}
+        reviewCount={reviewCount}
+        songCount={songs?.length ?? 0}
+        isOwnProfile={isOwnProfile}
+        isAuthenticated={isAuthenticated}
+        locale={locale}
+        t={t}
+      />
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h1 className="text-2xl font-bold text-white">{displayName}</h1>
-                <p className="text-white/60 text-sm">@{profile.username}</p>
-              </div>
-              {isOwnProfile && (
-                <Link href={localePath(`/pro/${profile.username}/edit`, locale)} className="btn-ghost flex items-center gap-2 text-sm">
-                  <Edit className="w-4 h-4" />
-                  {t('profile.edit_short')}
-                </Link>
-              )}
-            </div>
+      {isOwnProfile && (() => {
+        const { percent, missing } = profileCompleteness({
+          avatar_url: profile.avatar_url,
+          cover_url: coverUrl,
+          bio: profile.bio,
+          city: profile.city,
+          expertiseCount: expertiseTags.length,
+          linkCount: visibleSocialLinks(profile).length,
+          coverSupported,
+        })
+        return <ProfileCompleteness username={profile.username} percent={percent} missing={missing} locale={locale} t={t} />
+      })()}
 
-            {/* Review summary chip (0.11.42) — anchored to #reviews */}
-            <div className="mt-3 flex items-center flex-wrap gap-x-3 gap-y-1">
-              <a
-                href="#reviews"
-                className="inline-flex items-center gap-2 text-sm text-white/75 hover:text-white transition-colors"
-                title={
-                  reviewCount > 0
-                    ? t('profile.review_title_with').replace('{count}', String(reviewCount))
-                    : t('profile.review_title_none')
-                }
-              >
-                <span className="flex items-center gap-0.5" dir="ltr">
-                  {renderReadonlyStars(avgReview ? Math.round(avgReview) : 0)}
-                </span>
-                <span className="text-white/80 font-semibold">
-                  {avgReview !== null ? avgReview.toFixed(1) : '—'}
-                </span>
-                <span className="text-white/60 text-xs">
-                  ({(reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many')).replace('{n}', String(reviewCount))})
-                </span>
-              </a>
-            </div>
-
-            {profile.city && (
-              <div className="flex items-center gap-1 text-white/50 text-sm mt-2">
-                <MapPin className="w-3 h-3" />
-                {profile.city}
-              </div>
-            )}
-
-            {profile.bio && <p className="text-white/60 text-sm mt-3 leading-relaxed">{profile.bio}</p>}
-
-            {/* Tags */}
-            <div className="mt-4 space-y-2">
-              {expertiseTags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {expertiseTags.map((tag) => (
-                    <span key={tag} className="badge bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{localizeRole(tag, locale)}</span>
-                  ))}
-                </div>
-              )}
-              {lookingForTags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  <span className="text-xs text-white/55">{t('profile.looking_for_label')}</span>
-                  {lookingForTags.map((tag) => (
-                    <span key={tag} className="badge bg-violet-400/10 text-violet-300 border-violet-400/20">{localizeRole(tag, locale)}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProfileAbout
+        username={profile.username}
+        bio={profile.bio}
+        links={profile}
+        expertiseTags={expertiseTags}
+        lookingForTags={lookingForTags}
+        isOwnProfile={isOwnProfile}
+        locale={locale}
+        t={t}
+      />
 
       {/* Songs */}
-      <div className="mb-8">
+      <div className="mb-8" id="songs">
         <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
           <Music2 className="w-5 h-5 text-cyan-400" />
           {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}

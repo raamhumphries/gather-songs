@@ -1,6 +1,6 @@
 # Deployment, Localization, RPC, and Link Conventions
 
-> Conventions #11, #12, #19, #20 cover deployment (Cloudflare Workers via OpenNext), the domain-enum localization pattern (Hebrew source-of-truth + reverse-lookup), the two-table UPDATE-via-RPC pattern (for atomic multi-row writes), and the locale-aware in-app `<Link>` handling.
+> Conventions #11, #12, #19, #20, #25 cover deployment (Cloudflare Workers via OpenNext), the domain-enum localization pattern (Hebrew source-of-truth + reverse-lookup), the two-table UPDATE-via-RPC pattern (for atomic multi-row writes), the locale-aware in-app `<Link>` handling, and (#25, v0.11.89) SECURITY DEFINER on cross-user trigger functions.
 
 > _Extracted from `.ai-context.md` during v0.11.82 docs reorg. Numbers preserved from the original for stable cross-references._
 
@@ -219,3 +219,33 @@ CreatorMap popup HTML    localePath(href, locale)    parameter from component
 5. For redirects (`redirect(buildAuthRedirectUrl(...))`), pass `locale` as the third argument.
 
 ---
+
+---
+
+## 25. Cross-user trigger functions are SECURITY DEFINER with a pinned search_path (v0.11.89)
+
+**The rule.** A trigger function that runs an INSERT / UPDATE / DELETE
+(on any table) must be declared
+
+```sql
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+```
+
+**Why.** A trigger runs with the privileges of whoever fired it. When
+its write lands on a row owned by another user — a song's rating
+average, a profile's review count, a notification for someone else —
+owner-only RLS filters it. On UPDATE / DELETE that is *silent*: 0 rows,
+no error. Both rating aggregates were dead this way until v0.11.89
+(§0.11.89-A). `SET search_path` is required with SECURITY DEFINER so the
+function can't be hijacked through the caller's search path (§m003).
+
+**The check.** `src/test/trigger-security-definer.test.ts` reads
+schema.sql + every `db/m*.sql` in install order and fails if the latest
+definition of any such function lacks either clause. A new migration
+that redefines a trigger function must keep both.
+
+**Not covered.** Functions that only modify `NEW` (the `updated_at`
+triggers, m009's immutable-field lock) run no statements and stay
+SECURITY INVOKER.

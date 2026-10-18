@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.88** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.89** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,10 +20,10 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`).
-- **[`docs/changelog/v0-11-88.md`](./docs/changelog/v0-11-88.md)** —
-  latest release notes (Navbar split + search phase 2).
-- **[`INSTALL_GUIDE_v0.11.88.md`](./INSTALL_GUIDE_v0.11.88.md)** —
-  upgrade guide for existing operators (this release: nothing to do).
+- **[`docs/changelog/v0-11-89.md`](./docs/changelog/v0-11-89.md)** —
+  latest release notes (map, ratings fix, rich profile).
+- **[`INSTALL_GUIDE_v0.11.89.md`](./INSTALL_GUIDE_v0.11.89.md)** —
+  upgrade guide for existing operators (this release: run `m019` once).
 
 > Historical release notices that used to live at the top of this
 > file have moved to `docs/changelog/` per Convention #22 (history
@@ -43,7 +43,7 @@
 **SQL Editor → New query** → open `db/schema.sql` → copy all → **Run**
 
 ### 1.3 Run Migrations
-After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`+`m009`+`m010`+`m011`+`m012`+`m013`+`m014`+`m015`+`m016`+`m017`; upgrading from 0.11.65 → 0.11.66: **no new migration** — 0.11.66 is a pure source-tree update (heading hierarchy + DOM order on the song detail page); upgrading from 0.11.64 → 0.11.65: **no new migration** — 0.11.65 is a pure source-tree update (split `<SongLyrics>` + ListeningMode panel); upgrading from 0.11.63 → 0.11.64: **no new migration** — 0.11.64 is a pure source-tree update inside `<SongLyrics>`; upgrading from 0.11.62 → 0.11.63: only `m017`; upgrading from 0.11.50 → 0.11.62: **no new migration** — every release in that window was pure source-tree; upgrading from 0.11.49 → 0.11.50: only `m016`; upgrading from 0.11.47 → 0.11.49: **no new migration** — 0.11.48 and 0.11.49 are both pure client-side; upgrading from 0.11.46 → 0.11.49: **no new migration**; upgrading from 0.11.45 → 0.11.49: **no new migration**; upgrading from 0.11.44 → 0.11.49: only `m015`):
+After the schema, run **each** `db/m*.sql` file **separately** in order (fresh install: only `m003`+`m006`+`m007`+`m008`+`m009`+`m010`+`m011`+`m012`+`m013`+`m014`+`m015`+`m016`+`m017`+`m018`+`m019` — v0.11.89 added `m018`, which this list had been missing since v0.11.74; upgrading from 0.11.88 → 0.11.89: only `m019` (guide: `docs/operator-tasks/OT-6-run-m019.md`); upgrading from 0.11.65 → 0.11.66: **no new migration** — 0.11.66 is a pure source-tree update (heading hierarchy + DOM order on the song detail page); upgrading from 0.11.64 → 0.11.65: **no new migration** — 0.11.65 is a pure source-tree update (split `<SongLyrics>` + ListeningMode panel); upgrading from 0.11.63 → 0.11.64: **no new migration** — 0.11.64 is a pure source-tree update inside `<SongLyrics>`; upgrading from 0.11.62 → 0.11.63: only `m017`; upgrading from 0.11.50 → 0.11.62: **no new migration** — every release in that window was pure source-tree; upgrading from 0.11.49 → 0.11.50: only `m016`; upgrading from 0.11.47 → 0.11.49: **no new migration** — 0.11.48 and 0.11.49 are both pure client-side; upgrading from 0.11.46 → 0.11.49: **no new migration**; upgrading from 0.11.45 → 0.11.49: **no new migration**; upgrading from 0.11.44 → 0.11.49: only `m015`):
 
 | File | Purpose |
 |---|---|
@@ -64,6 +64,8 @@ After the schema, run **each** `db/m*.sql` file **separately** in order (fresh i
 | **`m015_song_suno_url.sql`** | **New in 0.11.45** — adds the nullable `suno_url TEXT` column to `public.songs` so the upload + edit flows can store a Suno share URL alongside `youtube_url` and `spotify_url`. Idempotent (`ADD COLUMN IF NOT EXISTS`). No constraints beyond the column type — URL shape is validated client-side by the fail-soft `getSunoEmbedUrl()` helper. The existing `songs_update_own` RLS policy and the `m009` immutable-field lock both work transparently for the new column (Suno URL is editable by the owner; the lock only covers `created_at` + `owner_id`). No new buckets, no new env vars, no realtime publication change. |
 | **`m016_song_suno_embed_url.sql`** | **New in 0.11.50** — adds the nullable `suno_embed_url TEXT` column to `public.songs`. Pairs with the existing `suno_url`: page URL stays in `suno_url` (powers the "פתח ב-Suno" link), embed URL goes in `suno_embed_url` (powers the in-page Suno iframe player). Required because Suno's `/embed/{id}?...` URL carries a signed token in the query string that the page URL doesn't have, and the CDN-audio fallback used in 0.11.47–0.11.49 is region/account-sensitive. Idempotent (`ADD COLUMN IF NOT EXISTS`). No data backfill — pre-existing single-URL Suno songs keep playing through the legacy CDN path. RLS, immutable-field lock, and realtime publication are all unaffected. |
 | **`m017_song_lyrics_lang.sql`** | **New in 0.11.63** — adds the nullable `lyrics_lang TEXT` column to `public.songs` plus a length CHECK (`BETWEEN 2 AND 16` — comfortably accommodates the longest realistic BCP-47 tags like `'zh-Hant-CN'`). Drives the `<pre lang={…}>` attribute on the song detail page so screen-reader voices pronounce the lyrics in the correct language. Fully idempotent — column add uses `IF NOT EXISTS`, CHECK constraint is wrapped in a `DO $$ … END $$` block guarded by a `pg_constraint` lookup so re-runs don't error on the existing-constraint case. NULL = unknown (component omits the `lang` attribute; lyric inherits `<html lang>` exactly as before — pure additive for legacy rows). No data backfill — existing rows get NULL, owners can pick the language when they edit the song. RLS unchanged (`songs_update_own` covers the new column); immutable-field lock unaffected (`m009` only locks `created_at` + `owner_id`); realtime publication unaffected (adding a column to a published table does NOT require re-publishing). No new buckets, no env vars. |
+| **`m018_profiles_rls_hardening.sql`** | **New in 0.11.74** — moves owner-only profile fields (phone, map coordinates, public-contact flags) to a new `profile_private` table with self-only RLS, adds the `update_my_map_location` RPC and the `public_map_creators` view. Wrapped in BEGIN/COMMIT with a backfill verification. _(Row added in 0.11.89 — the table had been missing it.)_ |
+| **`m019_fix_rating_stats_and_profile_cover.sql`** | **New in 0.11.89** — fixes ratings: the two stats triggers (`update_song_rating_stats`, `update_creator_review_stats`) become `SECURITY DEFINER SET search_path = public, pg_temp` so the rater's write of another user's aggregates is no longer filtered by RLS; recomputes every stored average/count; adds `profiles.cover_url` for the profile banner. One transaction, idempotent. Root cause: `docs/root-cause-log/entries.md` §0.11.89-A. |
 
 > All migrations are idempotent — safe to run again in an existing environment.
 

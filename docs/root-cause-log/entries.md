@@ -9,6 +9,36 @@
 ---
 
 
+## §0.11.89-A — Ratings never updated averages or counts (creators AND songs): cross-user stats triggers ran without SECURITY DEFINER and owner-only RLS filtered their UPDATE silently.
+
+  Operator report (v0.11.88): "ניסיתי לדרג יוצר ולא הצלחתי. בדוק את כל סוגי הדירוגים." — rating a creator appeared to do nothing.
+
+  **Investigation.**
+
+  1. **Client code** — `CreatorReviewControl` upserts into `creator_reviews` on `(reviewee_id, reviewer_id)`; `SongRatingControl` upserts into `song_ratings` on `(song_id, rater_id)`. Both correct; the INSERT / UPDATE RLS policies on those tables allow the rater's own row.
+  2. **The aggregates** — `songs.average_rating / rating_count` and `profiles.average_review / review_count` are maintained by AFTER triggers: `update_song_rating_stats()` (schema.sql) and `update_creator_review_stats()` (m013). Neither was `SECURITY DEFINER`, so each ran as the **rater** and issued `UPDATE songs|profiles … WHERE id = <someone else's row>`.
+  3. **Why no error** — `songs_update_own` / `profiles_update_own` are `USING (auth.uid() = id/owner_id)`. RLS on UPDATE does not raise for rows outside the policy; it filters them. The statement succeeds with 0 rows affected, the trigger returns, the rating row commits. Every rating ever given was stored but never counted.
+  4. **Why it slipped** — every other cross-user trigger (m007 / m011 / m012 notifications, m013's notification trigger, `handle_new_user`) *is* SECURITY DEFINER; these two predate the pattern (schema.sql) or copied the old one (m013's header even says "same pattern as update_song_rating_stats"). The save path also showed only "saving failed, try again" on any error, so even a hard failure would have been opaque.
+
+  **Fix.**
+  - `db/m019_fix_rating_stats_and_profile_cover.sql` — recreates both functions `SECURITY DEFINER SET search_path = public, pg_temp`, and recomputes all stored aggregates (only rows that differ). Run once by the operator (OT-6).
+  - `src/test/trigger-security-definer.test.ts` — static guard: every `RETURNS TRIGGER` function that runs INSERT / UPDATE / DELETE must, in its latest definition across schema.sql + m001…mNNN, be SECURITY DEFINER with a pinned search_path. Verified: removing m019 makes exactly the two functions fail. Convention #25.
+  - `src/lib/saveError.ts` — rating / review / profile saves now show the PostgREST error code in the message and report details to Sentry.
+
+  **Lesson.** RLS on UPDATE/DELETE fails *closed and silent*. Any trigger that writes another user's row must be SECURITY DEFINER (with a pinned search_path — see §m003). "The write succeeded" from the client says nothing about what a trigger did downstream; test aggregates, not just the insert.
+
+
+## §0.11.89-B — Creator map showed "API KEY REQUIRED" tiles: CARTO's keyless basemap CDN now serves a placeholder image.
+
+  Operator screenshot (v0.11.88, phone): the map area shows a repeated "API KEY REQUIRED — carto.com/basemaps/apikey" pattern; markers and controls still work.
+
+  **Cause.** `useLeafletMap.ts` loaded `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png` without a key. CARTO now answers keyless requests with a normal 200 PNG that *reads* "API KEY REQUIRED" — so Leaflet's `tileerror` never fires and the 0.11.42 retry logic had nothing to react to.
+
+  **Fix (v0.11.89).** `src/c/map/basemaps.ts`: an ordered provider list — keyless OpenStreetMap first, OSM France HOT as fallback, and an optional keyed provider from `NEXT_PUBLIC_MAP_TILE_*` env vars ahead of both (OT-5). Light tiles are inverted into the dark palette by the `basemap-invert` class (globals.css). Failover to the next provider when it delivers no tile at all (6 errors, 0 loads). Unit-tested in `src/test/basemaps.test.ts`.
+
+  **Lesson.** A third-party "free" endpoint can degrade into a *successful* response with useless content; error handlers don't catch that. Keep providers swappable (one list, one env override) and prefer services whose free terms are documented (OSM's tile usage policy) — with a documented upgrade path (OT-5) for when traffic grows.
+
+
 ## §0.11.85-A — Email verification appeared broken because no external SMTP was configured; Supabase's built-in dev SMTP is 4/hour and lands in spam.
 
   Operator report: new users complete the signup form, see a success screen ("we sent you an email — click the link"), and then never receive the email. Effect: no user can complete registration beyond the operator themself; the "check your email" screen is a dead end.

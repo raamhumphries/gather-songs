@@ -1,0 +1,164 @@
+/**
+ * src/test/profile-page.render.test.tsx  (v0.11.89 — status-board U-2 / U-4)
+ *
+ * Renders the real `/pro/[username]` server page with a fake Supabase
+ * client and pins what the operator asked for:
+ *   - a way to contact the creator (signed-in → /inbox?to=<id>; guest →
+ *     sign-in with reason=contact; owner → edit instead);
+ *   - an "About" card that keeps paragraphs, shows links and tags;
+ *   - links only as safe http(s) hrefs (a `javascript:` value never renders);
+ *   - banner when `cover_url` is set; page still works before m019
+ *     (cover query errors → no banner, no crash);
+ *   - completeness meter on your own profile only.
+ * Child components with their own tests (songs grid, reviews) are stubbed.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+
+type Row = Record<string, unknown>
+
+const db = vi.hoisted(() => ({
+  user: null as { id: string } | null,
+  profile: null as Row | null,
+  cover: { data: null as Row | null, error: null as unknown },
+}))
+
+vi.mock('@/lib/sb/server', () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: db.user } }) },
+    from(table: string) {
+      let columns = ''
+      const builder: Record<string, unknown> = {}
+      for (const m of ['eq', 'order', 'limit']) builder[m] = () => builder
+      builder.select = (cols: string) => { columns = cols; return builder }
+      builder.single = async () => ({ data: db.profile, error: null })
+      builder.maybeSingle = async () =>
+        table === 'profiles' && columns === 'cover_url' ? db.cover : { data: null, error: null }
+      builder.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null })
+      return builder
+    },
+  }),
+}))
+vi.mock('@/i18n/serverT', () => ({
+  getServerT: async () => ({ t: (key: string) => key, locale: 'he' }),
+}))
+vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('notFound') } }))
+vi.mock('@/c/sng/SongGrid', () => ({ SongGrid: () => <div data-testid="songs" /> }))
+vi.mock('@/c/pro/CreatorReviewControl', () => ({ CreatorReviewControl: () => <div data-testid="review-control" /> }))
+vi.mock('@/c/pro/CreatorReviewsList', () => ({ CreatorReviewsList: () => <div data-testid="reviews" /> }))
+vi.mock('@/c/seo/JsonLd', () => ({ JsonLd: () => null }))
+
+import ProfilePage from '@/app/pro/[username]/page'
+
+const BASE: Row = {
+  id: 'p1', username: 'noa', display_name: 'נועה', avatar_url: null,
+  bio: 'שורה ראשונה\n\nפסקה שנייה', city: 'חיפה',
+  website_url: 'noa.co.il', youtube_url: 'javascript:alert(1)', spotify_url: null,
+  instagram_url: 'https://instagram.com/noa', soundcloud_url: null,
+  average_review: '4.50', review_count: 2,
+  profile_expertise_tags: [{ tag: 'מפיק' }], profile_looking_for_tags: [],
+}
+
+async function renderProfile() {
+  return render(await ProfilePage({ params: Promise.resolve({ username: 'noa' }) }))
+}
+
+describe('/pro/[username] — rich profile (v0.11.89)', () => {
+  beforeEach(() => {
+    db.user = null
+    db.profile = { ...BASE }
+    db.cover = { data: { cover_url: null }, error: null }
+  })
+
+  it('signed-in visitor gets a "send message" link to the inbox', async () => {
+    db.user = { id: 'someone-else' }
+    await renderProfile()
+    expect(screen.getByRole('link', { name: 'profile.send_message' }).getAttribute('href')).toBe('/inbox?to=p1')
+    expect(screen.queryByRole('link', { name: 'profile.edit_short' })).toBeNull()
+  })
+
+  it('guest gets a sign-in link with reason=contact', async () => {
+    await renderProfile()
+    expect(screen.getByRole('link', { name: 'profile.contact_signin' }).getAttribute('href'))
+      .toBe('/?auth=login&reason=contact&to=p1')
+  })
+
+  it('owner gets "edit" instead of a contact button', async () => {
+    db.user = { id: 'p1' }
+    await renderProfile()
+    expect(screen.getByRole('link', { name: 'profile.edit_short' }).getAttribute('href')).toBe('/pro/noa/edit')
+    expect(screen.queryByRole('link', { name: 'profile.send_message' })).toBeNull()
+  })
+
+  it('shows the About card with paragraphs kept, safe links and tags', async () => {
+    const { container } = await renderProfile()
+    const about = screen.getByRole('region', { name: 'profile.section_about' })
+    const text = about.querySelector('p.whitespace-pre-line')
+    expect(text?.textContent).toBe('שורה ראשונה\n\nפסקה שנייה')
+    const hrefs = within(about).getAllByRole('link').map(a => a.getAttribute('href'))
+    expect(hrefs).toEqual(['https://noa.co.il/', 'https://instagram.com/noa'])
+    expect(container.innerHTML).not.toContain('javascript:')
+    expect(within(about).getByText('מפיק')).toBeTruthy()
+  })
+
+  it('external links open safely in a new tab', async () => {
+    await renderProfile()
+    const link = screen.getByRole('link', { name: 'profile.link_instagram' })
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+    expect(link.getAttribute('rel')).toContain('nofollow')
+  })
+
+  it('hides the About card from visitors when there is nothing in it', async () => {
+    db.profile = { ...BASE, bio: null, website_url: null, youtube_url: null, instagram_url: null, profile_expertise_tags: [] }
+    await renderProfile()
+    expect(screen.queryByRole('region', { name: 'profile.section_about' })).toBeNull()
+  })
+
+  it('prompts the owner to write an About text when empty', async () => {
+    db.user = { id: 'p1' }
+    db.profile = { ...BASE, bio: '' }
+    await renderProfile()
+    const about = screen.getByRole('region', { name: 'profile.section_about' })
+    expect(within(about).getByText('profile.about_empty_own')).toBeTruthy()
+    expect(within(about).getByRole('link', { name: 'profile.about_add' }).getAttribute('href')).toBe('/pro/noa/edit')
+  })
+
+  it('shows the banner when cover_url is set', async () => {
+    db.cover = { data: { cover_url: 'https://cdn.example.co/u/cover.jpg' }, error: null }
+    const { container } = await renderProfile()
+    expect(container.querySelector('img[src*="cover.jpg"]')).not.toBeNull()
+  })
+
+  it('still renders (no banner) before m019 adds the column', async () => {
+    db.cover = { data: null, error: { code: '42703', message: 'column does not exist' } }
+    const { container } = await renderProfile()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('נועה')
+    expect(container.querySelector('img[src*="cover"]')).toBeNull()
+  })
+
+  it('shows the completeness meter only on your own profile', async () => {
+    await renderProfile()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('owner sees what is missing, banner included once supported', async () => {
+    db.user = { id: 'p1' }
+    await renderProfile()
+    const bar = screen.getByRole('progressbar')
+    // has: expertise, city, links — missing: avatar, cover, and bio (the
+    // test bio is shorter than BIO_MIN_LENGTH, so it counts as unwritten)
+    // → 3 of 6
+    expect(bar.getAttribute('aria-valuenow')).toBe('50')
+    expect(screen.getByRole('link', { name: '+ profile.completeness_item_bio' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '+ profile.completeness_item_avatar' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '+ profile.completeness_item_cover' })).toBeTruthy()
+  })
+
+  it('shows the rating and song-count chips', async () => {
+    await renderProfile()
+    expect(screen.getByRole('link', { name: /4\.5/ }).getAttribute('href')).toBe('#reviews')
+    expect(screen.getByRole('link', { name: /profile.stat_songs_many/ }).getAttribute('href')).toBe('#songs')
+  })
+})

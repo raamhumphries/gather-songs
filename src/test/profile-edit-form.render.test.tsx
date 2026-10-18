@@ -1,0 +1,114 @@
+/**
+ * src/test/profile-edit-form.render.test.tsx  (v0.11.89 — status-board U-2 / U-4)
+ *
+ * The rebuilt profile editor:
+ *   - link fields: typed links are normalised (bare host → https://),
+ *     empty → null, an invalid link blocks saving with a clear error;
+ *   - banner field: hidden behind an explanation until m019 (OT-6);
+ *     once supported, `cover_url` is part of the update;
+ *   - removing the avatar saves `avatar_url: null`;
+ *   - image picker rejects non-images and oversized files before upload.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+const mocks = vi.hoisted(() => ({
+  update: vi.fn(),
+  push: vi.fn(),
+}))
+
+vi.mock('@/lib/sb/client', () => ({
+  createClient: () => ({
+    from: () => ({
+      update: (payload: unknown) => ({ eq: async () => { mocks.update(payload); return { error: null } } }),
+      delete: () => ({ eq: async () => ({ error: null }) }),
+      insert: async () => ({ error: null }),
+    }),
+    rpc: async () => ({ error: null }),
+    storage: { from: () => ({ upload: async () => ({ error: null }), getPublicUrl: () => ({ data: { publicUrl: 'https://cdn/x.jpg' } }) }) },
+  }),
+}))
+vi.mock('@/lib/geo', () => ({ geocodeIsrael: async () => null }))
+vi.mock('@/lib/monitoring', () => ({ captureMonitoredError: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: vi.fn(), back: vi.fn() }) }))
+vi.mock('@/i18n/I18nProvider', () => ({
+  useTranslation: () => ({ t: (key: string) => key, locale: 'he' }),
+}))
+
+import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
+
+const PROFILE = {
+  id: 'p1', username: 'noa', display_name: 'נועה', bio: '', city: '',
+  avatar_url: 'https://cdn/avatar.jpg', instagram_url: 'https://instagram.com/old',
+}
+
+function renderForm(coverSupported: boolean, profile: Record<string, string> = PROFILE) {
+  render(<ProfileEditForm profile={profile as never} expertiseTags={[]} lookingForTags={[]} coverSupported={coverSupported} />)
+}
+
+const save = () => userEvent.click(screen.getByRole('button', { name: 'profile_edit.submit_btn' }))
+
+describe('<ProfileEditForm> (v0.11.89)', () => {
+  beforeEach(() => {
+    mocks.update.mockReset()
+  })
+
+  it('normalises links and saves empty ones as null', async () => {
+    renderForm(false)
+    await userEvent.type(screen.getByLabelText('profile.link_youtube'), 'youtube.com/@noa')
+    await userEvent.clear(screen.getByLabelText('profile.link_instagram'))
+    await save()
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({
+      youtube_url: 'https://youtube.com/@noa',
+      instagram_url: null,
+      website_url: null,
+    })
+    expect(mocks.push).toHaveBeenCalledWith('/pro/noa')
+  })
+
+  it('blocks saving on an invalid link and says which one', async () => {
+    renderForm(false)
+    await userEvent.type(screen.getByLabelText('profile.link_website'), 'javascript:alert(1)')
+    await save()
+    expect(mocks.update).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('profile_edit.link_invalid'.replace('{field}', 'profile.link_website'))
+  })
+
+  it('explains the banner is unavailable before m019 and never sends cover_url', async () => {
+    renderForm(false)
+    expect(screen.getByText('profile_edit.cover_unavailable')).toBeTruthy()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('cover_url')
+  })
+
+  it('includes cover_url once the column exists', async () => {
+    renderForm(true, { ...PROFILE, cover_url: 'https://cdn/cover.jpg' })
+    expect(screen.queryByText('profile_edit.cover_unavailable')).toBeNull()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ cover_url: 'https://cdn/cover.jpg' })
+  })
+
+  it('removing the avatar saves avatar_url: null', async () => {
+    renderForm(false)
+    await userEvent.click(screen.getByRole('button', { name: 'profile_edit.image_remove' }))
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ avatar_url: null })
+  })
+
+  it('rejects a non-image and an oversized image before any upload', () => {
+    const { container } = render(
+      <ProfileEditForm profile={PROFILE as never} expertiseTags={[]} lookingForTags={[]} coverSupported={false} />,
+    )
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } })
+    expect(screen.getByText('profile_edit.image_not_image')).toBeTruthy()
+
+    const big = new File(['x'], 'big.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(big, 'size', { value: 6 * 1024 * 1024 })
+    fireEvent.change(input, { target: { files: [big] } })
+    expect(screen.getByText('profile_edit.image_too_large')).toBeTruthy()
+  })
+})
