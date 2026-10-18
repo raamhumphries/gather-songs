@@ -63,6 +63,23 @@ describe('/search page (v0.11.87)', () => {
       .toEqual(['search.section_songs', 'search.section_creators'])
   })
 
+  it('shows a #tag chip for hits that matched through a tag (v0.11.88)', async () => {
+    mocks.searchSite.mockResolvedValue({
+      ...RESULTS,
+      songs: [{ ...RESULTS.songs[0], matched_tag: 'פופ' }],
+      creators: [{ ...RESULTS.creators[0], matched_tag: 'מפיק' }],
+    })
+    await renderPage('noa')
+    expect(screen.getByRole('link', { name: /Song One/ }).textContent).toContain('#פופ')
+    expect(screen.getByRole('link', { name: /Noa/ }).textContent).toContain('#מפיק')
+  })
+
+  it('shows no chip for plain title / name hits', async () => {
+    mocks.searchSite.mockResolvedValue(RESULTS)
+    await renderPage('noa')
+    expect(screen.getByRole('link', { name: /Song One/ }).textContent).not.toContain('#')
+  })
+
   it('uses the first value when q is repeated', async () => {
     mocks.searchSite.mockResolvedValue(RESULTS)
     await renderPage(['first', 'second'])

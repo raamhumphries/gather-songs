@@ -57,6 +57,11 @@ Read these before writing any query or policy:
 - **[operational/permission-model.md](./operational/permission-model.md)** — check if the new table needs its own tier.
 - Look at existing `db/m*.sql` files for the idempotent + atomic pattern.
 
+### "What's planned next, and why?"
+
+- **[design/ui-improvements.md](./design/ui-improvements.md)** — verified findings + plan for the map, profile page, ratings, UI pass.
+- **[design/contract-builder.md](./design/contract-builder.md)** — the contract questionnaire design + open questions.
+
 ### "What does the operator still need to do?"
 
 - **[operational/status-board.md](./operational/status-board.md)** — the 👤 table, with IDs (`OT-N`).
@@ -109,6 +114,10 @@ docs/
 │   ├── status-board.md                 Done / next (Claude) / waiting (operator) — v0.11.86
 │   ├── open-issues.md                  Non-code blockers
 │   └── deferred-work.md                What's queued for future releases
+│
+├── design/                             ← v0.11.88: plans waiting on decisions
+│   ├── ui-improvements.md              Map, profile 2.0, ratings, UI pass (U-1…U-5)
+│   └── contract-builder.md             Toggle questionnaire for contracts (K-0…K-4)
 │
 ├── operator-tasks/                     ← v0.11.86: permanent guides for 👤 tasks
 │   ├── OT-1-email-delivery-resend.md   Resend + DNS + Supabase SMTP

@@ -80,7 +80,7 @@ preserved below per Convention #22.
 **Estimated size**: trivial — 30 minutes.
 
 ### 🎤 LRC karaoke (time-synced lyrics in Listening Mode)
-Time-synced lyrics highlighting the current line as the song plays. Requires a new `songs.lyrics_lrc` column (DB migration m019), an LRC-format parser (`src/lib/media/lrc.ts`), and a per-line render inside `ListeningModePanel.tsx` tied to `currentTime` from `useMediaController`.
+Time-synced lyrics highlighting the current line as the song plays. Requires a new `songs.lyrics_lrc` column (DB migration — next free number; `m019` was taken by the v0.11.89 rating fix), an LRC-format parser (`src/lib/media/lrc.ts`), and a per-line render inside `ListeningModePanel.tsx` tied to `currentTime` from `useMediaController`.
 
 **Considerations**:
 - The existing `SongLyrics` component renders full lyrics as-is; the LRC path is additive.
@@ -119,7 +119,14 @@ parallel `ilike` queries against public-by-design columns (public
 `SELECT *` on a guest-reachable query). A unified RPC/view can follow later
 as an optimisation (that step would be 🔗). Status-board item **C-1**.
 
-### ✂️ Split `Navbar.tsx` (surfaced by v0.11.87)
+### ✅ Split `Navbar.tsx` (surfaced by v0.11.87) — CLOSED in v0.11.88
+
+Closed in v0.11.88 (C-3): `Navbar.tsx` 551 → 342 lines; new
+`UserMenu.tsx` (178), `MobileNavMenu.tsx` (134), `navTypes.ts` (21).
+A 12-test behaviour lock (`src/test/navbar.render.test.tsx`) was
+written against the unsplit Navbar first and passes unchanged after.
+Original note preserved below per Convention #22.
+
 
 `src/c/lay/Navbar.tsx` is 551 lines — over the 500-line limit for
 source files. It was already 543 before v0.11.87; the search button
@@ -132,7 +139,18 @@ stay identical (badges, realtime counters stay in Navbar).
 
 **Who acts**: 🤖. Status-board item **C-3**.
 
-### 🔍 Search phase 2 — tags, expertise, city (surfaced by v0.11.87)
+### ✅ Search phase 2 — tags, expertise, city (surfaced by v0.11.87) — CLOSED in v0.11.88
+
+Closed in v0.11.88 (C-4). RLS check done first: `song_tags_select`
+allows reads when the parent song is public (or to its owner);
+`expertise_tags_select_public` is `USING (true)` — no new policy
+needed, item stayed 🤖. `searchSite()` now runs a round of tag lookups
+before the main queries and adds `id.in.(…)` (UUIDs only) to their
+`.or()`; creators also match on `city`. Hits carry `matched_tag`,
+shown as a `#tag` chip. See
+[`../changelog/v0-11-88.md`](../changelog/v0-11-88.md). Original note
+preserved below per Convention #22.
+
 
 v0.11.87 searches song **titles** and creator **display name /
 username** only. Natural next step: also match song tags
@@ -150,6 +168,85 @@ already uses for its expertise filter.
 **Estimated size**: medium — 3-5 hours.
 
 **Who acts**: 🤖 (pending the RLS check above). Status-board item **C-4**.
+
+### 🎨 UI improvements — map, ratings, profile, page guides, UI pass (surfaced by v0.11.88)
+
+Operator report (with a phone screenshot of the creator map) and
+follow-up answers, verified against the code — full findings, plan and
+draft copy in [`../design/ui-improvements.md`](../design/ui-improvements.md):
+
+- **U-1** creator-map basemap: CARTO tiles now return "API KEY
+  REQUIRED" → keyless OSM tiles + the existing dark CSS filter +
+  fallback provider. **Who acts**: 🤖 (urgent). Optional nicer dark
+  style with a provider key: **OT-5** (👤).
+- **U-3** ⚠️ **both rating types are broken in the database**: the stats
+  triggers `update_creator_review_stats` (m013) and
+  `update_song_rating_stats` (schema.sql) are not `SECURITY DEFINER`,
+  so when user A rates user B's profile / song, the trigger's UPDATE of
+  B's row is silently filtered by the owner-only RLS policy — the
+  rating row is saved, but averages and counts never change. Fix =
+  migration `m019` (SECURITY DEFINER + fixed `search_path` + backfill
+  of all existing stats). **Who acts**: 🔗 — the operator runs `m019`
+  once (**OT-6**). The code half (**U-3a**, 🤖): surface real save
+  errors + a static test that cross-user trigger functions are
+  SECURITY DEFINER.
+- **U-2** profile 2.0: contact button, about card, social links
+  (stored but never rendered), summary card, completeness meter,
+  rebuilt edit form. No migration. **Who acts**: 🤖.
+- **U-4** profile banner (`cover_url`) — in the same `m019`. **Who
+  acts**: 🔗 (OT-6).
+- **U-6** first-visit page guide popup on every page (draft copy for 17
+  routes in the design doc), localStorage, "?" to reopen, global
+  opt-out. **Who acts**: 🤖.
+- **U-5** page-by-page UI pass; first finding: `songs.play_count` is
+  never incremented by any code. **Who acts**: 🤖 (may need a small
+  migration → 🔗, to be checked).
+
+### 📜 Contract builder — toggle + multiple-choice questionnaire (surfaced by v0.11.88) — parked
+
+Operator request, then refined: only on/off toggles and visible
+multiple-choice buttons (no dropdowns, no typed values), notes on every
+answer plus unlimited custom terms, only the song owner can edit, and
+plain names instead of letters (Claude's choice: שותפות שווה · שותפות
+לפי אחוזים · רישיון שימוש · העברת זכויות · יצירה חופשית). **Parked by
+the operator — "not in the near term"**; no lawyer review yet, so the
+design stays open. Design: [`../design/contract-builder.md`](../design/contract-builder.md).
+
+- **K-0** apply the new names everywhere (also fixes the live
+  contradiction between `CONTRACT_LABELS` in `constants.ts` and
+  `/deals`). **Who acts**: 🤖.
+- **K-1** client-only builder on `/deals`. **Who acts**: 🤖.
+- **K-2** persist on the song, owner-only edits via RLS. **Who acts**: 🔗.
+- **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
+- **K-4** lawyer review. **Who acts**: 👤.
+
+### ✂️ Source files over the 500-line limit (surfaced by v0.11.88)
+
+The 500-line rule applies to NEW files; these predate it or grew past
+it. Line counts at v0.11.88 (excluding tests and the generated i18n
+file):
+
+| Lines | File | Note |
+|---|---|---|
+| 1027 | `src/lib/constants.ts` | data tables — may be fine to split by domain, low risk |
+| 958 | `src/c/sng/SongProductionChecklist.tsx` | **C-5** |
+| 847 | `src/c/sng/ListeningMode.tsx` | already split once in v0.11.79 (shell) — check before re-splitting |
+| 753 | `src/c/map/CreatorMap.tsx` | same — v0.11.79 orchestration shell |
+| 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
+| 730 | `src/c/sng/UploadSongForm.tsx` | **C-6** |
+| 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
+| 689 | `src/c/map/SetLocationModal.tsx` | |
+| 621 | `src/c/auth/AuthModal.tsx` | was 698; v0.11.86 extracted one piece |
+| 619 | `src/app/songs/[id]/page.tsx` | |
+| 588 | `src/t/database.ts` | type definitions — can stay |
+| 567 | `src/c/map/MapPageClient.tsx` | |
+| 505 | `src/c/msg/MessagesClient.tsx` | |
+
+**Method** (proven on Navbar in v0.11.88): write a behaviour-lock
+render test against the current file, split, run the same test
+unchanged. One or two files per release, biggest first.
+
+**Who acts**: 🤖. Status-board items **C-5**, **C-6** (next two).
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.

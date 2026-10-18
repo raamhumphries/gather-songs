@@ -10,6 +10,24 @@
 
 ---
 
+### Ratings never update averages / counts — creator AND song (reported v0.11.88) — OT-6
+The stats triggers `update_creator_review_stats` (m013) and
+`update_song_rating_stats` (schema.sql) run with the rater's privileges
+(no `SECURITY DEFINER`) and try to UPDATE another user's `profiles` /
+`songs` row; the owner-only UPDATE policies filter that silently. Rating
+rows are stored, but averages and counts never change. The fix is a
+migration (`m019`, written in v0.11.89) that the operator runs once in the
+Supabase SQL Editor — guide OT-6. Details:
+[`../design/ui-improvements.md`](../design/ui-improvements.md).
+
+### Creator map shows "API KEY REQUIRED" instead of a basemap (reported v0.11.88) — U-1
+CARTO's basemap CDN (`basemaps.cartocdn.com/dark_all/…`, used by
+`src/c/map/useLeafletMap.ts`) now serves an "API KEY REQUIRED" tile for
+keyless requests, so the map shows markers on a placeholder pattern. Not
+an operator task: the fix is Claude-only (status-board **U-1**, switch to
+keyless OpenStreetMap tiles). An optional provider key for a nicer dark
+style is **OT-5**. Details: [`../design/ui-improvements.md`](../design/ui-improvements.md).
+
 ### Email delivery not yet confirmed — Resend + DNS + Supabase SMTP (v0.11.85) — OT-1
 The v0.11.85 code (resend-confirmation button + spam hint) is live, but real email delivery depends on operator setup that has not been confirmed done: Resend account, `gather-songs.com` DNS records in Cloudflare (DNS only / grey cloud), Supabase SMTP settings, "Confirm email" ON, Hebrew templates installed. Until then, email signups see "check your email" and no email arrives (Supabase's built-in dev SMTP is 4/hour and non-production). Diagnosis: [`../root-cause-log/entries.md`](../root-cause-log/entries.md) §0.11.85-A. Guide: [`../operator-tasks/OT-1-email-delivery-resend.md`](../operator-tasks/OT-1-email-delivery-resend.md). Google sign-in is unaffected by this (but see OT-2 below).
 

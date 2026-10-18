@@ -1165,7 +1165,7 @@ meta.dash.description,"האזור האישי שלכם — סטטיסטיקות �
 meta.inbox.description,"הודעות פרטיות בינכם לבין יוצרים אחרים בפלטפורמה. שלחו וקבלו הודעות בזמן אמת ושמרו על תיעוד התכתבויות לפי שיר ושיתוף פעולה.","Private direct messages between you and other creators on the platform. Send and receive messages in real time and keep a per-song collaboration trail."
 meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוסס OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
 meta.net.description,"חפשו שותפי יצירה לפי תפקיד ומומחיות — זמרים, כותבי שירים, נגני סשן, מפיקים, מעבדים, צלמים ועוד. צפו בפרופילים מלאים ושלחו הודעה ישירה.","Find collaborators by role and expertise — vocalists, songwriters, session players, producers, arrangers, photographers and more. Browse full profiles and send a direct message."
-meta.search.description,"חפשו שירים לפי שם, ויוצרים לפי שם או שם משתמש, ב־Gather Songs.","Search songs by title and creators by name or username on Gather Songs."
+meta.search.description,"חפשו שירים לפי שם או תגית, ויוצרים לפי שם, מומחיות או עיר, ב־Gather Songs.","Search songs by title or tag, and creators by name, skill or city on Gather Songs."
 meta.write.description,"סביבת כתיבת שירים מקוונת — מקלדת ייעודית ליצירה, שמירה אוטומטית של טיוטות בדפדפן והעתקה מהירה לשיר חדש בעת השלמה.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
 meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
 meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
@@ -1203,7 +1203,7 @@ landing.tile.contact.desc,לפנייה אלינו,Get in touch
 landing.tile.contact.detail,"משוב, שאלות ותמיכה טכנית.","Feedback, questions, and technical support."
 search.dialog_label,חיפוש באתר,Search the site
 search.input_label,חיפוש שירים ויוצרים,Search songs and creators
-search.placeholder,שם שיר או שם יוצר…,Song title or creator name…
+search.placeholder,"שיר, תגית, יוצר, מומחיות או עיר…","Song, tag, creator, skill or city…"
 search.submit,חפש,Search
 search.close,סגור חיפוש,Close search
 search.section_songs,שירים,Songs
@@ -1216,5 +1216,5 @@ search.no_results,לא נמצאו תוצאות עבור: {term},No results for: 
 search.error,החיפוש נכשל. נסו שוב.,Search failed. Please try again.
 search.see_all,לכל התוצאות,See all results
 search.page_title,חיפוש,Search
-search.page_prompt,"חפשו שירים לפי שם, ויוצרים לפי שם או שם משתמש.","Search songs by title, and creators by name or username."
+search.page_prompt,"חפשו שירים לפי שם או תגית, ויוצרים לפי שם, שם משתמש, מומחיות או עיר.","Search songs by title or tag, and creators by name, username, skill or city."
 search.page_results_for,תוצאות עבור: {term},Results for: {term}

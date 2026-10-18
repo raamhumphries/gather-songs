@@ -5,8 +5,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   Music2, Menu, X, Upload, LayoutDashboard,
-  Map, BookOpen, LogOut, Heart, MessageCircle,
-  User as UserIcon, ChevronDown, MicVocal, Users
+  Map, BookOpen, Heart, MessageCircle,
+  MicVocal, Users
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import type { User } from '@supabase/supabase-js'
@@ -15,6 +15,9 @@ import { LanguageSelector } from '@/i18n/LanguageSelector'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import { NavSearch } from '@/c/search/NavSearch'
+import { UserMenu } from './UserMenu'
+import { MobileNavMenu } from './MobileNavMenu'
+import type { NavItem, AuthNavItem } from './navTypes'
 
 interface NavbarProps {
   user: User | null
@@ -137,7 +140,7 @@ export function Navbar({
   // adding more languages or editing wording is a CSV-only change, no code
   // touch needed. We deliberately did NOT localize every visible string in
   // this patch — the infrastructure task scope was infrastructure only.
-  const navLinks = [
+  const navLinks: NavItem[] = [
     { href: '/songs',     label: t('nav.discover_songs'),  icon: Music2 },
     { href: '/net',       label: t('nav.find_partners'),   icon: Users },
     { href: '/map',       label: t('nav.creator_map'),     icon: Map },
@@ -147,7 +150,7 @@ export function Navbar({
   // Each auth link can carry an unread badge value. `badge` is computed
   // (rather than baked into the constant) so the realtime state above flows
   // through every render of the menu. v0.11.56 — labels routed through t().
-  const authLinks = [
+  const authLinks: AuthNavItem[] = [
     { href: '/dash',  label: t('nav.my_area'),     icon: LayoutDashboard, badge: notifCount },
     { href: '/mine',  label: t('nav.my_songs'),    icon: Music2,          badge: 0 },
     { href: '/write', label: t('nav.songwriting'), icon: MicVocal,        badge: 0 },
@@ -249,136 +252,17 @@ export function Navbar({
                     {t('nav.upload_song')}
                   </Link>
 
-                  {/* User menu */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setUserMenuOpen(!userMenuOpen)}
-                      aria-haspopup="menu"
-                      aria-expanded={userMenuOpen}
-                      aria-controls="user-menu-dropdown"
-                      aria-label={
-                        hasAnyUnread
-                          ? t('a11y.user_menu_with_updates').replace(
-                              '{count}',
-                              String(msgCount + notifCount)
-                            )
-                          : t('nav.user_menu')
-                      }
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150 relative"
-                      style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-                    >
-                      {profile.avatar_url ? (
-                        <img src={profile.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
-                      ) : (
-                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                          style={{ background: 'var(--violet-dim)', color: 'var(--violet)' }}
-                          aria-hidden="true"
-                        >
-                          {(profile.display_name || profile.username || 'U')[0]}
-                        </div>
-                      )}
-                      <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {profile.display_name || profile.username}
-                      </span>
-                      <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-                      {/* Unread dot — sits on the avatar, visible without
-                          opening the menu. Hidden as soon as both counters
-                          are zero. v0.11.57 — switched `-left-0.5` to
-                          `-start-0.5` (Tailwind logical property). In RTL
-                          the avatar button sits at the LEFT edge of the
-                          navbar (flex flips visually), so the dot belongs
-                          at top-LEFT (start of RTL). In LTR the button is
-                          at the RIGHT edge and the dot belongs at top-RIGHT
-                          (start of LTR). `start-*` resolves correctly in
-                          both directions. */}
-                      {hasAnyUnread && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-0.5 -start-0.5 w-2.5 h-2.5 rounded-full"
-                          style={{
-                            background: 'var(--cyan)',
-                            boxShadow: '0 0 8px rgba(0,229,255,0.7)',
-                          }}
-                        />
-                      )}
-                    </button>
-
-                    {/* Dropdown */}
-                    {userMenuOpen && (
-                      <div
-                        id="user-menu-dropdown"
-                        role="menu"
-                        aria-label={t('nav.user_menu')}
-                        // v0.11.57 — `left-0` → `end-0`. The dropdown must
-                        // align with the avatar button such that it never
-                        // overflows the viewport.
-                        //   • LTR: avatar is on the RIGHT edge → align the
-                        //     dropdown's RIGHT edge to the button's right
-                        //     edge so it extends LEFTWARD into the page.
-                        //     `end-0` = right-0 in LTR.
-                        //   • RTL: avatar is on the LEFT edge → align the
-                        //     dropdown's LEFT edge to the button's left
-                        //     edge so it extends RIGHTWARD into the page.
-                        //     `end-0` = left-0 in RTL.
-                        // The old `left-0` was correct in RTL but pushed
-                        // the dropdown off-screen to the right in LTR.
-                        className="absolute end-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-50"
-                        style={{ background: '#111118', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 16px 48px rgba(0,0,0,0.5)' }}
-                      >
-                        {authLinks.map(link => (
-                          <Link
-                            key={link.href}
-                            href={link.href}
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-3 px-4 py-3 text-sm transition-colors"
-                            style={{ color: 'var(--text-secondary)' }}
-                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-hover)', e.currentTarget.style.color = 'var(--text-primary)')}
-                            onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
-                          >
-                            <link.icon className="w-4 h-4" />
-                            <span className="flex-1">{link.label}</span>
-                            {link.badge > 0 && (
-                              <span
-                                className="text-[10px] font-bold rounded-full px-1.5 py-0.5 min-w-[18px] text-center"
-                                style={{
-                                  background: 'var(--cyan)',
-                                  color: '#03161A',
-                                  boxShadow: '0 0 8px rgba(0,229,255,0.5)',
-                                }}
-                                aria-label={`${link.badge} ${t('a11y.new_items_suffix')}`}
-                              >
-                                {link.badge > 99 ? '99+' : link.badge}
-                              </span>
-                            )}
-                          </Link>
-                        ))}
-                        <div style={{ borderTop: '1px solid var(--border)' }}>
-                          <Link
-                            href={`/pro/${profile.username ?? ''}`}
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-3 px-4 py-3 text-sm transition-colors"
-                            style={{ color: 'var(--text-secondary)' }}
-                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface-hover)', e.currentTarget.style.color = 'var(--text-primary)')}
-                            onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
-                          >
-                            <UserIcon className="w-4 h-4" />
-                            {t('nav.my_profile')}
-                          </Link>
-                          <button
-                            onClick={handleLogout}
-                            className="w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors"
-                            style={{ color: 'var(--text-secondary)' }}
-                            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,80,80,0.08)', e.currentTarget.style.color = '#FF5050')}
-                            onMouseLeave={e => (e.currentTarget.style.background = 'transparent', e.currentTarget.style.color = 'var(--text-secondary)')}
-                          >
-                            <LogOut className="w-4 h-4" />
-                            {t('nav.logout')}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  {/* User menu — v0.11.88: moved to <UserMenu> (C-3). */}
+                  <UserMenu
+                    profile={profile}
+                    authLinks={authLinks}
+                    open={userMenuOpen}
+                    onToggle={() => setUserMenuOpen(!userMenuOpen)}
+                    onClose={() => setUserMenuOpen(false)}
+                    onLogout={handleLogout}
+                    hasAnyUnread={hasAnyUnread}
+                    unreadTotal={msgCount + notifCount}
+                  />
                 </>
               ) : (
                 <>
@@ -442,108 +326,15 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Mobile menu */}
+        {/* Mobile menu — v0.11.88: moved to <MobileNavMenu> (C-3). */}
         {mobileOpen && (
-          <div
-            id="mobile-nav-menu"
-            className="md:hidden border-t"
-            style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(6,6,10,0.98)' }}
-          >
-            <div className="px-4 py-4 space-y-1">
-              {/* v0.11.54 — language selector at the top of the mobile
-                  menu so it's reachable regardless of auth state. Wrapped
-                  in a labelled row so the purpose is obvious; the
-                  selector itself has aria-label, but the visible label
-                  helps low-vision sighted users too. */}
-              <div className="flex items-center justify-between px-4 pb-3 mb-2"
-                   style={{ borderBottom: '1px solid var(--border)' }}>
-                <span className="text-xs font-semibold uppercase tracking-wider"
-                      style={{ color: 'var(--text-muted)' }}>
-                  {t('language.label')}
-                </span>
-                <LanguageSelector />
-              </div>
-
-              {navLinks.map(link => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-colors"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  <link.icon className="w-5 h-5" />
-                  {link.label}
-                </Link>
-              ))}
-
-              <div style={{ borderTop: '1px solid var(--border)', paddingTop: '12px', marginTop: '12px' }}>
-                {user && profile ? (
-                  <>
-                    {authLinks.map(link => (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
-                        <link.icon className="w-5 h-5" />
-                        <span className="flex-1">{link.label}</span>
-                        {link.badge > 0 && (
-                          <span
-                            className="text-xs font-bold rounded-full px-2 py-0.5 min-w-[22px] text-center"
-                            style={{
-                              background: 'var(--cyan)',
-                              color: '#03161A',
-                              boxShadow: '0 0 8px rgba(0,229,255,0.5)',
-                            }}
-                            aria-label={`${link.badge} ${t('a11y.new_items_suffix')}`}
-                          >
-                            {link.badge > 99 ? '99+' : link.badge}
-                          </span>
-                        )}
-                      </Link>
-                    ))}
-                    <Link
-                      href="/songs/new"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-center gap-2 w-full mt-3 py-3 rounded-xl text-base font-semibold"
-                      style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.3)', color: 'var(--cyan)' }}
-                    >
-                      <Upload className="w-5 h-5" />
-                      {t('nav.upload_song')}
-                    </Link>
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium mt-2"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      <LogOut className="w-5 h-5" />
-                      {t('nav.logout')}
-                    </button>
-                  </>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <Link
-                      href="/?auth=login"
-                      onClick={() => setMobileOpen(false)}
-                      className="btn-ghost w-full text-center py-3 rounded-xl text-base"
-                    >
-                      {t('nav.login')}
-                    </Link>
-                    <Link
-                      href="/?auth=register"
-                      onClick={() => setMobileOpen(false)}
-                      className="btn-cyan w-full text-center py-3 rounded-xl text-base"
-                    >
-                      {t('nav.register_free')}
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <MobileNavMenu
+            navLinks={navLinks}
+            authLinks={authLinks}
+            signedIn={!!(user && profile)}
+            onClose={() => setMobileOpen(false)}
+            onLogout={handleLogout}
+          />
         )}
       </div>
     </header>
