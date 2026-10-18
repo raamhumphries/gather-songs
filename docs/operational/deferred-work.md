@@ -4,6 +4,13 @@
 
 ---
 
+> **v0.11.86 — ownership tags.** Every open item below now carries a
+> **Who acts** line: 🤖 Claude alone · 👤 operator action needed ·
+> 🔗 Claude writes the code but it is blocked on an operator task. The
+> one-screen summary (what's done / what's next / what waits on the
+> operator) is [`status-board.md`](./status-board.md) — Convention #24.
+> Operator step-by-step guides live in [`../operator-tasks/`](../operator-tasks/).
+
 This section is the canonical "what's next" list — the operator asked for these items to be recorded for future release cycles. Items are unordered relative priority; individual releases pick 1-2 based on complexity and current context.
 
 ### ✅ Landing page redesign for new users — CLOSED in v0.11.84
@@ -22,7 +29,21 @@ full delta. The `<CreatorMapEmbed>` extraction the original note
 imagined stays deferred — nothing in the shipped landing needs
 it.
 
-### 🆕 React-component test infrastructure (added by v0.11.84)
+### ✅ React-component test infrastructure (added by v0.11.84) — CLOSED in v0.11.86
+
+Closed in v0.11.86. `@testing-library/react` +
+`@testing-library/dom` + `@testing-library/user-event` added as dev
+deps. Two render-test files shipped:
+`src/test/landing-composition.render.test.tsx` (5 tests — 8 tiles,
+expected hrefs in Hebrew and `/en` English, H1/H2/H3 hierarchy,
+detail paragraph per tile) and
+`src/test/confirmation-pending-recovery.render.test.tsx` (4 tests —
+behaviour lock for the component extracted from AuthModal). The
+optional hover-reveal stretch for `<SectionTile>` was not done; it
+stays open as status-board item **C-2** (🤖). See
+[`../changelog/v0-11-86.md`](../changelog/v0-11-86.md). Original
+note preserved below per Convention #22.
+
 
 The landing composition shipped without a rendering test because
 the project has no React component testing library
@@ -45,7 +66,14 @@ catch tile-slot regressions the i18n contract does not.
 
 **Estimated size**: small — 2-3 hours.
 
-### 🛡️ `safeUrlForCss()` hardening for scheme-relative URLs (soft spot since v0.11.79)
+### ✅ `safeUrlForCss()` hardening for scheme-relative URLs (soft spot since v0.11.79) — CLOSED in v0.11.86
+
+Closed in v0.11.86: `//host` and `/\host` are now rejected before the
+site-relative `/` accept; the pinned "known soft spot" test flipped to
+a hardened assertion plus two new pins. See
+[`../changelog/v0-11-86.md`](../changelog/v0-11-86.md). Original note
+preserved below per Convention #22.
+
 `src/c/map/markerStyles.ts::safeUrlForCss()` accepts URLs starting with `/` — including `//host.example/...` (a scheme-relative URL that a browser resolves as `https://host.example/...`). Not exploitable today (avatar URLs come from Supabase, not user-controlled input), but flagged as a soft spot at v0.11.79. Fix: extend the validator to reject `startsWith('//')` before the `startsWith('/')` accept. One-line change + one test update in `src/test/marker-styles.test.ts` (the pinned "current behaviour — known soft spot" assertion flips from documented-current to documented-hardened).
 
 **Estimated size**: trivial — 30 minutes.
@@ -60,6 +88,10 @@ Time-synced lyrics highlighting the current line as the song plays. Requires a n
 
 **Estimated size**: medium — 5-8 hours.
 
+**Who acts** (v0.11.86): 🔗 — Claude writes the parser, UI and the
+migration file; the operator must run `m019` in the Supabase SQL
+Editor before it works on the live site. Status-board item **F-1**.
+
 ### 🔍 Site-wide search bar
 A cross-table search UI in the Navbar: songs by title, profiles by name. Unblocks the JSON-LD `SearchAction` in `buildWebsiteSchema()` (currently omitted per v0.11.71 because there's no search).
 
@@ -70,15 +102,33 @@ A cross-table search UI in the Navbar: songs by title, profiles by name. Unblock
 
 **Estimated size**: medium — 6-10 hours.
 
+**Who acts** (v0.11.86): 🤖 — buildable with no migration: two
+parallel `ilike` queries against public-by-design columns (public
+`songs`, and `profiles` with an explicit column list — never
+`SELECT *` on a guest-reachable query). A unified RPC/view can follow later
+as an optimisation (that step would be 🔗). Status-board item **C-1**.
+
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.
 
 **Estimated size**: small — 2-3 hours if the operator provisions the project promptly.
 
+**Who acts** (v0.11.86): 🔗 — blocked on operator task **OT-3**
+([guide](../operator-tasks/OT-3-test-supabase-project.md)).
+Status-board item **F-4**.
+
 ### ⭐ Profile review system phase 2
 The auth-redirect reason `review` was added in v0.11.68 and the `CreatorReviewControl` component is wired for the guest-block path, but the actual review UI is minimal. Phase 2 would build a proper review composition flow (rating stars + optional text + edit/delete controls for the reviewer + moderation queue for the profile owner).
 
 **Estimated size**: medium — 4-6 hours.
+
+**Who acts** (v0.11.86): 🔗. Re-scoped during v0.11.86 triage: the
+reviewer's own edit + delete controls already exist in
+`CreatorReviewControl.tsx` (m013's `creator_reviews_update_own` /
+`_delete_own` policies back them). What remains is the moderation
+queue for the profile owner, which needs a new column/policy (e.g. a
+`hidden_by_owner` flag the reviewee may set) — that is a migration
+the operator must run. Status-board item **F-3**.
 
 ### 📧 Locale-aware email templates (surfaced by v0.11.85)
 
@@ -101,6 +151,10 @@ worth evaluating when the problem becomes real:
 **Estimated size**: small (option 1, 30 min) → medium (option 2, 4-6 h)
 → large (option 3, 8+ h).
 
+**Who acts** (v0.11.86): 🔗 — depends on **OT-1** (email delivery)
+being done first; every option ends with the operator installing the
+template or function in Supabase. Status-board item **F-2**.
+
 ### 📈 Sender-domain reputation warming (v0.11.85 — monitoring)
 
 Not a code item — an ops one. The first ~50-100 emails from a fresh
@@ -120,3 +174,6 @@ warming behaviour, not a bug. Actions when this happens:
    Postmark alike).
 
 **Estimated size**: zero code, ongoing monitoring.
+
+**Who acts** (v0.11.86): 👤 — operator task **OT-4**, starts after
+**OT-1**.

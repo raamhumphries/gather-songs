@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.85 (2026-07-18)
+> **Current version**: 0.11.86 (2026-10-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.85). Full detail preserved
+  per active release (0.11.60 → 0.11.86). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,19 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.86 — Claude-only release: status board + `safeUrlForCss` hardening + AuthModal split + React render tests](./docs/changelog/v0-11-86.md)** —
+New one-screen status board (`docs/operational/status-board.md`):
+what's done, what Claude can do next alone, what waits on the
+operator — every item tagged by who acts (Convention #24), with
+permanent operator guides under `docs/operator-tasks/`. Code:
+`safeUrlForCss()` now rejects `//host` and `/\host`; the
+confirmation-pending recovery UI moved out of AuthModal into
+`ConfirmationPendingRecovery.tsx` (698 → 621 lines); first React
+render tests via `@testing-library/react`. No operator action
+required. Tests: 209 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.85 — Email verification via external SMTP + confirmation-pending recovery UI](./docs/changelog/v0-11-85.md)** —
 Users can now register with a real email confirmation flow: sign
@@ -39,16 +52,6 @@ hint on the signup success screen (recovery path when the email
 doesn't arrive), plus 5 new/updated i18n keys and an 8-test i18n
 contract file. Tests: 198 pass / 16 skipped / 0 fail. Root-cause
 entry: §0.11.85-A.
-
-### 🆕 Prior release
-
-**[0.11.84 — Landing page rewrite: hero-centred tile composition](./docs/changelog/v0-11-84.md)** —
-Replaces the old hero + feature-cards + latest-songs feed at `/`
-with a hero-centred composition of 8 navigation tiles (6 primary +
-2 secondary). H1 becomes the brand `Gather-Songs`, tagline is
-`לקחת חלק ביצירה`. Everyone sees the same page (unified). Closes
-the v0.11.81 deferral item. Tests: 190 pass / 16 skipped / 0 fail
-(+28 new i18n-contract tests; 162 prior canaries green).
 
 For every other release, see
 [`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).

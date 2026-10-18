@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.85** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.86** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -15,10 +15,15 @@
   full project documentation (what changed in v0.11.82).
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — full
   release history, one file per release.
-- **[`docs/changelog/v0-11-85.md`](./docs/changelog/v0-11-85.md)** —
-  latest release notes (email verification via external SMTP).
-- **[`INSTALL_GUIDE_v0.11.85.md`](./INSTALL_GUIDE_v0.11.85.md)** —
-  step-by-step upgrade guide for existing operators.
+- **[`docs/operational/status-board.md`](./docs/operational/status-board.md)** —
+  🧭 where the project stands: done / what Claude does next / what
+  waits on the operator (v0.11.86, Convention #24).
+- **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
+  step-by-step guides for the operator's pending tasks (`OT-N`).
+- **[`docs/changelog/v0-11-86.md`](./docs/changelog/v0-11-86.md)** —
+  latest release notes (status board + small Claude-only fixes).
+- **[`INSTALL_GUIDE_v0.11.86.md`](./INSTALL_GUIDE_v0.11.86.md)** —
+  upgrade guide for existing operators (this release: nothing to do).
 
 > Historical release notices that used to live at the top of this
 > file have moved to `docs/changelog/` per Convention #22 (history

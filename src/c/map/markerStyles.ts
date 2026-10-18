@@ -175,12 +175,20 @@ export function escapeHtml(s: string): string {
  * via Supabase Storage publicUrl() comes back as HTTPS, and we
  * don't want a downgrade vector.
  *
+ * Scheme-relative URLs (`//host/...`) are rejected (v0.11.86): the
+ * browser resolves them against the page scheme, so `//evil.example`
+ * becomes `https://evil.example` and would slip past the site-relative
+ * branch. `/\host` is rejected for the same reason — browsers normalise
+ * the backslash to a slash in special-scheme URLs.
+ *
  * The returned value still must pass through `escapeHtml()` before
  * being inserted into the HTML attribute that wraps the `url()`.
  */
 export function safeUrlForCss(raw: string | null | undefined): string {
   if (!raw || typeof raw !== 'string') return ''
-  if (raw.startsWith('https://') || raw.startsWith('/')) return raw
+  if (raw.startsWith('https://')) return raw
+  if (raw.startsWith('//') || raw.startsWith('/\\')) return ''
+  if (raw.startsWith('/')) return raw
   return ''
 }
 

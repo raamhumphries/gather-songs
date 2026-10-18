@@ -28,7 +28,10 @@ resend button; they must click the link inside the email to be
 promoted to Tier 2. Operational prerequisite for this to work at all:
 external SMTP configured (Resend + verified `gather-songs.com` domain
 + `Confirm email` toggle ON in Supabase Providers → Email). See
-`INSTALL_GUIDE_v0.11.85.md`.
+operator task OT-1,
+[`../operator-tasks/OT-1-email-delivery-resend.md`](../operator-tasks/OT-1-email-delivery-resend.md)
+(moved there from `INSTALL_GUIDE_v0.11.85.md` in v0.11.86; status:
+not yet confirmed done).
 
 Between signup submit and link click, the account exists in
 `auth.users` with `email_confirmed_at = NULL`. Sign-in attempts return
