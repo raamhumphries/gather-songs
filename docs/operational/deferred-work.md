@@ -276,6 +276,20 @@ Pinned as current behaviour by `src/test/upload-song-form.render.test.tsx`
 **Who acts**: 🤖 (U-5b). **All six fixed in v0.11.95** (§0.11.95-A); the
 lock test asserts the fixed behaviour.
 
+### 🎛️ Versions of a writer's lyrics — follow-ups (surfaced by v0.11.95)
+
+Shipped in v0.11.95 behind m023 (OT-10): a song can point at another
+member's public lyrics; credit + "versions of these lyrics" + a
+notification. Possible next steps, only if the operator wants them:
+- **writer's consent** — a per-song "open for versions" switch, or
+  versions that wait for the writer's approval before they show on the
+  lyrics page (needs a column / table → migration);
+- **edit the reference** — the edit-song form doesn't change
+  `lyrics_source_song_id` yet (re-upload, or ask);
+- show "lyrics: <writer>" on song cards and in search.
+
+**Who acts**: 🤖 after OT-10 (🔗 for the consent option).
+
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.
 

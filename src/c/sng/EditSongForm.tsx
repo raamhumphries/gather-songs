@@ -16,7 +16,9 @@ import {
   localizeContractLabel,
   localizeLyricsLang,
 } from '@/lib/constants'
-import { normalizeSunoEmbedInput } from '@/lib/utils'
+import { mediaLinkValue } from '@/lib/mediaLinks'
+import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
+import { MediaLinkProblem } from '@/c/sng/MediaLinkProblem'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
@@ -88,6 +90,19 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
 
+  // v0.11.95 — links that won't play can't be saved (same check as upload).
+  const links = useMediaLinkChecks({
+    youtube: form.youtube_url || '',
+    spotify: form.spotify_url || '',
+    suno: form.suno_url || '',
+    sunoEmbed: form.suno_embed_url || '',
+  })
+  const linkProps = (key: 'youtube' | 'spotify' | 'suno') => ({
+    'aria-invalid': links.errors[key] ? true : undefined,
+    'aria-describedby': links.errors[key] ? `${id[key]}-problem` : undefined,
+  })
+  const saveBlock = links.blocked ? 'links.fix_before_next' : links.checking ? 'links.youtube_checking' : null
+
   const addTag = () => {
     const t = tagInput.trim()
     if (t && !tags.includes(t) && tags.length < 10) { setTags([...tags, t]); setTagInput('') }
@@ -96,10 +111,10 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   async function save() {
     setLoading(true); setError('')
     try {
-      // v0.11.50: Suno is now a two-URL model. We normalize the embed input on save,
-      // because users may paste either a bare URL or a full <iframe ... src="..."> snippet.
-      const sunoUrlTrimmed = (form.suno_url || '').trim() || null
-      const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url || '') || null
+      // v0.11.95 — links are saved in their checked, canonical form (the
+      // Suno embed is extracted from an <iframe> snippet, or derived from
+      // the page link) — see `checkMediaLinks`.
+      const r = links.checks.results
       // v0.11.63 — coerce empty-string lyrics_lang to NULL so the DB
       // stores either a real BCP-47 tag or NULL (never the empty
       // string). Matches the column CHECK in m017.
@@ -108,8 +123,8 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
       const { error: err } = await supabase.from('songs').update({
         title: form.title, description: form.description, lyrics: form.lyrics, lyrics_lang: lyricsLangNormalized, song_type: form.song_type,
         genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
-        youtube_url: form.youtube_url, spotify_url: form.spotify_url,
-        suno_url: sunoUrlTrimmed, suno_embed_url: sunoEmbedNormalized,
+        youtube_url: mediaLinkValue(r.youtube), spotify_url: mediaLinkValue(r.spotify),
+        suno_url: mediaLinkValue(r.suno), suno_embed_url: mediaLinkValue(r.sunoEmbed),
         is_public: form.is_public,
       } as never).eq('id', form.id)
       if (err) throw err
@@ -243,13 +258,15 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         <label htmlFor={id.youtube} className="block text-sm text-white/65 mb-1">
           <span lang="en">YouTube</span> URL
         </label>
-        <input id={id.youtube} value={form.youtube_url || ''} onChange={(e) => set('youtube_url', e.target.value)} className={inputClass} dir="ltr" />
+        <input id={id.youtube} value={form.youtube_url || ''} onChange={(e) => set('youtube_url', e.target.value)} className={inputClass} dir="ltr" {...linkProps('youtube')} />
+        <MediaLinkProblem id={`${id.youtube}-problem`} messageKey={links.errors.youtube} />
       </div>
       <div>
         <label htmlFor={id.spotify} className="block text-sm text-white/65 mb-1">
           <span lang="en">Spotify</span> URL
         </label>
-        <input id={id.spotify} value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} dir="ltr" />
+        <input id={id.spotify} value={form.spotify_url || ''} onChange={(e) => set('spotify_url', e.target.value)} className={inputClass} dir="ltr" {...linkProps('spotify')} />
+        <MediaLinkProblem id={`${id.spotify}-problem`} messageKey={links.errors.spotify} />
       </div>
 
       {/* v0.11.50: Suno now has TWO separate fields. Suno's "Share -> Embed" dialog gives
@@ -284,7 +301,9 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
             placeholder="https://suno.com/song/..."
             className={inputClass}
             dir="ltr"
+            {...linkProps('suno')}
           />
+          <MediaLinkProblem id={`${id.suno}-problem`} messageKey={links.errors.suno} />
         </div>
 
         <div>
@@ -300,10 +319,12 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
             value={form.suno_embed_url || ''}
             onChange={(e) => set('suno_embed_url', e.target.value)}
             placeholder={t('edit.suno_embed_placeholder')}
-            aria-describedby={id.sunoEmbedHelp}
+            aria-describedby={links.errors.sunoEmbed ? `${id.sunoEmbed}-problem ${id.sunoEmbedHelp}` : id.sunoEmbedHelp}
+            aria-invalid={links.errors.sunoEmbed ? true : undefined}
             className={inputClass}
             dir="ltr"
           />
+          <MediaLinkProblem id={`${id.sunoEmbed}-problem`} messageKey={links.errors.sunoEmbed} />
           <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
             {t('edit.suno_embed_help_below')}
           </p>
@@ -369,6 +390,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? t('edit.toggle_public') : t('edit.toggle_private')}</span>
       </div>
 
+      {saveBlock && <p id={`${baseId}-save-hint`} className="text-xs text-white/65">{t(saveBlock)}</p>}
       <div className="flex gap-3 pt-2">
         <button
           type="button"
@@ -380,7 +402,13 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
           {t('edit.delete_btn')}
         </button>
         <button type="button" onClick={() => router.back()} className="btn-ghost flex-1">{t('edit.cancel_btn')}</button>
-        <button type="button" onClick={save} disabled={loading} className="btn-cyan flex-1">
+        <button
+          type="button"
+          onClick={save}
+          disabled={loading || !!saveBlock}
+          aria-describedby={saveBlock ? `${baseId}-save-hint` : undefined}
+          className="btn-cyan flex-1"
+        >
           {loading ? t('edit.submitting') : t('edit.submit_btn')}
         </button>
       </div>

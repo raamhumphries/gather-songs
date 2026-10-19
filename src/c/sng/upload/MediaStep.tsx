@@ -7,6 +7,7 @@ import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
 import type { UploadSongState } from './useUploadSong'
+import { MediaLinkProblem } from '../MediaLinkProblem'
 
 /**
  * src/c/sng/upload/MediaStep.tsx  (v0.11.93)
@@ -14,6 +15,11 @@ import type { UploadSongState } from './useUploadSong'
  * Step 2 of `<UploadSongForm>`: cover image, audio file, and the
  * YouTube / Spotify / Suno links. Split out of `UploadSongForm.tsx` in
  * v0.11.93 (status-board C-6). Markup moved verbatim.
+ *
+ * v0.11.95 — lyrics only: just the cover (no audio is asked of a
+ * writer). Otherwise every link is checked as it is typed: one that
+ * won't play shows what to do under the field and blocks "next", and
+ * "next" also needs at least one playable source.
  *
  * Behaviour lock: `src/test/upload-song-form.render.test.tsx`.
  */
@@ -25,7 +31,11 @@ interface MediaStepProps {
 
 export function MediaStep({ id, upload }: MediaStepProps) {
   const { t } = useTranslation()
-  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep } = upload
+  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep, kind, linkErrors, step2Block } = upload
+  const err = (key: keyof typeof linkErrors) => ({
+    'aria-invalid': linkErrors[key] ? true : undefined,
+    'aria-describedby': linkErrors[key] ? `${id[key]}-problem` : undefined,
+  })
 
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
@@ -64,6 +74,9 @@ export function MediaStep({ id, upload }: MediaStepProps) {
         </label>
       </div>
 
+      {kind === 'lyrics' ? (
+        <p className="text-sm text-white/65">{t('upload.lyrics_kind_media_note')}</p>
+      ) : (<>
       {/* Audio file */}
       <div>
         <label htmlFor={id.audio} className="block text-sm text-white/65 mb-2">{t('upload.audio_section')}</label>
@@ -112,8 +125,10 @@ export function MediaStep({ id, upload }: MediaStepProps) {
             placeholder="https://youtube.com/watch?v=..."
             className={`${inputClass} pr-9`}
             dir="ltr"
+            {...err('youtube')}
           />
         </div>
+        <MediaLinkProblem id={`${id.youtube}-problem`} messageKey={linkErrors.youtube} />
       </div>
 
       <div>
@@ -129,8 +144,10 @@ export function MediaStep({ id, upload }: MediaStepProps) {
             placeholder="https://open.spotify.com/track/..."
             className={`${inputClass} pr-9`}
             dir="ltr"
+            {...err('spotify')}
           />
         </div>
+        <MediaLinkProblem id={`${id.spotify}-problem`} messageKey={linkErrors.spotify} />
       </div>
 
       {/* 0.11.50 — Suno now requires TWO URLs.
@@ -171,8 +188,10 @@ export function MediaStep({ id, upload }: MediaStepProps) {
               placeholder="https://suno.com/song/..."
               className={`${inputClass} pr-9`}
               dir="ltr"
+              {...err('suno')}
             />
           </div>
+          <MediaLinkProblem id={`${id.suno}-problem`} messageKey={linkErrors.suno} />
         </div>
 
         <div>
@@ -190,20 +209,32 @@ export function MediaStep({ id, upload }: MediaStepProps) {
               value={form.suno_embed_url}
               onChange={(e) => set('suno_embed_url', e.target.value)}
               placeholder={t('upload.suno_embed_ph')}
-              aria-describedby={id.sunoEmbedHelp}
+              aria-describedby={linkErrors.sunoEmbed ? `${id.sunoEmbed}-problem ${id.sunoEmbedHelp}` : id.sunoEmbedHelp}
+              aria-invalid={linkErrors.sunoEmbed ? true : undefined}
               className={`${inputClass} pr-9`}
               dir="ltr"
             />
           </div>
+          <MediaLinkProblem id={`${id.sunoEmbed}-problem`} messageKey={linkErrors.sunoEmbed} />
           <p id={id.sunoEmbedHelp} className="text-xs text-white/65 mt-1">
             {t('upload.suno_embed_help_below')}
           </p>
         </div>
       </div>
+      </>)}
 
+      {step2Block && <p id={id.step2Hint} className="text-xs text-white/65">{t(step2Block)}</p>}
       <div className="flex gap-3">
         <button type="button" onClick={() => setStep(1)} className="btn-ghost flex-1">{t('upload.back_btn')}</button>
-        <button type="button" onClick={() => setStep(3)} className="btn-cyan flex-1">{t('upload.next_btn')}</button>
+        <button
+          type="button"
+          onClick={() => setStep(3)}
+          disabled={!!step2Block}
+          aria-describedby={step2Block ? id.step2Hint : undefined}
+          className="btn-cyan flex-1"
+        >
+          {t('upload.next_btn')}
+        </button>
       </div>
     </div>
   )

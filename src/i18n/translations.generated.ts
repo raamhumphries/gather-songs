@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T12:06:09.334Z
-// Source size:     145371 bytes
-// Source SHA-256:  36c729c210c88c75b057a09d6be6bf4aa67d40b3276f997e0dc3bf675705b929
+// Generated at:    2026-10-19T13:10:42.196Z
+// Source size:     153741 bytes
+// Source SHA-256:  499a9bb46bb98c0d9767c2befaaea452b986eb9bce7bc7b35e28dd68014c0552
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1467,4 +1467,48 @@ songpage.view_aria,איך להציג את הגרסאות,How to show the version
 songpage.view_list,רשימה,List
 songpage.view_journey,המסע של השיר,The song's journey
 songpage.journey_no_date,בלי תאריך,No date
+
+links.not_a_link,"זה לא נראה כמו קישור. העתק/י את הכתובת המלאה מהדפדפן (מתחילה ב־https://).","This doesn't look like a link. Copy the full address from your browser (it starts with https://)."
+links.wrong_site_youtube,"זה לא קישור של YouTube. הדבק/י כאן קישור לסרטון ב־YouTube, או השאר/י את השדה ריק.","This isn't a YouTube link. Paste a link to a YouTube video here, or leave it empty."
+links.wrong_site_spotify,"זה לא קישור של Spotify. הדבק/י כאן קישור לשיר ב־Spotify, או השאר/י את השדה ריק.","This isn't a Spotify link. Paste a link to a song on Spotify here, or leave it empty."
+links.wrong_site_suno,"זה לא קישור של Suno. הדבק/י כאן קישור לשיר ב־Suno, או השאר/י את השדה ריק.","This isn't a Suno link. Paste a link to a song on Suno here, or leave it empty."
+links.youtube_playlist,"זה קישור לרשימת השמעה, לא לשיר אחד. פתח/י את השיר עצמו ב־YouTube, לחץ/י ""שיתוף"" והעתק/י את הקישור.","This is a playlist link, not one song. Open the song itself on YouTube, press ""Share"" and copy the link."
+links.youtube_no_video,"לא מצאנו בקישור סרטון מסוים (אולי זה קישור לערוץ). פתח/י את הסרטון ב־YouTube, לחץ/י ""שיתוף"" והעתק/י את הקישור.","We couldn't find a video in this link (maybe it's a channel). Open the video on YouTube, press ""Share"" and copy the link."
+links.youtube_not_embeddable,"בעל/ת הסרטון חסם/ה ניגון מחוץ ל־YouTube, ולכן הוא לא יתנגן אצלנו. אם הסרטון שלך: YouTube Studio ← תוכן ← הסרטון ← ""הצגת הכול"" ← סמן/י ""אפשר הטמעה"". אחרת — העלה/י קובץ שמע או הדבק/י קישור אחר.","The video's owner blocked playback outside YouTube, so it won't play here. If it's your video: YouTube Studio → Content → the video → ""Show more"" → tick ""Allow embedding"". Otherwise upload an audio file or paste another link."
+links.youtube_not_found,"הסרטון לא נמצא — אולי הוא פרטי או נמחק. אם הוא שלך, שנה/י אותו ב־YouTube Studio ל""ציבורי"" או ""לא רשום"".","The video wasn't found — it may be private or deleted. If it's yours, set it to ""Public"" or ""Unlisted"" in YouTube Studio."
+links.youtube_checking,"בודק שהסרטון יתנגן באתר…","Checking that the video can play here…"
+links.spotify_short,"זה קישור מקוצר של Spotify, ואי אפשר לנגן ממנו. פתח/י אותו בדפדפן והעתק/י את הכתובת המלאה (open.spotify.com/track/…), או ב־Spotify: שיתוף ← ""העתקת קישור לשיר"".","This is a shortened Spotify link and it can't be played. Open it in your browser and copy the full address (open.spotify.com/track/…), or in Spotify: Share → ""Copy song link""."
+links.spotify_not_playable,"אפשר לנגן רק שיר, אלבום או רשימת השמעה — לא עמוד אמן או פודקאסט. פתח/י את השיר ב־Spotify: שיתוף ← ""העתקת קישור לשיר"".","Only a song, album or playlist can play — not an artist page or a podcast. Open the song in Spotify: Share → ""Copy song link""."
+links.suno_short,"זה קישור שיתוף מקוצר של Suno (suno.com/s/…), ואי אפשר לנגן ממנו. פתח/י אותו בדפדפן והעתק/י את הכתובת המלאה (suno.com/song/…), או הדבק/י בשדה ""קוד הטמעה"" את מה שמקבלים ב־Suno: שיתוף ← Embed.","This is a shortened Suno share link (suno.com/s/…) and it can't be played. Open it in your browser and copy the full address (suno.com/song/…), or paste into the ""embed code"" field what Suno gives you under Share → Embed."
+links.suno_no_song,"לא מצאנו בקישור שיר של Suno. פתח/י את השיר ב־Suno והעתק/י את הכתובת שלו (suno.com/song/…).","We couldn't find a Suno song in this link. Open the song on Suno and copy its address (suno.com/song/…)."
+links.fix_before_next,"יש קישור שלא יתנגן — תקן/י אותו או מחק/י אותו כדי להמשיך.","A link won't play — fix it or remove it to continue."
+upload.kind_legend,"מה מעלים?","What are you uploading?"
+upload.kind_song,"שיר עם הקלטה","A song with a recording"
+upload.kind_song_help,"יש לך קובץ שמע, או קישור ל־YouTube, Spotify או Suno.","You have an audio file, or a YouTube, Spotify or Suno link."
+upload.kind_lyrics,"מילים בלבד","Lyrics only"
+upload.kind_lyrics_help,"כותב/ת? העלה/י רק את המילים — בלי שמע. מפיקים ומוזיקאים יוכלו ליצור להן גרסה.","A writer? Upload just the lyrics — no audio. Producers and musicians can make a version of them."
+upload.kind_lyrics_version,"גרסה למילים של כותב/ת","A version of a writer's lyrics"
+upload.kind_lyrics_version_help,"מפיק/ה או מוזיקאי/ת? בחר/י מילים מהאתר והעלה/י את הגרסה שלך. הכותב/ת יקבל/ת קרדיט והתראה.","A producer or musician? Pick lyrics from the site and upload your version. The writer gets credit and a notification."
+upload.need_title,"כדי להמשיך — כתוב/י שם לשיר.","To continue, give the song a title."
+upload.need_lyrics,"כדי להמשיך — הדבק/י את המילים.","To continue, paste the lyrics."
+upload.need_lyrics_source,"כדי להמשיך — בחר/י את המילים שהגרסה שלך מבוססת עליהן.","To continue, pick the lyrics your version is based on."
+upload.need_source,"כדי להמשיך — העלה/י קובץ שמע או הדבק/י קישור אחד לפחות. אין הקלטה? חזור/י לשלב 1 ובחר/י ""מילים בלבד"".","To continue, upload an audio file or paste at least one link. No recording? Go back to step 1 and choose ""Lyrics only""."
+upload.lyrics_kind_media_note,"למילים בלבד לא צריך שמע. אפשר להוסיף תמונה — ומפיקים ומוזיקאים יוכלו להעלות גרסה למילים שלך.","Lyrics only don't need audio. You can add a picture — and producers and musicians can upload a version of your lyrics."
+upload.lyrics_source_label,"המילים שהגרסה מבוססת עליהן","The lyrics this version is based on"
+upload.lyrics_source_ph,"שם השיר, או קישור לעמוד השיר","Song title, or a link to the song page"
+upload.lyrics_source_help,"חפש/י לפי שם השיר, או הדבק/י קישור לעמוד השיר באתר.","Search by song title, or paste a link to the song's page on the site."
+upload.lyrics_source_searching,"מחפש…","Searching…"
+upload.lyrics_source_none,"לא נמצאו מילים בשם הזה. נסה/י שם אחר, או הדבק/י קישור לעמוד השיר.","No lyrics found with that name. Try another name, or paste a link to the song page."
+upload.lyrics_source_results,"מילים שנמצאו","Lyrics found"
+upload.lyrics_source_by,"מילים: {name}","Lyrics: {name}"
+upload.lyrics_source_change,"החלפה","Change"
+upload.lyrics_source_writer_unknown,"כותב/ת באתר","a writer on the site"
+upload.lyrics_source_note,"המילים שייכות ל{name}. מומלץ לתאם איתו/ה לפני הפרסום ולבחור סוג חוזה מתאים בהמשך הטופס.","The lyrics belong to {name}. It's best to agree with them before publishing and to pick a matching contract type below."
+upload.review_kind,"סוג ההעלאה","Upload type"
+upload.review_lyrics_source,"המילים","Lyrics"
+songpage.lyrics_by,"מילים:","Lyrics:"
+songpage.lyrics_from,"מתוך","from"
+songpage.lyrics_writer_fallback,"כותב/ת באתר","a writer on the site"
+songpage.lyrics_versions_heading,"גרסאות למילים האלה","Versions of these lyrics"
+songpage.lyrics_versions_help,"מפיקים ומוזיקאים באתר יצרו גרסה משלהם למילים.","Producers and musicians on the site made their own version of these lyrics."
 `

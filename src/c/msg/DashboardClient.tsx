@@ -29,7 +29,7 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useRouter } from 'next/navigation'
 import {
   Bell, Check, MessageCircle, Star, MessageSquare,
-  Bookmark, UserPlus, Loader2, Sparkles,
+  Bookmark, UserPlus, Loader2, Sparkles, PenLine,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
@@ -58,6 +58,7 @@ const TYPE_ICON: Record<string, typeof Bell> = {
   song_saved: Bookmark,
   new_follower: UserPlus,
   new_creator_review: Sparkles,
+  new_lyrics_version: PenLine, // v0.11.95 — m023
 }
 
 const TYPE_ACCENT: Record<string, string> = {
@@ -67,6 +68,7 @@ const TYPE_ACCENT: Record<string, string> = {
   song_saved: 'text-pink-300',
   new_follower: 'text-lime-300',
   new_creator_review: 'text-cyan-300',
+  new_lyrics_version: 'text-cyan-300',
 }
 
 /** Where should a click on this notification take the user? */
@@ -83,6 +85,7 @@ function targetHref(n: DashboardNotification, currentUsername: string | null): s
       // m011 / m012 triggers — see those migrations for the rationale).
       return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
     case 'song_saved':
+    case 'new_lyrics_version': // reference_id = the new version (m023)
       return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
     case 'new_follower':
       return '/dash'

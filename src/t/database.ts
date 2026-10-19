@@ -16,6 +16,7 @@ export type NotificationType =
   | 'song_saved'
   | 'new_follower'
   | 'new_creator_review'   // 0.11.42 — someone reviewed your creator profile
+  | 'new_lyrics_version'   // 0.11.95 — someone published a version of your lyrics (m023)
 
 // ─── Database shape (matches Supabase tables) ──────────────
 
@@ -127,6 +128,9 @@ export interface Song {
   // See db/m016_song_suno_embed_url.sql for the rationale.
   suno_url: string | null
   suno_embed_url: string | null
+  // 0.11.95 — the song whose lyrics this song uses (m023); absent
+  // until the operator runs it (OT-10).
+  lyrics_source_song_id?: string | null
   cover_url: string | null
   is_public: boolean
   play_count: number

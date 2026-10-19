@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { localizeGenre, localizeSongType, localizeReadiness, localizeContractLabel } from '@/lib/constants'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { personName } from '@/lib/lyricsSource'
 import type { UploadSongState } from './useUploadSong'
 
 /**
@@ -26,13 +27,25 @@ interface ReviewStepProps {
 
 export function ReviewStep({ upload }: ReviewStepProps) {
   const { t, locale } = useTranslation()
-  const { form, audioFile, loading, submit, setStep, savedSongId, saveWarnings } = upload
+  const { form, audioFile, loading, submit, setStep, savedSongId, saveWarnings, kind, lyricsSource } = upload
 
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
       <h2 className="text-lg font-semibold text-white">{t('upload.step3_heading')}</h2>
 
       <div className="space-y-2 text-sm">
+        <div className="flex justify-between py-2 border-b border-white/5">
+          <span className="text-white/50">{t('upload.review_kind')}</span>
+          <span className="text-white">{t(`upload.kind_${kind}`)}</span>
+        </div>
+        {kind === 'lyrics_version' && lyricsSource && (
+          <div className="flex justify-between gap-3 py-2 border-b border-white/5">
+            <span className="text-white/50">{t('upload.review_lyrics_source')}</span>
+            <span className="text-white text-end">
+              {lyricsSource.title} · {personName(lyricsSource.writer, t('upload.lyrics_source_writer_unknown'))}
+            </span>
+          </div>
+        )}
         <div className="flex justify-between py-2 border-b border-white/5">
           <span className="text-white/50">{t('upload.review_name')}</span>
           <span className="text-white">{form.title}</span>
@@ -53,10 +66,12 @@ export function ReviewStep({ upload }: ReviewStepProps) {
           <span className="text-white/50">{t('upload.review_contract')}</span>
           <span className="text-white">{localizeContractLabel(form.contract_type, locale)}</span>
         </div>
-        <div className="flex justify-between py-2 border-b border-white/5">
-          <span className="text-white/50">{t('upload.review_audio')}</span>
-          <span className="text-white">{audioFile ? '✓ ' + audioFile.name : '—'}</span>
-        </div>
+        {kind !== 'lyrics' && (
+          <div className="flex justify-between py-2 border-b border-white/5">
+            <span className="text-white/50">{t('upload.review_audio')}</span>
+            <span className="text-white">{audioFile ? '✓ ' + audioFile.name : '—'}</span>
+          </div>
+        )}
         <div className="flex justify-between py-2">
           <span className="text-white/50">{t('upload.review_visibility')}</span>
           <span className="text-white">{form.is_public ? t('upload.review_visibility_pub') : t('upload.review_visibility_priv')}</span>

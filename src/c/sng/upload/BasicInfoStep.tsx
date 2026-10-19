@@ -17,6 +17,8 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
 import type { UploadSongState } from './useUploadSong'
+import { KindChooser } from './KindChooser'
+import { LyricsSourcePicker } from './LyricsSourcePicker'
 
 /**
  * src/c/sng/upload/BasicInfoStep.tsx  (v0.11.93)
@@ -26,6 +28,11 @@ import type { UploadSongState } from './useUploadSong'
  * toggle. Split out of `UploadSongForm.tsx` in v0.11.93 (status-board
  * C-6). Markup moved verbatim; the tag-remove handler is now the
  * hook's `removeTag`.
+ *
+ * v0.11.95 — starts with "what are you uploading?" (`KindChooser`).
+ * Lyrics only: the lyrics are required and the type is fixed. A
+ * version of someone's lyrics: the lyrics fields give way to
+ * `LyricsSourcePicker`. "Next" says why it is disabled.
  *
  * Behaviour lock: `src/test/upload-song-form.render.test.tsx`.
  */
@@ -37,11 +44,15 @@ interface BasicInfoStepProps {
 
 export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
   const { t, locale } = useTranslation()
-  const { form, set, error, tags, tagInput, setTagInput, addTag, removeTag, setStep } = upload
+  const { form, set, error, tags, tagInput, setTagInput, addTag, removeTag, setStep, kind, step1Block } = upload
+  const ownLyrics = kind !== 'lyrics_version'
+  const songTypes = (Object.keys(SONG_TYPE_LABELS) as SongType[]).filter((k) => k !== 'lyrics_only')
 
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
       <h2 className="text-lg font-semibold text-white">{t('upload.step1_heading')}</h2>
+
+      <KindChooser upload={upload} name={`${id.title}-kind`} />
 
       <div>
         <label htmlFor={id.title} className="block text-sm text-white/65 mb-1">
@@ -72,8 +83,14 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         />
       </div>
 
+      {kind === 'lyrics_version' && <LyricsSourcePicker id={id} upload={upload} />}
+
+      {ownLyrics && (<>
       <div>
-        <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">{t('upload.field_lyrics_short')}</label>
+        <label htmlFor={id.lyrics} className="block text-sm text-white/65 mb-1">
+          {t('upload.field_lyrics_short')}
+          {kind === 'lyrics' && (<> <span aria-hidden="true">*</span><span className="sr-only">{t('upload.required_marker')}</span></>)}
+        </label>
         <textarea
           id={id.lyrics}
           value={form.lyrics}
@@ -81,6 +98,7 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
           rows={6}
           placeholder={t('upload.field_lyrics_ph')}
           aria-describedby={id.lyricsHelp}
+          aria-required={kind === 'lyrics' ? 'true' : undefined}
           className={`${inputClass} resize-none`}
           dir="rtl"
         />
@@ -126,14 +144,17 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
           {t('upload.lyrics_lang_help')}
         </p>
       </div>
+      </>)}
 
       <div className="grid grid-cols-2 gap-4">
+        {kind !== 'lyrics' && (
         <div>
           <label htmlFor={id.songType} className="block text-sm text-white/65 mb-1">{t('upload.field_song_type_short')}</label>
           <select id={id.songType} value={form.song_type} onChange={(e) => set('song_type', e.target.value)} className={inputClass}>
-            {(Object.keys(SONG_TYPE_LABELS) as SongType[]).map((k) => <option key={k} value={k}>{localizeSongType(k, locale)}</option>)}
+            {songTypes.map((k) => <option key={k} value={k}>{localizeSongType(k, locale)}</option>)}
           </select>
         </div>
+        )}
         <div>
           <label htmlFor={id.genre} className="block text-sm text-white/65 mb-1">{t('upload.field_genre_short')}</label>
           <select id={id.genre} value={form.genre} onChange={(e) => set('genre', e.target.value)} className={inputClass}>
@@ -237,7 +258,16 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? t('upload.toggle_public') : t('upload.toggle_private')}</span>
       </div>
 
-      <button type="button" onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">{t('upload.next_btn')}</button>
+      {step1Block && <p id={id.step1Hint} className="text-xs text-white/65">{t(step1Block)}</p>}
+      <button
+        type="button"
+        onClick={() => setStep(2)}
+        disabled={!!step1Block}
+        aria-describedby={step1Block ? id.step1Hint : undefined}
+        className="btn-cyan w-full"
+      >
+        {t('upload.next_btn')}
+      </button>
     </div>
   )
 }

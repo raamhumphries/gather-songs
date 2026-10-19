@@ -1,18 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { generateStoragePath } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import { captureMonitoredError } from '@/lib/monitoring'
+import { mediaLinkValue } from '@/lib/mediaLinks'
+import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
+import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
   buildSongInsert,
   coverFileError,
   type UploadForm,
+  type UploadKind,
+  type UploadLinks,
 } from './form'
 
 /**
@@ -40,6 +45,14 @@ import {
  * submit) · the unreachable "title required" check is gone (step 1's
  * "next" is disabled without a title). Trimming lives in `buildSongInsert`.
  *
+ * v0.11.95 — what is being uploaded (`kind`): lyrics only (no audio
+ * asked, lyrics required), a song with a recording (at least one
+ * playable source required), or a version of another member's lyrics
+ * (`lyricsSource` required, offered only when m023 has run — probed on
+ * mount). Every link goes through `useMediaLinkChecks`: a link that
+ * won't play blocks step 2 with a message saying how to fix it, and the
+ * canonical link is what gets stored.
+ *
  * Behaviour lock: `src/test/upload-song-form.render.test.tsx`.
  */
 
@@ -49,7 +62,7 @@ export type UploadSaveWarning = 'audio' | 'tags'
 export function useUploadSong(userId: string) {
   const { t, locale } = useTranslation()
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
@@ -64,6 +77,63 @@ export function useUploadSong(userId: string) {
   // Set when the song row exists but audio / tags failed (see submit()).
   const [savedSongId, setSavedSongId] = useState<string | null>(null)
   const [saveWarnings, setSaveWarnings] = useState<UploadSaveWarning[]>([])
+  const [kind, setKindState] = useState<UploadKind>('song')
+  const [lyricsSource, setLyricsSource] = useState<LyricsSourceSong | null>(null)
+  // m023 (OT-10) — until it runs, "a version to someone's lyrics" is hidden.
+  const [lyricsSourceSupported, setLyricsSourceSupported] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void probeLyricsSourceSupport(supabase).then((ok) => {
+      if (!cancelled) setLyricsSourceSupported(ok)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [supabase])
+
+  const links = useMediaLinkChecks({
+    youtube: form.youtube_url,
+    spotify: form.spotify_url,
+    suno: form.suno_url,
+    sunoEmbed: form.suno_embed_url,
+  })
+  const linkValues: UploadLinks = {
+    youtube_url: mediaLinkValue(links.checks.results.youtube),
+    spotify_url: mediaLinkValue(links.checks.results.spotify),
+    suno_url: mediaLinkValue(links.checks.results.suno),
+    suno_embed_url: mediaLinkValue(links.checks.results.sunoEmbed),
+  }
+  const hasPlayable = !!audioFile || !!(linkValues.youtube_url || linkValues.spotify_url || linkValues.suno_embed_url)
+
+  /** Why step 1 can't continue yet (translation key), or null. */
+  const step1Block: string | null = !form.title.trim()
+    ? 'upload.need_title'
+    : kind === 'lyrics' && !form.lyrics.trim()
+    ? 'upload.need_lyrics'
+    : kind === 'lyrics_version' && !lyricsSource
+    ? 'upload.need_lyrics_source'
+    : null
+
+  /** Why step 2 can't continue yet (translation key), or null. */
+  const step2Block: string | null =
+    kind === 'lyrics'
+      ? null
+      : links.blocked
+      ? 'links.fix_before_next'
+      : links.checking
+      ? 'links.youtube_checking'
+      : !hasPlayable
+      ? 'upload.need_source'
+      : null
+
+  const setKind = (next: UploadKind) => {
+    setKindState(next)
+    setForm((f) => ({
+      ...f,
+      song_type: next === 'lyrics' ? 'lyrics_only' : f.song_type === 'lyrics_only' ? 'complete_song' : f.song_type,
+    }))
+  }
 
   // Revoke the preview's object URL when it is replaced or on unmount.
   useEffect(() => {
@@ -151,6 +221,7 @@ export function useUploadSong(userId: string) {
       }
 
       // Step 1: Upload cover if provided.
+      // (Lyrics-only uploads never send audio, even one picked earlier.)
       let cover_url: string | null = null
       if (coverFile) {
         const path = generateStoragePath(userId, `tmp_${Date.now()}`, coverFile.name)
@@ -167,7 +238,11 @@ export function useUploadSong(userId: string) {
 
       // Step 2: Create the song record (form already includes lyrics).
       // Suno / lyrics_lang normalisation: see `buildSongInsert`.
-      const songData = buildSongInsert(form, userId, cover_url)
+      const songData = buildSongInsert(form, userId, cover_url, {
+        kind,
+        links: linkValues,
+        lyricsSourceId: kind === 'lyrics_version' ? lyricsSource?.id ?? null : null,
+      })
       const { data: song, error: songError } = (await supabase
         .from('songs')
         .insert(songData as never)
@@ -186,7 +261,7 @@ export function useUploadSong(userId: string) {
       const warnings: UploadSaveWarning[] = []
 
       // Step 3: Upload audio file if provided (non-fatal if it fails).
-      if (audioFile) {
+      if (audioFile && kind !== 'lyrics') {
         const path = generateStoragePath(userId, song.id, audioFile.name)
         const { error: audioError } = await supabase.storage
           .from('song-files')
@@ -264,6 +339,14 @@ export function useUploadSong(userId: string) {
     submit,
     savedSongId,
     saveWarnings,
+    kind,
+    setKind,
+    lyricsSource,
+    setLyricsSource,
+    lyricsSourceSupported,
+    linkErrors: links.errors,
+    step1Block,
+    step2Block,
   }
 }
 

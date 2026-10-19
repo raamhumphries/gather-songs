@@ -30,15 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.95 — Upload form fixes + phone mini player](./docs/changelog/v0-11-95.md)** —
-The six upload-form issues the C-6 split surfaced are fixed (U-5b): failures
+**[0.11.95 — Upload for every member type + only links that play + phone mini player](./docs/changelog/v0-11-95.md)** —
+Uploading starts with "what are you uploading?": lyrics only (writers, no
+audio), a song with a recording, or a version of another writer's lyrics
+(producers / musicians; credit + notification; needs m023, OT-10). Every
+YouTube / Spotify / Suno link must be one that plays — the forms say what to
+do otherwise (incl. YouTube videos that block embedding) — and stored links
+in more shapes now play. The six upload-form issues the C-6 split surfaced are fixed (U-5b): failures
 after the song is saved (audio, tags) are reported and shown with a link to
 the song instead of passing silently, a cover from a failed save is removed,
 the genre is localised on step 3, links and title are trimmed, and the step
 dots are accessible. The song page gets a mini player docked to the bottom on
 phones once you scroll away while listening (S-5), plus two player fixes
 (duration stuck at "--:--", fractional seconds).
-Tests: 590 pass / 16 skipped / 0 fail.
+Tests: 657 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

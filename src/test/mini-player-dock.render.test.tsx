@@ -167,6 +167,19 @@ describe('<SongPlayer dock> — phone mini player (S-5)', () => {
     expect(screen.getByRole('button', { name: 'player.play_aria' })).toBeTruthy()
   })
 
+  it.each([
+    ['YouTube', { youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }],
+    ['Spotify', { spotifyUrl: 'https://open.spotify.com/track/abc' }],
+    ['Suno embed', { sunoEmbedUrl: 'https://suno.com/embed/0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d' }],
+    ['nothing to play (lyrics only)', {}],
+  ])('v0.11.95 — who can\'t use it never sees it: %s', (_name, props) => {
+    renderPlayer({ audioUrl: null, ...props })
+    expect(document.querySelector('audio')).toBeNull()
+    playerAt('above')
+    expect(dock()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'player.dock_back' })).toBeNull()
+  })
+
   it('never without the dock prop, and never for iframe-only sources', () => {
     const { unmount } = renderPlayer({ dock: false })
     act(() => { audio().dispatchEvent(new Event('play')) })

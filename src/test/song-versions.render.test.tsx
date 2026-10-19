@@ -143,8 +143,14 @@ describe('SongVersionsManager', () => {
 
   it('shows a validation problem and writes nothing', async () => {
     openNew()
-    fireEvent.change(screen.getByLabelText('versions.field_youtube'), { target: { value: 'javascript:alert(1)' } })
-    fireEvent.click(screen.getByRole('button', { name: 'versions.save' }))
+    const yt = screen.getByLabelText('versions.field_youtube')
+    fireEvent.change(yt, { target: { value: 'javascript:alert(1)' } })
+    // v0.11.95 — the problem shows under the field and saving is blocked.
+    expect(yt.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(yt.getAttribute('aria-describedby')!)?.textContent).toBe('links.not_a_link')
+    const save = screen.getByRole('button', { name: 'versions.save' }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fireEvent.submit(save.closest('form')!)
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('versions.err_link_invalid'))
     expect(mocks.calls).toEqual([])
   })

@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.95-C — Songs saved with links that never play (YouTube Shorts / blocked embeds, Spotify short or /intl-he/ links, Suno share links).
+
+  Operator: _"אם מעלים שיר מיוטיוב כסרטון או שיר מ־suno בצורות מסויימות הם לא יתנגנו"_.
+
+  **Cause.** The forms accepted any text (versions: any https URL), and the player parsers only knew a few shapes: YouTube `watch?v=` with `v` first / youtu.be / embed (not Shorts, live, `?feature=share&v=`); Spotify without the `/intl-he/` segment Israeli users get; Suno song ids taken from the path, so title slugs and `suno.com/s/…` share links gave no id. A YouTube video whose owner disabled embedding shows "Video unavailable" whatever the URL.
+
+  **Fix (v0.11.95).** `src/lib/mediaLinks.ts` decides "will it play" for every link field (upload, edit, versions), stores the canonical link, and names the problem with a what-to-do message; `/api/media-check` asks YouTube oEmbed about embedding (fails open). The parsers in `src/lib/utils.ts` accept the same shapes, so stored links play too.
+
+  **Lesson.** Validate media input against what the player can actually play, not just "is it a URL", and keep one definition of a playable link shared by the forms and the player.
+
+
 ## §0.11.95-B — Song page player: duration stuck at "--:--" and times like "0:2.200753".
 
   Found while building the S-5 mini player (390 px preview).

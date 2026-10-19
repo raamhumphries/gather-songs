@@ -21,7 +21,7 @@
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.95** | 2026-10-19 | Upload form fixes (U-5b: six issues from the C-6 split) + phone mini player on the song page (S-5) + two player fixes | [→](./v0-11-95.md) |
+| **0.11.95** | 2026-10-19 | Upload by member type (lyrics only / song / version of a writer's lyrics — m023, OT-10) + only links that play (YouTube embedding check) + upload fixes (U-5b) + phone mini player (S-5) + two player fixes | [→](./v0-11-95.md) |
 | **0.11.94** | 2026-10-19 | Hebrew copy review (63 strings, 6 role names + aliases, m022/OT-9) + song journey (S-3) + UploadSongForm split (C-6) + handoff | [→](./v0-11-94.md) |
 | **0.11.93** | 2026-10-19 | Song versions (S-2): m021 + owner versions manager + versions on the song page (OT-8) | [→](./v0-11-93.md) |
 | **0.11.92** | 2026-10-19 | New song page (S-1): combined layout — hero, ways to listen (`?v=`), tabs, creator / team / keep listening | [→](./v0-11-92.md) |

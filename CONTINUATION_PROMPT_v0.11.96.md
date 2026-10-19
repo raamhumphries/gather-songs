@@ -5,8 +5,8 @@
 > _"המשך מ־CONTINUATION_PROMPT_v0.11.96.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.95 (upload form fixes U-5b + phone mini
-> player S-5 + two player fixes). Everything below is current as of
+> **Continuation from**: v0.11.95 (upload by member type + only links
+> that play + upload form fixes U-5b + phone mini player S-5). Everything below is current as of
 > v0.11.95 (2026-10-19).
 
 ---
@@ -32,6 +32,9 @@
   5. after merge: cancel the check-in, reset the branch onto `origin/main`,
      push, continue to the next version.
   Typical approval: _"כן, תמזג ותמשיך ל־0.11.NN"_.
+- **Who uses the site** (operator, v0.11.95): writers who only write
+  lyrics, performers, producers and musicians — design every flow for all
+  of them, and **don't show a feature to someone who can't use it**.
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.
@@ -59,7 +62,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **590 pass / 16 skipped / 0 fail** at v0.11.95 (the 16 need a test Supabase
+  **657 pass / 16 skipped / 0 fail** at v0.11.95 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -96,7 +99,16 @@ song production checklist, ratings / reviews, listening mode.
 - Ratings fix + profile banner: `db/m019` (**not run yet — OT-6**).
 - Upload form: `src/c/sng/UploadSongForm.tsx` → `src/c/sng/upload/*`
   (v0.11.95: failures after the song exists → `saveWarnings` + link on
-  step 3, never a silent redirect; cover cleanup on a failed insert).
+  step 3, never a silent redirect; cover cleanup on a failed insert;
+  "what are you uploading?" — `KindChooser`: song / lyrics only / version
+  of a writer's lyrics via `LyricsSourcePicker` + `src/lib/lyricsSource.ts`,
+  m023 — **not run yet, OT-10**; the option is hidden until it runs).
+- **Media links** (v0.11.95): one "will it play" check —
+  `src/lib/mediaLinks.ts` (+ `useMediaLinkChecks`, YouTube embedding via
+  `/api/media-check` → `useYouTubeEmbedCheck`) — used by the upload, edit
+  and versions forms; the player parsers in `src/lib/utils.ts` accept the
+  same shapes. Operator rule: **a link that won't play must not be
+  saveable, and the user is told what to do.**
 - Production checklist: `src/c/sng/SongProductionChecklist.tsx` →
   `src/c/sng/checklist/*`.
 - Page guides (first-visit popup + Navbar "?"): `src/lib/pageGuides.ts`,
@@ -115,13 +127,14 @@ song production checklist, ratings / reviews, listening mode.
 | OT-7 | run `m020` | song play counter | `OT-7-run-m020.md` |
 | OT-8 | run `m021` | song versions (manager + song page) | `OT-8-run-m021.md` |
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
+| OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-2 | Google sign-in → Production | everyone can sign in with Google | `OT-2-google-oauth-publish.md` |
 | OT-1 | email delivery (Resend + DNS + SMTP) | sign-up / password emails | `OT-1-email-delivery-resend.md` |
 | OT-4 | domain reputation warm-up (after OT-1) | mail not in spam | deferred-work |
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
 | OT-5 | map tiles key (optional) | dark map / resilience | `.env.example` |
 
-OT-6/7/8/9 can be done in one sitting (same steps: GitHub → copy raw SQL →
+OT-6/7/8/9/10 can be done in one sitting (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
 
 ---
@@ -196,7 +209,7 @@ canvas from the Design type unless they want this one extended).
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 590 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 657 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·

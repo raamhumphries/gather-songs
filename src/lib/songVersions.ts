@@ -9,8 +9,7 @@
 // ============================================================
 
 import type { SongVersionKind } from '@/t/database'
-import { safeExternalUrl } from '@/lib/profile'
-import { normalizeSunoEmbedInput } from '@/lib/utils'
+import { checkMediaLinks, mediaLinkValue } from '@/lib/mediaLinks'
 import { FILE_LIMITS } from '@/lib/constants'
 
 export const VERSION_KINDS: SongVersionKind[] = ['demo', 'acoustic', 'full', 'live', 'remix', 'instrumental', 'cover', 'other']
@@ -101,11 +100,9 @@ export function validateVersionDraft(
   if (title.length > VERSION_LIMITS.title) return 'title_too_long'
   if (draft.about.length > VERSION_LIMITS.about) return 'about_too_long'
   if (draft.recordedOn && !/^\d{4}-\d{2}-\d{2}$/.test(draft.recordedOn)) return 'date_invalid'
-  for (const link of [draft.youtube, draft.spotify, draft.suno]) {
-    if (link.trim() && !safeExternalUrl(link)) return 'link_invalid'
-  }
-  const embed = normalizeSunoEmbedInput(draft.sunoEmbed)
-  if (embed && !safeExternalUrl(embed)) return 'link_invalid'
+  // v0.11.95 — a link must be one that plays (src/lib/mediaLinks.ts);
+  // the form shows what's wrong under the field itself.
+  if (checkMediaLinks(draft).firstProblem) return 'link_invalid'
   if (draft.file.mode === 'upload') {
     if (!upload) return 'upload_missing'
     if (upload.size > FILE_LIMITS.AUDIO_MAX_BYTES) return 'upload_too_big'
@@ -123,18 +120,17 @@ export function validateVersionDraft(
 
 /** The song_versions columns for a valid draft (`fileId` already resolved). */
 export function versionRow(draft: VersionDraft, fileId: string | null) {
-  const link = (raw: string) => (raw.trim() ? safeExternalUrl(raw) : null)
-  const embed = normalizeSunoEmbedInput(draft.sunoEmbed)
+  const links = checkMediaLinks(draft).results
   return {
     title: draft.title.trim(),
     kind: draft.kind,
     recorded_on: draft.recordedOn || null,
     about: draft.about.trim() || null,
     file_id: fileId,
-    youtube_url: link(draft.youtube),
-    spotify_url: link(draft.spotify),
-    suno_url: link(draft.suno),
-    suno_embed_url: embed ? safeExternalUrl(embed) : null,
+    youtube_url: mediaLinkValue(links.youtube),
+    spotify_url: mediaLinkValue(links.spotify),
+    suno_url: mediaLinkValue(links.suno),
+    suno_embed_url: mediaLinkValue(links.sunoEmbed),
   }
 }
 

@@ -1,5 +1,4 @@
 import { FILE_LIMITS } from '@/lib/constants'
-import { normalizeSunoEmbedInput } from '@/lib/utils'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 /**
@@ -28,6 +27,24 @@ export interface UploadForm {
   suno_embed_url: string
   is_public: boolean
 }
+
+/**
+ * v0.11.95 — what is being uploaded, so each kind of member gets the
+ * form they need: a writer (lyrics only — no audio asked), a song with a
+ * recording, or a producer / musician's version of lyrics another
+ * member published (m023; offered only once it has run).
+ */
+export type UploadKind = 'song' | 'lyrics' | 'lyrics_version'
+
+/** The stored link columns, already checked by `src/lib/mediaLinks.ts`. */
+export interface UploadLinks {
+  youtube_url: string | null
+  spotify_url: string | null
+  suno_url: string | null
+  suno_embed_url: string | null
+}
+
+export const NO_LINKS: UploadLinks = { youtube_url: null, spotify_url: null, suno_url: null, suno_embed_url: null }
 
 export const INITIAL_UPLOAD_FORM: UploadForm = {
   title: '',
@@ -76,6 +93,10 @@ export function uploadFieldIds(baseId: string) {
     lyricsHelp: `${baseId}-lyrics-help`,
     lyricsLangHelp: `${baseId}-lyrics-lang-help`,
     sunoEmbedHelp: `${baseId}-suno-embed-help`,
+    lyricsSource: `${baseId}-lyrics-source`,
+    lyricsSourceHelp: `${baseId}-lyrics-source-help`,
+    step1Hint: `${baseId}-step1-hint`,
+    step2Hint: `${baseId}-step2-hint`,
     error: `${baseId}-error`,
   }
 }
@@ -112,30 +133,42 @@ export function audioFileError(file: File, t: (key: string) => string): string |
   return null
 }
 
-/** The row inserted into `songs` (form already includes lyrics). */
-export function buildSongInsert(form: UploadForm, userId: string, cover_url: string | null) {
-  // 0.11.50 — `suno_embed_url` may have been pasted as an entire
-  // `<iframe …>` HTML snippet from Suno's Share → Embed dialog.
-  // Normalise it down to just the iframe src before storing so the
-  // page-side iframe renderer doesn't have to special-case it.
-  // Empty Suno fields are stored as NULL so the helpers downstream
-  // can use simple truthy checks (avoids the "" vs null trap).
-  const sunoUrlTrimmed = form.suno_url.trim() || null
-  const sunoEmbedNormalized = normalizeSunoEmbedInput(form.suno_embed_url) || null
+/**
+ * The row inserted into `songs` (form already includes lyrics).
+ *
+ * v0.11.95 — the links come in already checked and canonical (see
+ * `checkMediaLinks`; a Suno embed is derived from the page link when
+ * the embed field was empty). Title is trimmed. By kind:
+ *   - lyrics:         no links (the form doesn't ask for any);
+ *   - lyrics_version: no own lyrics — they come from the source song,
+ *                     whose id is stored in `lyrics_source_song_id`.
+ * The column is only sent when set, so the payload is unchanged for a
+ * database without m023.
+ */
+export function buildSongInsert(
+  form: UploadForm,
+  userId: string,
+  cover_url: string | null,
+  opts: { kind: UploadKind; links: UploadLinks; lyricsSourceId: string | null } = {
+    kind: 'song',
+    links: NO_LINKS,
+    lyricsSourceId: null,
+  },
+) {
+  const isVersion = opts.kind === 'lyrics_version' && !!opts.lyricsSourceId
   // v0.11.63 — coerce empty-string lyrics_lang to NULL so the
   // DB stores either a real BCP-47 tag or NULL, never "".
-  const lyricsLangNormalized = form.lyrics_lang.trim() || null
-  // v0.11.95 (U-5b) — title and the YouTube / Spotify links are trimmed
-  // too; an empty link is stored as NULL like the Suno fields.
+  const lyricsLangNormalized = isVersion ? null : form.lyrics_lang.trim() || null
+  const links = opts.kind === 'lyrics' ? NO_LINKS : opts.links
   return {
     ...form,
     title: form.title.trim(),
-    youtube_url: form.youtube_url.trim() || null,
-    spotify_url: form.spotify_url.trim() || null,
-    suno_url: sunoUrlTrimmed,
-    suno_embed_url: sunoEmbedNormalized,
+    lyrics: isVersion ? '' : form.lyrics,
+    song_type: opts.kind === 'lyrics' ? 'lyrics_only' : form.song_type,
+    ...links,
     lyrics_lang: lyricsLangNormalized,
     owner_id: userId,
     cover_url,
+    ...(isVersion ? { lyrics_source_song_id: opts.lyricsSourceId } : {}),
   }
 }
