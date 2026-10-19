@@ -66,7 +66,7 @@ describe('SongVersionsPanel', () => {
   })
 
   it('one item: links each source with ?v=original&s= and marks the chosen one', () => {
-    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="youtube" isOwner={false} locale="he" t={t} />)
+    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="youtube" isOwner={false} view="list" originalDate="2026-01-01" locale="he" t={t} />)
     const file = screen.getByTestId('song-source-file')
     const yt = screen.getByTestId('song-source-youtube')
     expect(file.getAttribute('href')).toBe('/songs/s1?v=original&s=file')
@@ -77,7 +77,7 @@ describe('SongVersionsPanel', () => {
   })
 
   it('uses /en links on the English site', () => {
-    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="file" isOwner={false} locale="en" t={t} />)
+    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="file" isOwner={false} view="list" originalDate="2026-01-01" locale="en" t={t} />)
     expect(screen.getByTestId('song-source-youtube').getAttribute('href')).toBe('/en/songs/s1?v=original&s=youtube')
   })
 
@@ -89,6 +89,8 @@ describe('SongVersionsPanel', () => {
         selectedItemId="v1"
         selectedSource="file"
         isOwner={false}
+        view="list"
+        originalDate="2026-01-01"
         locale="he"
         t={t}
       />,
@@ -103,14 +105,36 @@ describe('SongVersionsPanel', () => {
     expect(screen.getByTestId('song-version-v2').textContent).toContain('songpage.version_no_media')
   })
 
+  it('journey view: a timeline, oldest first; links and the toggle keep the view (S-3)', () => {
+    render(
+      <SongVersionsPanel
+        songId="s1"
+        items={[original(['file']), { ...version('late', 'הופעה', ['youtube']), recordedOn: '2026-09-01' }, version('v1', 'דמו', ['file'])]}
+        selectedItemId="v1"
+        selectedSource="file"
+        isOwner={false}
+        view="journey"
+        originalDate="2026-06-15T10:00:00Z"
+        locale="he"
+        t={t}
+      />,
+    )
+    const journey = screen.getByTestId('song-journey')
+    const order = within(journey).getAllByRole('link').filter((a) => a.dataset.testid).map((a) => a.dataset.testid)
+    expect(order).toEqual(['song-version-v1', 'song-version-original', 'song-version-late'])
+    expect(screen.getByTestId('song-version-late').getAttribute('href')).toBe('/songs/s1?v=late&view=journey')
+    expect(screen.getByText('songpage.view_journey').closest('a')?.getAttribute('aria-current')).toBe('true')
+    expect(screen.getByText('songpage.view_list').closest('a')?.getAttribute('href')).toBe('/songs/s1?v=v1')
+  })
+
   it('owner gets "manage versions" and "add a file or link", even with nothing to play', () => {
-    render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner locale="he" t={t} />)
+    render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner view="list" originalDate="2026-01-01" locale="he" t={t} />)
     expect(screen.getByText('songpage.manage_versions').closest('a')?.getAttribute('href')).toBe('/songs/s1/versions')
     expect(screen.getByText('songpage.add_source').closest('a')?.getAttribute('href')).toBe('/songs/s1/edit')
   })
 
   it('renders nothing for others when the song has nothing to play', () => {
-    const { container } = render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner={false} locale="he" t={t} />)
+    const { container } = render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner={false} view="list" originalDate="2026-01-01" locale="he" t={t} />)
     expect(container.innerHTML).toBe('')
   })
 })

@@ -129,7 +129,7 @@ auth.reason.edit-song,"כדי לערוך שיר, התחבר עם החשבון ש
 auth.reason.edit-song.aria,חלון התחברות — נדרש כדי לערוך את השיר,Sign-in dialog — required to edit this song
 auth.reason.view-dashboard,"כדי לראות את האזור האישי שלך, התחבר או הירשם. ההרשמה חינמית — אחר כך תוכל/י לעקוב אחרי השירים שלך, הודעות, התראות, ופעולות אחרונות.","Sign in or register to see your personal dashboard. Registration is free — afterwards you'll track your songs, messages, notifications, and recent activity."
 auth.reason.view-dashboard.aria,חלון התחברות — נדרש כדי לגשת לאזור האישי,Sign-in dialog — required to access your personal area
-auth.reason.view-favorites,"כדי לראות את השירים שסימנת כמועדפים, התחבר. השמורים נשמרים לחשבון שלך — ההרשמה חינמית.","Sign in to see the songs you've saved. Saves are tied to your account — registration is free."
+auth.reason.view-favorites,"כדי לראות את השירים שסימנת כמועדפים, התחבר. השירים השמורים משויכים לחשבון שלך — ההרשמה חינמית.",Sign in to see the songs you've saved. Saves are tied to your account — registration is free.
 auth.reason.view-favorites.aria,חלון התחברות — נדרש כדי לראות את השירים השמורים,Sign-in dialog — required to view your saved songs
 auth.reason.view-mine,"כדי לראות את השירים שהעלית, התחבר עם החשבון שאיתו יצרת אותם. ההרשמה חינמית.","Sign in with the account that uploaded the songs to see your uploads. Registration is free."
 auth.reason.view-mine.aria,חלון התחברות — נדרש כדי לראות את השירים שהעלית,Sign-in dialog — required to view your uploaded songs
@@ -186,16 +186,16 @@ home.cta_discover,גלה שירים,Discover songs
 about.heading,Gather Songs,Gather Songs
 about.intro,"פלטפורמה ייחודית ליוצרי מוזיקה ישראלים — מקום אחד לשתף שירים, למצוא שותפים יצירתיים, ולבנות קריירה מוזיקלית.","A unique platform for Israeli music creators — one place to share songs, find creative collaborators, and build a music career."
 about.mission_title,המשימה שלנו,Our mission
-about.mission_body,"אנחנו מאמינים שמוזיקה ישראלית מגיעה לרמות גבוהות יותר כשיוצרים עובדים יחד. Gather Songs נוצרה כדי לחבר בין מוזיקאים, מלחינים, מגיבורים, ומפיקים — ולהפוך שיתוף פעולה לנגיש, הוגן, ופשוט.","We believe Israeli music reaches greater heights when creators work together. Gather Songs was built to connect musicians, composers, performers, and producers — and to make collaboration accessible, fair, and simple."
+about.mission_body,"אנחנו מאמינים שמוזיקה ישראלית מגיעה לרמות גבוהות יותר כשיוצרים עובדים יחד. Gather Songs נוצרה כדי לחבר בין מוזיקאים, מלחינים, מבצעים, ומפיקים — ולהפוך שיתוף פעולה לנגיש, הוגן, ופשוט.","We believe Israeli music reaches greater heights when creators work together. Gather Songs was built to connect musicians, composers, performers, and producers — and to make collaboration accessible, fair, and simple."
 about.feature_share_title,שיתוף שירים,Share songs
 about.feature_share_desc,העלה שירים בכל שלב — מרעיון ראשוני ועד הפקה מלאה,Upload songs at any stage — from initial idea to full production
 about.feature_community_title,קהילת יוצרים,Creator community
 about.feature_community_desc,מצא אמנים עם כישרונות משלימים ובנה שותפויות יצירתיות,Find artists with complementary talents and build creative partnerships
 about.feature_map_title,מפת יוצרים,Creator map
-about.feature_map_desc,גלה יוצרים מהאזור שלך ויצור קשר,Discover creators in your area and reach out
+about.feature_map_desc,גלה יוצרים מהאזור שלך וצור איתם קשר,Discover creators in your area and reach out
 about.feature_contracts_title,מדריך חוזים,Contracts guide
-about.feature_contracts_desc,הבן את זכויותיך לפני שאתה חותם על שיתוף פעולה,Understand your rights before signing a collaboration
-about.cta_love,נוצר עם אהבה לסצנת המוזיקה הישראלית,Made with love for the Israeli music scene
+about.feature_contracts_desc,הבן את זכויותיך לפני שאתה חותם על הסכם שיתוף פעולה,Understand your rights before signing a collaboration
+about.cta_love,נוצר באהבה לסצנת המוזיקה הישראלית,Made with love for the Israeli music scene
 about.cta_discover,גלה שירים עכשיו,Discover songs now
 tos.title,תנאי שימוש,Terms of Use
 tos.last_updated,עדכון אחרון: ינואר 2025,Last updated: January 2025
@@ -205,7 +205,7 @@ tos.section_1_body,"בשימוש בפלטפורמת Gather Songs, אתה מסכ�
 tos.section_2_title,2. הגדרות,2. Definitions
 tos.section_2_body,"""פלטפורמה"" — אתר gather-songs.com וכל שירותיו. ""תוכן"" — שירים, תמונות, טקסטים, ומידע שמועלה לפלטפורמה. ""משתמש"" — כל אדם הנרשם ומשתמש בפלטפורמה.","""Platform"" — the gather-songs.com site and all its services. ""Content"" — songs, images, texts, and information uploaded to the platform. ""User"" — anyone who registers and uses the platform."
 tos.section_3_title,3. בעלות על תוכן,3. Content ownership
-tos.section_3_body,"אתה שומר על כל הזכויות לתוכן שאתה מעלה. על ידי העלאת תוכן, אתה מעניק לפלטפורמה רישיון להציג אותו. אנו לעולם לא נמכור את התוכן שלך לצד שלישי.","You retain all rights to content you upload. By uploading content, you grant the platform a licence to display it. We will never sell your content to a third party."
+tos.section_3_body,"כל הזכויות בתוכן שאתה מעלה נשארות שלך. על ידי העלאת תוכן, אתה מעניק לפלטפורמה רישיון להציג אותו. אנו לעולם לא נמכור את התוכן שלך לצד שלישי.","You retain all rights to content you upload. By uploading content, you grant the platform a licence to display it. We will never sell your content to a third party."
 tos.section_4_title,4. כללי התנהגות,4. Conduct
 tos.section_4_body,"המשתמש מתחייב: להעלות רק תוכן שיש לו זכות עליו, לא להעלות תוכן פוגעני, לא להטריד משתמשים אחרים, ולהשתמש בפלטפורמה למטרות חוקיות בלבד.","The user agrees to: upload only content they have the right to, not upload offensive content, not harass other users, and use the platform only for lawful purposes."
 tos.section_5_title,5. חוזי שיתוף פעולה,5. Collaboration contracts
@@ -215,7 +215,7 @@ tos.section_6_body,"הפלטפורמה מסופקת ""כמות שהיא"". אנ�
 tos.section_7_title,7. פרטיות,7. Privacy
 tos.section_7_body,אנו מכבדים את פרטיותך. אנחנו לא מוכרים מידע אישי לצד שלישי. לפרטים נוספים ראה את מדיניות הפרטיות שלנו.,We respect your privacy. We don't sell personal information to third parties. See our privacy policy for details.
 tos.section_8_title,8. שינויים בתנאים,8. Changes to terms
-tos.section_8_body,אנו שומרים לעצמנו הזכות לעדכן תנאים אלו. שינויים מהותיים יפורסמו בפלטפורמה. המשך שימוש לאחר שינויים מהווה הסכמה.,We reserve the right to update these terms. Material changes will be published on the platform. Continued use after changes constitutes acceptance.
+tos.section_8_body,אנו שומרים לעצמנו את הזכות לעדכן תנאים אלו. שינויים מהותיים יפורסמו בפלטפורמה. המשך שימוש לאחר שינויים מהווה הסכמה.,We reserve the right to update these terms. Material changes will be published on the platform. Continued use after changes constitutes acceptance.
 contact.title,צרו קשר,Contact us
 contact.intro,"שמחים לשמוע מכם — שאלות, משוב, דיווח על תקלה, או בקשות מיוחדות. זה המקום הנכון לפנות אלינו.","We're glad to hear from you — questions, feedback, bug reports, or special requests. This is the place to reach us."
 contact.email_title,דואר אלקטרוני,Email
@@ -227,9 +227,9 @@ contact.cat_privacy_body,"למחיקת חשבון, עדכון פרטים איש�
 contact.cat_business_title,חוזים ועסקים,Contracts & business
 contact.cat_business_body,"פניות עסקיות, שיתופי פעולה עם הפלטפורמה, או שאלות לגבי מודל החוזים המוצע באתר (חוזים A–E) — נשמח לדבר.","Business inquiries, partnerships with the platform, or questions about the proposed contract model (contracts A–E) — happy to talk."
 contact.cat_feedback_title,משוב והצעות,Feedback & suggestions
-contact.cat_feedback_body,יש פיצ'ר שחסר? משהו שהיה יכול לעבוד טוב יותר? אנחנו בונים את Gather Songs יחד עם הקהילה — המשוב שלך משנה.,Missing a feature? Something that could work better? We're building Gather Songs together with the community — your feedback matters.
+contact.cat_feedback_body,יש פיצ'ר שחסר? משהו שהיה יכול לעבוד טוב יותר? אנחנו בונים את Gather Songs יחד עם הקהילה — המשוב שלך חשוב לנו.,Missing a feature? Something that could work better? We're building Gather Songs together with the community — your feedback matters.
 contact.user_to_user_title,מחפש/ת ליצור קשר עם יוצר/ת אחר/ת?,Looking to contact another creator?
-contact.user_to_user_body,"צור קשר עם משתמשים אחרים בפלטפורמה זה לא דרך כתובת המייל הזאת — אלא דרך תיבת ההודעות בתוך האפליקציה. היכנס/י לפרופיל של היוצר/ת או למפת היוצרים, ולחצ/י על ""שלח הודעה"".","Contacting other users on the platform isn't done through this email — use the in-app inbox instead. Go to the creator's profile or to the creator map and click ""Send message""."
+contact.user_to_user_body,"יצירת קשר עם משתמשים אחרים בפלטפורמה נעשית לא דרך כתובת המייל הזאת — אלא דרך תיבת ההודעות בתוך האפליקציה. היכנס/י לפרופיל של היוצר/ת או למפת היוצרים, ולחץ/י על ""שלח הודעה"".","Contacting other users on the platform isn't done through this email — use the in-app inbox instead. Go to the creator's profile or to the creator map and click ""Send message""."
 contact.user_to_user_cta,למפת היוצרים,To the creator map
 contact.back_home,חזרה לעמוד הבית,Back to home
 deals.title,מדריך חוזי שיתוף פעולה,Collaboration contracts guide
@@ -251,10 +251,10 @@ deals.b_p4,חתימה דיגיטלית מומלצת,Digital signature recommende
 deals.b_warning,מומלץ לפרט את אחוזי החלוקה המדויקים לפני תחילת עבודה,Specify exact split percentages before starting work
 deals.c_label,חוזה ג׳ — רישוי ושימוש,Contract C — Licensing & usage
 deals.c_summary,"הרשאה לשימוש בשיר לצרכים מסוימים בלבד (פרסומות, סרטים, אירועים) ללא העברת בעלות.","Permission to use the song for specific purposes only (ads, films, events) without ownership transfer."
-deals.c_p1,הבעלות נשארת ביד היוצר,Ownership stays with the creator
+deals.c_p1,הבעלות נשארת בידי היוצר,Ownership stays with the creator
 deals.c_p2,"מוגדר סוג השימוש, תקופה, ואזור גיאוגרפי","Use type, period, and geographic area are defined"
 deals.c_p3,דמי רישוי חד-פעמיים או שוטפים,One-time or recurring licensing fee
-deals.c_p4,מתאים לסינכרוניזציות וברינגטונים,Suitable for sync placements and ringtones
+deals.c_p4,מתאים לשימושי סינק ולרינגטונים,Suitable for sync placements and ringtones
 deals.d_label,חוזה ד׳ — העברת זכויות מלאה,Contract D — Full rights transfer
 deals.d_summary,העברה מלאה של כל הזכויות ליוצר אחר. פעולה בלתי הפיכה — קרא בעיון לפני החתימה.,Full transfer of all rights to another creator. Irreversible — read carefully before signing.
 deals.d_p1,כל הזכויות עוברות לצד השני,All rights pass to the other party
@@ -281,7 +281,7 @@ footer.copyright,© {year} Gather Songs. כל הזכויות שמורות.,© {y
 footer.made_in_israel_prefix,נבנה עם,Built with
 footer.made_in_israel_suffix,בישראל,in Israel
 songs.page_title,גלה שירים,Discover Songs
-songs.page_subtitle,מצא שירים ישראלים מיוצרים מקומיים,Find Israeli songs from local creators
+songs.page_subtitle,מצא שירים ישראליים של יוצרים מקומיים,Find Israeli songs from local creators
 songs.page_grid_heading,כל השירים,All songs
 songs.results_count_short,{count} שירים,{count} songs
 songs.results_count_long,{count} שירים נמצאו,{count} songs found
@@ -326,10 +326,10 @@ net.looking_for,מחפש:,Looking for:
 net.btn_profile,פרופיל,Profile
 net.btn_send_message,שלח הודעה,Send message
 net.btn_signin_to_contact,התחבר/י ליצירת קשר,Sign in to contact
-net.btn_signin_title,התחברות חינמית פותחת שליחת הודעות ישירות,Free sign-in unlocks direct messaging
+net.btn_signin_title,התחברות חינמית מאפשרת לשלוח הודעות ישירות,Free sign-in unlocks direct messaging
 dash.greeting,"שלום, {name} 👋","Hello, {name} 👋"
 dash.subtitle,הדשבורד האישי שלך,Your personal dashboard
-dash.stat_unread_messages,הודעות לא נקראו,Unread messages
+dash.stat_unread_messages,הודעות שלא נקראו,Unread messages
 dash.stat_my_songs,השירים שלי,My songs
 dash.stat_saved,שמורים,Saved
 dash.stat_suggestions_sent,הצעות שנשלחו,Suggestions sent
@@ -357,7 +357,7 @@ write.content_label,"מילים, רעיונות, מבנה השיר","Lyrics, ide
 write.content_placeholder,"כתוב כאן את המילים, הרעיונות, המבנה...\n\n[בית 1]\n...\n\n[פזמון]\n...\n\n[בית 2]\n...","Write the lyrics, ideas, structure here...\n\n[Verse 1]\n...\n\n[Chorus]\n...\n\n[Verse 2]\n..."
 write.words,{count} מילים,{count} words
 write.lines,{count} שורות,{count} lines
-write.status_saved,שמור,Saved
+write.status_saved,נשמר,Saved
 write.status_saving,שמירה...,Saving...
 write.btn_save,שמור,Save
 write.empty_cta,צור טיוטה חדשה כדי להתחיל לכתוב,Create a new draft to start writing
@@ -398,7 +398,7 @@ notfound.message,הדף שחיפשת לא נמצא,The page you were looking for
 notfound.back_home,חזור לדף הבית,Back to home
 error.title,משהו השתבש,Something went wrong
 error.description,אירעה תקלה לא צפויה בטעינת הדף.,An unexpected error occurred while loading the page.
-error.reported_note,הצוות קיבל התראה אוטומטית. נסיון נוסף יכול להצליח.,Our team has been notified automatically. Trying again may succeed.
+error.reported_note,הצוות קיבל התראה אוטומטית. ניסיון נוסף עשוי להצליח.,Our team has been notified automatically. Trying again may succeed.
 error.retry,נסה שוב,Try again
 error.retry_aria,טען את הדף מחדש,Reload the page
 map.popup_expertise,מומחיות,Expertise
@@ -411,7 +411,7 @@ map.filters_title,סינון יוצרים,Filter creators
 map.filters_close,סגור,Close
 map.filters_clear,נקה הכל,Clear all
 map.filters_expertise_section,מומחיות,Expertise
-map.filters_looking_for_section,מחפש/ת שותף ל,Looking for
+map.filters_looking_for_section,מחפש/ת,Looking for
 map.filters_distance_section,מרחק,Distance
 map.filters_distance_off,ללא סינון לפי מרחק,No distance filter
 map.filters_distance_from_me,ממיקומי האישי,From my location
@@ -419,7 +419,7 @@ map.filters_distance_from_pin,ממיקום שאבחר על המפה,From a pin I
 map.filters_distance_radius,"רדיוס: {km} ק""מ",Radius: {km} km
 map.filters_distance_pick_on_map,לחץ/י על המפה כדי לבחור נקודת ייחוס,Click the map to choose a reference point
 map.filters_distance_needs_location,צריך לקבוע מיקום אישי בפרופיל קודם,You need to set a personal location in your profile first
-map.filters_count,{count} פעיל,{count} active
+map.filters_count,{count} פעילים,{count} active
 map.filters_results_count,{count} יוצרים מתאימים,{count} creators match
 map.search_placeholder,חפש עיר או כתובת בישראל...,Search for an Israeli city or address...
 map.search_loading,מחפש...,Searching...
@@ -438,7 +438,7 @@ map.self_controls_keyboard_add,הוסף אותי למפה בלי קליק על �
 map.self_controls_keyboard_update,עדכן את המיקום שלי בלי קליק על המפה,Update my location without clicking the map
 map.click_to_pin_hint,לחץ/י על המפה כדי לבחור מיקום,Click anywhere on the map to set your location
 map.distance_pin_hint,לחץ/י על המפה כדי לבחור נקודת ייחוס למרחק,Click the map to set a reference point for the distance filter
-map.removing_self,מסיר/ה מהמפה...,Removing you from the map...
+map.removing_self,מסיר מהמפה...,Removing you from the map...
 map.remove_self_confirm,להסיר את המיקום שלך מהמפה?,Remove your location from the map?
 map.remove_self_error,הסרה מהמפה נכשלה. נסה/י שוב.,Removing your pin failed. Please try again.
 setloc.title_add,הוסף אותי למפה,Add me to the map
@@ -450,7 +450,7 @@ setloc.search_placeholder,"הכנס/י עיר, רחוב או כתובת מלאה
 setloc.search_btn,חפש,Search
 setloc.search_no_results,לא נמצאו תוצאות עבור החיפוש הזה.,No results found for this search.
 setloc.gps_btn,אתר את המיקום שלי,Locate me
-setloc.gps_locating,מאתר/ת מיקום...,Locating...
+setloc.gps_locating,מאתר מיקום...,Locating...
 setloc.gps_error_permission,הדפדפן חסם גישה למיקום. אפשר/י את הרשאת המיקום ונסה/י שוב.,Your browser blocked location access. Allow location permission and try again.
 setloc.gps_error_unavailable,לא ניתן לקבל מיקום נוכחי כרגע. נסה/י שוב או הזן/י קואורדינטות ידנית.,Could not get your current location right now. Try again or enter coordinates manually.
 setloc.gps_error_timeout,בקשת המיקום לקחה יותר מדי זמן. נסה/י שוב.,Location request timed out. Please try again.
@@ -463,7 +463,7 @@ setloc.manual_error_invalid,קואורדינטות לא תקינות. בדוק/�
 setloc.manual_error_outside_israel,הקואורדינטות שהזנת לא בישראל. רק מיקומים בישראל מתקבלים.,The coordinates you entered are not in Israel. Only Israeli locations are accepted.
 setloc.coords_summary,"נבחר: {lat}, {lng}","Selected: {lat}, {lng}"
 setloc.label_section,תווית מיקום (אופציונלי),Location label (optional)
-setloc.label_placeholder,"תל אביב · יפו, צפון העיר","Tel Aviv-Yafo, north side"
+setloc.label_placeholder,"תל אביב-יפו, צפון העיר","Tel Aviv-Yafo, north side"
 setloc.label_help,תיאור קצר שאחרים יראו ליד הסיכה שלך במפה.,Short description others see next to your pin on the map.
 setloc.btn_save,שמור מיקום,Save location
 setloc.btn_saving,שומר...,Saving...
@@ -480,7 +480,7 @@ team.rename_cancel,ביטול,Cancel
 team.confirm_delete,למחוק את הצוות הזה? הפעולה בלתי הפיכה.,Delete this team? This action cannot be undone.
 team.member_count,{count} חברים,{count} members
 team.no_members,אין חברים בצוות הזה עדיין,No members in this team yet
-team.remove_member,הסר/י {name} מהצוות,Remove {name} from team
+team.remove_member,הסר/י את {name} מהצוות,Remove {name} from team
 team.add_creator,הוסף יוצר/ת לצוות הזה,Add a creator to this team
 teammenu.title,הוסף את {name} לצוות,Add {name} to a team
 teammenu.no_teams,אין לך עדיין צוותים. צור/י צוות ראשון.,You don't have any teams yet. Create your first team.
@@ -493,7 +493,7 @@ teammenu.member_absent_aria,{role} — לא חבר בצוות. הקש Enter כד
 teammenu.error_create,יצירת הצוות נכשלה. נסה/י שוב.,Failed to create the team. Please try again.
 teammenu.error_toggle,עדכון חברות בצוות נכשל. נסה/י שוב.,Updating team membership failed. Please try again.
 mappage.teams_title,הצוותים שלי,My teams
-mappage.teams_subtitle,אסוף יוצרים לקבוצות פרטיות. נשמרים רק אצלך.,Group creators into private collections. Saved only to you.
+mappage.teams_subtitle,"אסוף יוצרים לקבוצות פרטיות, שנשמרות רק אצלך.",Group creators into private collections. Saved only to you.
 mappage.teams_new_btn,צוות חדש,New team
 mappage.teams_empty,"עוד לא יצרת צוותים. לחץ/י על ""צוות חדש"" כדי להתחיל.","No teams yet. Click ""New team"" to start."
 mappage.team_new_placeholder,שם הצוות,Team name
@@ -506,17 +506,17 @@ mappage.error_delete_team,מחיקת הצוות נכשלה.,Failed to delete the
 mappage.error_load_teams,טעינת הצוותים נכשלה.,Failed to load teams.
 inbox.sidebar_header,שיחות,Conversations
 inbox.no_conversations,אין שיחות עדיין.,No conversations yet.
-inbox.no_conversations_hint,"לחצ/י על ""שלח הודעה"" אצל יוצר במפה או בעמוד שותפי יצירה כדי להתחיל.","Click ""Send message"" on a creator in the map or partner-search page to start one."
+inbox.no_conversations_hint,"לחץ/י על ""שלח הודעה"" אצל יוצר במפה או בעמוד שותפי יצירה כדי להתחיל.","Click ""Send message"" on a creator in the map or partner-search page to start one."
 inbox.draft_indicator,התחל/י שיחה חדשה...,Start a new conversation...
 inbox.back_to_list,חזרה לרשימה,Back to list
 inbox.thread_empty_title,זו התחלה של שיחה חדשה.,This is the start of a new conversation.
-inbox.thread_empty_with,כתב/י הודעה ראשונה ל-{name}.,Write the first message to {name}.
+inbox.thread_empty_with,כתוב/י הודעה ראשונה ל-{name}.,Write the first message to {name}.
 inbox.composer_placeholder,כתוב הודעה...,Type a message...
 inbox.composer_aria,הקלד הודעה,Type a message
 inbox.send_btn,שלח הודעה,Send message
 inbox.send_error,שליחת ההודעה נכשלה. בדוק/י את החיבור ונסה/י שוב.,Sending the message failed. Check your connection and try again.
 inbox.no_thread_selected_title,בחר/י שיחה כדי להתחיל.,Pick a conversation to start.
-inbox.no_thread_selected_hint,"טיפ: מצא/י יוצר במפה או בעמוד שותפי יצירה ולחצ/י ""שלח הודעה"".","Tip: find a creator in the map or partner-search page and click ""Send message""."
+inbox.no_thread_selected_hint,"טיפ: מצא/י יוצר במפה או בעמוד שותפי יצירה ולחץ/י ""שלח הודעה"".","Tip: find a creator in the map or partner-search page and click ""Send message""."
 dashboard.no_notifications,אין התראות עדיין,No notifications yet
 dashboard.no_notifications_hint,"כאשר משהו חדש יקרה — דירוג, הצעה, ביקורת או הודעה — זה יופיע כאן.","When something new happens — a rating, a suggestion, a review, or a message — it'll show up here."
 dashboard.mark_all_read,סמן הכל כנקרא,Mark all as read
@@ -584,7 +584,7 @@ profile_edit.title_page,עריכת פרופיל,Edit profile
 profile_edit.field_display_name,שם תצוגה,Display name
 profile_edit.field_username,שם משתמש,Username
 profile_edit.field_bio,אודות (אופציונלי),About (optional)
-profile_edit.field_bio_placeholder,"כתב/י קצת על עצמך, המוזיקה שלך והשותפויות שאתה מחפש","Write a bit about yourself, your music, and the collaborations you seek"
+profile_edit.field_bio_placeholder,"כתוב/י קצת על עצמך, המוזיקה שלך ושיתופי הפעולה שאת/ה מחפש/ת","Write a bit about yourself, your music, and the collaborations you seek"
 profile_edit.field_avatar,תמונת פרופיל,Profile picture
 profile_edit.field_avatar_select,העלה/י תמונה,Upload an image
 profile_edit.field_avatar_change,החלף תמונה,Change image
@@ -603,7 +603,7 @@ reviews.empty,עוד אין ביקורות. היה/י הראשון/ה לכתוב
 reviews.write_btn,כתוב/י ביקורת,Write a review
 reviews.edit_btn,ערוך את הביקורת שלי,Edit my review
 reviews.delete_btn,מחק ביקורת,Delete review
-reviews.placeholder,מה אתה חושב על שיתוף פעולה איתו/איתה? בלי לעלוב.,"What's working with this person like? Be honest, not insulting."
+reviews.placeholder,"איך זה לעבוד איתו/איתה? בכנות, בלי להעליב.","What's working with this person like? Be honest, not insulting."
 reviews.rating_label,דירוג כללי,Overall rating
 reviews.submit_btn,שלח ביקורת,Submit review
 reviews.update_btn,עדכן ביקורת,Update review
@@ -619,7 +619,7 @@ player.open_youtube,פתח ב-YouTube,Open in YouTube
 player.open_spotify,פתח ב-Spotify,Open in Spotify
 player.open_suno,פתח את עמוד השיר ב-Suno,Open the song page on Suno
 player.suno_help_below,הקישור הזה מוביל לעמוד השיר ב-Suno (מקור היצירה).,This link opens the song page on Suno (the source of the work).
-player.muted_aria,מצב מוחלש,Muted
+player.muted_aria,מושתק,Muted
 player.unmuted_aria,הסר השתקה,Unmute
 player.play_aria,נגן,Play
 player.pause_aria,השהה,Pause
@@ -627,7 +627,7 @@ player.show_video,הצג וידאו,Show video
 player.hide_video,הסתר וידאו,Hide video
 player.time_aria,{current} מתוך {total},{current} of {total}
 listening.toggle_title,מצב האזנה,Listening mode
-listening.toggle_subtitle,נגן רצף של שירים — כמו רדיו אישי שלך,Play songs as a queue — like your personal radio
+listening.toggle_subtitle,נגן רצף של שירים — כמו רדיו אישי משלך,Play songs as a queue — like your personal radio
 listening.toggle_off_btn,הפעל מצב האזנה,Turn on listening mode
 listening.toggle_on_btn,כבה מצב האזנה,Turn off listening mode
 listening.source_label,מקור,Source
@@ -697,7 +697,7 @@ reviews.guest_action,לכתוב ביקורת על {name},to write a review of {n
 reviews.heading_existing,הביקורת שלך על {name},Your review of {name}
 reviews.heading_new,כתיבת ביקורת על {name},Write a review of {name}
 reviews.star_aria,דירוג {n} מתוך 5 כוכבים,Rating {n} out of 5 stars
-reviews.textarea_placeholder,"כתב/י כמה מילים על החוויה שלך עם {name} (אופציונלי, עד {max} תווים)…","A few words about your experience with {name} (optional, up to {max} characters)…"
+reviews.textarea_placeholder,"כתוב/י כמה מילים על החוויה שלך עם {name} (אופציונלי, עד {max} תווים)…","A few words about your experience with {name} (optional, up to {max} characters)…"
 reviews.textarea_aria,תוכן הביקורת,Review text
 reviews.chars_remaining,נותרו {n} תווים,{n} characters remaining
 reviews.publish_btn,פרסם ביקורת,Publish review
@@ -707,9 +707,9 @@ profile_edit.avatar_aria,העלאת תמונת פרופיל,Upload profile pictu
 profile_edit.avatar_hint,"תמונה מרובעת, עד 5MB. מופיעה ליד השם שלכם בכל האתר.","A square image, up to 5MB. Shown next to your name across the site."
 profile_edit.field_city,עיר,City
 profile_edit.field_city_placeholder,"תל אביב, ירושלים...","Tel Aviv, Jerusalem…"
-profile_edit.field_city_help,מילוי העיר יעלה אותך אוטומטית למפת היוצרים לפי מיקומה המשוער. ניתן גם לדקור מיקום מדויק ישירות במפה.,Filling in the city auto-places you on the creator map at its approximate location. You can also drop an exact pin on the map.
+profile_edit.field_city_help,מילוי העיר ימקם אותך אוטומטית במפת היוצרים לפי מיקומה המשוער. ניתן גם לסמן מיקום מדויק ישירות במפה.,Filling in the city auto-places you on the creator map at its approximate location. You can also drop an exact pin on the map.
 profile_edit.expertise_label,המומחיות שלי (עד 8),My expertise (up to 8)
-profile_edit.looking_for_label,מחפש שיתוף עם (עד 6),Looking for collaboration with (up to 6)
+profile_edit.looking_for_label,מחפש שיתוף פעולה עם (עד 6),Looking for collaboration with (up to 6)
 profile_edit.cancel_btn,ביטול,Cancel
 map.filters_subtitle,מציג {filtered} מתוך {total} יוצרים,Showing {filtered} of {total} creators
 map.filters_no_tags,אין תגיות זמינות,No tags available
@@ -717,18 +717,18 @@ map.filters_expertise_section_full,תחומי מומחיות,Expertise areas
 map.filters_distance_section_full,סינון לפי מרחק,Filter by distance
 map.filters_distance_help,הצג רק יוצרים עד מרחק מסוים מנקודת ייחוס שתבחר/י.,Show only creators within a chosen radius of a reference point.
 map.filters_distance_profile_title_ok,השתמש במיקום השמור בפרופיל שלך כנקודת ייחוס,Use the location saved on your profile as the reference point
-map.filters_distance_profile_title_no,אינך מופיע/ה על המפה — דקור/י את מיקומך תחילה כדי להשתמש באפשרות זו,You are not on the map — drop your pin first to use this option
+map.filters_distance_profile_title_no,אינך מופיע/ה על המפה — סמן/י את מיקומך תחילה כדי להשתמש באפשרות זו,You are not on the map — drop your pin first to use this option
 map.filters_distance_profile_btn,מהמיקום שלי בפרופיל,From my profile location
-map.filters_distance_profile_hint_no,דקור/י את מיקומך על המפה כדי להפעיל,Drop your pin on the map to enable
-map.filters_distance_picked_picking,בחירת נקודה על המפה... לחצ/י על מיקום,Picking a point on the map… click a location
-map.filters_distance_picked_chosen,נקודה נבחרה — לחצ/י לבחירה מחדש,Point chosen — click to pick again
-map.filters_distance_picked_prompt,לחצ/י על המפה כדי לסמן נקודה,Click the map to mark a point
+map.filters_distance_profile_hint_no,סמן/י את מיקומך על המפה כדי להפעיל,Drop your pin on the map to enable
+map.filters_distance_picked_picking,בחירת נקודה על המפה... לחץ/י על מיקום,Picking a point on the map… click a location
+map.filters_distance_picked_chosen,נקודה נבחרה — לחץ/י לבחירה מחדש,Point chosen — click to pick again
+map.filters_distance_picked_prompt,לחץ/י על המפה כדי לסמן נקודה,Click the map to mark a point
 map.filters_distance_picked_idle,בחר/י נקודה על המפה,Choose a point on the map
 map.filters_distance_radius_label,רדיוס:,Radius:
 map.filters_distance_radius_value,"עד {km} ק""מ",up to {km} km
 map.filters_distance_radius_aria,רדיוס מרחק בקילומטרים,Distance radius in kilometers
 map.filters_distance_picked_empty,בחר/י נקודה על המפה כדי שהסינון יחול.,Choose a point on the map for the filter to apply.
-map.filters_distance_profile_empty,לא נמצא מיקום שמור בפרופיל. דקור/י את מיקומך על המפה כדי להפעיל אפשרות זו.,No saved profile location found. Drop your pin on the map to enable this option.
+map.filters_distance_profile_empty,לא נמצא מיקום שמור בפרופיל. סמן/י את מיקומך על המפה כדי להפעיל אפשרות זו.,No saved profile location found. Drop your pin on the map to enable this option.
 map.filters_distance_km_unit,"ק""מ",km
 map.filters_clear_all,נקה את כל הסינונים,Clear all filters
 team.color_cyan,טורקיז,Cyan
@@ -743,7 +743,7 @@ team.recolor_label,צבע הצוות,Team color
 team.delete_label,מחיקת הצוות,Delete team
 team.create_new,צור צוות חדש,Create a new team
 team.empty_members_main,אין יוצרים בצוות עדיין.,No creators in this team yet.
-team.empty_members_hint,"פתח/י את רשימת היוצרים ולחצ/י על ""הוסף לצוות"" ליד יוצר.","Open the creators list and tap ""Add to team"" next to a creator."
+team.empty_members_hint,"פתח/י את רשימת היוצרים ולחץ/י על ""הוסף לצוות"" ליד יוצר.","Open the creators list and tap ""Add to team"" next to a creator."
 team.member_list_aria,חברי הצוות {name},Team {name} members
 team.creator_fallback,יוצר/ת,creator
 team.creator_unavailable,יוצר/ת (לא זמין/ה),creator (unavailable)
@@ -753,7 +753,7 @@ teammenu.add_short,הוספה לצוות,Add to a team
 teammenu.empty_create_hint,עדיין אין לך צוותים. צור/י צוות חדש למטה.,You have no teams yet. Create a new one below.
 teammenu.new_name_label,שם הצוות החדש,New team name
 teammenu.new_name_placeholder,לדוגמה: להקה ראשית,For example: Main band
-teammenu.creating,יוצר...,Creating…
+teammenu.creating,יוצר צוות...,Creating…
 teammenu.create_and_add,צור והוסף,Create & add
 teammenu.error_update,אירעה שגיאה בעת עדכון הצוות,An error occurred while updating the team
 teammenu.error_name_missing,הזינ/י שם לצוות החדש,Please enter a name for the new team
@@ -808,7 +808,7 @@ mappage.guest_cta,לבנות צוות יוצרים,build a creator team
 mappage.team_count_aria,{count} צוותים,{count} teams
 mappage.section_help,"ליד כל יוצר ברשימת המפה יש כפתור ""+ לצוות"" שמאפשר להוסיף אותו לאחד מהצוותים שלך, או ליצור צוות חדש בזריזות. החברים לא מקבלים התראה — זו רשימה פרטית שלך בלבד.","Next to each creator on the map list there's a ""+ to team"" button that lets you add them to one of your teams, or quickly create a new one. Members are not notified — this is your private list."
 mappage.empty_title,עוד אין לך צוותים,You don't have any teams yet
-mappage.empty_hint,"צור/י צוות ראשון כדי להתחיל לאסוף יוצרים מהמפה. תוכל/י לתת לצוות שם, לשנות לו צבע ולהוסיף יוצרים ב-+ אחד מהרשימה.","Create your first team to start collecting creators from the map. You can name the team, change its color, and add creators with a single + from the list."
+mappage.empty_hint,"צור/י צוות ראשון כדי להתחיל לאסוף יוצרים מהמפה. תוכל/י לתת לצוות שם, לשנות לו צבע ולהוסיף יוצרים מהרשימה בלחיצה על +.","Create your first team to start collecting creators from the map. You can name the team, change its color, and add creators with a single + from the list."
 mappage.empty_create_btn,צור את הצוות הראשון,Create the first team
 map.cat_singer,זמרים,Singers
 map.cat_producer,מפיקים,Producers
@@ -817,15 +817,15 @@ map.cat_writer,כותבים,Writers
 map.cat_other,אחר,Other
 map.self_marker_label,אני,Me
 map.confirm_remove_self,להסיר את עצמך ממפת היוצרים? המיקום שלך יוסר. תוכל/י להוסיף אותו שוב בכל עת.,Remove yourself from the creator map? Your location will be removed. You can re-add it anytime.
-map.pickref_hover_tip,לחצ/י כדי לקבוע נקודת ייחוס למרחק,Click to set a reference point for distance
-map.placeself_hover_tip,לחץ/י כדי לדקור את מיקומך כאן,Click to drop your pin here
-map.pickref_banner,לחצ/י על המפה כדי לקבוע נקודת ייחוס למרחק,Click the map to set a reference point for distance
+map.pickref_hover_tip,לחץ/י כדי לקבוע נקודת ייחוס למרחק,Click to set a reference point for distance
+map.placeself_hover_tip,לחץ/י כדי לסמן את מיקומך כאן,Click to drop your pin here
+map.pickref_banner,לחץ/י על המפה כדי לקבוע נקודת ייחוס למרחק,Click the map to set a reference point for distance
 map.pickref_cancel_aria,ביטול בחירת נקודה,Cancel point picking
 map.pickref_cancel_btn,ביטול,Cancel
 map.legend_aria,מקרא,Legend
 map.legend_my_location,המיקום שלי,My location
 map.update_pin_tooltip,לחץ/י על המפה כדי לשנות את מיקומך,Click the map to change your location
-map.add_pin_tooltip,לחץ/י על המפה כדי להעלות את עצמך,Click the map to add yourself
+map.add_pin_tooltip,לחץ/י על המפה כדי להוסיף את עצמך,Click the map to add yourself
 map.update_pin_keyboard_btn,עדכן את המיקום שלי בלי קליק על המפה,Update my location without clicking the map
 map.add_pin_keyboard_btn,הוסף אותי למפה בלי קליק על המפה,Add me to the map without clicking the map
 map.removing_self,מסיר...,Removing…
@@ -839,9 +839,9 @@ map.list_empty_no_creators,עדיין אין יוצרים על המפה. היה/
 map.list_empty_no_match,אין יוצרים שתואמים את הסינון. נסה/י להרחיב את החיפוש.,No creators match the filter. Try broadening your search.
 map.list_focus_aria,התמקד ב-{name} על המפה,Focus on {name} on the map
 map.list_looking_for,מחפש/ת:,Looking for:
-map.team_in_team_title,{name} כבר בצוות שלך — לחצ/י לעריכה,{name} is already in your team — click to edit
+map.team_in_team_title,{name} כבר בצוות שלך — לחץ/י לעריכה,{name} is already in your team — click to edit
 map.team_add_title,הוסף/י את {name} לאחד הצוותים שלך,Add {name} to one of your teams
-map.team_manage_aria,נהל את החברות של {name} בצוותים שלך,Manage {name}'s team memberships
+map.team_manage_aria,נהל את השיוך של {name} לצוותים שלך,Manage {name}'s team memberships
 map.team_add_aria,הוסף את {name} לצוות,Add {name} to a team
 map.team_in_team_btn,בצוות שלך,In your team
 map.team_add_btn,הוסף לצוות,Add to team
@@ -849,13 +849,13 @@ map.team_guest_title,הירשמ/י כדי לבנות צוותים מהיוצרי
 map.team_guest_aria,התחבר/י כדי להוסיף את {name} לצוות,Sign in to add {name} to a team
 map.team_guest_btn,התחבר/י לבניית צוותים,Sign in to build teams
 map.help_title,איך משתמשים במפת היוצרים?,How do I use the creator map?
-map.help_section_join,איך מעלים את עצמך,How to add yourself
-map.help_join_authed,"לחצ/י בכל מקום על המפה כדי לדקור את מיקומך, או עדכנ/י את שדה ""עיר"" בפרטי הפרופיל — ותופיע/י על המפה אוטומטית.","Click anywhere on the map to drop your pin, or update the ""City"" field in your profile details — and you'll appear on the map automatically."
-map.help_join_guest,"הירשמ/י (חינם) ואז לחצ/י על המפה כדי לדקור מיקום, או מלא/י את שדה ""עיר"" בפרופיל — ותעלה/י למפה אוטומטית.","Sign up (free) and then click the map to drop a pin, or fill in your profile's ""City"" field — and you'll be added to the map automatically."
+map.help_section_join,איך מופיעים על המפה,How to add yourself
+map.help_join_authed,"לחץ/י בכל מקום על המפה כדי לסמן את מיקומך, או עדכנ/י את שדה ""עיר"" בפרטי הפרופיל — ותופיע/י על המפה אוטומטית.","Click anywhere on the map to drop your pin, or update the ""City"" field in your profile details — and you'll appear on the map automatically."
+map.help_join_guest,"הירשמ/י (חינם) ואז לחץ/י על המפה כדי לסמן מיקום, או מלא/י את שדה ""עיר"" בפרופיל — ותופיע/י על המפה אוטומטית.","Sign up (free) and then click the map to drop a pin, or fill in your profile's ""City"" field — and you'll be added to the map automatically."
 map.help_section_modify,איך משנים או מסירים מיקום,How to change or remove your location
-map.help_modify_body,"כדי לשנות — לחצ/י שוב על המפה במיקום החדש. כדי לרדת מהמפה — לחצ/י על ""הסר אותי מהמפה"" (מופיע כשאת/ה כבר על המפה). שינוי העיר בפרופיל יעדכן גם הוא את המיקום.","To change — click again on the map at the new location. To get off the map — click ""Remove me from the map"" (shown when you're already on the map). Changing the city in your profile updates the location too."
-map.help_section_find,איך מוצאים ויוצרים קשר,How to find creators and reach out
-map.help_find_body,"סננ/י לפי מומחיות או ""מחפש/ת"", או חפש/י עיר בתיבת החיפוש. צבירת סמנים מרובה (cluster) מתפצלת אוטומטית בהגדלת התצוגה. לחיצה על סמן או על שורה ברשימה תפתח כרטיס עם פרטי היוצר — ומשם ""שלח הודעה"" (דורש התחברות).","Filter by expertise or ""looking for"", or search a city in the search box. Crowded marker clusters split automatically as you zoom in. Clicking a marker or list row opens a card with the creator's info — and from there ""Send message"" (requires sign-in)."
+map.help_modify_body,"כדי לשנות — לחץ/י שוב על המפה במיקום החדש. כדי לרדת מהמפה — לחץ/י על ""הסר אותי מהמפה"" (מופיע כשאת/ה כבר על המפה). שינוי העיר בפרופיל יעדכן גם הוא את המיקום.","To change — click again on the map at the new location. To get off the map — click ""Remove me from the map"" (shown when you're already on the map). Changing the city in your profile updates the location too."
+map.help_section_find,איך מוצאים יוצרים ופונים אליהם,How to find creators and reach out
+map.help_find_body,"סננ/י לפי מומחיות או ""מחפש/ת"", או חפש/י עיר בתיבת החיפוש. קבוצות סמנים צפופות (cluster) מתפצלות אוטומטית כשמגדילים את התצוגה. לחיצה על סמן או על שורה ברשימה תפתח כרטיס עם פרטי היוצר — ומשם ""שלח הודעה"" (דורש התחברות).","Filter by expertise or ""looking for"", or search a city in the search box. Crowded marker clusters split automatically as you zoom in. Clicking a marker or list row opens a card with the creator's info — and from there ""Send message"" (requires sign-in)."
 map.help_section_distance,סינון לפי מרחק,Filter by distance
 map.help_distance_body,"פתח/י את ""סינון יוצרים"" ובחר/י נקודת ייחוס — או המיקום השמור בפרופיל שלך, או נקודה שתסמנ/י על המפה. הזיז/י את הסליידר לרדיוס הרצוי (1–50 ק""מ) — המפה והרשימה יציגו רק יוצרים בתוך העיגול.","Open ""Filter creators"" and pick a reference point — either your saved profile location, or a point you mark on the map. Move the slider to the desired radius (1–50 km) — the map and the list will show only creators within the circle."
 songs_new.title_short,העלה שיר,Upload song
@@ -893,7 +893,7 @@ edit.field_lyrics,מילות השיר,Lyrics
 edit.field_lyrics_placeholder,מילות השיר (לא חובה)...,Lyrics (optional)…
 edit.field_lyrics_lang,שפת המילים,Lyrics language
 edit.lyrics_lang_unspecified,לא צוין,Not specified
-edit.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
+edit.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים בכמה שפות, השאר ריק.",Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages.
 edit.field_song_type,סוג שיר,Song type
 edit.field_genre,ז'אנר,Genre
 edit.genre_pick,בחר ז'אנר,Pick a genre
@@ -952,10 +952,10 @@ upload.err_cover_not_image,יש להעלות קובץ תמונה בלבד,Please
 upload.err_audio_too_big,קובץ האודיו גדול מדי (מקסימום {mb}MB),Audio file is too big (max {mb}MB)
 upload.err_audio_not_audio,יש להעלות קובץ אודיו בלבד,Please upload an audio file
 upload.err_title_required,שם השיר הוא שדה חובה,Song title is required
-upload.err_profile_create,נכשל ביצירת פרופיל משתמש: {message}. אנא נסה להתחבר מחדש.,Failed to create user profile: {message}. Please try signing in again.
+upload.err_profile_create,יצירת פרופיל המשתמש נכשלה: {message}. אנא נסה להתחבר מחדש.,Failed to create user profile: {message}. Please try signing in again.
 upload.err_cover_upload,שגיאה בהעלאת תמונת הכיסוי: {message},Cover image upload error: {message}
 upload.err_song_create,שגיאה ביצירת השיר: {message},Error creating the song: {message}
-upload.err_song_no_id,נכשל ביצירת השיר — לא התקבל מזהה שיר,Failed to create the song — no song ID returned
+upload.err_song_no_id,יצירת השיר נכשלה — לא התקבל מזהה שיר,Failed to create the song — no song ID returned
 upload.err_unexpected,אירעה שגיאה לא צפויה. אנא נסה שוב.,An unexpected error occurred. Please try again.
 upload.error_label,שגיאה:,Error:
 upload.step1_heading,פרטי השיר,Song details
@@ -969,7 +969,7 @@ upload.field_lyrics_ph,כתוב או הדבק כאן את מילות השיר (�
 upload.lyrics_help_full,המילים יוצגו בעמוד השיר. אפשר להשאיר ריק עבור מנגינה בלבד.,Lyrics will be displayed on the song page. You can leave it empty for melody-only songs.
 upload.field_lyrics_lang,שפת המילים,Lyrics language
 upload.lyrics_lang_unspecified,לא צוין,Not specified
-upload.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים מעורבות, השאר ריק.","Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages."
+upload.lyrics_lang_help,"בחירת השפה עוזרת לקוראי מסך לבטא את המילים נכון. אם המילים בכמה שפות, השאר ריק.",Picking a language helps screen readers pronounce the lyrics correctly. Leave empty if the lyrics mix languages.
 upload.field_song_type_short,סוג שיר,Song type
 upload.field_genre_short,ז'אנר,Genre
 upload.genre_pick,בחר ז'אנר,Pick a genre
@@ -1054,7 +1054,7 @@ checklist.heading,צ'קליסט הפקה,Production checklist
 checklist.progress,{done} מתוך {total} משימות הושלמו,{done} of {total} tasks completed
 checklist.open_count,{n} פתוחות,{n} open
 checklist.add_new_aria,הוסף משימה חדשה,Add a new task
-checklist.intro,"רכז/י כאן את כל המשימות והאנשים הדרושים כדי להפוך את השיר ליצירה גמורה לשחרור — מהקלטה והפקה ועד עיצוב קאבר, קליפ וידאו, שיווק, יחסי ציבור והפצה. רק את/ה (בעלי השיר) רואים את כפתורי העריכה.","Gather here all the tasks and people needed to turn the song into a finished release — from recording and production to cover art, music video, marketing, PR, and distribution. Only you (the song owner) see the edit controls."
+checklist.intro,"רכז/י כאן את כל המשימות והאנשים הדרושים כדי להפוך את השיר ליצירה גמורה ומוכנה להוצאה — מהקלטה והפקה ועד עיצוב קאבר, קליפ וידאו, שיווק, יחסי ציבור והפצה. רק את/ה (בעל/ת השיר) רואה את כפתורי העריכה.","Gather here all the tasks and people needed to turn the song into a finished release — from recording and production to cover art, music video, marketing, PR, and distribution. Only you (the song owner) see the edit controls."
 checklist.new_task_heading,משימה חדשה,New task
 checklist.cancel,ביטול,Cancel
 checklist.saving,שומר...,Saving…
@@ -1077,7 +1077,7 @@ checklist.field_due,תאריך יעד,Due date
 checklist.field_description,תיאור המשימה,Task description
 checklist.field_description_ph,פרטים על מה צריך להיעשות...,Details about what needs to be done…
 checklist.field_internal_notes,הערות פנימיות,Internal notes
-checklist.field_internal_notes_ph,"תזכורות וקישורים לעצמך. מוסתר ממבקרים בעמוד, אבל לא לשמור כאן מידע רגיש.","Reminders and links for yourself. Hidden from visitors on the page, but don't keep sensitive details here."
+checklist.field_internal_notes_ph,"תזכורות וקישורים לעצמך. מוסתרות ממבקרים בעמוד, אך אין לשמור כאן מידע רגיש.","Reminders and links for yourself. Hidden from visitors on the page, but don't keep sensitive details here."
 listening.err_load,שגיאה בטעינת השירים,Failed to load songs
 listening.source_signin_suffix, — דורש התחברות., — sign-in required.
 listening.signin_marker,(התחברות),(sign in)
@@ -1154,8 +1154,8 @@ meta.profile_view.fallback_title,פרופיל יוצר,Creator profile
 meta.profile_edit.title,עריכת פרופיל,Edit profile
 meta.notfound.title,דף לא נמצא,Page not found
 meta.root_default.title,Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית,Gather Songs — The Israeli Music Creators Platform
-meta.home.description,"פלטפורמה ישראלית ליוצרי מוזיקה — העלאת שירים מוגנת בזכויות יוצרים, חיפוש שותפי יצירה, מפת יוצרים בכל הארץ ושיתופי פעולה בין יוצרים, זמרים, מלחינים ומפיקים.","The Israeli platform for music creators — upload songs with copyright-protected metadata, find collaborators, browse the creator map, and connect with songwriters, singers, composers, and producers across the country."
-meta.songs.description,"גלו שירים מקוריים של יוצרים ישראליים — מילים בלבד, מנגינות בלבד ושירים מוגמרים. סננו לפי סגנון, מצב מוכנות, סוג חוזה ותגיות והאזינו ישירות באתר.","Discover original songs by Israeli creators — lyrics-only, melody-only, and finished tracks. Filter by genre, readiness, contract type, and tags, and listen directly in the browser."
+meta.home.description,"פלטפורמה ישראלית ליוצרי מוזיקה — העלאת שירים עם הגנה על זכויות יוצרים, חיפוש שותפי יצירה, מפת יוצרים בכל הארץ ושיתופי פעולה בין יוצרים, זמרים, מלחינים ומפיקים.","The Israeli platform for music creators — upload songs with copyright-protected metadata, find collaborators, browse the creator map, and connect with songwriters, singers, composers, and producers across the country."
+meta.songs.description,"גלו שירים מקוריים של יוצרים ישראלים — מילים בלבד, מנגינות בלבד ושירים מוגמרים. סננו לפי סגנון, מצב מוכנות, סוג חוזה ותגיות והאזינו ישירות באתר.","Discover original songs by Israeli creators — lyrics-only, melody-only, and finished tracks. Filter by genre, readiness, contract type, and tags, and listen directly in the browser."
 meta.songs_new.description,"העלו שיר חדש לפלטפורמה — קישור YouTube, Spotify, Suno או קובץ אודיו, יחד עם תיאור, מילים, סגנון, מצב מוכנות וסוג חוזה לשיתוף הפעולה.","Upload a new song to the platform — share a YouTube, Spotify, or Suno link or upload an audio file, together with a description, lyrics, genre, readiness, and a collaboration contract type."
 meta.songs_edit.description,"ערכו את פרטי השיר שלכם — כותרת, תיאור, מילים, סגנון, סוג חוזה ותגיות. תאריך ההעלאה והבעלות נשמרים ואינם ניתנים לעריכה.","Edit your song's details — title, description, lyrics, genre, contract type, and tags. Upload date and ownership are locked and cannot be changed."
 meta.song_detail.description,"האזינו לשיר באתר, קראו את המילים ואת תיאור היוצר, הוסיפו דירוג, שמרו במועדפים והשאירו תגובות והצעות לשיפור.","Listen to the song in-browser, read its lyrics and the creator's description, leave a rating, save to favorites, and share comments and improvement suggestions."
@@ -1163,13 +1163,13 @@ meta.favs.description,"השירים שסימנתם בלב — כל מה ששמר
 meta.mine.description,"כל השירים שהעליתם לפלטפורמה — סטטוסים, סוגי חוזה, מספרי הצעות ודירוגים. נהלו ועדכנו את היצירות שלכם ממקום אחד.","Every song you've uploaded to the platform — statuses, contract types, suggestion and rating counts. Manage and edit your catalog from one place."
 meta.dash.description,"האזור האישי שלכם — סטטיסטיקות שירים, התראות חדשות, הצעות שקיבלתם, דירוגים אחרונים וקיצורי דרך להעלאת שיר, עריכת פרופיל ומפת היוצרים.","Your personal hub — song stats, fresh notifications, suggestions you've received, recent ratings, and shortcuts to song upload, profile editing, and the creator map."
 meta.inbox.description,"הודעות פרטיות בינכם לבין יוצרים אחרים בפלטפורמה. שלחו וקבלו הודעות בזמן אמת ושמרו על תיעוד התכתבויות לפי שיר ושיתוף פעולה.","Private direct messages between you and other creators on the platform. Send and receive messages in real time and keep a per-song collaboration trail."
-meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוסס OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
+meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוססת OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
 meta.net.description,"חפשו שותפי יצירה לפי תפקיד ומומחיות — זמרים, כותבי שירים, נגני סשן, מפיקים, מעבדים, צלמים ועוד. צפו בפרופילים מלאים ושלחו הודעה ישירה.","Find collaborators by role and expertise — vocalists, songwriters, session players, producers, arrangers, photographers and more. Browse full profiles and send a direct message."
 meta.search.description,"חפשו שירים לפי שם או תגית, ויוצרים לפי שם, מומחיות או עיר, ב־Gather Songs.","Search songs by title or tag, and creators by name, skill or city on Gather Songs."
-meta.write.description,"סביבת כתיבת שירים מקוונת — מקלדת ייעודית ליצירה, שמירה אוטומטית של טיוטות בדפדפן והעתקה מהירה לשיר חדש בעת השלמה.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
+meta.write.description,"סביבת כתיבת שירים מקוונת — עורך ייעודי לכתיבה, שמירה אוטומטית של טיוטות בדפדפן והעברה מהירה לשיר חדש כשמסיימים.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
 meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
 meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
-meta.tos.description,"תנאי השימוש בפלטפורמת Gather Songs — זכויות וחובות המשתמשים, בעלות על תוכן יצירתי, סודיות והגבלות שימוש. מומלץ לקרוא לפני העלאת שיר.","The Gather Songs Terms of Use — user rights and obligations, creative ownership, privacy, and usage limits. Recommended reading before uploading a song."
+meta.tos.description,"תנאי השימוש בפלטפורמת Gather Songs — זכויות וחובות המשתמשים, בעלות על תוכן יצירתי, פרטיות והגבלות שימוש. מומלץ לקרוא לפני העלאת שיר.","The Gather Songs Terms of Use — user rights and obligations, creative ownership, privacy, and usage limits. Recommended reading before uploading a song."
 meta.deals.description,"מדריך לחמשת סוגי חוזי שיתוף הפעולה בפלטפורמה (A-E) — לכל סוג חוזה איזון זכויות שונה בין יוצר, מפיק, זמר, מלחין ונגנים. בחרו את החוזה הנכון לשיר.","A guide to the five collaboration contract types on the platform (A–E) — each contract balances rights differently between creator, producer, singer, composer, and instrumentalists. Pick the right one for your song."
 meta.profile_view.description,"פרופיל יוצר — שירים מקוריים, מומחיות מוזיקלית, מה הוא מחפש בשיתופי פעולה ואפשרות לשלוח הודעה ישירה. לחצו כדי לראות את הקטלוג המלא.","Creator profile — original songs, musical expertise, what they're looking for in collaborations, and a direct-message link. Click through to see the full catalog."
 meta.profile_edit.description,"ערכו את פרטי הפרופיל שלכם — שם תצוגה, ביוגרפיה, אווטאר, תגיות מומחיות, מה אתם מחפשים בשיתוף פעולה, מיקום במפה ופרטי קשר.","Edit your profile details — display name, bio, avatar, expertise tags, what you're looking for in a collaboration, map location, and contact info."
@@ -1178,7 +1178,7 @@ meta.song_detail.private_description,שיר פרטי בפלטפורמת Gather S
 landing.hero_brand,Gather-Songs,Gather-Songs
 landing.hero_slogan,לקחת חלק ביצירה,Take part in the creation
 landing.tile.map.title,מפת יוצרים,Creator map
-landing.tile.map.desc,מוזיקאים ופעילים בכל הארץ על המפה,Musicians and creators across the country on the map
+landing.tile.map.desc,מוזיקאים ויוצרים מכל הארץ על המפה,Musicians and creators across the country on the map
 landing.tile.map.detail,"לחפש שותפים לפי אזור גיאוגרפי, לראות מי מחפש שיתופי פעולה, ולפתוח שיחה.","Search collaborators by area, see who's open to partnerships, and start a conversation."
 landing.tile.net.title,רשת יוצרים,Creator network
 landing.tile.net.desc,לגלות מי עושה מה בסצנה,Discover who does what in the scene
@@ -1191,10 +1191,10 @@ landing.tile.write.desc,מרחב כתיבה עם טיוטות שמורות,A wri
 landing.tile.write.detail,"לשמור טיוטות של מילים או מנגינות, לחזור אליהן ולהעלות כשמוכן.","Save drafts of lyrics or melodies, come back to them, and upload when ready."
 landing.tile.songs.title,גילוי שירים,Discover songs
 landing.tile.songs.desc,דפדוף בין יצירות של יוצרים אחרים,Browse other creators' work
-landing.tile.songs.detail,"סינון לפי סגנון, אורך ומוכנות; שמירת מועדפים ותגובות.","Filter by style, length, and readiness; save favorites and leave feedback."
+landing.tile.songs.detail,"סינון לפי סגנון, אורך ומוכנות; שמירת מועדפים וכתיבת תגובות.","Filter by style, length, and readiness; save favorites and leave feedback."
 landing.tile.deals.title,סוגי חוזים,Contract types
 landing.tile.deals.desc,חמישה חוזים סטנדרטיים ברורים,Five clear standard contracts
-landing.tile.deals.detail,"חוזים A–E שמאזנים בין יוצר, מפיק, זמר ומוזיקאים — לבחור לפני תחילת שיתוף.","Contracts A–E balancing rights between creator, producer, singer, and musicians — pick one before a collaboration begins."
+landing.tile.deals.detail,"חוזים A–E שמאזנים בין יוצר, מפיק, זמר ומוזיקאים — לבחור לפני תחילת שיתוף הפעולה.","Contracts A–E balancing rights between creator, producer, singer, and musicians — pick one before a collaboration begins."
 landing.tile.about.title,אודות,About
 landing.tile.about.desc,מה זה gather-songs,What Gather-Songs is
 landing.tile.about.detail,הסיפור מאחורי הפרויקט ולמי הוא מיועד.,The story behind the project and who it's for.
@@ -1372,7 +1372,7 @@ songpage.listen_aria,נגן ומילים,Player and lyrics
 songpage.original_title,הגרסה המקורית,The original
 songpage.versions_heading_many,גרסאות,Versions
 songpage.versions_count_many,{n} גרסאות,{n} versions
-songpage.version_no_media,עוד אין האזנה,Nothing to play yet
+songpage.version_no_media,עוד אין מה להשמיע,Nothing to play yet
 songpage.version_sources_aria,איפה להאזין לגרסה,Where to listen to this version
 songpage.manage_versions,ניהול גרסאות,Manage versions
 songpage.team_heading_version,"מי עשה את ""{title}""","Who made ""{title}"""
@@ -1389,11 +1389,11 @@ songpage.kind_cover,קאבר,Cover
 songpage.kind_other,אחר,Other
 versions.page_title,גרסאות השיר,Song versions
 versions.page_description,"הוספה ועריכה של גרסאות לשיר — דמו, אקוסטית, רמיקס ועוד.","Add and edit versions of a song — demo, acoustic, remix and more."
-versions.intro,"כל גרסה מופיעה בעמוד השיר עם האזנה, כמה מילים עליה והאנשים שעשו אותה.","Each version shows on the song page with a player, a few words about it and the people who made it."
+versions.intro,"כל גרסה מופיעה בעמוד השיר עם נגן, כמה מילים עליה והאנשים שעשו אותה.","Each version shows on the song page with a player, a few words about it and the people who made it."
 versions.back_to_song,חזרה לעמוד השיר,Back to the song
 versions.not_ready_title,עוד רגע — צריך צעד אחד במסד הנתונים,One step left in the database
 versions.not_ready_body,"כדי להוסיף גרסאות צריך להריץ פעם אחת את הקובץ db/m021_song_versions.sql ב־Supabase (משימה OT-8 בלוח המצב, עם מדריך). עד אז עמוד השיר עובד כרגיל.","To add versions, the file db/m021_song_versions.sql needs to run once in Supabase (task OT-8 on the status board, with a guide). Until then the song page works as before."
-versions.empty,"עוד אין גרסאות. הוסיפו דמו, גרסה אקוסטית, הופעה או רמיקס — לכל אחת האזנה משלה, כמה מילים והאנשים שעשו אותה.","No versions yet. Add a demo, an acoustic take, a live recording or a remix — each with its own player, a few words and the people who made it."
+versions.empty,"עוד אין גרסאות. הוסיפו דמו, גרסה אקוסטית, הופעה או רמיקס — לכל אחת נגן משלה, כמה מילים והאנשים שעשו אותה.","No versions yet. Add a demo, an acoustic take, a live recording or a remix — each with its own player, a few words and the people who made it."
 versions.add,הוספת גרסה,Add a version
 versions.save,שמירת הגרסה,Save version
 versions.edit,"עריכת ""{title}""","Edit ""{title}"""
@@ -1419,7 +1419,7 @@ versions.field_spotify,קישור Spotify,Spotify link
 versions.field_suno,קישור לעמוד ב־Suno,Suno song page link
 versions.field_suno_embed,קוד הטמעה של Suno,Suno embed code
 versions.field_credits,מי עשה את הגרסה,Who made this version
-versions.credits_help,"שם, ו/או שם משתמש באתר (עם @) כדי שהשם יקשר לפרופיל. ותפקיד — שירה, הפקה, גיטרות…","A name and/or a site username (with @) so it links to their profile. And a role — vocals, production, guitars…"
+versions.credits_help,"שם, ו/או שם משתמש באתר (עם @) כדי שהשם יקושר לפרופיל. ותפקיד — שירה, הפקה, גיטרות…","A name and/or a site username (with @) so it links to their profile. And a role — vocals, production, guitars…"
 versions.credit_name,שם,Name
 versions.credit_username,שם משתמש באתר,Site username
 versions.credit_role,תפקיד,Role
@@ -1439,3 +1439,7 @@ versions.err_credit_empty,בכל שורה בקרדיטים צריך שם או ש
 versions.err_credit_too_long,שם או תפקיד ארוכים מדי.,A name or role is too long.
 versions.err_credit_username_invalid,שם משתמש לא תקין.,A username is not valid.
 versions.err_too_many_credits,אפשר עד 20 אנשים לגרסה.,Up to 20 people per version.
+songpage.view_aria,איך להציג את הגרסאות,How to show the versions
+songpage.view_list,רשימה,List
+songpage.view_journey,המסע של השיר,The song's journey
+songpage.journey_no_date,בלי תאריך,No date

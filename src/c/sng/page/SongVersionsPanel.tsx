@@ -3,7 +3,7 @@ import { Play, Volume2, Plus, Layers } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { formatAbsoluteDateIL } from '@/lib/utils'
 import { localePath } from '@/lib/seo'
-import { listenHref, type ListenItem, type SongSourceKind } from '@/lib/songPage'
+import { journeyOrder, listenHref, type ListenItem, type SongSourceKind, type VersionsView } from '@/lib/songPage'
 
 /**
  * src/c/sng/page/SongVersionsPanel.tsx  (v0.11.92; versions v0.11.93)
@@ -19,7 +19,11 @@ import { listenHref, type ListenItem, type SongSourceKind } from '@/lib/songPage
  *     the chosen card lists its sources as chips when it has more
  *     than one.
  *
- * Phones: the cards sit in one row that scrolls sideways.
+ *   - "The song's journey" (S-3, v0.11.94, `?view=journey`): the same
+ *     cards on a vertical timeline, oldest first — the original at its
+ *     upload date, versions at their recording dates.
+ *
+ * Phones: the cards sit in one row that scrolls sideways (list view).
  * Owner: "Manage versions" and "Add a file or link".
  */
 
@@ -29,6 +33,9 @@ interface SongVersionsPanelProps {
   selectedItemId: string | null
   selectedSource: SongSourceKind | null
   isOwner: boolean
+  view: VersionsView
+  /** The song's upload date — where the original sits on the journey. */
+  originalDate: string
   locale: LocaleCode
   t: (key: string) => string
 }
@@ -49,17 +56,59 @@ function PlayDot({ on }: { on: boolean }) {
   )
 }
 
-export function SongVersionsPanel({ songId, items, selectedItemId, selectedSource, isOwner, locale, t }: SongVersionsPanelProps) {
+export function SongVersionsPanel({ songId, items, selectedItemId, selectedSource, isOwner, view, originalDate, locale, t }: SongVersionsPanelProps) {
   const single = items.length <= 1
   const only = single ? items[0] ?? null : null
   if (single && (only?.sources.length ?? 0) === 0 && !isOwner) return null
 
-  const href = (itemId: string, source?: SongSourceKind | null) => localePath(listenHref(songId, itemId, source), locale)
+  const journey = view === 'journey' && !single
+  const href = (itemId: string, source?: SongSourceKind | null, v: VersionsView = journey ? 'journey' : 'list') =>
+    localePath(listenHref(songId, itemId, source, v), locale)
   const itemTitle = (item: ListenItem) => item.title ?? t('songpage.original_title')
   const itemMeta = (item: ListenItem) =>
     [t(`songpage.kind_${item.kind}`), item.recordedOn ? formatAbsoluteDateIL(item.recordedOn, locale) : null]
       .filter(Boolean)
       .join(' · ')
+
+  const versionCard = (item: ListenItem, on: boolean) => (
+    <>
+          <Link
+            href={href(item.id)}
+            scroll={false}
+            aria-current={on ? 'true' : undefined}
+            data-testid={`song-version-${item.id}`}
+            className={cardClass(on)}
+          >
+            <PlayDot on={on} />
+            <span className="flex flex-col min-w-0">
+              <span className="font-semibold text-white truncate">{itemTitle(item)}</span>
+              <span className="text-xs text-white/65">
+                {item.sources.length === 0 ? t('songpage.version_no_media') : on ? t('songpage.source_selected') : itemMeta(item)}
+              </span>
+            </span>
+          </Link>
+          {on && item.sources.length > 1 && (
+            <div className="flex flex-wrap gap-1.5 ps-2" role="group" aria-label={t('songpage.version_sources_aria')}>
+              {item.sources.map((source) => {
+                const sourceOn = source.kind === selectedSource
+                return (
+                  <Link
+                    key={source.kind}
+                    href={href(item.id, source.kind)}
+                    scroll={false}
+                    aria-current={sourceOn ? 'true' : undefined}
+                    className={`min-h-[32px] px-3 inline-flex items-center rounded-full text-xs transition-colors ${
+                      sourceOn ? 'bg-cyan-400/20 text-white font-semibold' : 'bg-white/[0.06] text-white/70 hover:text-white'
+                    }`}
+                  >
+                    {t(`songpage.source_${source.kind}`)}
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+    </>
+  )
 
   return (
     <aside aria-labelledby="song-versions-heading" className="space-y-3 min-w-0">
@@ -72,6 +121,27 @@ export function SongVersionsPanel({ songId, items, selectedItemId, selectedSourc
           <span className="text-xs text-white/60">{t('songpage.versions_count').replace('{n}', String(only.sources.length))}</span>
         )}
       </div>
+
+      {!single && (
+        <div role="group" aria-label={t('songpage.view_aria')} className="flex gap-1 p-1 rounded-xl bg-white/[0.05] w-fit">
+          {(['list', 'journey'] as const).map((v) => {
+            const on = (v === 'journey') === journey
+            return (
+              <Link
+                key={v}
+                href={href(selectedItemId ?? items[0].id, null, v)}
+                scroll={false}
+                aria-current={on ? 'true' : undefined}
+                className={`min-h-[36px] px-3 inline-flex items-center rounded-lg text-sm transition-colors ${
+                  on ? 'bg-cyan-400/15 text-white font-semibold' : 'text-white/65 hover:text-white'
+                }`}
+              >
+                {t(`songpage.view_${v}`)}
+              </Link>
+            )
+          })}
+        </div>
+      )}
 
       {single && only && only.sources.length > 0 && (
         <ul className="flex lg:flex-col gap-2 overflow-x-auto pb-1 -mx-1 px-1 lg:overflow-visible">
@@ -100,48 +170,35 @@ export function SongVersionsPanel({ songId, items, selectedItemId, selectedSourc
         </ul>
       )}
 
-      {!single && (
+      {!single && !journey && (
         <ol className="flex lg:flex-col gap-2 overflow-x-auto pb-1 -mx-1 px-1 lg:overflow-visible">
           {items.map((item) => {
             const on = item.id === selectedItemId
             return (
               // Phones: the chosen card leads the sideways row so it's in view.
               <li key={item.id} className={`flex-none lg:flex-auto space-y-2 ${on ? 'order-first lg:order-none' : ''}`}>
-                <Link
-                  href={href(item.id)}
-                  scroll={false}
-                  aria-current={on ? 'true' : undefined}
-                  data-testid={`song-version-${item.id}`}
-                  className={cardClass(on)}
-                >
-                  <PlayDot on={on} />
-                  <span className="flex flex-col min-w-0">
-                    <span className="font-semibold text-white truncate">{itemTitle(item)}</span>
-                    <span className="text-xs text-white/65">
-                      {item.sources.length === 0 ? t('songpage.version_no_media') : on ? t('songpage.source_selected') : itemMeta(item)}
-                    </span>
-                  </span>
-                </Link>
-                {on && item.sources.length > 1 && (
-                  <div className="flex flex-wrap gap-1.5 ps-2" role="group" aria-label={t('songpage.version_sources_aria')}>
-                    {item.sources.map((source) => {
-                      const sourceOn = source.kind === selectedSource
-                      return (
-                        <Link
-                          key={source.kind}
-                          href={href(item.id, source.kind)}
-                          scroll={false}
-                          aria-current={sourceOn ? 'true' : undefined}
-                          className={`min-h-[32px] px-3 inline-flex items-center rounded-full text-xs transition-colors ${
-                            sourceOn ? 'bg-cyan-400/20 text-white font-semibold' : 'bg-white/[0.06] text-white/70 hover:text-white'
-                          }`}
-                        >
-                          {t(`songpage.source_${source.kind}`)}
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
+                {versionCard(item, on)}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+
+      {journey && (
+        <ol className="relative space-y-3 ps-6" data-testid="song-journey">
+          <span aria-hidden="true" className="absolute top-2 bottom-2 start-[7px] w-0.5 bg-cyan-400/25" />
+          {journeyOrder(items, originalDate).map(({ item, date }) => {
+            const on = item.id === selectedItemId
+            return (
+              <li key={item.id} className="relative space-y-2">
+                <span
+                  aria-hidden="true"
+                  className={`absolute -start-6 top-5 w-4 h-4 rounded-full border-2 border-cyan-400 ${on ? 'bg-cyan-400 shadow-[0_0_0_5px_rgba(34,211,238,0.18)]' : 'bg-slate-950'}`}
+                />
+                <p className="text-xs text-white/60">
+                  {date ? formatAbsoluteDateIL(date, locale) : t('songpage.journey_no_date')}
+                </p>
+                {versionCard(item, on)}
               </li>
             )
           })}

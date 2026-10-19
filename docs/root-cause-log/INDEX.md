@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.94-A` | Non-words / literal translations in the Hebrew UI (63 strings, 28 slash-imperatives, 6 role names); role names are data → aliases + optional m022; guard test |
 | `§0.11.93-A` | (design note) Version audio reuses `song_files` rows, so the existing storage read policy covers it — no storage changes in m021 |
 | `§0.11.92-A` | Song with an uploaded file AND a YouTube link never offered the file — SongPlayer hid native audio when YouTube was set; the song page now lists sources and plays the chosen one (`?v=`) |
 | `§0.11.91-A` | Song play counter never moved — `songs.play_count` had no writer and listeners can't UPDATE others' songs; m020 adds a SECURITY DEFINER `record_song_play` (OT-7) |
