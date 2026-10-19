@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.97 (2026-10-19)
+> **Current version**: 0.11.98 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.97). Full detail preserved
+  per active release (0.11.60 → 0.11.98). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,19 +30,18 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.98 — CreatorMap split (C-8)](./docs/changelog/v0-11-98.md)** —
+The /map page body went from 753 to 442 lines: pure filter helpers, a
+team-menu hook and three display parts in `src/c/map/`, moved verbatim behind
+a 17-test behaviour lock written first. Nothing changes for users.
+Tests: 702 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.97 — ListeningMode split (C-7)](./docs/changelog/v0-11-97.md)** —
 The "radio" player on /songs went from 856 to 399 lines: a queue hook and five
 parts in `src/c/sng/listening/`, moved verbatim behind a 21-test behaviour lock
 written first. Nothing changes for users. Tests: 685 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.96 — Real waveform in the song player](./docs/changelog/v0-11-96.md)** —
-The native player's progress bar becomes a real waveform (S-8), decoded in the
-browser only after the first play, with the seek slider still the accessible
-control; the timeline now runs left to right like its times. Three designs for
-comparing two versions (S-4) wait on the operator's pick.
-Tests: 664 pass / 16 skipped / 0 fail.
 
 ---
 
