@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.92** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.93** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,10 +20,11 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`).
-- **[`docs/changelog/v0-11-92.md`](./docs/changelog/v0-11-92.md)** —
-  latest release notes (new song page).
-- **[`INSTALL_GUIDE_v0.11.92.md`](./INSTALL_GUIDE_v0.11.92.md)** —
-  upgrade guide for existing operators (this release: nothing to do).
+- **[`docs/changelog/v0-11-93.md`](./docs/changelog/v0-11-93.md)** —
+  latest release notes (song versions).
+- **[`INSTALL_GUIDE_v0.11.93.md`](./INSTALL_GUIDE_v0.11.93.md)** —
+  upgrade guide for existing operators (this release: nothing required;
+  optional OT-8 to switch versions on).
 
 > Historical release notices that used to live at the top of this
 > file have moved to `docs/changelog/` per Convention #22 (history

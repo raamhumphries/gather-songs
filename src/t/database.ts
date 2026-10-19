@@ -386,6 +386,41 @@ export interface SongProductionChecklistItemWithAssignee
   } | null
 }
 
+// ─── Song versions (v0.11.93, m021) ─────────────────────────
+
+export type SongVersionKind =
+  | 'demo' | 'acoustic' | 'full' | 'live' | 'remix' | 'instrumental' | 'cover' | 'other'
+
+export interface SongVersion {
+  id: string
+  song_id: string
+  title: string
+  kind: SongVersionKind
+  /** ISO date (YYYY-MM-DD). */
+  recorded_on: string | null
+  about: string | null
+  /** A row in song_files (same song) — the version's uploaded audio. */
+  file_id: string | null
+  youtube_url: string | null
+  spotify_url: string | null
+  suno_url: string | null
+  suno_embed_url: string | null
+  position: number
+  created_at: string
+  updated_at: string
+}
+
+export interface SongVersionCredit {
+  id: string
+  version_id: string
+  song_id: string
+  profile_id: string | null
+  name: string | null
+  role: string | null
+  position: number
+  created_at: string
+}
+
 // ─── Database root type (for Supabase generics) ────────────
 
 export type Database = {
@@ -553,6 +588,24 @@ export type Database = {
             | 'notes'
           >
         >
+      }
+      // v0.11.93 — m021. Owner-only writes (RLS through the parent song).
+      song_versions: {
+        Row: SongVersion
+        Insert: Omit<SongVersion, 'id' | 'created_at' | 'updated_at' | 'kind' | 'position'> & {
+          id?: string
+          kind?: SongVersionKind
+          position?: number
+        }
+        Update: Partial<Omit<SongVersion, 'id' | 'song_id' | 'created_at' | 'updated_at'>>
+      }
+      song_version_credits: {
+        Row: SongVersionCredit
+        Insert: Omit<SongVersionCredit, 'id' | 'created_at' | 'position'> & {
+          id?: string
+          position?: number
+        }
+        Update: Partial<Pick<SongVersionCredit, 'profile_id' | 'name' | 'role' | 'position'>>
       }
     }
     Enums: {

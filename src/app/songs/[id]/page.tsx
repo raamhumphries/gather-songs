@@ -23,7 +23,7 @@ import {
 } from '@/lib/constants'
 import { truncateDescription } from '@/lib/utils'
 import { buildPageMetadata, buildSongSchema, localePath } from '@/lib/seo'
-import { songSources, pickSource, playerPropsFor } from '@/lib/songPage'
+import { buildListenItems, resolveListenSelection, playerPropsFor } from '@/lib/songPage'
 import {
   getSong,
   getPrimaryFileUrl,
@@ -32,12 +32,13 @@ import {
   getChecklistCount,
   getMoreFromCreator,
   getSimilarSongs,
+  getSongVersions,
 } from '@/lib/songPageData'
 import { JsonLd } from '@/c/seo/JsonLd'
 
 interface PageProps {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ v?: string | string[] }>
+  searchParams: Promise<{ v?: string | string[]; s?: string | string[] }>
 }
 
 /**
@@ -166,7 +167,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  *
  *   hero (SongHero)        cover · title (h1) · creator · date · plays ·
  *                          badges · Save / Share · rating · Edit (owner)
- *   versions (start side)  every way to hear the song; `?v=` picks one
+ *   versions (start side)  "the original" + versions (m021, v0.11.93);
+ *                          `?v=` picks the item, `?s=` its source
  *   centre                 the player for the chosen source, download,
  *                          then tabs: lyrics · production · suggestions
  *   side (end side)        creator · team · about · collaborate ·
@@ -186,7 +188,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  */
 export default async function SongDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const { v } = await searchParams
+  const { v, s } = await searchParams
+  const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : null)
 
   const supabase = await createClient()
   const {
@@ -203,7 +206,6 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   }
 
   const primaryFile = song.song_files?.find((f) => f.is_primary)
-  const audioUrl = primaryFile ? await getPrimaryFileUrl(supabase, primaryFile.file_path) : null
 
   const isOwner = user?.id === song.owner_id
   const isAuthenticated = !!user
@@ -217,28 +219,47 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   const creatorName = profile.display_name || profile.username
   const tags = (song.song_tags ?? []).map((tag) => tag.tag)
 
-  const sourceInput = {
-    audioUrl,
-    suno_url: song.suno_url,
-    suno_embed_url: song.suno_embed_url,
-    youtube_url: song.youtube_url,
-    spotify_url: song.spotify_url,
-  }
-  const sources = songSources(sourceInput)
-  const selected = pickSource(sources, typeof v === 'string' ? v : null)
-
-  // v0.11.63 — a `lyrics_only` song with no playable media at all: its
-  // lyrics ARE the song, so they take the player's place (prominent)
-  // and the lyrics tab is skipped.
-  const isLyricsOnlyHero = song.song_type === 'lyrics_only' && sources.length === 0
-
-  const [viewer, team, checklistCount, more, similar] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
     getMoreFromCreator(supabase, song.id, song.owner_id),
     getSimilarSongs(supabase, { id: song.id, owner_id: song.owner_id, genre: song.genre, tags }),
+    getSongVersions(supabase, song.id),
   ])
+
+  // What can be heard: "the original" (the song's own media) and, once
+  // m021 runs and the owner adds them, its versions. `?v=` picks the
+  // item, `?s=` its source. The uploaded file is a placeholder here and
+  // only the file that will actually play gets a signed URL.
+  const items = buildListenItems(
+    {
+      input: {
+        audioUrl: primaryFile ? `file:${primaryFile.id}` : null,
+        suno_url: song.suno_url,
+        suno_embed_url: song.suno_embed_url,
+        youtube_url: song.youtube_url,
+        spotify_url: song.spotify_url,
+      },
+      about: song.description,
+      team,
+    },
+    versions.versions,
+    versions.credits,
+  )
+  const { item, source } = resolveListenSelection(items, one(v), one(s))
+  const itemFileId = item?.id === 'original' ? primaryFile?.id ?? null : item?.fileId ?? null
+  const itemFile = itemFileId ? song.song_files?.find((f) => f.id === itemFileId) ?? null : null
+  const audioUrl = source === 'file' && itemFile ? await getPrimaryFileUrl(supabase, itemFile.file_path) : null
+  const playerInput = item
+    ? { ...item.input, audioUrl }
+    : { audioUrl: null, suno_url: null, suno_embed_url: null, youtube_url: null, spotify_url: null }
+  const isVersion = !!item && item.id !== 'original'
+
+  // v0.11.63 — a `lyrics_only` song with nothing to play anywhere: its
+  // lyrics ARE the song, so they take the player's place (prominent)
+  // and the lyrics tab is skipped.
+  const isLyricsOnlyHero = song.song_type === 'lyrics_only' && items.every((i) => i.sources.length === 0)
 
   const readinessLabel = localizeReadiness(song.readiness, locale)
   const contractLabel = localizeContractLabel(song.contract_type, locale)
@@ -335,14 +356,15 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
           {isLyricsOnlyHero ? (
             <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} variant="prominent" />
           ) : (
-            <SongPlayer {...playerPropsFor(selected, sourceInput)} title={song.title} songId={song.id} />
+            <SongPlayer {...playerPropsFor(source, playerInput)} title={song.title} songId={song.id} />
           )}
 
-          {/* Download — registered users only; guests see how to unlock it. */}
-          {primaryFile && (
+          {/* Download the chosen item's file — registered users only; guests
+              see how to unlock it. */}
+          {itemFile && (
             <SongDownloadButton
-              filePath={primaryFile.file_path}
-              fileName={primaryFile.file_name ?? `${song.title}.audio`}
+              filePath={itemFile.file_path}
+              fileName={itemFile.file_name ?? `${song.title}.audio`}
               isAuthenticated={isAuthenticated}
             />
           )}
@@ -353,8 +375,9 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
         <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
           <SongVersionsPanel
             songId={song.id}
-            sources={sources}
-            selected={selected}
+            items={items}
+            selectedItemId={item?.id ?? null}
+            selectedSource={source}
             isOwner={isOwner}
             locale={locale}
             t={t}
@@ -375,7 +398,9 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
               avatarUrl: profile.avatar_url ?? null,
               bio: profile.bio ?? null,
             }}
-            team={team}
+            team={item?.team ?? team}
+            versionTitle={isVersion ? item?.title ?? null : null}
+            versionAbout={isVersion ? item?.about ?? null : null}
             description={song.description}
             tags={tags}
             contractLabel={contractLabel}

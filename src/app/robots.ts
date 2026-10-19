@@ -50,6 +50,7 @@ export default function robots(): MetadataRoute.Robots {
     '/write',
     '/songs/new',
     '/songs/*/edit',
+    '/songs/*/versions', // v0.11.93 — owner-only versions manager
     '/pro/*/edit',
     '/auth/callback',
   ]

@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T07:22:56.968Z
-// Source size:     137788 bytes
-// Source SHA-256:  3e3f1bbd395f605aba114e9e3053f99ac1fdf72012081fa7f7816839ecd95122
+// Generated at:    2026-10-19T07:40:06.077Z
+// Source size:     144074 bytes
+// Source SHA-256:  4b80fd0fa0560ae1171c2851afd1ee5de0eac15be1195991133b3f0e1886485c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1369,7 +1369,6 @@ songpage.source_spotify,Spotify,Spotify
 songpage.source_spotify_meta,בנגן של Spotify,In the Spotify player
 songpage.source_selected,בנגן עכשיו,In the player now
 songpage.add_source,הוספת קובץ או קישור,Add a file or link
-songpage.versions_soon,"בקרוב: כמה גרסאות לאותו שיר (דמו, אקוסטית, רמיקס) עם הצוות של כל גרסה.","Coming soon: several versions of the same song (demo, acoustic, remix), each with its own team."
 songpage.side_aria,"היוצר/ת, הצוות ועוד שירים","Creator, team and more songs"
 songpage.to_profile,לפרופיל,Profile
 songpage.team_heading,מי עובד/ת על השיר,Who works on the song
@@ -1386,4 +1385,74 @@ songpage.tab_production,הפקה,Production
 songpage.tab_suggestions,הצעות,Suggestions
 songpage.tabs_aria,מידע על השיר,About the song
 songpage.listen_aria,נגן ומילים,Player and lyrics
+songpage.original_title,הגרסה המקורית,The original
+songpage.versions_heading_many,גרסאות,Versions
+songpage.versions_count_many,{n} גרסאות,{n} versions
+songpage.version_no_media,עוד אין האזנה,Nothing to play yet
+songpage.version_sources_aria,איפה להאזין לגרסה,Where to listen to this version
+songpage.manage_versions,ניהול גרסאות,Manage versions
+songpage.team_heading_version,"מי עשה את ""{title}""","Who made ""{title}"""
+songpage.team_empty_version_owner,"אפשר להוסיף את האנשים שעשו את הגרסה בעמוד ""ניהול גרסאות"".","Add the people who made this version on the ""Manage versions"" page."
+songpage.version_about_heading,"על ""{title}""","About ""{title}"""
+songpage.kind_original,המקור,Original
+songpage.kind_demo,דמו,Demo
+songpage.kind_acoustic,אקוסטית,Acoustic
+songpage.kind_full,גרסה מלאה,Full version
+songpage.kind_live,הופעה חיה,Live
+songpage.kind_remix,רמיקס,Remix
+songpage.kind_instrumental,אינסטרומנטלית,Instrumental
+songpage.kind_cover,קאבר,Cover
+songpage.kind_other,אחר,Other
+versions.page_title,גרסאות השיר,Song versions
+versions.page_description,"הוספה ועריכה של גרסאות לשיר — דמו, אקוסטית, רמיקס ועוד.","Add and edit versions of a song — demo, acoustic, remix and more."
+versions.intro,"כל גרסה מופיעה בעמוד השיר עם האזנה, כמה מילים עליה והאנשים שעשו אותה.","Each version shows on the song page with a player, a few words about it and the people who made it."
+versions.back_to_song,חזרה לעמוד השיר,Back to the song
+versions.not_ready_title,עוד רגע — צריך צעד אחד במסד הנתונים,One step left in the database
+versions.not_ready_body,"כדי להוסיף גרסאות צריך להריץ פעם אחת את הקובץ db/m021_song_versions.sql ב־Supabase (משימה OT-8 בלוח המצב, עם מדריך). עד אז עמוד השיר עובד כרגיל.","To add versions, the file db/m021_song_versions.sql needs to run once in Supabase (task OT-8 on the status board, with a guide). Until then the song page works as before."
+versions.empty,"עוד אין גרסאות. הוסיפו דמו, גרסה אקוסטית, הופעה או רמיקס — לכל אחת האזנה משלה, כמה מילים והאנשים שעשו אותה.","No versions yet. Add a demo, an acoustic take, a live recording or a remix — each with its own player, a few words and the people who made it."
+versions.add,הוספת גרסה,Add a version
+versions.save,שמירת הגרסה,Save version
+versions.edit,"עריכת ""{title}""","Edit ""{title}"""
+versions.delete,"מחיקת ""{title}""","Delete ""{title}"""
+versions.confirm_delete,"למחוק את הגרסה ""{title}""? קובץ שהועלה לה יישאר בקבצי השיר.","Delete the version ""{title}""? A file uploaded for it stays with the song's files."
+versions.move_up,הזזה למעלה,Move up
+versions.move_down,הזזה למטה,Move down
+versions.has_file,קובץ שמע,Audio file
+versions.has_links,קישורים,Links
+versions.credits_count,{n} קרדיטים,{n} credits
+versions.field_title,שם הגרסה,Version name
+versions.field_title_ph,"למשל: דמו מהבית, הופעה בבארבי","e.g. Home demo, Live at the club"
+versions.field_kind,סוג,Kind
+versions.field_date,תאריך הקלטה (לא חובה),Recording date (optional)
+versions.field_about,על הגרסה (לא חובה),About this version (optional)
+versions.field_about_ph,"מה מיוחד בה, איפה הוקלטה, מה השתנה","What is special about it, where it was recorded, what changed"
+versions.field_audio,קובץ שמע,Audio file
+versions.audio_none,בלי קובץ (רק קישורים),No file (links only)
+versions.audio_primary,הקובץ הראשי של השיר,the song's main file
+versions.audio_upload,העלאת קובץ חדש (עד {mb}MB),Upload a new file (up to {mb}MB)
+versions.field_youtube,קישור YouTube,YouTube link
+versions.field_spotify,קישור Spotify,Spotify link
+versions.field_suno,קישור לעמוד ב־Suno,Suno song page link
+versions.field_suno_embed,קוד הטמעה של Suno,Suno embed code
+versions.field_credits,מי עשה את הגרסה,Who made this version
+versions.credits_help,"שם, ו/או שם משתמש באתר (עם @) כדי שהשם יקשר לפרופיל. ותפקיד — שירה, הפקה, גיטרות…","A name and/or a site username (with @) so it links to their profile. And a role — vocals, production, guitars…"
+versions.credit_name,שם,Name
+versions.credit_username,שם משתמש באתר,Site username
+versions.credit_role,תפקיד,Role
+versions.credit_remove,הסרת השורה,Remove this row
+versions.credit_add,הוספת אדם,Add a person
+versions.err_save,השמירה נכשלה. נסו שוב.,Saving failed. Please try again.
+versions.err_unknown_user,אין באתר משתמש בשם @{username}.,There is no user @{username} on the site.
+versions.err_title_required,צריך שם לגרסה.,The version needs a name.
+versions.err_title_too_long,שם הגרסה ארוך מדי (עד 80 תווים).,The version name is too long (80 characters max).
+versions.err_about_too_long,הטקסט על הגרסה ארוך מדי (עד 1000 תווים).,The text about the version is too long (1000 characters max).
+versions.err_date_invalid,התאריך לא תקין.,The date is not valid.
+versions.err_link_invalid,אחד הקישורים לא תקין — צריך כתובת שמתחילה ב־https://,One of the links is not valid — it should start with https://
+versions.err_upload_missing,"בחרו קובץ להעלאה, או אפשרות אחרת.","Choose a file to upload, or another option."
+versions.err_upload_too_big,הקובץ גדול מדי.,The file is too big.
+versions.err_upload_not_audio,אפשר להעלות רק קובץ שמע.,Only audio files can be uploaded.
+versions.err_credit_empty,בכל שורה בקרדיטים צריך שם או שם משתמש.,Every credit row needs a name or a username.
+versions.err_credit_too_long,שם או תפקיד ארוכים מדי.,A name or role is too long.
+versions.err_credit_username_invalid,שם משתמש לא תקין.,A username is not valid.
+versions.err_too_many_credits,אפשר עד 20 אנשים לגרסה.,Up to 20 people per version.
 `

@@ -8,7 +8,11 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { songSources, pickSource, playerPropsFor, teamFromChecklist, uniqueSongs, type SongSourceInput } from '@/lib/songPage'
+import {
+  songSources, pickSource, playerPropsFor, teamFromChecklist, uniqueSongs,
+  buildListenItems, resolveListenSelection, listenHref, teamFromCredits,
+  type SongSourceInput, type VersionRow,
+} from '@/lib/songPage'
 
 const none: SongSourceInput = { audioUrl: null, suno_url: null, suno_embed_url: null, youtube_url: null, spotify_url: null }
 const all: SongSourceInput = {
@@ -109,5 +113,74 @@ describe('uniqueSongs', () => {
 
   it('returns fewer when there are not enough', () => {
     expect(uniqueSongs([[s('me')], []], 'me', 4)).toEqual([])
+  })
+})
+
+// ─── v0.11.93 — versions (m021) ────────────────────────────
+
+
+describe('versions: buildListenItems', () => {
+  const version = (id: string, extra: Partial<VersionRow> = {}): VersionRow => ({
+    id, title: `t-${id}`, kind: 'demo', recorded_on: null, about: null, file_id: null,
+    youtube_url: null, spotify_url: null, suno_url: null, suno_embed_url: null, ...extra,
+  })
+  const team = [{ key: 'n:x', name: 'x', username: null, avatarUrl: null, roles: [] }]
+
+  it('without versions: just the original, even when it has nothing to play', () => {
+    const items = buildListenItems({ input: none, about: 'על', team }, [], [])
+    expect(items.map((i) => i.id)).toEqual(['original'])
+    expect(items[0]).toMatchObject({ kind: 'original', title: null, about: 'על', team })
+  })
+
+  it('the original comes first when it can be heard, then versions in order', () => {
+    const items = buildListenItems({ input: { ...none, youtube_url: 'y' }, about: null, team }, [version('a'), version('b')], [])
+    expect(items.map((i) => i.id)).toEqual(['original', 'a', 'b'])
+  })
+
+  it('a silent original is dropped once there are versions', () => {
+    const items = buildListenItems({ input: none, about: null, team }, [version('a', { file_id: 'f1' })], [])
+    expect(items.map((i) => i.id)).toEqual(['a'])
+    expect(items[0].sources.map((s) => s.kind)).toEqual(['file'])
+    expect(items[0].fileId).toBe('f1')
+  })
+
+  it('each version gets its own credits as its team', () => {
+    const items = buildListenItems({ input: none, about: null, team }, [version('a'), version('b')], [
+      { version_id: 'a', name: 'דנה', role: 'שירה', profile: null },
+      { version_id: 'b', name: null, role: 'מיקס', profile: { id: 'u1', username: 'ron', display_name: null, avatar_url: null } },
+    ])
+    expect(items[0].team.map((m) => m.name)).toEqual(['דנה'])
+    expect(items[1].team).toEqual([{ key: 'p:u1', name: 'ron', username: 'ron', avatarUrl: null, roles: ['מיקס'] }])
+  })
+
+  it('teamFromCredits skips empty credits', () => {
+    expect(teamFromCredits([{ version_id: 'a', name: ' ', role: 'x', profile: null }])).toEqual([])
+  })
+})
+
+describe('versions: resolveListenSelection', () => {
+  const items = buildListenItems(
+    { input: { ...none, youtube_url: 'y', audioUrl: 'file:p' }, about: null, team: [] },
+    [{ id: 'a', title: 'A', kind: 'acoustic', recorded_on: null, about: null, file_id: null, youtube_url: null, spotify_url: 'sp', suno_url: null, suno_embed_url: null }],
+    [],
+  )
+
+  it('picks the item by id and its source by ?s=', () => {
+    expect(resolveListenSelection(items, 'original', 'youtube')).toMatchObject({ item: { id: 'original' }, source: 'youtube' })
+    expect(resolveListenSelection(items, 'a', null)).toMatchObject({ item: { id: 'a' }, source: 'spotify' })
+  })
+
+  it('keeps v0.11.92 links working: ?v=<source> means the original + that source', () => {
+    expect(resolveListenSelection(items, 'youtube', null)).toMatchObject({ item: { id: 'original' }, source: 'youtube' })
+  })
+
+  it('falls back to the first item and its first source', () => {
+    expect(resolveListenSelection(items, 'gone', 'x')).toMatchObject({ item: { id: 'original' }, source: 'file' })
+    expect(resolveListenSelection([], 'a', null)).toEqual({ item: null, source: null })
+  })
+
+  it('listenHref adds ?s= only when given', () => {
+    expect(listenHref('s1', 'a')).toBe('/songs/s1?v=a')
+    expect(listenHref('s1', 'original', 'youtube')).toBe('/songs/s1?v=original&s=youtube')
   })
 })
