@@ -300,10 +300,12 @@ export function useProductionChecklist({
       .eq('id', b.id)
 
     setActingRowId(null)
+    // v0.11.91 — refetch first: fetchItems() starts with setError(''),
+    // which used to wipe this message before anyone could see it.
+    await fetchItems()
     if (r1.error || r2.error) {
       setError(t('checklist.err_reorder_short'))
     }
-    await fetchItems()
   }
 
   return {

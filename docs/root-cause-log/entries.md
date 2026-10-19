@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.91-A — Song play counter never moved: `songs.play_count` had no writer, and listeners can't UPDATE other users' songs.
+
+  Found in the U-5 UI pass (listed in the v0.11.88 UI plan): every song's `play_count` is 0. The schema comment said "auto-updated by triggers", but no trigger, function or client code ever wrote the column — and the page never showed it, so nobody noticed.
+
+  **Cause.** Two gaps. (1) Nothing counted plays. (2) Even if the client had tried, `songs_update_own` lets only the owner UPDATE a song, so a listener's write would be filtered silently (the same RLS shape as §0.11.89-A).
+
+  **Fix (v0.11.91).** `db/m020_song_play_count.sql` adds `record_song_play(p_song_id)` — SECURITY DEFINER, pinned search_path (Convention #25), public songs only, never the owner's own plays, +1 only. A transaction-local flag lets that one write through two guards: `lock_song_immutable_fields()` now also restores `play_count` on any other UPDATE, and the new `touch_song_updated_at()` skips the `updated_at` bump for a play. Client: `src/lib/playCount.ts` (once per song per browser session, never throws) wired into `SongPlayer`'s native `<audio>` and Listening Mode's `isPlaying`. The song page shows "N plays on the site" when > 0. Inert until the operator runs m020 (OT-7). Pinned by `play-count.test.tsx`.
+
+  **Lesson.** A stats column needs a named writer. When adding one, ask "who is allowed to UPDATE this row?" — if it isn't the person whose action moves the number, the write must go through a SECURITY DEFINER function.
+
+
 ## §0.11.90-B — Creator reviews looked broken: the reviews list ignored fresh server data after publishing and stayed at "(0)".
 
   Operator report (phone screenshot, after v0.11.89): "בפרופיל של יוצרים ביקורות יוצרים לא עובד" — the reviews card read "ביקורות יוצרים (0) — עוד אין ביקורות" after publishing.

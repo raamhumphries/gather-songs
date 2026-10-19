@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Edit, Music2, Calendar, Tag } from 'lucide-react'
+import { Edit, Music2, Calendar, Tag, Headphones } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { SongPlayer } from '@/c/sng/SongPlayer'
 import { SongLyrics } from '@/c/sng/SongLyrics'
@@ -440,6 +440,17 @@ export default async function SongDetailPage({ params }: PageProps) {
               </span>
               <span className="text-white/55">·</span>
               <span className="text-white/60">{formatRelativeDate(song.created_at, locale)}</span>
+              {/* v0.11.91 — plays on the site's own players (m020). Hidden
+                  while 0, which is every song until OT-7 runs. */}
+              {song.play_count > 0 && (
+                <>
+                  <span className="text-white/55">·</span>
+                  <span className="inline-flex items-center gap-1 text-white/60" data-testid="song-play-count">
+                    <Headphones className="w-3.5 h-3.5 text-cyan-400/70" aria-hidden="true" />
+                    {t(song.play_count === 1 ? 'songs.plays_one' : 'songs.plays_many').replace('{n}', song.play_count.toLocaleString(locale === 'he' ? 'he-IL' : 'en-US'))}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -548,6 +559,7 @@ export default async function SongDetailPage({ params }: PageProps) {
               sunoUrl={song.suno_url}
               sunoEmbedUrl={song.suno_embed_url}
               title={song.title}
+              songId={song.id}
             />
           )}
 

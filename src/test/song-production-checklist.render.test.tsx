@@ -43,6 +43,7 @@ const mocks = vi.hoisted(() => ({
   writeError: {} as Record<string, unknown>,
   calls: [] as RecordedCall[],
   client: null as unknown,
+  locale: 'he' as 'he' | 'en',
 }))
 
 vi.mock('@/lib/sb/client', () => {
@@ -84,7 +85,7 @@ vi.mock('@/i18n/I18nProvider', () => {
     'checklist.profile_link_title': 'profile of {name}',
   }
   return {
-    useTranslation: () => ({ t: (key: string) => templates[key] ?? key, locale: 'he' }),
+    useTranslation: () => ({ t: (key: string) => templates[key] ?? key, locale: mocks.locale }),
   }
 })
 
@@ -133,6 +134,7 @@ async function loaded() {
 
 describe('<SongProductionChecklist> behaviour lock (C-5)', () => {
   beforeEach(() => {
+    mocks.locale = 'he'
     mocks.rows = []
     mocks.selectError = null
     mocks.writeError = {}
@@ -196,9 +198,23 @@ describe('<SongProductionChecklist> behaviour lock (C-5)', () => {
     expect(screen.getByText('מעצב/ת גרפי/ת')).toBeTruthy()
     expect(screen.getByText('דנה')).toBeTruthy()
     expect(screen.getByText(`due ${formatAbsoluteDateIL('2026-11-05', 'he')}`)).toBeTruthy()
-    // Current behaviour: "internal notes" are rendered to every reader.
-    expect(screen.getByText('הערה פנימית')).toBeTruthy()
+    // v0.11.91 — "internal notes" are the owner's; visitors don't see them.
+    expect(screen.queryByText('הערה פנימית')).toBeNull()
     expect(screen.queryByText('checklist.intro')).toBeNull()
+  })
+
+  it('owner still sees their internal notes (v0.11.91)', async () => {
+    mocks.rows = [row({ id: 'x', title: 'עיצוב קאבר', notes: 'הערה פנימית' })]
+    renderOwner()
+    await waitFor(() => expect(screen.getByText('הערה פנימית')).toBeTruthy())
+  })
+
+  it('roles are shown in the reader\'s language (v0.11.91)', async () => {
+    mocks.locale = 'en'
+    mocks.rows = [row({ id: 'x', title: 'Cover', role: 'מעצב/ת גרפי/ת' })]
+    render(<SongProductionChecklist songId="s1" ownerId="owner" />)
+    await waitFor(() => expect(screen.getByText('Cover')).toBeTruthy())
+    expect(screen.queryByText('מעצב/ת גרפי/ת')).toBeNull()
   })
 
   it('progress line counts done vs total and the open remainder; done titles are struck through', async () => {
@@ -426,17 +442,15 @@ describe('<SongProductionChecklist> behaviour lock (C-5)', () => {
     ])
   })
 
-  it('owner reorder failure still refetches (and the refetch clears the reorder alert)', async () => {
+  it('owner reorder failure refetches and then shows the reorder alert (v0.11.91)', async () => {
     mocks.rows = ROWS
     mocks.writeError = { update: { message: 'x' } }
     renderOwner()
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'checklist.move_up' })).toHaveLength(3))
     await userEvent.click(screen.getAllByRole('button', { name: 'checklist.move_up' })[2])
     await waitFor(() => expect(selects()).toHaveLength(2))
-    // Current behaviour: fetchItems() starts with setError(''), so the
-    // err_reorder_short message set just before it never stays visible.
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(screen.queryByText('checklist.err_reorder_short')).toBeNull()
+    // Before v0.11.91 the refetch's setError('') wiped this message.
+    await waitFor(() => expect(screen.getByText('checklist.err_reorder_short')).toBeTruthy())
     expect(writes().map((w) => [w.payload, w.eqs])).toEqual([
       [{ position: 1 }, [['id', 'c']]],
       [{ position: 2 }, [['id', 'b']]],

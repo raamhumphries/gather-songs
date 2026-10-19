@@ -15,6 +15,7 @@ import {
 import {
   CHECKLIST_STATUS_COLORS,
   localizeChecklistStatus,
+  localizeRole,
 } from '@/lib/constants'
 import { formatAbsoluteDateIL } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
@@ -127,7 +128,7 @@ export function ChecklistRow({
           {item.role && (
             <span className="inline-flex items-center gap-1">
               <FileText className="w-3 h-3" aria-hidden="true" />
-              {item.role}
+              {localizeRole(item.role, locale)}
             </span>
           )}
           {(item.assignee || item.assignee_name) && (
@@ -144,7 +145,11 @@ export function ChecklistRow({
           )}
         </div>
 
-        {item.notes && (
+        {/* v0.11.91 — the form calls these "internal notes" (reminders,
+            contacts), so only the owner sees them on the page. They are
+            still readable through the API on public songs — moving them
+            to an owner-only column needs a migration (status board F-5). */}
+        {isOwner && item.notes && (
           <p className="text-white/60 text-xs mt-2 leading-relaxed whitespace-pre-wrap border-r-2 border-white/10 pr-2">
             {item.notes}
           </p>

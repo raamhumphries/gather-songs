@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T06:10:11.425Z
-// Source size:     134854 bytes
-// Source SHA-256:  60d2f955ee46be602b01fc685192f9bcca143913ef296b08bfa03c66d3745c40
+// Generated at:    2026-10-19T06:26:23.020Z
+// Source size:     135114 bytes
+// Source SHA-256:  6c615deaa86d054123a1b5aede6cc8ef18073094ba50bcf5f8c803c5157e62a4
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1093,7 +1093,7 @@ checklist.field_due,תאריך יעד,Due date
 checklist.field_description,תיאור המשימה,Task description
 checklist.field_description_ph,פרטים על מה צריך להיעשות...,Details about what needs to be done…
 checklist.field_internal_notes,הערות פנימיות,Internal notes
-checklist.field_internal_notes_ph,"תזכורות לעצמך, פרטי קשר, קישורים...","Reminders for yourself, contacts, links…"
+checklist.field_internal_notes_ph,"תזכורות וקישורים לעצמך. מוסתר ממבקרים בעמוד, אבל לא לשמור כאן מידע רגיש.","Reminders and links for yourself. Hidden from visitors on the page, but don't keep sensitive details here."
 listening.err_load,שגיאה בטעינת השירים,Failed to load songs
 listening.source_signin_suffix, — דורש התחברות., — sign-in required.
 listening.signin_marker,(התחברות),(sign in)
@@ -1350,4 +1350,6 @@ rating.remove,ביטול הדירוג,Remove rating
 rating.click_again_to_remove,לחיצה נוספת מבטלת את הדירוג,Click again to remove your rating
 rating.hint,"לחצו על כוכב כדי לדרג. אפשר לשנות בכל רגע, ולחיצה על אותו כוכב מבטלת.","Tap a star to rate. You can change it any time; tapping the same star removes it."
 rating.error_remove,ביטול הדירוג נכשל. נסו שוב.,Removing the rating failed. Please try again.
+songs.plays_one,השמעה אחת באתר,1 play on the site
+songs.plays_many,{n} השמעות באתר,{n} plays on the site
 `

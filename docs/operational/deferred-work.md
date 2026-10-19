@@ -176,7 +176,12 @@ already uses for its expertise filter.
 > **U-3a ✅** (real save errors + Convention #25 test) · **U-3 / U-4**
 > code shipped (`m019`, banner upload/display) — waiting only on the
 > operator running `m019` (**OT-6**). **v0.11.90**: **U-6 ✅** (page
-> guides on 17 routes). Still open: **U-5**.
+> guides on 17 routes). **v0.11.91**: U-5 part 1 — play counter code +
+> `m020` (waits on **OT-7**), three checklist fixes, 13 static routes
+> checked at 390 px (clean). **U-5** stays open (data-driven pages next).
+> New 🔗 **F-5**: checklist "internal notes" are hidden from visitors in
+> the UI since v0.11.91 but still readable via the API on public songs —
+> needs a migration moving them to an owner-only table/column.
 > See [`../changelog/v0-11-89.md`](../changelog/v0-11-89.md).
 
 Operator report (with a phone screenshot of the creator map) and
@@ -237,7 +242,7 @@ file):
 | Lines | File | Note |
 |---|---|---|
 | 1027 | `src/lib/constants.ts` | data tables — may be fine to split by domain, low risk |
-| 958 | `src/c/sng/SongProductionChecklist.tsx` | **C-5** |
+| ~~958~~ 295 | `src/c/sng/SongProductionChecklist.tsx` | **C-5 ✅ v0.11.91** — hook + 4 files in `src/c/sng/checklist/` |
 | 847 | `src/c/sng/ListeningMode.tsx` | already split once in v0.11.79 (shell) — check before re-splitting |
 | 753 | `src/c/map/CreatorMap.tsx` | same — v0.11.79 orchestration shell |
 | 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
@@ -254,7 +259,7 @@ file):
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. Status-board items **C-5**, **C-6** (next two).
+**Who acts**: 🤖. Status-board item **C-6** next (C-5 done in v0.11.91).
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.
