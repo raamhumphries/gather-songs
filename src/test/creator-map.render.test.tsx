@@ -44,6 +44,7 @@ const mocks = vi.hoisted(() => ({
     handleStartPickingCenter: vi.fn(),
   },
   map: { fitBounds: vi.fn(), setView: vi.fn() },
+  mapRef: { current: null as HTMLDivElement | null },
   rpc: vi.fn(async () => ({ error: null })),
 }))
 
@@ -56,7 +57,7 @@ vi.mock('@/c/map/useLeafletMap', () => ({
   useLeafletMap: (p: Props) => {
     mocks.leaflet = p
     return {
-      mapRef: { current: null }, mapInstanceRef: { current: mocks.map }, clusterGroupRef: { current: null },
+      mapRef: mocks.mapRef, mapInstanceRef: { current: mocks.map }, clusterGroupRef: { current: null },
       markersByIdRef: { current: new Map() }, selfMarkerRef: { current: null }, distanceCircleRef: { current: null },
       distanceCenterMarkerRef: { current: null }, mapReady: true,
     }
@@ -322,5 +323,18 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
     for (const k of ['map.help_section_join', 'map.help_section_modify', 'map.help_section_find', 'map.help_section_distance']) {
       expect(screen.getByText(k)).toBeTruthy()
     }
+  })
+
+  it('v0.11.98 (§0.11.98-A) — entering pick mode never wipes the classes Leaflet put on the map', () => {
+    const { rerender } = renderMap({ currentUserId: null, isAuthenticated: false })
+    const el = mocks.mapRef.current!
+    expect(el).toBeTruthy()
+    // What Leaflet + the basemap code add after init.
+    el.classList.add('leaflet-container', 'leaflet-touch', 'basemap-invert')
+    mocks.distance = { ...mocks.distance, isPickingDistanceCenter: true }
+    rerender(<CreatorMap creators={CREATORS as never} currentUserId={null} isAuthenticated={false} />)
+    expect([...el.classList]).toEqual(expect.arrayContaining(['leaflet-container', 'leaflet-touch', 'basemap-invert']))
+    // The crosshair cursor class sits on the wrapper instead.
+    expect(el.parentElement!.className).toContain('cursor-crosshair')
   })
 })

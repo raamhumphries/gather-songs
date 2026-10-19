@@ -332,16 +332,22 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Map column */}
         <div className="lg:col-span-2 relative">
-          <div
-            ref={mapRef}
-            // Cursor state (0.11.40): crosshair while ANY clickable mode
-            // is active — that's either "drop my pin" (auth user) OR the
-            // distance "pick reference point" mode (any user).
-            className={`w-full rounded-2xl overflow-hidden ${
-              isPickingDistanceCenter || canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : ''
-            }`}
-            style={{ height: '70vh', minHeight: 460 }}
-          />
+          {/* Cursor state (0.11.40): crosshair while ANY clickable mode
+              is active — "drop my pin" (auth user) OR the distance "pick
+              reference point" mode (any user).
+              v0.11.98 (§0.11.98-A) — the changing class lives on this
+              wrapper, NOT on the Leaflet container: React rewrites a
+              node's whole `className` when it changes, which wiped the
+              classes Leaflet and the basemap code add to the container
+              (`leaflet-container`, `basemap-invert`, …) — the base map
+              vanished as soon as a guest started picking a point. */}
+          <div className={isPickingDistanceCenter || canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : undefined}>
+            <div
+              ref={mapRef}
+              className="w-full rounded-2xl overflow-hidden"
+              style={{ height: '70vh', minHeight: 460 }}
+            />
+          </div>
 
           <MapModeHints
             hoverPoint={hoverPoint}

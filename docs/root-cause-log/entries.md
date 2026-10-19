@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.98-A — The base map vanished when filtering by location (pick a point).
+
+  Operator: _"המפה לא עובדת טוב, כשמסננים לפי מיקום מפת הבסיס נעלמת"_.
+
+  **Cause.** In `CreatorMap.tsx` the Leaflet container `<div ref={mapRef}>` had a React-controlled `className` that changed with `isPickingDistanceCenter || canPlace` (the crosshair cursor). For a visitor who isn't signed in, entering pick mode changed it; React rewrote the node's whole `className`, removing the classes Leaflet (`leaflet-container`, `leaflet-touch`, …) and the basemap code (`basemap-invert`, v0.11.89) add imperatively — the tile layer stopped rendering. Present since the cursor class was added (0.11.40), made visible by the v0.11.89 basemap classes; not caused by the C-8 split (reproduced on the pre-split code).
+
+  **Fix (v0.11.98).** The changing class moved to a wrapper `<div>`; the Leaflet container's `className` is constant. Test in `creator-map.render.test.tsx`.
+
+  **Lesson.** Never let React own a changing `className` (or `style`) on a node a third-party library also mutates — put React's part on a wrapper.
+
+
 ## §0.11.95-C — Songs saved with links that never play (YouTube Shorts / blocked embeds, Spotify short or /intl-he/ links, Suno share links).
 
   Operator: _"אם מעלים שיר מיוטיוב כסרטון או שיר מ־suno בצורות מסויימות הם לא יתנגנו"_.

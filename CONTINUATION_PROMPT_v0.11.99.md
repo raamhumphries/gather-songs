@@ -65,7 +65,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **702 pass / 16 skipped / 0 fail** at v0.11.98 (the 16 need a test Supabase
+  **703 pass / 16 skipped / 0 fail** at v0.11.98 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -147,11 +147,12 @@ Supabase SQL Editor → Run).
 
 ## §4 — Next (🤖) — in this order unless the operator says otherwise
 
-1. **S-4 compare two versions — WAIT for the operator's pick** on the
-   canvas https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaToc (א׳ two players
-   stacked, the other pauses · ב׳ one player, A/B switch continuing from the
-   same second — native audio only · ג׳ both waveforms on one timeline +
-   "who did what"). Read the canvas for comments first. Only visible with
+1. **S-4 compare two versions — the operator picked ב׳** (v0.11.98 chat) on
+   https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaToc: ONE player with an A/B
+   switch that continues from the same second; two version selects; shows
+   the playing version's name / kind / date; native audio only — the
+   compare entry point must not appear unless both versions are uploaded
+   audio files. Only visible with
    versions (after OT-8); the compare button must hide when it can't work.
    Reuse `PlayerWaveform` / `src/lib/waveform.ts` (S-8).
 2. **C-9** next file over 500 lines — behaviour-lock-first: `seo.ts` 741
@@ -223,7 +224,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 702 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 703 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·

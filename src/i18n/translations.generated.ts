@@ -3,7 +3,7 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T15:38:05.710Z
+// Generated at:    2026-10-19T17:24:49.200Z
 // Source size:     153741 bytes
 // Source SHA-256:  499a9bb46bb98c0d9767c2befaaea452b986eb9bce7bc7b35e28dd68014c0552
 //

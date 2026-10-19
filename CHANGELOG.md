@@ -30,11 +30,13 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.98 — CreatorMap split (C-8)](./docs/changelog/v0-11-98.md)** —
-The /map page body went from 753 to 442 lines: pure filter helpers, a
+**[0.11.98 — Map fix + CreatorMap split (C-8)](./docs/changelog/v0-11-98.md)** —
+Fixes an old bug the operator reported: the base map vanished as soon as a
+visitor started picking a point for the distance filter (React rewrote the
+Leaflet container's classes). And the /map page body went from 753 to 442 lines: pure filter helpers, a
 team-menu hook and three display parts in `src/c/map/`, moved verbatim behind
 a 17-test behaviour lock written first. Nothing changes for users.
-Tests: 702 pass / 16 skipped / 0 fail.
+Tests: 703 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 
