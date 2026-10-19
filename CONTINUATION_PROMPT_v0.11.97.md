@@ -1,13 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.96
+# CONTINUATION PROMPT — gather-songs v0.11.97
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.96.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.97.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.95 (upload by member type + only links
-> that play + upload form fixes U-5b + phone mini player S-5). Everything below is current as of
-> v0.11.95 (2026-10-19).
+> **Continuation from**: v0.11.96 (real waveform S-8 + three S-4 compare
+> designs awaiting the operator's pick). Before it, v0.11.95: upload by
+> member type, only links that play, upload fixes U-5b, mini player S-5.
+> Everything below is current as of v0.11.96 (2026-10-19).
 
 ---
 
@@ -62,7 +63,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **657 pass / 16 skipped / 0 fail** at v0.11.95 (the 16 need a test Supabase
+  **664 pass / 16 skipped / 0 fail** at v0.11.96 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -84,6 +85,9 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- Player: `src/c/sng/SongPlayer.tsx` (native audio + iframes; v0.11.96
+  waveform `PlayerWaveform` + `src/lib/waveform.ts`, decoded after the
+  first play; `dock` prop → phone mini player).
 - Song page: `src/app/songs/[id]/page.tsx` composes `src/c/sng/page/*`
   (SongHero, SongSaveShare, SongVersionsPanel, SongTabs, SongSidePanel,
   KeepListening, MiniPlayerDock — the phone mini player, S-5, rendered by
@@ -141,17 +145,20 @@ Supabase SQL Editor → Run).
 
 ## §4 — Next (🤖) — in this order unless the operator says otherwise
 
-1. **0.11.96 — S-4** compare two versions side by side + **S-8** real
-   waveform in the player (song page; `docs/design/song-page.md` §3).
-   S-4 is only visible with versions (after OT-8) — build it to degrade to
-   nothing without m021, like S-2/S-3. S-8: decode the native audio
-   client-side (Web Audio `decodeAudioData`) only after the user presses
-   play / on demand — don't download whole files on page load.
+1. **S-4 compare two versions — WAIT for the operator's pick** on the
+   canvas https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaToc (א׳ two players
+   stacked, the other pauses · ב׳ one player, A/B switch continuing from the
+   same second — native audio only · ג׳ both waveforms on one timeline +
+   "who did what"). Read the canvas for comments first. Only visible with
+   versions (after OT-8); the compare button must hide when it can't work.
+   Reuse `PlayerWaveform` / `src/lib/waveform.ts` (S-8).
 2. **C-7** next file over 500 lines (`ListeningMode.tsx` 847 or
    `CreatorMap.tsx` 753) — behaviour-lock-first.
 3. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
    best with operator screenshots (optional).
-4. Parked (only if they ask): contract builder K-0…K-4
+4. Follow-ups listed in deferred-work: versions of a writer's lyrics
+   (writer's consent, edit the reference, credit on cards) — after OT-10.
+5. Parked (only if they ask): contract builder K-0…K-4
    (`docs/design/contract-builder.md` — toggles + multiple choice only, no
    free-choice questions; notes on choices; owner-only edits; not
    lawyer-reviewed yet). 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
@@ -203,13 +210,14 @@ The operator's private design canvas (song page options A/B/C + "combined"
 — the one that was built): https://claude.ai/artifact/3oRB37d7pUfs47Gdq9MxXh
 (read it with the Artifact tool, `action: "read"`; new designs go on a new
 canvas from the Design type unless they want this one extended).
+S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaToc
 
 ---
 
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 657 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 664 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -225,12 +233,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.95.md` → create `INSTALL_GUIDE_v0.11.96.md`
+- delete `INSTALL_GUIDE_v0.11.96.md` → create `INSTALL_GUIDE_v0.11.97.md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.97.md` (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.98.md` (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.96.md.
+End of CONTINUATION_PROMPT_v0.11.97.md.
 ````

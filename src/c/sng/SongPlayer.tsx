@@ -14,6 +14,8 @@ import { useTranslation } from '@/i18n/I18nProvider'
 import { createClient } from '@/lib/sb/client'
 import { recordSongPlay, sessionStorageOrNull } from '@/lib/playCount'
 import { MiniPlayerDock } from '@/c/sng/page/MiniPlayerDock'
+import { PlayerWaveform } from '@/c/sng/PlayerWaveform'
+import { useWaveformPeaks } from '@/lib/waveform'
 
 interface SongPlayerProps {
   audioUrl?: string | null
@@ -99,6 +101,9 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
   // The native player slot is shown when there is some non-iframe audio to play
   // AND YouTube isn't already taking the whole slot.
   const showNativePlayer = !!effectiveAudioUrl && !youtubeEmbed
+
+  // v0.11.96 (S-8) — the waveform is decoded only after the first play.
+  const peaks = useWaveformPeaks(showNativePlayer ? effectiveAudioUrl : null, started)
 
   // The native <audio>'s src can change between (a) uploaded MP3 and (b) Suno
   // CDN MP3 fallback. When the source changes we re-bind listeners and reset
@@ -242,12 +247,12 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
         >
           <audio ref={audioRef} src={effectiveAudioUrl ?? undefined} preload="metadata" />
 
-          {/* Progress slider — thumb is 24px hit-area (transparent ring
-              around a 12px visible dot) so it meets WCAG 2.5.8 without
-              the dot itself becoming oversized. aria-valuetext is in
-              mm:ss so SR users hear "0:23 of 3:45" instead of raw
-              seconds. The aria-label provides the slider's role. */}
-          <div className="space-y-1">
+          {/* Progress — v0.11.96 (S-8): a waveform (`PlayerWaveform`) with
+              the range input stretched invisibly over it, so keyboard,
+              screen readers (aria-valuetext "0:23 of 3:45") and
+              click-to-seek work as before. Left-to-right like the times. */}
+          <div className="space-y-1" dir="ltr">
+            <PlayerWaveform peaks={peaks} progress={duration > 0 ? currentTime / duration : 0}>
             <input
               type="range"
               min={0}
@@ -256,14 +261,9 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
               onChange={seek}
               aria-label={t('player.position_aria')}
               aria-valuetext={t('player.time_aria').replace('{current}', formatDuration(currentTime)).replace('{total}', formatDuration(duration))}
-              className="w-full h-1 appearance-none bg-white/15 rounded-full cursor-pointer
-                [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6
-                [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-cyan-400
-                [&::-webkit-slider-thumb]:shadow-[0_0_0_8px_rgba(6,6,10,0.001),0_0_12px_rgba(0,229,255,0.55)]
-                [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-cyan-300
-                [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:bg-cyan-400
-                [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-cyan-300 [&::-moz-range-thumb]:rounded-full"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer m-0"
             />
+            </PlayerWaveform>
             <div className="flex justify-between text-xs text-white/65" dir="ltr">
               <span>{formatDuration(currentTime)}</span>
               <span>{formatDuration(duration)}</span>

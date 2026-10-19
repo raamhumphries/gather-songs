@@ -78,8 +78,9 @@ export function MiniPlayerDock({ targetRef, title, started, playing, currentTime
       className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0B0B12]/95 backdrop-blur shadow-lg shadow-black/40 flex items-center gap-2 p-2 ps-3">
-        {/* Progress — a thin line along the top edge. */}
-        <div className="absolute top-0 inset-x-0 h-0.5 bg-white/10" aria-hidden="true">
+        {/* Progress — a thin line along the top edge, left-to-right like
+            the full player's timeline (v0.11.96). */}
+        <div className="absolute top-0 inset-x-0 h-0.5 bg-white/10" aria-hidden="true" dir="ltr">
           <div className="h-full bg-cyan-400 ms-0" style={{ width: `${pct}%` }} data-testid="dock-progress" />
         </div>
 
