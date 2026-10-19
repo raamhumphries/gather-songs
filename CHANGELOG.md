@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.95 (2026-10-19)
+> **Current version**: 0.11.96 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.95). Full detail preserved
+  per active release (0.11.60 → 0.11.96). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,15 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.96 — Real waveform in the song player](./docs/changelog/v0-11-96.md)** —
+The native player's progress bar becomes a real waveform (S-8), decoded in the
+browser only after the first play, with the seek slider still the accessible
+control; the timeline now runs left to right like its times. Three designs for
+comparing two versions (S-4) wait on the operator's pick.
+Tests: 664 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.95 — Upload for every member type + only links that play + phone mini player](./docs/changelog/v0-11-95.md)** —
 Uploading starts with "what are you uploading?": lyrics only (writers, no
@@ -44,17 +53,6 @@ dots are accessible. The song page gets a mini player docked to the bottom on
 phones once you scroll away while listening (S-5), plus two player fixes
 (duration stuck at "--:--", fractional seconds).
 Tests: 657 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.94 — Hebrew copy review + song journey + upload form split](./docs/changelog/v0-11-94.md)** —
-A full review of the Hebrew UI fixed 63 strings (non-words like "מגיבורים",
-literal translations, agreement), 28 malformed slash-imperatives and six role
-names that weren't Hebrew — with aliases so profiles that stored the old
-spellings keep working (optional m022 cleans the data, OT-9) and a guard test.
-Also: "the song's journey" timeline view of versions (S-3), the
-UploadSongForm split behind 20 behaviour-lock tests (C-6), and a full
-handoff prompt for a new chat. Tests: 571 pass / 16 skipped / 0 fail.
 
 ---
 
