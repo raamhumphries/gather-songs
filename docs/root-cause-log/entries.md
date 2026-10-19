@@ -9,6 +9,28 @@
 ---
 
 
+## §0.11.90-B — Creator reviews looked broken: the reviews list ignored fresh server data after publishing and stayed at "(0)".
+
+  Operator report (phone screenshot, after v0.11.89): "בפרופיל של יוצרים ביקורות יוצרים לא עובד" — the reviews card read "ביקורות יוצרים (0) — עוד אין ביקורות" after publishing.
+
+  **Cause.** `CreatorReviewsList` is a client component hydrated from the server (`initialReviews`). It stored the prop with `useState(initialReviews)` and never looked at it again. Publishing calls `router.refresh()`, which re-renders the server page and passes a NEW `initialReviews` containing the review — and the list ignored it. Only a realtime INSERT (when Supabase Realtime delivers for that table) or a full reload made it appear.
+
+  **Fix.** `useEffect(() => setReviews(initialReviews), [initialReviews])` (Convention #3: prop → state sync goes through an effect). Pinned by `operator-fixes-0-11-90.render.test.tsx`, which fails with the effect removed. The average / count next to the name still depend on m019 (§0.11.89-A, OT-6).
+
+  **Lesson.** `useState(prop)` is a snapshot. Any server-hydrated client list that the page refreshes with `router.refresh()` must resync from props — grep for `useState(initial` in client components when a "saved but not shown" report comes in.
+
+
+## §0.11.90-C — Map filter panel covered by the legend and "my location" buttons on phones.
+
+  Operator screenshot (390 px phone, after v0.11.89): with the filter panel open, the category legend and the self-location buttons float on top of the panel's controls.
+
+  **Cause.** `MapFilters` (top-left) and the bottom-right overlay stack in `CreatorMap` were both `z-[1000]`; with equal z-index, DOM order decides, and the stack comes later. On wide screens they rarely meet; on a phone the open panel spans the map and runs into the stack.
+
+  **Fix.** The filter wrapper uses `z-[1020]` while open (closed: unchanged `z-[1000]`). Verified with a headless 390 px screenshot and a render test.
+
+  **Lesson.** Overlays that can grow (panels, menus) need a z-index above their siblings *while open*; "same layer, DOM order wins" holds only until the layout gets narrow.
+
+
 ## §0.11.90-A — The GitHub Actions deploy failed on every push since at least v0.11.77; the site kept updating only through Cloudflare Workers Builds.
 
   Found while confirming the v0.11.89 deploy (the operator asked to merge "so I can see the updated version on the site"). The `Deploy to Cloudflare Workers` workflow run for each merge (PR #2–#5) ended in **failure**, and so did every run back to at least v0.11.77 (June 2026).

@@ -4,6 +4,7 @@ import './globals.css'
 import { Navbar } from '@/c/lay/Navbar'
 import { Footer } from '@/c/lay/Footer'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
+import { PageGuide } from '@/c/lay/PageGuide'
 import { createClient } from '@/lib/sb/server'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { getAllDictionaries, getDictionary } from '@/i18n/load'
@@ -264,6 +265,9 @@ export default async function RootLayout({
               <AuthModalTrigger />
             </Suspense>
           )}
+          {/* v0.11.90 (U-6) — first-visit "what's on this page" guide; the
+              Navbar "?" (PageGuideButton) reopens it on demand. */}
+          <PageGuide />
         </I18nProvider>
       </body>
     </html>

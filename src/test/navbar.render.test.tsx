@@ -89,6 +89,8 @@ describe('<Navbar> behaviour lock (C-3)', () => {
     render(<Navbar user={null} profile={null} />)
     expect(screen.getAllByTestId('search')).toHaveLength(2)
     expect(screen.getAllByTestId('lang')).toHaveLength(1)
+    // v0.11.90 — the page-guide "?" sits next to search, desktop + mobile.
+    expect(screen.getAllByRole('button', { name: 'guide.open_aria' })).toHaveLength(2)
   })
 
   it('signed-in: user-menu button labels unread updates and opens the dropdown', async () => {

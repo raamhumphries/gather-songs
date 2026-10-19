@@ -15,6 +15,7 @@ import { LanguageSelector } from '@/i18n/LanguageSelector'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import { NavSearch } from '@/c/search/NavSearch'
+import { PageGuideButton } from './PageGuideButton'
 import { UserMenu } from './UserMenu'
 import { MobileNavMenu } from './MobileNavMenu'
 import type { NavItem, AuthNavItem } from './navTypes'
@@ -243,6 +244,8 @@ export function Navbar({
                   unconditionally so it's always visible to every user. */}
               {/* v0.11.87 — site-wide search (songs + creators). */}
               <NavSearch />
+              {/* v0.11.90 (U-6) — "?" reopens the page guide. */}
+              <PageGuideButton />
               <LanguageSelector />
               {user && profile ? (
                 <>
@@ -287,6 +290,7 @@ export function Navbar({
                 (the desktop cluster above is hidden below md). */}
             <div className="md:hidden flex items-center gap-1">
               <NavSearch />
+              <PageGuideButton />
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}

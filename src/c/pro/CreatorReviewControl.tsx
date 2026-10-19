@@ -206,7 +206,11 @@ export function CreatorReviewControl({
                 key={star}
                 type="button"
                 disabled={isPending}
-                onClick={() => setRating(star)}
+                // v0.11.90 — clicking the selected star again clears the
+                // choice (fix a mis-tap before publishing; an already
+                // published review keeps its Update / Delete actions).
+                onClick={() => setRating(rating === star ? 0 : star)}
+                aria-pressed={rating === star}
                 onMouseEnter={() => setHovered(star)}
                 onMouseLeave={() => setHovered(0)}
                 className="transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-wait"

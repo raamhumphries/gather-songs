@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.89 (2026-10-18)
+> **Current version**: 0.11.90 (2026-10-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.89). Full detail preserved
+  per active release (0.11.60 → 0.11.90). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,19 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.90 — Page guides on every page + deploy pipeline cleanup](./docs/changelog/v0-11-90.md)** —
+A short "what's on this page and what can you do here" popup opens the
+first time a visitor reaches each of 17 pages (Hebrew + English; bottom
+sheet on phones), with a Navbar "?" to reopen it and a one-click
+opt-out. Also: the GitHub Actions deploy, failing on every push since
+June, is now manual-only — production deploys through Cloudflare
+Workers Builds. Fixes from the operator's screenshots: the map filter
+panel no longer hides under the legend, creator reviews appear right
+after publishing, and song ratings can be removed. No operator action
+required. Tests: 403 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.89 — Map fixed, ratings root cause + fix, rich profile page](./docs/changelog/v0-11-89.md)** —
 The creator map works again (keyless OpenStreetMap with automatic
@@ -39,18 +52,6 @@ by a new test (Convention #25); failed saves now show a real error
 code. Profiles get a banner, a contact button, an About card, links,
 a completeness meter and a rebuilt editor. Tests: 345 pass /
 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.88 — Navbar split + search phase 2](./docs/changelog/v0-11-88.md)** —
-`Navbar.tsx` split into `UserMenu` + `MobileNavMenu` (551 → 342
-lines), guarded by a 12-test behaviour lock written before the split
-and passing unchanged after it. Search now also matches song tags,
-creator expertise and city, with a `#tag` chip explaining tag hits —
-no migration (RLS verified first). Size audit logged 13 older files
-over 500 lines; the two largest components are the next 🤖 items
-(C-5, C-6). No operator action required. Tests: 291 pass / 16 skipped
-/ 0 fail.
 
 For every other release, see
 [`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).
