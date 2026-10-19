@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.92-A` | Song with an uploaded file AND a YouTube link never offered the file — SongPlayer hid native audio when YouTube was set; the song page now lists sources and plays the chosen one (`?v=`) |
 | `§0.11.91-A` | Song play counter never moved — `songs.play_count` had no writer and listeners can't UPDATE others' songs; m020 adds a SECURITY DEFINER `record_song_play` (OT-7) |
 | `§0.11.90-B` | Creator reviews list stayed at "(0)" after publishing — `useState(initialReviews)` ignored the refreshed server data; resynced via useEffect |
 | `§0.11.90-C` | Map filter panel covered by legend / location buttons on phones — equal z-index, later DOM wins; panel raised while open |

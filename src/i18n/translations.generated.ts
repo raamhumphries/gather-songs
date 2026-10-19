@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T06:26:23.020Z
-// Source size:     135114 bytes
-// Source SHA-256:  6c615deaa86d054123a1b5aede6cc8ef18073094ba50bcf5f8c803c5157e62a4
+// Generated at:    2026-10-19T07:22:56.968Z
+// Source size:     137788 bytes
+// Source SHA-256:  3e3f1bbd395f605aba114e9e3053f99ac1fdf72012081fa7f7816839ecd95122
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1280,9 +1280,9 @@ guide.songs.do2,להאזין ישירות מהעמוד,Listen right here on the 
 guide.songs.do3,לשמור שירים שאהבתם,Save songs you like
 guide.song.title,עמוד שיר,Song page
 guide.song.what,"השיר, המילים, ומה היוצר מחפש כדי להשלים אותו.","The song, its lyrics, and what the creator is looking for to finish it."
-guide.song.do1,להאזין לשיר,Listen to the song
-guide.song.do2,לדרג אותו,Rate it
-guide.song.do3,"להציע תרומה — מילים, לחן, נגינה או הפקה","Offer a contribution — lyrics, melody, playing or production"
+guide.song.do1,"להאזין לשיר — ולבחור בצד איך: הקלטה, YouTube, Suno או Spotify","Listen — and pick how on the side: recording, YouTube, Suno or Spotify"
+guide.song.do2,"לדרג, לשמור ולשתף — הכפתורים מתחת לשם השיר","Rate, save and share — the buttons under the title"
+guide.song.do3,"להציע תרומה בלשונית ""הצעות"", או לשלוח הודעה ליוצר/ת","Offer a contribution in the ""Suggestions"" tab, or message the creator"
 guide.songs_new.title,העלאת שיר,Upload a song
 guide.songs_new.what,"כאן משתפים שיר — רעיון, דמו או שיר גמור.","Share a song here — an idea, a demo or a finished track."
 guide.songs_new.do1,"להוסיף קישור (YouTube, Spotify, Suno) או קובץ","Add a link (YouTube, Spotify, Suno) or a file"
@@ -1352,4 +1352,38 @@ rating.hint,"לחצו על כוכב כדי לדרג. אפשר לשנות בכל 
 rating.error_remove,ביטול הדירוג נכשל. נסו שוב.,Removing the rating failed. Please try again.
 songs.plays_one,השמעה אחת באתר,1 play on the site
 songs.plays_many,{n} השמעות באתר,{n} plays on the site
+songpage.save,שמירה,Save
+songpage.saved,נשמר,Saved
+songpage.share,שיתוף,Share
+songpage.link_copied,הקישור הועתק,Link copied
+songpage.save_error,השמירה נכשלה. נסו שוב.,Saving failed. Please try again.
+songpage.versions_heading,איך להאזין,Ways to listen
+songpage.versions_count,{n} אפשרויות,{n} options
+songpage.source_file,ההקלטה שהועלתה,Uploaded recording
+songpage.source_file_meta,בנגן של האתר,In the site player
+songpage.source_suno,Suno,Suno
+songpage.source_suno_meta,הגרסה מ־Suno,The Suno version
+songpage.source_youtube,YouTube,YouTube
+songpage.source_youtube_meta,וידאו,Video
+songpage.source_spotify,Spotify,Spotify
+songpage.source_spotify_meta,בנגן של Spotify,In the Spotify player
+songpage.source_selected,בנגן עכשיו,In the player now
+songpage.add_source,הוספת קובץ או קישור,Add a file or link
+songpage.versions_soon,"בקרוב: כמה גרסאות לאותו שיר (דמו, אקוסטית, רמיקס) עם הצוות של כל גרסה.","Coming soon: several versions of the same song (demo, acoustic, remix), each with its own team."
+songpage.side_aria,"היוצר/ת, הצוות ועוד שירים","Creator, team and more songs"
+songpage.to_profile,לפרופיל,Profile
+songpage.team_heading,מי עובד/ת על השיר,Who works on the song
+songpage.team_empty_owner,"אנשים שתוסיפו לרשימת ההפקה (בלשונית ""הפקה"") יופיעו כאן עם התפקיד שלהם.","People you add to the production checklist (the ""Production"" tab) appear here with their role."
+songpage.collab_heading,רוצים לעבוד על השיר?,Want to work on this song?
+songpage.collab_terms,חוזה: {contract} · שלב: {readiness}.,Contract: {contract} · Stage: {readiness}.
+songpage.collab_what_contract,מה זה אומר?,What does it mean?
+songpage.collab_cta,שלחו הודעה ליוצר/ת,Message the creator
+songpage.more_heading,להמשיך להאזין,Keep listening
+songpage.more_by,עוד של {name},More by {name}
+songpage.more_similar,בסגנון דומה,Similar songs
+songpage.tab_lyrics,מילים,Lyrics
+songpage.tab_production,הפקה,Production
+songpage.tab_suggestions,הצעות,Suggestions
+songpage.tabs_aria,מידע על השיר,About the song
+songpage.listen_aria,נגן ומילים,Player and lyrics
 `

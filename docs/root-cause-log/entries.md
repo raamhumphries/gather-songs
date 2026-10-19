@@ -9,6 +9,15 @@
 ---
 
 
+## §0.11.92-A — A song with both an uploaded file and a YouTube link never offered the uploaded file.
+
+  Found while building the song page redesign (S-1): `SongPlayer` rendered every source it was given, stacked, but its native audio player was gated `showNativePlayer = !!effectiveAudioUrl && !youtubeEmbed`. A creator who uploaded a recording AND pasted a YouTube link got only the video; the recording — the one the site counts plays for and lets registered users download — had no player.
+
+  **Fix (v0.11.92).** The page now lists every source in a "ways to listen" column (`songSources()` in `src/lib/songPage.ts`) and passes the player only the chosen one (`?v=` → `pickSource()` → `playerPropsFor()`), uploaded file first by default. The gate in `SongPlayer` stays (it still guards callers that pass several sources) but the song page no longer hits it. Pinned by `song-page.test.ts`.
+
+  **Lesson.** When a component silently picks one input over another, the page above it should make the choice visible — a hidden precedence rule is a feature nobody can find.
+
+
 ## §0.11.91-A — Song play counter never moved: `songs.play_count` had no writer, and listeners can't UPDATE other users' songs.
 
   Found in the U-5 UI pass (listed in the v0.11.88 UI plan): every song's `play_count` is 0. The schema comment said "auto-updated by triggers", but no trigger, function or client code ever wrote the column — and the page never showed it, so nobody noticed.
