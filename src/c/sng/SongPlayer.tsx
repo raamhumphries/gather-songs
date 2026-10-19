@@ -13,6 +13,7 @@ import {
 import { useTranslation } from '@/i18n/I18nProvider'
 import { createClient } from '@/lib/sb/client'
 import { recordSongPlay, sessionStorageOrNull } from '@/lib/playCount'
+import { MiniPlayerDock } from '@/c/sng/page/MiniPlayerDock'
 
 interface SongPlayerProps {
   audioUrl?: string | null
@@ -23,6 +24,9 @@ interface SongPlayerProps {
   title: string
   /** v0.11.91 — when set, the first native-audio play is counted (m020). */
   songId?: string
+  /** v0.11.95 (S-5) — dock a mini player on phones once the native
+   *  player is scrolled away while playing. Song page only. */
+  dock?: boolean
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -59,7 +63,7 @@ interface SongPlayerProps {
 // /songs) needs a real `ended` event to move to the next song, which cross-origin
 // iframes cannot give us. ListeningMode therefore continues to use getSunoAudioUrl().
 // ──────────────────────────────────────────────────────────────
-export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title, songId }: SongPlayerProps) {
+export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title, songId, dock = false }: SongPlayerProps) {
   // v0.11.58 — all visible labels + aria-labels routed through the
   // dictionary. The aria-valuetext for the seek slider now uses
   // `{current}`/`{total}` interpolation so it reads as "1:23 of 3:45"
@@ -73,6 +77,9 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
   const [volume, setVolume] = useState(0.8)
   // React-19 / @types/react-19 — useRef must have an explicit initial value.
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const regionRef = useRef<HTMLDivElement | null>(null)
+  // S-5 — the dock appears only after the first play.
+  const [started, setStarted] = useState(false)
   const supabase = useMemo(() => createClient(), [])
 
   const youtubeEmbed = youtubeUrl ? getYouTubeEmbedUrl(youtubeUrl) : null
@@ -103,22 +110,37 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
     setCurrentTime(0)
     setDuration(0)
     setPlaying(false)
+    setStarted(false)
     const onTime = () => setCurrentTime(el.currentTime)
     const onLoaded = () => setDuration(el.duration)
     const onEnded = () => setPlaying(false)
     // v0.11.91 — count the play (once per song per session; inert until
     // m020 runs). Iframe players (YouTube / Spotify / Suno embed) can't be
     // observed from here, so only this native player counts.
-    const onPlay = () => { if (songId) void recordSongPlay(supabase, sessionStorageOrNull(), songId) }
+    // v0.11.95 — `playing` also follows play / pause from outside our
+    // buttons (phone lock-screen controls, another tab's media keys).
+    const onPlay = () => {
+      setPlaying(true)
+      setStarted(true)
+      if (songId) void recordSongPlay(supabase, sessionStorageOrNull(), songId)
+    }
+    const onPause = () => setPlaying(false)
     el.addEventListener('timeupdate', onTime)
     el.addEventListener('loadedmetadata', onLoaded)
+    el.addEventListener('durationchange', onLoaded)
+    // v0.11.95 — the <audio> is in the server HTML, so its metadata can
+    // load before hydration attaches `loadedmetadata`; read it now.
+    if (el.readyState >= 1) onLoaded()
     el.addEventListener('ended', onEnded)
     el.addEventListener('play', onPlay)
+    el.addEventListener('pause', onPause)
     return () => {
       el.removeEventListener('timeupdate', onTime)
       el.removeEventListener('loadedmetadata', onLoaded)
+      el.removeEventListener('durationchange', onLoaded)
       el.removeEventListener('ended', onEnded)
       el.removeEventListener('play', onPlay)
+      el.removeEventListener('pause', onPause)
     }
   }, [effectiveAudioUrl, songId, supabase])
 
@@ -126,7 +148,8 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
     const el = audioRef.current
     if (!el) return
     if (playing) el.pause()
-    else el.play()
+    // play() rejects when the browser blocks it — don't show "playing".
+    else void el.play()?.catch(() => setPlaying(false))
     setPlaying(!playing)
   }
 
@@ -211,7 +234,9 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
           when no suno_embed_url is set) Suno's CDN MP3. */}
       {showNativePlayer && (
         <div
-          className="glass rounded-2xl p-4 space-y-3"
+          ref={regionRef}
+          tabIndex={-1}
+          className="glass rounded-2xl p-4 space-y-3 focus:outline-none"
           role="region"
           aria-label={t('player.audio_aria').replace('{title}', title)}
         >
@@ -331,6 +356,18 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
             </div>
           )}
         </div>
+      )}
+
+      {showNativePlayer && dock && (
+        <MiniPlayerDock
+          targetRef={regionRef}
+          title={title}
+          started={started}
+          playing={playing}
+          currentTime={currentTime}
+          duration={duration}
+          onToggle={toggle}
+        />
       )}
 
       {/* Empty state — fires only when there is genuinely no playable source. */}

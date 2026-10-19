@@ -356,7 +356,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
           {isLyricsOnlyHero ? (
             <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} variant="prominent" />
           ) : (
-            <SongPlayer {...playerPropsFor(source, playerInput)} title={song.title} songId={song.id} />
+            <SongPlayer {...playerPropsFor(source, playerInput)} title={song.title} songId={song.id} dock />
           )}
 
           {/* Download the chosen item's file — registered users only; guests

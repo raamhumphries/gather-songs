@@ -6,9 +6,13 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatDuration(seconds: number | null): string {
-  if (!seconds) return '--:--'
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
+  // v0.11.95 — whole seconds only (the song page passed raw
+  // `audio.currentTime`, showing "0:2.200753"); Infinity / NaN (live
+  // streams, unknown length) read as unknown.
+  if (!seconds || !Number.isFinite(seconds)) return '--:--'
+  const whole = Math.floor(seconds)
+  const m = Math.floor(whole / 60)
+  const s = whole % 60
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 

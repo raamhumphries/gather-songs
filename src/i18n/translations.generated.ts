@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T11:55:49.959Z
-// Source size:     145159 bytes
-// Source SHA-256:  4ed873c0beec4b9ce109108f855f67995def9faf01e1517de5e477dca9975d20
+// Generated at:    2026-10-19T12:02:55.461Z
+// Source size:     145371 bytes
+// Source SHA-256:  36c729c210c88c75b057a09d6be6bf4aa67d40b3276f997e0dc3bf675705b929
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -900,6 +900,9 @@ player.volume_aria,עוצמת קול,Volume
 player.volume_valuetext,{percent} אחוז,{percent} percent
 player.open_suno_source,מקור: פתח את עמוד השיר ב-Suno,Source: open the song page on Suno
 player.no_audio,אין קובץ אודיו זמין להאזנה,No audio file available for playback
+player.dock_aria,נגן מוקטן — {title},Mini player — {title}
+player.dock_back,חזרה לנגן המלא,Back to the full player
+player.dock_close,סגירת הנגן המוקטן,Close the mini player
 edit.error_save_fb,שגיאה בשמירה,Save failed
 edit.confirm_delete_simple,האם אתה בטוח שברצונך למחוק את השיר?,Are you sure you want to delete this song?
 edit.field_title,שם השיר,Song title
