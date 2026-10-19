@@ -8,6 +8,7 @@ import { PartnerFilters } from '@/c/net/PartnerFilters'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
+import { canonicalTags, tagVariants } from '@/lib/constants'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
@@ -45,7 +46,8 @@ async function getCreators(params: Record<string, string>) {
     const { data: expertiseProfiles } = await supabase
       .from('profile_expertise_tags')
       .select('profile_id')
-      .eq('tag', params.expertise) as { data: { profile_id: string }[] | null }
+      // v0.11.94 — old spellings of a renamed role match too.
+      .in('tag', tagVariants(params.expertise)) as { data: { profile_id: string }[] | null }
 
     const profileIds = expertiseProfiles?.map((r) => r.profile_id) ?? []
     query = query.in('id', profileIds)
@@ -93,8 +95,8 @@ function CreatorCard({
     signinTitle: string
   }
 }) {
-  const expertiseTags = creator.expertise?.map((e) => e.tag) ?? []
-  const lookingTags = creator.looking?.map((l) => l.tag) ?? []
+  const expertiseTags = canonicalTags(creator.expertise?.map((e) => e.tag) ?? [])
+  const lookingTags = canonicalTags(creator.looking?.map((l) => l.tag) ?? [])
 
   return (
     <div className="glass rounded-2xl p-5 flex flex-col gap-4 hover:border-white/15 border border-white/5 transition-all">

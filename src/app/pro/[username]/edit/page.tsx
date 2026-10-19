@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
-import { buildAuthRedirectUrl } from '@/lib/constants'
+import { buildAuthRedirectUrl, canonicalTags } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 
 interface PageProps {
@@ -109,8 +109,10 @@ export default async function ProfileEditPage({ params }: PageProps) {
       <h1 className="text-3xl font-bold text-white mb-8">{t('profile_edit_page.title')}</h1>
       <ProfileEditForm
         profile={normalizedProfile}
-        expertiseTags={profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? []}
-        lookingForTags={profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? []}
+        // v0.11.94 — old role spellings become the current ones, so they
+        // show as selected and are saved back corrected.
+        expertiseTags={canonicalTags(profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? [])}
+        lookingForTags={canonicalTags(profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? [])}
         coverSupported={coverSupported}
       />
     </div>

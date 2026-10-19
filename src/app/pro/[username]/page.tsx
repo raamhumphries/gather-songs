@@ -14,6 +14,7 @@ import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
 import { JsonLd } from '@/c/seo/JsonLd'
 import { truncateDescription } from '@/lib/utils'
+import { canonicalTags } from '@/lib/constants'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
@@ -251,8 +252,8 @@ export default async function ProfilePage({ params }: PageProps) {
 
   const isOwnProfile = user?.id === profile.id
   const isAuthenticated = !!user
-  const expertiseTags: string[] = profile.profile_expertise_tags?.map((t) => t.tag) ?? []
-  const lookingForTags: string[] = profile.profile_looking_for_tags?.map((t) => t.tag) ?? []
+  const expertiseTags: string[] = canonicalTags(profile.profile_expertise_tags?.map((t) => t.tag) ?? [])
+  const lookingForTags: string[] = canonicalTags(profile.profile_looking_for_tags?.map((t) => t.tag) ?? [])
 
   // Coerce DECIMAL → number (Supabase returns numeric as string).
   const avgReview =

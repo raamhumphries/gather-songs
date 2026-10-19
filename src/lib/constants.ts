@@ -95,17 +95,17 @@ export const EXPERTISE_TAGS = [
   // Performance
   'גיטריסט/ית',
   'פסנתרן/ית',
-  'תופף/ת',
+  'מתופף/ת',
   'בסיסט/ית',
   'כנר/ית',
   'נגן/ית קלידים',
   'אמן/ית ביטים',
-  'מנגן/ית תווים',
+  'מנגן/ת מתווים',
   'נגן/ית ססיון',           // NEW (0.11.43)
   'מנצח/ת',
   // Production / post-production
   'מפיק/ה מוזיקלי/ת',
-  'ערכאי/ת',
+  'מעבד/ת',
   'מיקסר/ת',
   'מאסטרינג',
   'מהנדס/ת אולפן',          // NEW (0.11.43)
@@ -113,7 +113,7 @@ export const EXPERTISE_TAGS = [
   // Visuals / video
   'עורך/ת וידאו',           // NEW (0.11.43)
   'במאי/ת קליפ',            // NEW (0.11.43)
-  'מצלם/ת קליפ',            // NEW (0.11.43)
+  'צלם/ת קליפ',            // NEW (0.11.43)
   'אנימטור/ית',             // NEW (0.11.43)
   'מעצב/ת גרפי/ת',          // NEW (0.11.43)
   'מעצב/ת קאבר',            // NEW (0.11.43)
@@ -130,7 +130,7 @@ export const EXPERTISE_TAGS = [
   'מפיץ/ה דיגיטלי/ת',       // NEW (0.11.43)
   'מפיק/ה מנהלי/ת',
   'מנהל/ת אמן',             // NEW (0.11.43) — was "מנהל/ת אמן" in looking_for only
-  'בוקר/ת הופעות',          // NEW (0.11.43)
+  'סוכן/ת הופעות',          // NEW (0.11.43)
   'יועץ/ת זכויות יוצרים',   // NEW (0.11.43)
   // DJ / remix
   'DJ',                     // NEW (0.11.43)
@@ -151,7 +151,7 @@ export const LOOKING_FOR_TAGS = [
   'שותפי כתיבה',
   // Performance
   'גיטריסט/ית',
-  'תופף/ת',
+  'מתופף/ת',
   'פסנתרן/ית',
   'בסיסט/ית',
   'כנר/ית',
@@ -159,7 +159,7 @@ export const LOOKING_FOR_TAGS = [
   'חברים להרכב',
   // Production / post-production
   'מפיק/ה',
-  'ערכאי/ת',
+  'מעבד/ת',
   'מיקסר/ת',
   'מאסטרינג',               // NEW (0.11.43) — was only in EXPERTISE
   'מהנדס/ת אולפן',          // NEW (0.11.43)
@@ -167,7 +167,7 @@ export const LOOKING_FOR_TAGS = [
   // Visuals / video
   'עורך/ת וידאו',           // NEW (0.11.43)
   'במאי/ת קליפ',            // NEW (0.11.43)
-  'מצלם/ת קליפ',            // NEW (0.11.43)
+  'צלם/ת קליפ',            // NEW (0.11.43)
   'אנימטור/ית',             // NEW (0.11.43)
   'מעצב/ת גרפי/ת',          // NEW (0.11.43)
   'מעצב/ת קאבר',            // NEW (0.11.43)
@@ -182,7 +182,7 @@ export const LOOKING_FOR_TAGS = [
   'מנהל/ת מכירות ורישוי',   // NEW (0.11.43)
   'מפיץ/ה דיגיטלי/ת',       // NEW (0.11.43)
   'מנהל/ת אמן',
-  'בוקר/ת הופעות',          // NEW (0.11.43)
+  'סוכן/ת הופעות',          // NEW (0.11.43)
   'יועץ/ת זכויות יוצרים',   // NEW (0.11.43)
   'ספונסר / השקעה',
   // DJ / remix
@@ -238,7 +238,7 @@ export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
       'כותב/ת מילים',
       'מלחין/ית',
       'מחבר/ת שירים',
-      'שותפ/ה לכתיבה',
+      'שותף/ה לכתיבה',
     ],
   },
   {
@@ -256,7 +256,7 @@ export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
       'נגן/ית ססיון',
       'גיטריסט/ית',
       'פסנתרן/ית',
-      'תופף/ת',
+      'מתופף/ת',
       'בסיסט/ית',
       'כנר/ית',
       'מהנדס/ת אולפן',
@@ -267,7 +267,7 @@ export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
     roles: [
       'מפיק/ה מוזיקלי/ת',
       'מפיק/ה מנהלי/ת',
-      'ערכאי/ת',
+      'מעבד/ת',
       'מיקסר/ת',
       'מאסטרינג',
       'אמן/ית ביטים',
@@ -279,7 +279,7 @@ export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
     roles: [
       'עורך/ת וידאו',
       'במאי/ת קליפ',
-      'מצלם/ת קליפ',
+      'צלם/ת קליפ',
       'אנימטור/ית',
       'מעצב/ת גרפי/ת',
       'מעצב/ת קאבר',
@@ -303,7 +303,7 @@ export const CHECKLIST_ROLE_GROUPS: ReadonlyArray<{
       'מנהל/ת מכירות ורישוי',
       'מפיץ/ה דיגיטלי/ת',
       'מנהל/ת אמן',
-      'בוקר/ת הופעות',
+      'סוכן/ת הופעות',
       'יועץ/ת זכויות יוצרים',
     ],
   },
@@ -418,7 +418,7 @@ export type ListeningSource = 'current' | 'saves' | 'creators' | 'recommended'
 export const LISTENING_SOURCE_LABELS: Record<ListeningSource, string> = {
   current:     'תוצאות הסינון הנוכחי',
   saves:       'השירים השמורים שלי',
-  creators:    'מיוצרים שאהבתי',
+  creators:    'שירים מיוצרים שאהבתי',
   recommended: 'מומלץ עבורי',
 }
 
@@ -433,7 +433,7 @@ export const LISTENING_SOURCE_DESCRIPTIONS: Record<ListeningSource, string> = {
   current:     'שירים מתוך הרשימה שמופיעה כרגע בדף הגילוי, לפי הסינון שבחרת.',
   saves:       'שירים ששמרת באמצעות הלב שעל כרטיס השיר.',
   creators:    'שירים פומביים מאת יוצרים ששמרת לפחות שיר אחד שלהם.',
-  recommended: 'שירים שמתאימים לטעם שלך: באותם ז\'אנרים או מאותם יוצרים כמו השירים ששמרת — בלי הכפלות של שירים ששמרת כבר.',
+  recommended: 'שירים שמתאימים לטעם שלך: באותם ז\'אנרים או מאותם יוצרים כמו השירים ששמרת — בלי כפילויות של שירים ששמרת כבר.',
 }
 
 // 0.11.49 — copy revised since the queue no longer requires an
@@ -740,16 +740,16 @@ export const ROLE_HE_TO_EN: Record<string, string> = {
   'מחבר/ת שירים':     'Songwriter',
   'מלחין/ית לסרטים':  'Film composer',
   'שותפי כתיבה':      'Writing partners',
-  'שותפ/ה לכתיבה':    'Writing partner',
+  'שותף/ה לכתיבה':    'Writing partner',
   // Performance
   'גיטריסט/ית':       'Guitarist',
   'פסנתרן/ית':        'Pianist',
-  'תופף/ת':           'Drummer',
+  'מתופף/ת':           'Drummer',
   'בסיסט/ית':         'Bassist',
   'כנר/ית':           'Violinist',
   'נגן/ית קלידים':    'Keyboardist',
   'אמן/ית ביטים':     'Beatmaker',
-  'מנגן/ית תווים':    'Sheet-music player',
+  'מנגן/ת מתווים':    'Sheet-music player',
   'נגן/ית ססיון':     'Session player',
   'מנצח/ת':           'Conductor',
   'חברים להרכב':      'Band members',
@@ -757,7 +757,7 @@ export const ROLE_HE_TO_EN: Record<string, string> = {
   'מפיק/ה':           'Producer',
   'מפיק/ה מוזיקלי/ת': 'Music producer',
   'מפיק/ה מנהלי/ת':   'Executive producer',
-  'ערכאי/ת':          'Arranger',
+  'מעבד/ת':          'Arranger',
   'מיקסר/ת':          'Mixing engineer',
   'מאסטרינג':         'Mastering',
   'מהנדס/ת אולפן':    'Studio engineer',
@@ -765,7 +765,7 @@ export const ROLE_HE_TO_EN: Record<string, string> = {
   // Visuals / video
   'עורך/ת וידאו':     'Video editor',
   'במאי/ת קליפ':      'Music-video director',
-  'מצלם/ת קליפ':      'Music-video cinematographer',
+  'צלם/ת קליפ':      'Music-video cinematographer',
   'אנימטור/ית':       'Animator',
   'מעצב/ת גרפי/ת':    'Graphic designer',
   'מעצב/ת קאבר':      'Cover designer',
@@ -781,7 +781,7 @@ export const ROLE_HE_TO_EN: Record<string, string> = {
   'מנהל/ת מכירות ורישוי':  'Licensing & sales manager',
   'מפיץ/ה דיגיטלי/ת':      'Digital distributor',
   'מנהל/ת אמן':            'Artist manager',
-  'בוקר/ת הופעות':         'Booking agent',
+  'סוכן/ת הופעות':         'Booking agent',
   'יועץ/ת זכויות יוצרים':  'Copyright advisor',
   'ספונסר / השקעה':        'Sponsor / investor',
   // DJ / remix
@@ -813,6 +813,40 @@ export const CHECKLIST_ROLE_GROUP_LABELS_EN: Record<string, string> = {
 /** Generic helper for arrays of Hebrew strings (GENRES, EXPERTISE_TAGS,
  *  LOOKING_FOR_TAGS, CHECKLIST_ROLE_SUGGESTIONS). Accepts a translation
  *  map keyed by the Hebrew string. */
+// ─── Legacy role / expertise spellings (v0.11.94) ──────────
+//
+// The Hebrew copy review fixed six role names that weren't real Hebrew
+// (e.g. "ערכאי/ת" → "מעבד/ת", "תופף/ת" → "מתופף/ת"). These strings are
+// also stored as data — profile expertise / looking-for tags, checklist
+// and credit roles — so rows saved before v0.11.94 may still hold the old
+// spelling until the optional cleanup m022 runs (OT-9). Everything that
+// reads a tag maps it through canonicalTag(), and a filter by tag matches
+// every spelling via tagVariants().
+export const LEGACY_TAG_ALIASES: Readonly<Record<string, string>> = {
+  'ערכאי/ת': 'מעבד/ת',
+  'תופף/ת': 'מתופף/ת',
+  'שותפ/ה לכתיבה': 'שותף/ה לכתיבה',
+  'מצלם/ת קליפ': 'צלם/ת קליפ',
+  'בוקר/ת הופעות': 'סוכן/ת הופעות',
+  'מנגן/ית תווים': 'מנגן/ת מתווים',
+}
+
+/** The current spelling of a role / tag (old spellings → new). */
+export function canonicalTag(tag: string): string {
+  return LEGACY_TAG_ALIASES[tag] ?? tag
+}
+
+/** Canonical tags, de-duplicated, order kept. */
+export function canonicalTags(tags: string[]): string[] {
+  return [...new Set(tags.map(canonicalTag))]
+}
+
+/** Every stored spelling of a tag — for `.in('tag', …)` filters. */
+export function tagVariants(tag: string): string[] {
+  const current = canonicalTag(tag)
+  return [current, ...Object.keys(LEGACY_TAG_ALIASES).filter((old) => LEGACY_TAG_ALIASES[old] === current)]
+}
+
 function localizeFromMap(
   value: string,
   map: Record<string, string>,
@@ -827,7 +861,7 @@ export function localizeGenre(value: string, locale: LocaleCode): string {
 }
 
 export function localizeRole(value: string, locale: LocaleCode): string {
-  return localizeFromMap(value, ROLE_HE_TO_EN, locale)
+  return localizeFromMap(canonicalTag(value), ROLE_HE_TO_EN, locale)
 }
 
 export function localizeChecklistRoleGroup(label: string, locale: LocaleCode): string {

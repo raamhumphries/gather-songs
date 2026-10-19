@@ -8,6 +8,7 @@ import {
   avatarFallbackGlyph,
 } from '@/lib/og/text'
 import type { Database } from '@/t/database'
+import { canonicalTags } from '@/lib/constants'
 
 /**
  * Per-profile dynamic Open Graph image — v0.11.81.
@@ -448,7 +449,7 @@ export default async function Image({ params }: PageProps) {
         .eq('profile_id', profile.id)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rows = (tagsData as any) as ExpertiseTagRow[] | null
-      expertiseTagStrings = (rows ?? []).map((r) => r.tag).filter(Boolean)
+      expertiseTagStrings = canonicalTags((rows ?? []).map((r) => r.tag).filter(Boolean))
     }
   } catch {
     // Swallow — fall through to brand default below.

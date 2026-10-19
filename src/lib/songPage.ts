@@ -21,6 +21,7 @@
 // ============================================================
 
 import type { SongVersionKind } from '@/t/database'
+import { canonicalTag } from '@/lib/constants'
 
 export type SongSourceKind = 'file' | 'suno' | 'youtube' | 'spotify'
 
@@ -117,7 +118,7 @@ export function teamFromChecklist(rows: ChecklistPersonRow[]): TeamMember[] {
       }
       byKey.set(key, member)
     }
-    const role = row.role?.trim()
+    const role = row.role?.trim() ? canonicalTag(row.role.trim()) : ''
     if (role && !member.roles.includes(role)) member.roles.push(role)
   }
   return [...byKey.values()]

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/sb/server'
 import { MapPageClient } from '@/c/map/MapPageClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
+import { canonicalTags } from '@/lib/constants'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor, PublicMapCreator } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -143,8 +144,8 @@ export default async function MapPage() {
       map_lat: Number(p.map_lat),
       map_lng: Number(p.map_lng),
       map_location_label: p.map_location_label,
-      expertise_tags: p.expertise_tags ?? [],
-      looking_for_tags: p.looking_for_tags ?? [],
+      expertise_tags: canonicalTags(p.expertise_tags ?? []),
+      looking_for_tags: canonicalTags(p.looking_for_tags ?? []),
     }))
     // Drop any rows whose coordinates didn't parse to finite numbers.
     .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
@@ -195,7 +196,7 @@ export default async function MapPage() {
             display_name: m.profile.display_name,
             avatar_url: m.profile.avatar_url,
             city: m.profile.city,
-            expertise_tags: (m.profile.expertise_tags ?? []).map((t) => t.tag),
+            expertise_tags: canonicalTags((m.profile.expertise_tags ?? []).map((t) => t.tag)),
           }
         : null,
     })),
