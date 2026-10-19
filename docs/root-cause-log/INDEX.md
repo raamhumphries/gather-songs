@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.95-B` | Song page player: duration stuck at "--:--" (metadata loaded before hydration) and fractional seconds ("0:2.200753") — read state on mount; `formatDuration` floors |
+| `§0.11.95-A` | Upload form saved songs without audio / tags silently and left an orphaned cover when the insert failed — failures reported + listed with a link; cover removed (U-5b) |
 | `§0.11.94-A` | Non-words / literal translations in the Hebrew UI (63 strings, 28 slash-imperatives, 6 role names); role names are data → aliases + optional m022; guard test |
 | `§0.11.93-A` | (design note) Version audio reuses `song_files` rows, so the existing storage read policy covers it — no storage changes in m021 |
 | `§0.11.92-A` | Song with an uploaded file AND a YouTube link never offered the file — SongPlayer hid native audio when YouTube was set; the song page now lists sources and plays the chosen one (`?v=`) |

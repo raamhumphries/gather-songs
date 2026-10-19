@@ -9,6 +9,28 @@
 ---
 
 
+## §0.11.95-B — Song page player: duration stuck at "--:--" and times like "0:2.200753".
+
+  Found while building the S-5 mini player (390 px preview).
+
+  **Cause.** (1) `<SongPlayer>` renders `<audio preload="metadata">` in the server HTML. The browser can load the metadata before hydration, so the `loadedmetadata` listener attached in `useEffect` never fires and `duration` stays 0 ("--:--"). (2) `formatDuration()` did `seconds % 60` without rounding; ListeningMode floored before calling it, the song page didn't.
+
+  **Fix (v0.11.95).** The effect reads `el.duration` when `readyState >= 1` and also listens to `durationchange`; `formatDuration()` floors and returns "--:--" for Infinity / NaN. Tests in `mini-player-dock.render.test.tsx`.
+
+  **Lesson.** Media elements in server-rendered HTML start loading before React hydrates — read their current state on mount, don't rely only on events. Formatting helpers should round themselves instead of trusting every caller to.
+
+
+## §0.11.95-A — Upload form: silent partial saves and an orphaned cover (U-5b).
+
+  Pinned by the C-6 behaviour lock in v0.11.94, fixed in v0.11.95.
+
+  **Cause.** `submit()` treated audio upload, the `song_files` row and `song_tags` as "non-fatal" by ignoring their errors and redirecting anyway — so a song could be saved without its audio and nobody (user or monitoring) knew. The cover was uploaded before the song insert, and a failed insert left it in `song-covers` with nothing pointing to it. Smaller issues: a valid cover didn't clear a stale cover error, step 3 showed the raw Hebrew genre on `/en`, title / YouTube / Spotify weren't trimmed, the preview object URL leaked, file inputs weren't reset, the step dots had no names.
+
+  **Fix (v0.11.95).** After the song exists, each failure is reported (`captureMonitoredError`, route `upload-song`) and listed on step 3 with a link to the song — no redirect, no second submit. A failed insert removes the just-uploaded cover. Plus the six small fixes (changelog v0.11.95).
+
+  **Lesson.** "Non-fatal" must still be visible: report it and tell the user what didn't make it. Anything uploaded before the row that owns it needs a cleanup path when the row isn't created.
+
+
 ## §0.11.94-A — Non-words and machine-translated phrasing in the Hebrew UI ("מגיבורים", "ערכאי/ת", "לדקור").
 
   Operator report: _"מצאתי בעיות ניסוח ומלל בעברית בכמה מקומות וגם מילים לא אמיתיות כמו מגיבורים"_. A full review (all 1,440 translation rows + the Hebrew in `src/lib/constants.ts`) found 63 broken strings, 28 malformed slash-imperatives ("לחצ/י", "כתב/י") and six role names that aren't Hebrew ("ערכאי/ת" for arranger, "תופף/ת" for drummer, "בוקר/ת הופעות" for booking agent, …).

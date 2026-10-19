@@ -261,7 +261,7 @@ unchanged. One or two files per release, biggest first.
 
 **Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94; next **C-7** (biggest remaining component).
 
-### 🐞 Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b)
+### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 
 Pinned as current behaviour by `src/test/upload-song-form.render.test.tsx`
 (update the lock test when fixing each):
@@ -273,7 +273,8 @@ Pinned as current behaviour by `src/test/upload-song-form.render.test.tsx`
 5. Silent failures: audio upload / `song_files` insert (the song saves without audio, no message), `song_tags` insert, profile lookup error.
 6. Minor: cover preview object URL never revoked; file inputs not reset (same file can't be re-picked after a rejection); step buttons lack `type` / `aria-label` / `aria-current`; the unreachable "title required" check in `submit()`.
 
-**Who acts**: 🤖 (U-5b).
+**Who acts**: 🤖 (U-5b). **All six fixed in v0.11.95** (§0.11.95-A); the
+lock test asserts the fixed behaviour.
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.

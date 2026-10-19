@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.94 (2026-10-19)
+> **Current version**: 0.11.95 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.94). Full detail preserved
+  per active release (0.11.60 → 0.11.95). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,18 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.95 — Upload form fixes + phone mini player](./docs/changelog/v0-11-95.md)** —
+The six upload-form issues the C-6 split surfaced are fixed (U-5b): failures
+after the song is saved (audio, tags) are reported and shown with a link to
+the song instead of passing silently, a cover from a failed save is removed,
+the genre is localised on step 3, links and title are trimmed, and the step
+dots are accessible. The song page gets a mini player docked to the bottom on
+phones once you scroll away while listening (S-5), plus two player fixes
+(duration stuck at "--:--", fractional seconds).
+Tests: 590 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.94 — Hebrew copy review + song journey + upload form split](./docs/changelog/v0-11-94.md)** —
 A full review of the Hebrew UI fixed 63 strings (non-words like "מגיבורים",
@@ -38,18 +50,6 @@ spellings keep working (optional m022 cleans the data, OT-9) and a guard test.
 Also: "the song's journey" timeline view of versions (S-3), the
 UploadSongForm split behind 20 behaviour-lock tests (C-6), and a full
 handoff prompt for a new chat. Tests: 571 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.93 — Song versions (S-2)](./docs/changelog/v0-11-93.md)** —
-Songs can have versions — demo, acoustic, live, remix and more — each with
-its own player (an uploaded file and/or YouTube / Spotify / Suno links), a
-few words about it and the people who made it (credits linked to profiles).
-Owners manage them on `/songs/[id]/versions`; the song page lists "the
-original" + versions, and the team / notes follow the chosen one. Needs
-`m021` (operator task OT-8, deferred); until then nothing changes.
-Tests: 516 pass / 16 skipped / 0 fail.
-
 
 ---
 
