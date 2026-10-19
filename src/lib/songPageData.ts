@@ -13,7 +13,15 @@
 
 import { createClient } from '@/lib/sb/server'
 import type { SongWithDetails } from '@/t/database'
-import { teamFromChecklist, uniqueSongs, type ChecklistPersonRow, type SongListItem, type TeamMember } from '@/lib/songPage'
+import {
+  teamFromChecklist,
+  uniqueSongs,
+  type ChecklistPersonRow,
+  type CreditRow,
+  type SongListItem,
+  type TeamMember,
+  type VersionRow,
+} from '@/lib/songPage'
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -172,4 +180,40 @@ export async function getChecklistCount(supabase: ServerClient, songId: string):
     .select('id', { count: 'exact', head: true })
     .eq('song_id', songId)
   return count ?? 0
+}
+
+// ─── Versions (v0.11.93, m021) ─────────────────────────────
+
+/** PostgREST / Postgres codes for "that table doesn't exist (yet)". */
+const MISSING_TABLE_CODES = new Set(['42P01', 'PGRST205', 'PGRST200'])
+
+export function isMissingTable(error: { code?: string } | null | undefined): boolean {
+  return !!error?.code && MISSING_TABLE_CODES.has(error.code)
+}
+
+export interface SongVersionsResult {
+  /** False until the operator runs m021 (OT-8). */
+  installed: boolean
+  versions: VersionRow[]
+  credits: CreditRow[]
+}
+
+/** The song's versions and their credits, ordered. Never throws. */
+export async function getSongVersions(supabase: ServerClient, songId: string): Promise<SongVersionsResult> {
+  const { data, error } = await supabase
+    .from('song_versions')
+    .select('id, title, kind, recorded_on, about, file_id, youtube_url, spotify_url, suno_url, suno_embed_url')
+    .eq('song_id', songId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) return { installed: !isMissingTable(error), versions: [], credits: [] }
+  const versions = (data ?? []) as VersionRow[]
+  if (versions.length === 0) return { installed: true, versions, credits: [] }
+
+  const { data: creditRows } = await supabase
+    .from('song_version_credits')
+    .select('version_id, name, role, profile:profiles!profile_id(id, username, display_name, avatar_url)')
+    .eq('song_id', songId)
+    .order('position', { ascending: true })
+  return { installed: true, versions, credits: (creditRows ?? []) as unknown as CreditRow[] }
 }

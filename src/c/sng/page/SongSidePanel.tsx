@@ -13,9 +13,10 @@ import { KeepListening } from './KeepListening'
  *   1. Creator card — avatar, name, short bio, "Send message" (or sign in
  *      to send one; same routes as ProfileHero) and "Profile".
  *   2. Team — the people named in the production checklist, with their
- *      roles. The owner sees a hint while it is empty; others don't see
- *      an empty card.
- *   3. About — the song's description and tags.
+ *      roles; for a chosen version (v0.11.93) its own credits. The owner
+ *      sees a hint while it is empty; others don't see an empty card.
+ *   3. About — the chosen version's notes (v0.11.93), then the song's
+ *      description and tags.
  *   4. Collaborate — contract + readiness, and a message CTA for others.
  *   5. Keep listening — more by the creator / similar songs.
  */
@@ -23,6 +24,9 @@ import { KeepListening } from './KeepListening'
 interface SongSidePanelProps {
   creator: { id: string; username: string; displayName: string; avatarUrl: string | null; bio: string | null }
   team: TeamMember[]
+  /** The chosen version's title — null for the original song. */
+  versionTitle: string | null
+  versionAbout: string | null
   description: string | null
   tags: string[]
   contractLabel: string
@@ -51,7 +55,7 @@ function Avatar({ name, url, size }: { name: string; url: string | null; size: n
 }
 
 export function SongSidePanel({
-  creator, team, description, tags, contractLabel, readinessLabel,
+  creator, team, versionTitle, versionAbout, description, tags, contractLabel, readinessLabel,
   more, similar, isOwner, isAuthenticated, locale, t,
 }: SongSidePanelProps) {
   const messageHref = isAuthenticated
@@ -92,7 +96,7 @@ export function SongSidePanel({
         <section aria-labelledby="song-team-heading" className="space-y-3">
           <h2 id="song-team-heading" className="font-bold text-white flex items-center gap-2">
             <Users className="w-4 h-4 text-cyan-300/80" aria-hidden="true" />
-            {t('songpage.team_heading')}
+            {versionTitle ? t('songpage.team_heading_version').replace('{title}', versionTitle) : t('songpage.team_heading')}
           </h2>
           {team.length > 0 ? (
             <ul className="grid grid-cols-2 gap-2">
@@ -117,12 +121,22 @@ export function SongSidePanel({
               })}
             </ul>
           ) : (
-            <p className="text-sm text-white/60 leading-relaxed">{t('songpage.team_empty_owner')}</p>
+            <p className="text-sm text-white/60 leading-relaxed">
+              {versionTitle ? t('songpage.team_empty_version_owner') : t('songpage.team_empty_owner')}
+            </p>
           )}
         </section>
       )}
 
-      {/* 3. About */}
+      {/* 3. About — the chosen version, then the song */}
+      {versionTitle && versionAbout && (
+        <section aria-labelledby="song-version-about-heading" className="glass rounded-2xl p-4 space-y-2">
+          <h2 id="song-version-about-heading" className="font-bold text-white">
+            {t('songpage.version_about_heading').replace('{title}', versionTitle)}
+          </h2>
+          <p className="text-sm text-white/70 leading-relaxed whitespace-pre-line">{versionAbout}</p>
+        </section>
+      )}
       {(description || tags.length > 0) && (
         <section aria-labelledby="song-about-heading" className="glass rounded-2xl p-4 space-y-3">
           <h2 id="song-about-heading" className="font-bold text-white">{t('songs.about_section')}</h2>

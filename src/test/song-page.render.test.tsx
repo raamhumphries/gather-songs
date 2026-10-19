@@ -56,31 +56,61 @@ import { SongSidePanel } from '@/c/sng/page/SongSidePanel'
 const t = (key: string) => key
 
 describe('SongVersionsPanel', () => {
-  const sources = [{ kind: 'file' as const }, { kind: 'youtube' as const }]
+  const empty = { audioUrl: null, suno_url: null, suno_embed_url: null, youtube_url: null, spotify_url: null }
+  const original = (sources: ('file' | 'youtube')[]) => ({
+    id: 'original', kind: 'original' as const, title: null, recordedOn: null, about: null,
+    sources: sources.map((kind) => ({ kind })), input: empty, fileId: null, team: [],
+  })
+  const version = (id: string, title: string, sources: ('file' | 'youtube')[]) => ({
+    ...original(sources), id, kind: 'demo' as const, title, recordedOn: '2026-05-01',
+  })
 
-  it('links each source with ?v= and marks the chosen one', () => {
-    render(<SongVersionsPanel songId="s1" sources={sources} selected="youtube" isOwner={false} locale="he" t={t} />)
+  it('one item: links each source with ?v=original&s= and marks the chosen one', () => {
+    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="youtube" isOwner={false} locale="he" t={t} />)
     const file = screen.getByTestId('song-source-file')
     const yt = screen.getByTestId('song-source-youtube')
-    expect(file.getAttribute('href')).toBe('/songs/s1?v=file')
+    expect(file.getAttribute('href')).toBe('/songs/s1?v=original&s=file')
     expect(yt.getAttribute('aria-current')).toBe('true')
     expect(file.getAttribute('aria-current')).toBeNull()
     expect(within(yt).getByText('songpage.source_selected')).toBeTruthy()
-    expect(screen.queryByText('songpage.add_source')).toBeNull()
+    expect(screen.queryByText('songpage.manage_versions')).toBeNull()
   })
 
   it('uses /en links on the English site', () => {
-    render(<SongVersionsPanel songId="s1" sources={sources} selected="file" isOwner={false} locale="en" t={t} />)
-    expect(screen.getByTestId('song-source-youtube').getAttribute('href')).toBe('/en/songs/s1?v=youtube')
+    render(<SongVersionsPanel songId="s1" items={[original(['file', 'youtube'])]} selectedItemId="original" selectedSource="file" isOwner={false} locale="en" t={t} />)
+    expect(screen.getByTestId('song-source-youtube').getAttribute('href')).toBe('/en/songs/s1?v=original&s=youtube')
   })
 
-  it('owner gets an "add" link to the edit page, even with no sources', () => {
-    render(<SongVersionsPanel songId="s1" sources={[]} selected={null} isOwner locale="he" t={t} />)
+  it('several items: one card per version; the chosen one lists its sources', () => {
+    render(
+      <SongVersionsPanel
+        songId="s1"
+        items={[original(['file']), version('v1', 'דמו מהבית', ['file', 'youtube']), version('v2', 'רמיקס', [])]}
+        selectedItemId="v1"
+        selectedSource="file"
+        isOwner={false}
+        locale="he"
+        t={t}
+      />,
+    )
+    expect(screen.getByText('songpage.versions_heading_many')).toBeTruthy()
+    expect(screen.getByTestId('song-version-original').textContent).toContain('songpage.original_title')
+    const chosen = screen.getByTestId('song-version-v1')
+    expect(chosen.getAttribute('aria-current')).toBe('true')
+    expect(chosen.getAttribute('href')).toBe('/songs/s1?v=v1')
+    const chips = screen.getByRole('group', { name: 'songpage.version_sources_aria' })
+    expect(within(chips).getByText('songpage.source_youtube').closest('a')?.getAttribute('href')).toBe('/songs/s1?v=v1&s=youtube')
+    expect(screen.getByTestId('song-version-v2').textContent).toContain('songpage.version_no_media')
+  })
+
+  it('owner gets "manage versions" and "add a file or link", even with nothing to play', () => {
+    render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner locale="he" t={t} />)
+    expect(screen.getByText('songpage.manage_versions').closest('a')?.getAttribute('href')).toBe('/songs/s1/versions')
     expect(screen.getByText('songpage.add_source').closest('a')?.getAttribute('href')).toBe('/songs/s1/edit')
   })
 
-  it('renders nothing for others when the song has no source', () => {
-    const { container } = render(<SongVersionsPanel songId="s1" sources={[]} selected={null} isOwner={false} locale="he" t={t} />)
+  it('renders nothing for others when the song has nothing to play', () => {
+    const { container } = render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner={false} locale="he" t={t} />)
     expect(container.innerHTML).toBe('')
   })
 })
@@ -192,6 +222,8 @@ describe('SongSidePanel', () => {
   const base = {
     creator: { id: 'owner1', username: 'noa', displayName: 'נועה', avatarUrl: null, bio: 'ביו' },
     team: [],
+    versionTitle: null,
+    versionAbout: null,
     description: null,
     tags: [],
     contractLabel: 'שותפות',
@@ -237,5 +269,13 @@ describe('SongSidePanel', () => {
     expect(screen.getByText('דנה').closest('a')?.getAttribute('href')).toBe('/pro/dana')
     expect(screen.getByText('שירה · עיבוד')).toBeTruthy()
     expect(screen.getByText('רון').closest('a')).toBeNull()
+  })
+
+  it('a chosen version names its team and shows its notes (v0.11.93)', () => {
+    render(<SongSidePanel {...base} versionTitle="דמו" versionAbout="הוקלט בבית" isOwner isAuthenticated />)
+    expect(screen.getByText('songpage.team_heading_version')).toBeTruthy()
+    expect(screen.getByText('songpage.team_empty_version_owner')).toBeTruthy()
+    expect(screen.getByText('songpage.version_about_heading')).toBeTruthy()
+    expect(screen.getByText('הוקלט בבית')).toBeTruthy()
   })
 })

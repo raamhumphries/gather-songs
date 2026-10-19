@@ -14,9 +14,13 @@
 //   • teamFromChecklist — "who worked on this song" comes from the
 //     production checklist people (profile or free-text name + role),
 //     merged per person.
+//   • v0.11.93 — real versions (m021): buildListenItems /
+//     resolveListenSelection / listenHref, at the bottom.
 //
 // No React, no Supabase — unit-tested in src/test/song-page.test.ts.
 // ============================================================
+
+import type { SongVersionKind } from '@/t/database'
 
 export type SongSourceKind = 'file' | 'suno' | 'youtube' | 'spotify'
 
@@ -141,4 +145,116 @@ export function uniqueSongs(lists: SongListItem[][], excludeId: string, limit: n
     }
   }
   return out
+}
+
+// ─── Versions (v0.11.93, m021) ─────────────────────────────
+//
+// With real versions the "ways to listen" column lists listen items:
+// the song's own media as "the original" (when it has any) followed by
+// each version. `?v=` names an item (`original` or a version id) and
+// `?s=` one of that item's sources. A bare source kind in `?v=` (the
+// v0.11.92 links: `?v=youtube`) still means the original + that source.
+
+export type ListenItemKind = 'original' | SongVersionKind
+
+export interface ListenItem {
+  /** `original` or a version id. */
+  id: string
+  kind: ListenItemKind
+  /** Version title; null for the original (the page names it). */
+  title: string | null
+  recordedOn: string | null
+  about: string | null
+  sources: SongSource[]
+  /** Media fields; `audioUrl` is filled in only for the item being played. */
+  input: SongSourceInput
+  /** For a version: the song_files row to sign when it's played. */
+  fileId: string | null
+  team: TeamMember[]
+}
+
+export interface VersionRow {
+  id: string
+  title: string
+  kind: SongVersionKind
+  recorded_on: string | null
+  about: string | null
+  file_id: string | null
+  youtube_url: string | null
+  spotify_url: string | null
+  suno_url: string | null
+  suno_embed_url: string | null
+}
+
+export interface CreditRow {
+  version_id: string
+  name: string | null
+  role: string | null
+  profile: ChecklistPersonRow['assignee']
+}
+
+const SOURCE_KINDS: SongSourceKind[] = ['file', 'suno', 'youtube', 'spotify']
+
+/** Credits of one version as team members (same merging as the checklist). */
+export function teamFromCredits(credits: CreditRow[]): TeamMember[] {
+  return teamFromChecklist(credits.map((c) => ({ role: c.role, assignee_name: c.name, assignee: c.profile })))
+}
+
+/**
+ * Items for the listen column: the original first (when it can be heard,
+ * or when there are no versions), then versions in their stored order.
+ * A version's file counts as a source only when its row exists.
+ */
+export function buildListenItems(
+  original: { input: SongSourceInput; about: string | null; team: TeamMember[] },
+  versions: VersionRow[],
+  credits: CreditRow[],
+): ListenItem[] {
+  const items: ListenItem[] = []
+  const originalSources = songSources(original.input)
+  if (originalSources.length > 0 || versions.length === 0) {
+    items.push({
+      id: 'original', kind: 'original', title: null, recordedOn: null,
+      about: original.about, sources: originalSources, input: original.input, fileId: null, team: original.team,
+    })
+  }
+  for (const v of versions) {
+    const input: SongSourceInput = {
+      // Placeholder so the file counts as a source; the page swaps in a
+      // signed URL for the item that is actually played.
+      audioUrl: v.file_id ? `file:${v.file_id}` : null,
+      suno_url: v.suno_url, suno_embed_url: v.suno_embed_url,
+      youtube_url: v.youtube_url, spotify_url: v.spotify_url,
+    }
+    items.push({
+      id: v.id, kind: v.kind, title: v.title, recordedOn: v.recorded_on, about: v.about,
+      sources: songSources(input), input, fileId: v.file_id,
+      team: teamFromCredits(credits.filter((c) => c.version_id === v.id)),
+    })
+  }
+  return items
+}
+
+/** Which item and which of its sources `?v=` / `?s=` choose. */
+export function resolveListenSelection(
+  items: ListenItem[],
+  v: string | null | undefined,
+  s: string | null | undefined,
+): { item: ListenItem | null; source: SongSourceKind | null } {
+  if (items.length === 0) return { item: null, source: null }
+  let item = items.find((i) => i.id === v) ?? null
+  let wanted = s
+  if (!item && v && (SOURCE_KINDS as string[]).includes(v)) {
+    item = items.find((i) => i.id === 'original') ?? null
+    wanted = v
+  }
+  item = item ?? items[0]
+  return { item, source: pickSource(item.sources, wanted) }
+}
+
+/** `?v=…&s=…` for an item / source (the source only when not the default). */
+export function listenHref(songId: string, itemId: string, source?: SongSourceKind | null): string {
+  const params = new URLSearchParams({ v: itemId })
+  if (source) params.set('s', source)
+  return `/songs/${songId}?${params.toString()}`
 }

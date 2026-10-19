@@ -17,10 +17,11 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.92)
+## Active release entries (0.11.60 → 0.11.93)
 
 | Version | Date | Title | File |
 |---|---|---|---|
+| **0.11.93** | 2026-10-19 | Song versions (S-2): m021 + owner versions manager + versions on the song page (OT-8) | [→](./v0-11-93.md) |
 | **0.11.92** | 2026-10-19 | New song page (S-1): combined layout — hero, ways to listen (`?v=`), tabs, creator / team / keep listening | [→](./v0-11-92.md) |
 | **0.11.91** | 2026-10-19 | Song play counter (m020, OT-7) + SongProductionChecklist split (958 → 295) + three checklist fixes | [→](./v0-11-91.md) |
 | **0.11.90** | 2026-10-18 | Page guides on every page (first-visit popup + Navbar "?") + deploy pipeline cleanup | [→](./v0-11-90.md) |

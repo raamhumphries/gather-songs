@@ -9,6 +9,13 @@
 ---
 
 
+## §0.11.93-A — (design note) Version files reuse `song_files`, so no storage policy changes.
+
+  Not a bug — recorded because it's the non-obvious decision in m021. A version's uploaded audio is stored the same way as a song's main file: an object under `song-files/{owner}/{song}/…` plus a `song_files` row (`is_primary = false`), and `song_versions.file_id` points at that row. The existing storage SELECT policy (`song_files_select_public_or_owner`, m002) already lets anyone read a file whose `song_files` row belongs to a public song, so listeners can play version files with no new storage policy. RLS on `song_versions` only allows a `file_id` of the same song.
+
+  **Lesson.** Before adding a storage path, check which table the bucket's read policy joins through; reusing that table can make a new feature need zero storage changes.
+
+
 ## §0.11.92-A — A song with both an uploaded file and a YouTube link never offered the uploaded file.
 
   Found while building the song page redesign (S-1): `SongPlayer` rendered every source it was given, stacked, but its native audio player was gated `showNativePlayer = !!effectiveAudioUrl && !youtubeEmbed`. A creator who uploaded a recording AND pasted a YouTube link got only the video; the recording — the one the site counts plays for and lets registered users download — had no player.
