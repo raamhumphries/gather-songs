@@ -1,0 +1,163 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import { MessageCircle, User, Users, Tag, Handshake } from 'lucide-react'
+import type { LocaleCode } from '@/i18n/config'
+import { localePath } from '@/lib/seo'
+import type { SongListItem, TeamMember } from '@/lib/songPage'
+import { KeepListening } from './KeepListening'
+
+/**
+ * src/c/sng/page/SongSidePanel.tsx  (v0.11.92 — song page redesign)
+ *
+ * The "people and more" column of the combined design:
+ *   1. Creator card — avatar, name, short bio, "Send message" (or sign in
+ *      to send one; same routes as ProfileHero) and "Profile".
+ *   2. Team — the people named in the production checklist, with their
+ *      roles. The owner sees a hint while it is empty; others don't see
+ *      an empty card.
+ *   3. About — the song's description and tags.
+ *   4. Collaborate — contract + readiness, and a message CTA for others.
+ *   5. Keep listening — more by the creator / similar songs.
+ */
+
+interface SongSidePanelProps {
+  creator: { id: string; username: string; displayName: string; avatarUrl: string | null; bio: string | null }
+  team: TeamMember[]
+  description: string | null
+  tags: string[]
+  contractLabel: string
+  readinessLabel: string
+  more: SongListItem[]
+  similar: SongListItem[]
+  isOwner: boolean
+  isAuthenticated: boolean
+  locale: LocaleCode
+  t: (key: string) => string
+}
+
+function Avatar({ name, url, size }: { name: string; url: string | null; size: number }) {
+  if (url) {
+    return <Image src={url} alt="" width={size} height={size} className="rounded-full object-cover flex-none" style={{ width: size, height: size }} />
+  }
+  return (
+    <span
+      className="rounded-full bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center font-bold text-white flex-none"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {name?.[0]?.toUpperCase()}
+    </span>
+  )
+}
+
+export function SongSidePanel({
+  creator, team, description, tags, contractLabel, readinessLabel,
+  more, similar, isOwner, isAuthenticated, locale, t,
+}: SongSidePanelProps) {
+  const messageHref = isAuthenticated
+    ? localePath(`/inbox?to=${creator.id}`, locale)
+    : localePath(`/?auth=login&reason=contact&to=${creator.id}`, locale)
+
+  return (
+    <aside aria-label={t('songpage.side_aria')} className="space-y-4 min-w-0">
+      {/* 1. Creator */}
+      <section aria-labelledby="song-creator-heading" className="glass rounded-2xl p-4 space-y-3">
+        <h2 id="song-creator-heading" className="text-sm text-white/60 flex items-center gap-2">
+          <User className="w-4 h-4" aria-hidden="true" />
+          {t('songs.creator_section')}
+        </h2>
+        <Link href={localePath(`/pro/${creator.username}`, locale)} className="flex items-center gap-3 hover:opacity-85 transition-opacity">
+          <Avatar name={creator.displayName} url={creator.avatarUrl} size={48} />
+          <span className="flex flex-col min-w-0">
+            <span className="font-bold text-white truncate">{creator.displayName}</span>
+            <span className="text-xs text-white/60" dir="ltr" style={{ textAlign: 'start' }}>@{creator.username}</span>
+          </span>
+        </Link>
+        {creator.bio && <p className="text-sm text-white/65 leading-relaxed line-clamp-3">{creator.bio}</p>}
+        <div className="flex gap-2">
+          {!isOwner && (
+            <Link href={messageHref} className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-cyan-400/15 text-cyan-100 hover:bg-cyan-400/25 transition-colors text-sm">
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              {isAuthenticated ? t('profile.send_message') : t('profile.contact_signin')}
+            </Link>
+          )}
+          <Link href={localePath(`/pro/${creator.username}`, locale)} className="flex-1 inline-flex items-center justify-center min-h-[44px] rounded-xl bg-white/[0.06] text-white/85 hover:bg-white/10 transition-colors text-sm">
+            {t('songpage.to_profile')}
+          </Link>
+        </div>
+      </section>
+
+      {/* 2. Team */}
+      {(team.length > 0 || isOwner) && (
+        <section aria-labelledby="song-team-heading" className="space-y-3">
+          <h2 id="song-team-heading" className="font-bold text-white flex items-center gap-2">
+            <Users className="w-4 h-4 text-cyan-300/80" aria-hidden="true" />
+            {t('songpage.team_heading')}
+          </h2>
+          {team.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-2">
+              {team.map((member) => {
+                const body = (
+                  <>
+                    <Avatar name={member.name} url={member.avatarUrl} size={44} />
+                    <span className="text-sm font-semibold text-white truncate max-w-full">{member.name}</span>
+                    {member.roles.length > 0 && (
+                      <span className="text-xs text-white/60 line-clamp-2">{member.roles.join(' · ')}</span>
+                    )}
+                  </>
+                )
+                const cls = 'flex flex-col items-center gap-1.5 text-center rounded-2xl p-3 bg-white/[0.04] border border-white/10 h-full'
+                return (
+                  <li key={member.key}>
+                    {member.username
+                      ? <Link href={localePath(`/pro/${member.username}`, locale)} className={`${cls} hover:bg-white/[0.07] transition-colors`}>{body}</Link>
+                      : <div className={cls}>{body}</div>}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-white/60 leading-relaxed">{t('songpage.team_empty_owner')}</p>
+          )}
+        </section>
+      )}
+
+      {/* 3. About */}
+      {(description || tags.length > 0) && (
+        <section aria-labelledby="song-about-heading" className="glass rounded-2xl p-4 space-y-3">
+          <h2 id="song-about-heading" className="font-bold text-white">{t('songs.about_section')}</h2>
+          {description && <p className="text-sm text-white/70 leading-relaxed whitespace-pre-line">{description}</p>}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Tag className="w-3.5 h-3.5 text-white/55" aria-label={t('songs.tags_section')} />
+              {tags.map((tag) => <span key={tag} className="badge text-xs">{tag}</span>)}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 4. Collaborate */}
+      <section aria-labelledby="song-collab-heading" className="rounded-2xl p-4 space-y-3 bg-violet-500/[0.08] border border-violet-400/30">
+        <h2 id="song-collab-heading" className="font-bold text-white flex items-center gap-2">
+          <Handshake className="w-4 h-4 text-violet-300" aria-hidden="true" />
+          {t('songpage.collab_heading')}
+        </h2>
+        <p className="text-sm text-violet-100/85">
+          {t('songpage.collab_terms').replace('{contract}', contractLabel).replace('{readiness}', readinessLabel)}
+          {' '}
+          <Link href={localePath('/deals', locale)} className="underline underline-offset-2 text-violet-200 hover:text-white">
+            {t('songpage.collab_what_contract')}
+          </Link>
+        </p>
+        {!isOwner && (
+          <Link href={messageHref} className="flex items-center justify-center min-h-[44px] rounded-xl bg-violet-500/20 text-violet-50 font-semibold hover:bg-violet-500/30 transition-colors text-sm">
+            {t('songpage.collab_cta')}
+          </Link>
+        )}
+      </section>
+
+      {/* 5. Keep listening */}
+      <KeepListening more={more} similar={similar} creatorName={creator.displayName} />
+    </aside>
+  )
+}

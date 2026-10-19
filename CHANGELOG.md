@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.91 (2026-10-19)
+> **Current version**: 0.11.92 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.91). Full detail preserved
+  per active release (0.11.60 → 0.11.92). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,18 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.92 — New song page (S-1): the "combined" layout](./docs/changelog/v0-11-92.md)** —
+The song page the operator picked from the design canvas: a hero band
+(cover, title, creator, date, plays, save / share, rating), "ways to
+listen" on one side (uploaded file / Suno / YouTube / Spotify, chosen via
+`?v=` — YouTube no longer hides the uploaded file), the player with lyrics /
+production / suggestions tabs in the centre, and creator, team (from the
+production checklist), about, a collaborate CTA and "keep listening" on the
+other side. Real versions per song come next (S-2, needs a migration).
+Tests: 471 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.91 — Song play counter, checklist split + three checklist fixes](./docs/changelog/v0-11-91.md)** —
 `songs.play_count` never moved (no writer; listeners can't UPDATE others'
@@ -40,18 +52,6 @@ behaviour-lock tests; the split surfaced three bugs, now fixed: "internal
 notes" were shown to every visitor, the reorder error was wiped before it
 could show, and roles weren't translated. Tests: 437 pass / 16 skipped / 0 fail.
 
-### 🆕 Prior release
-
-**[0.11.90 — Page guides on every page + deploy pipeline cleanup](./docs/changelog/v0-11-90.md)** —
-A short "what's on this page and what can you do here" popup opens the
-first time a visitor reaches each of 17 pages (Hebrew + English; bottom
-sheet on phones), with a Navbar "?" to reopen it and a one-click
-opt-out. Also: the GitHub Actions deploy, failing on every push since
-June, is now manual-only — production deploys through Cloudflare
-Workers Builds. Fixes from the operator's screenshots: the map filter
-panel no longer hides under the legend, creator reviews appear right
-after publishing, and song ratings can be removed. No operator action
-required. Tests: 403 pass / 16 skipped / 0 fail.
 
 ---
 

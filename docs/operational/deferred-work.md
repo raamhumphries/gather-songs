@@ -250,7 +250,7 @@ file):
 | 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
 | 689 | `src/c/map/SetLocationModal.tsx` | |
 | 621 | `src/c/auth/AuthModal.tsx` | was 698; v0.11.86 extracted one piece |
-| 619 | `src/app/songs/[id]/page.tsx` | |
+| ~~619~~ 394 | `src/app/songs/[id]/page.tsx` | ✅ v0.11.92 — song page redesign moved pieces to `src/c/sng/page/` + `src/lib/songPage*.ts` |
 | 588 | `src/t/database.ts` | type definitions — can stay |
 | 567 | `src/c/map/MapPageClient.tsx` | |
 | 505 | `src/c/msg/MessagesClient.tsx` | |
