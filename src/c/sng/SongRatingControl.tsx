@@ -59,8 +59,38 @@ export function SongRatingControl({
       />
     ))
 
+  // v0.11.90 — clicking the star you already gave removes your rating
+  // (operator: "לחיצה חוזרת לא מבטלת את הדירוג — אין אפשרות לתקן דירוג
+  // בטעות"). A different star still updates it. `song_ratings_delete_own`
+  // allows the delete; the stats trigger recomputes on DELETE (m019).
+  async function removeRating() {
+    if (!isAuthenticated || isOwner || isPending || userRating === null) return
+    setError(null)
+    startTransition(async () => {
+      const raterId = (await supabase.auth.getUser()).data.user?.id
+      const { error: delErr } = await supabase
+        .from('song_ratings')
+        .delete()
+        .eq('song_id', songId)
+        .eq('rater_id', raterId as string)
+      if (delErr) {
+        setError(reportSaveError(t('rating.error_remove'), delErr, {
+          route: 'songs/rating', userId: raterId, extra: { songId, op: 'delete' },
+        }))
+        return
+      }
+      setUserRating(null)
+      setHovered(0)
+      router.refresh()
+    })
+  }
+
   async function submitRating(rating: number) {
     if (!isAuthenticated || isOwner || isPending) return
+    if (rating === userRating) {
+      removeRating()
+      return
+    }
 
     setError(null)
 
@@ -136,6 +166,8 @@ export function SongRatingControl({
                 onMouseLeave={() => setHovered(0)}
                 className="transition-transform hover:scale-110 disabled:opacity-50 disabled:cursor-wait"
                 aria-label={t('rating.aria_label').replace('{n}', String(star))}
+                aria-pressed={userRating === star}
+                title={userRating === star ? t('rating.click_again_to_remove') : undefined}
               >
                 <Star
                   className={`w-5 h-5 transition-colors ${
@@ -153,12 +185,22 @@ export function SongRatingControl({
           {averageRating > 0 ? ` · ${averageRating.toFixed(1)}` : ''})
         </span>
       </div>
-      {userRating !== null && (
-        <p className="text-xs text-white/50">
-          {t('rating.you_rated').replace('{n}', String(userRating))}
+      {userRating !== null ? (
+        <p className="text-xs text-white/50 flex flex-wrap items-center gap-x-2">
+          <span>{t('rating.you_rated').replace('{n}', String(userRating))}</span>
+          <button
+            type="button"
+            onClick={removeRating}
+            disabled={isPending}
+            className="underline underline-offset-2 hover:text-white/80 disabled:opacity-50"
+          >
+            {t('rating.remove')}
+          </button>
         </p>
+      ) : (
+        <p className="text-xs text-white/40">{t('rating.hint')}</p>
       )}
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
     </div>
   )
 }

@@ -1247,3 +1247,90 @@ profile_edit.links_heading,קישורים,Links
 profile_edit.links_help,הדביקו קישור מלא או רק את הכתובת (למשל instagram.com/השם-שלכם). השאירו ריק כדי להסתיר.,Paste a full link or just the address (e.g. instagram.com/yourname). Leave empty to hide.
 profile_edit.link_invalid,הקישור בשדה „{field}״ לא תקין.,The {field} link isn't valid.
 profile_edit.bio_counter,{n} / {max},{n} / {max}
+guide.got_it,הבנתי,Got it
+guide.turn_off,בלי הסברים בכניסה לעמודים,Don't show these when I open pages
+guide.open_aria,מה יש בעמוד הזה?,What's on this page?
+guide.do_heading,מה אפשר לעשות כאן:,What you can do here:
+guide.close,סגירת ההסבר,Close the guide
+guide.home.title,ברוכים הבאים ל־Gather Songs,Welcome to Gather Songs
+guide.home.what,"המקום שבו יוצרי מוזיקה בישראל נפגשים, משתפים שירים ויוצרים יחד.","Where music creators in Israel meet, share songs and create together."
+guide.home.do1,לגלות שירים של יוצרים אחרים,Discover songs by other creators
+guide.home.do2,למצוא שותפים ליצירה,Find creative partners
+guide.home.do3,להעלות שיר משלכם,Upload a song of your own
+guide.songs.title,גלו שירים,Discover songs
+guide.songs.what,כל השירים הציבוריים שיוצרים העלו לאתר.,All the public songs creators have uploaded.
+guide.songs.do1,"לסנן לפי סגנון, שלב וסוג שיתוף","Filter by genre, stage and collaboration type"
+guide.songs.do2,להאזין ישירות מהעמוד,Listen right here on the page
+guide.songs.do3,לשמור שירים שאהבתם,Save songs you like
+guide.song.title,עמוד שיר,Song page
+guide.song.what,"השיר, המילים, ומה היוצר מחפש כדי להשלים אותו.","The song, its lyrics, and what the creator is looking for to finish it."
+guide.song.do1,להאזין לשיר,Listen to the song
+guide.song.do2,לדרג אותו,Rate it
+guide.song.do3,"להציע תרומה — מילים, לחן, נגינה או הפקה","Offer a contribution — lyrics, melody, playing or production"
+guide.songs_new.title,העלאת שיר,Upload a song
+guide.songs_new.what,"כאן משתפים שיר — רעיון, דמו או שיר גמור.","Share a song here — an idea, a demo or a finished track."
+guide.songs_new.do1,"להוסיף קישור (YouTube, Spotify, Suno) או קובץ","Add a link (YouTube, Spotify, Suno) or a file"
+guide.songs_new.do2,לכתוב מה חסר לשיר,Write what the song still needs
+guide.songs_new.do3,לבחור את סוג שיתוף הפעולה,Choose the type of collaboration
+guide.write.title,כתיבת שירים,Songwriting
+guide.write.what,"מחברת כתיבה אישית — טיוטות שנשמרות לבד, עם ספירת מילים ושורות.","Your writing notebook — drafts that save themselves, with word and line counts."
+guide.write.do1,להתחיל טיוטה חדשה,Start a new draft
+guide.write.do2,לחזור לטיוטה קודמת מהרשימה,Go back to an earlier draft from the list
+guide.write.do3,לכתוב בלי לדאוג — הכול נשמר,Write without worrying — everything is saved
+guide.map.title,מפת היוצרים,Creator map
+guide.map.what,יוצרים לפי מיקום — מי יוצר קרוב אליכם.,Creators by location — who's making music near you.
+guide.map.do1,לסנן לפי תחום,Filter by field
+guide.map.do2,ללחוץ על יוצר כדי להכיר אותו,Tap a creator to get to know them
+guide.map.do3,לסמן את עצמכם על המפה,Put yourself on the map
+guide.net.title,חפשו שותפים,Find partners
+guide.net.what,יוצרים שמחפשים שיתופי פעולה.,Creators looking to collaborate.
+guide.net.do1,לסנן לפי מומחיות,Filter by expertise
+guide.net.do2,לצפות בפרופיל,View a profile
+guide.net.do3,לשלוח הודעה,Send a message
+guide.deals.title,מדריך החוזים,Contracts guide
+guide.deals.what,הסבר פשוט על סוגי ההסכמים בין יוצרים.,A simple explanation of the agreement types between creators.
+guide.deals.do1,להבין מה כל סוג אומר,Understand what each type means
+guide.deals.do2,לבחור מה מתאים לשיר שלכם,Choose what fits your song
+guide.profile.title,פרופיל יוצר,Creator profile
+guide.profile.what,"מי היוצר, מה הוא עושה ומה הוא יצר.","Who the creator is, what they do and what they've made."
+guide.profile.do1,להאזין לשירים שלו,Listen to their songs
+guide.profile.do2,לדרג את היוצר,Rate the creator
+guide.profile.do3,לשלוח לו הודעה,Send them a message
+guide.profile_edit.title,עריכת הפרופיל,Edit your profile
+guide.profile_edit.what,מה שיוצרים אחרים יראו עליכם.,What other creators will see about you.
+guide.profile_edit.do1,להוסיף תמונה ותמונת רקע,Add a picture and a cover image
+guide.profile_edit.do2,לכתוב כמה שורות על עצמכם,Write a few lines about yourself
+guide.profile_edit.do3,להוסיף קישורים לרשתות,Add links to your channels
+guide.dash.title,האזור האישי,Your area
+guide.dash.what,"כל מה שקורה סביב השירים וההודעות שלכם, במקום אחד.","Everything happening around your songs and messages, in one place."
+guide.dash.do1,לראות התראות חדשות,See new notifications
+guide.dash.do2,לקרוא הודעות אחרונות,Read recent messages
+guide.dash.do3,לקפוץ להעלאה או לעריכת שיר,Jump to uploading or editing a song
+guide.mine.title,השירים שלי,My songs
+guide.mine.what,כל השירים שהעליתם.,All the songs you've uploaded.
+guide.mine.do1,לפתוח שיר ולערוך אותו,Open a song and edit it
+guide.mine.do2,להעלות שיר חדש,Upload a new song
+guide.mine.do3,לנהל את ההפקה מעמוד השיר,Manage the production from the song page
+guide.favs.title,שמורים,Saved
+guide.favs.what,שירים ששמרתם כדי לחזור אליהם.,Songs you saved to come back to.
+guide.favs.do1,להאזין להם שוב,Listen to them again
+guide.favs.do2,להסיר מהרשימה,Remove them from the list
+guide.inbox.title,הודעות,Messages
+guide.inbox.what,השיחות שלכם עם יוצרים אחרים.,Your conversations with other creators.
+guide.inbox.do1,לקרוא ולענות,Read and reply
+guide.inbox.do2,לפתוח שיחה חדשה מפרופיל של יוצר,Start a new conversation from a creator's profile
+guide.inbox.do3,לראות מה חדש — הודעות שלא נקראו מסומנות,See what's new — unread messages are marked
+guide.search.title,חיפוש,Search
+guide.search.what,"תוצאות לפי שם, תגית, מומחיות או עיר.","Results by name, tag, expertise or city."
+guide.search.do1,לחפש שוב במילים אחרות,Search again with other words
+guide.search.do2,לפתוח שיר או פרופיל,Open a song or a profile
+guide.about.title,אודות,About
+guide.about.what,הסיפור מאחורי האתר ולמי הוא מיועד.,The story behind the site and who it's for.
+guide.contact.title,צרו קשר,Contact
+guide.contact.what,איך פונים אלינו.,How to reach us.
+guide.contact.do1,לשלוח משוב או שאלה,Send feedback or a question
+guide.contact.do2,לדווח על תקלה,Report a problem
+rating.remove,ביטול הדירוג,Remove rating
+rating.click_again_to_remove,לחיצה נוספת מבטלת את הדירוג,Click again to remove your rating
+rating.hint,"לחצו על כוכב כדי לדרג. אפשר לשנות בכל רגע, ולחיצה על אותו כוכב מבטלת.","Tap a star to rate. You can change it any time; tapping the same star removes it."
+rating.error_remove,ביטול הדירוג נכשל. נסו שוב.,Removing the rating failed. Please try again.

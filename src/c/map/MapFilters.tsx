@@ -118,7 +118,11 @@ export function MapFilters({
     // occupied (search top-right, legend bottom-left, self-controls
     // bottom-right), so stacking below the zoom buttons is the lowest-
     // friction fix that keeps all overlays addressable.
-    <div className="absolute top-20 left-4 z-[1000] max-w-sm">
+    // v0.11.90 — while open, the panel must sit ABOVE the bottom-right
+    // stack (legend + "my location" buttons, also z-[1000] but later in
+    // the DOM, so it painted over the panel on phones — operator
+    // screenshot). Closed, it stays at the shared overlay level.
+    <div className={`absolute top-20 left-4 max-w-sm ${isOpen ? 'z-[1020]' : 'z-[1000]'}`} data-testid="map-filters">
       {/* Filter toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}

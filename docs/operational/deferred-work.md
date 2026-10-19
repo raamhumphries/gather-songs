@@ -175,7 +175,8 @@ already uses for its expertise filter.
 > §0.11.89-B) · **U-2 ✅** (rich profile page + rebuilt editor) ·
 > **U-3a ✅** (real save errors + Convention #25 test) · **U-3 / U-4**
 > code shipped (`m019`, banner upload/display) — waiting only on the
-> operator running `m019` (**OT-6**). Still open: **U-5**, **U-6**.
+> operator running `m019` (**OT-6**). **v0.11.90**: **U-6 ✅** (page
+> guides on 17 routes). Still open: **U-5**.
 > See [`../changelog/v0-11-89.md`](../changelog/v0-11-89.md).
 
 Operator report (with a phone screenshot of the creator map) and

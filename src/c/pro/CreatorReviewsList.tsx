@@ -50,6 +50,16 @@ export function CreatorReviewsList({
   // language ("3 days ago" vs "לפני 3 ימים").
   const { t, locale } = useTranslation()
   const [reviews, setReviews] = useState<CreatorReviewWithReviewer[]>(initialReviews)
+  // v0.11.90 — resync when the server sends fresh reviews. After a review
+  // is published, CreatorReviewControl calls router.refresh(); the page
+  // re-renders on the server and passes a NEW `initialReviews`, but
+  // useState only reads its initial value once — so the list stayed at
+  // "(0)" until a full reload (operator report: "ביקורות יוצרים לא עובד").
+  // The realtime INSERT below could mask this, but only when realtime
+  // delivers. Convention #3: prop → state sync goes through useEffect.
+  useEffect(() => {
+    setReviews(initialReviews)
+  }, [initialReviews])
   const supabase = useMemo(() => createClient(), [])
 
   // Resync on prop change (e.g. router.refresh after the viewer
