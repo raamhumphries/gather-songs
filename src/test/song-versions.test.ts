@@ -52,7 +52,13 @@ describe('validateVersionDraft', () => {
   })
 
   it('accepts bare hosts and an iframe snippet for Suno', () => {
-    expect(validateVersionDraft(draft({ youtube: 'youtu.be/abc', sunoEmbed: '<iframe src="https://suno.com/embed/x"></iframe>' }), null)).toBeNull()
+    expect(validateVersionDraft(draft({ youtube: 'youtu.be/dQw4w9WgXcQ', sunoEmbed: '<iframe src="https://suno.com/embed/0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"></iframe>' }), null)).toBeNull()
+  })
+
+  it('v0.11.95 — refuses links that will not play', () => {
+    expect(validateVersionDraft(draft({ spotify: 'https://spotify.link/abc' }), null)).toBe('link_invalid')
+    expect(validateVersionDraft(draft({ suno: 'https://suno.com/s/abc' }), null)).toBe('link_invalid')
+    expect(validateVersionDraft(draft({ youtube: 'https://www.youtube.com/playlist?list=PL1' }), null)).toBe('link_invalid')
   })
 })
 
@@ -60,10 +66,11 @@ describe('versionRow', () => {
   it('trims, nulls empties, normalises links and the Suno embed', () => {
     expect(versionRow(draft({
       title: '  אקוסטית ', kind: 'acoustic', recordedOn: '2026-05-01', about: '  ',
-      youtube: 'youtu.be/abc', sunoEmbed: '<iframe src="https://suno.com/embed/x"></iframe>',
+      youtube: 'youtu.be/dQw4w9WgXcQ', sunoEmbed: '<iframe src="https://suno.com/embed/0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"></iframe>',
     }), 'f1')).toEqual({
       title: 'אקוסטית', kind: 'acoustic', recorded_on: '2026-05-01', about: null, file_id: 'f1',
-      youtube_url: 'https://youtu.be/abc', spotify_url: null, suno_url: null, suno_embed_url: 'https://suno.com/embed/x',
+      youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', spotify_url: null, suno_url: null,
+      suno_embed_url: 'https://suno.com/embed/0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d',
     })
   })
 })

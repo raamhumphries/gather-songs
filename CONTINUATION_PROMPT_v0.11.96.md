@@ -1,13 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.95
+# CONTINUATION PROMPT — gather-songs v0.11.96
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.95.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.96.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.94 (Hebrew copy review + "the song's
-> journey" S-3 + UploadSongForm split C-6). Everything below is current
-> as of v0.11.94 (2026-10-19).
+> **Continuation from**: v0.11.95 (upload by member type + only links
+> that play + upload form fixes U-5b + phone mini player S-5). Everything below is current as of
+> v0.11.95 (2026-10-19).
 
 ---
 
@@ -32,6 +32,9 @@
   5. after merge: cancel the check-in, reset the branch onto `origin/main`,
      push, continue to the next version.
   Typical approval: _"כן, תמזג ותמשיך ל־0.11.NN"_.
+- **Who uses the site** (operator, v0.11.95): writers who only write
+  lyrics, performers, producers and musicians — design every flow for all
+  of them, and **don't show a feature to someone who can't use it**.
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.
@@ -59,7 +62,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **571 pass / 16 skipped / 0 fail** at v0.11.94 (the 16 need a test Supabase
+  **657 pass / 16 skipped / 0 fail** at v0.11.95 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -83,7 +86,8 @@ song production checklist, ratings / reviews, listening mode.
 **Code map (the parts touched most recently):**
 - Song page: `src/app/songs/[id]/page.tsx` composes `src/c/sng/page/*`
   (SongHero, SongSaveShare, SongVersionsPanel, SongTabs, SongSidePanel,
-  KeepListening). Pure helpers `src/lib/songPage.ts` (sources, listen
+  KeepListening, MiniPlayerDock — the phone mini player, S-5, rendered by
+  `<SongPlayer dock>`). Pure helpers `src/lib/songPage.ts` (sources, listen
   items, `?v=` / `?s=` / `?view=journey`, team, journey order); server
   reads `src/lib/songPageData.ts`.
 - Song versions: owner page `src/app/songs/[id]/versions/page.tsx` +
@@ -93,7 +97,18 @@ song production checklist, ratings / reviews, listening mode.
 - Play counter: `src/lib/playCount.ts` → RPC `record_song_play`
   (`db/m020`, **not run yet — OT-7**).
 - Ratings fix + profile banner: `db/m019` (**not run yet — OT-6**).
-- Upload form: `src/c/sng/UploadSongForm.tsx` → `src/c/sng/upload/*`.
+- Upload form: `src/c/sng/UploadSongForm.tsx` → `src/c/sng/upload/*`
+  (v0.11.95: failures after the song exists → `saveWarnings` + link on
+  step 3, never a silent redirect; cover cleanup on a failed insert;
+  "what are you uploading?" — `KindChooser`: song / lyrics only / version
+  of a writer's lyrics via `LyricsSourcePicker` + `src/lib/lyricsSource.ts`,
+  m023 — **not run yet, OT-10**; the option is hidden until it runs).
+- **Media links** (v0.11.95): one "will it play" check —
+  `src/lib/mediaLinks.ts` (+ `useMediaLinkChecks`, YouTube embedding via
+  `/api/media-check` → `useYouTubeEmbedCheck`) — used by the upload, edit
+  and versions forms; the player parsers in `src/lib/utils.ts` accept the
+  same shapes. Operator rule: **a link that won't play must not be
+  saveable, and the user is told what to do.**
 - Production checklist: `src/c/sng/SongProductionChecklist.tsx` →
   `src/c/sng/checklist/*`.
 - Page guides (first-visit popup + Navbar "?"): `src/lib/pageGuides.ts`,
@@ -112,29 +127,31 @@ song production checklist, ratings / reviews, listening mode.
 | OT-7 | run `m020` | song play counter | `OT-7-run-m020.md` |
 | OT-8 | run `m021` | song versions (manager + song page) | `OT-8-run-m021.md` |
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
+| OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-2 | Google sign-in → Production | everyone can sign in with Google | `OT-2-google-oauth-publish.md` |
 | OT-1 | email delivery (Resend + DNS + SMTP) | sign-up / password emails | `OT-1-email-delivery-resend.md` |
 | OT-4 | domain reputation warm-up (after OT-1) | mail not in spam | deferred-work |
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
 | OT-5 | map tiles key (optional) | dark map / resilience | `.env.example` |
 
-OT-6/7/8/9 can be done in one sitting (same steps: GitHub → copy raw SQL →
+OT-6/7/8/9/10 can be done in one sitting (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
 
 ---
 
 ## §4 — Next (🤖) — in this order unless the operator says otherwise
 
-1. **0.11.95 — U-5b**: the 6 upload-form issues the C-6 split surfaced
-   (list in `docs/operational/deferred-work.md` → "Upload form — issues";
-   pinned by `src/test/upload-song-form.render.test.tsx`, update the lock
-   tests as you fix) + **S-5** docked mini player on phones (song page).
-2. **S-4** compare two versions · **S-8** real waveform (song page).
-3. **C-7** next file over 500 lines (`ListeningMode.tsx` 847 or
+1. **0.11.96 — S-4** compare two versions side by side + **S-8** real
+   waveform in the player (song page; `docs/design/song-page.md` §3).
+   S-4 is only visible with versions (after OT-8) — build it to degrade to
+   nothing without m021, like S-2/S-3. S-8: decode the native audio
+   client-side (Web Audio `decodeAudioData`) only after the user presses
+   play / on demand — don't download whole files on page load.
+2. **C-7** next file over 500 lines (`ListeningMode.tsx` 847 or
    `CreatorMap.tsx` 753) — behaviour-lock-first.
-4. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
+3. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
    best with operator screenshots (optional).
-5. Parked (only if they ask): contract builder K-0…K-4
+4. Parked (only if they ask): contract builder K-0…K-4
    (`docs/design/contract-builder.md` — toggles + multiple choice only, no
    free-choice questions; notes on choices; owner-only edits; not
    lawyer-reviewed yet). 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
@@ -192,7 +209,7 @@ canvas from the Design type unless they want this one extended).
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 571 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 657 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -208,12 +225,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.94.md` → create `INSTALL_GUIDE_v0.11.95.md`
+- delete `INSTALL_GUIDE_v0.11.95.md` → create `INSTALL_GUIDE_v0.11.96.md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.96.md` (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.97.md` (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.95.md.
+End of CONTINUATION_PROMPT_v0.11.96.md.
 ````

@@ -35,6 +35,8 @@ import {
   getSongVersions,
 } from '@/lib/songPageData'
 import { JsonLd } from '@/c/seo/JsonLd'
+import { getLyricsSource, getLyricsVersions } from '@/lib/lyricsSource'
+import { LyricsCredit, LyricsVersionsCard } from '@/c/sng/page/LyricsSource'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -219,13 +221,18 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   const creatorName = profile.display_name || profile.username
   const tags = (song.song_tags ?? []).map((tag) => tag.tag)
 
-  const [viewer, team, checklistCount, more, similar, versions] = await Promise.all([
+  // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
+  // lyrics + credit; a song with lyrics lists the versions made from them.
+  const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
     getMoreFromCreator(supabase, song.id, song.owner_id),
     getSimilarSongs(supabase, { id: song.id, owner_id: song.owner_id, genre: song.genre, tags }),
     getSongVersions(supabase, song.id),
+    lyricsSourceId ? getLyricsSource(supabase, lyricsSourceId) : Promise.resolve(null),
+    song.lyrics?.trim() ? getLyricsVersions(supabase, song.id) : Promise.resolve([]),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -284,6 +291,17 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   const tabs: SongTab[] = []
   if (!isLyricsOnlyHero && song.lyrics?.trim()) {
     tabs.push({ id: 'lyrics', label: t('songpage.tab_lyrics'), content: <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} /> })
+  } else if (lyricsSource) {
+    tabs.push({
+      id: 'lyrics',
+      label: t('songpage.tab_lyrics'),
+      content: (
+        <div className="space-y-3">
+          <LyricsCredit source={lyricsSource} locale={locale} t={t} />
+          <SongLyrics lyrics={lyricsSource.lyrics} lang={lyricsSource.lyrics_lang} />
+        </div>
+      ),
+    })
   }
   if (isOwner || checklistCount > 0) {
     tabs.push({
@@ -356,8 +374,10 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
           {isLyricsOnlyHero ? (
             <SongLyrics lyrics={song.lyrics} lang={song.lyrics_lang} variant="prominent" />
           ) : (
-            <SongPlayer {...playerPropsFor(source, playerInput)} title={song.title} songId={song.id} />
+            <SongPlayer {...playerPropsFor(source, playerInput)} title={song.title} songId={song.id} dock />
           )}
+
+          {lyricsSource && <LyricsCredit source={lyricsSource} locale={locale} t={t} />}
 
           {/* Download the chosen item's file — registered users only; guests
               see how to unlock it. */}
@@ -387,8 +407,9 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
         </div>
 
         {/* Tabs — under the player in the centre column. */}
-        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2 space-y-6">
           <SongTabs tabs={tabs} ariaLabel={t('songpage.tabs_aria')} />
+          <LyricsVersionsCard items={lyricsVersions} locale={locale} t={t} />
         </div>
 
         <div className="min-w-0 lg:col-start-3 lg:row-start-1 lg:row-span-2">

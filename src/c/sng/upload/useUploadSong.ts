@@ -1,17 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { generateStoragePath } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { captureMonitoredError } from '@/lib/monitoring'
+import { mediaLinkValue } from '@/lib/mediaLinks'
+import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
+import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
   buildSongInsert,
   coverFileError,
   type UploadForm,
+  type UploadKind,
+  type UploadLinks,
 } from './form'
 
 /**
@@ -29,12 +35,34 @@ import {
  * What it does NOT own: any markup — the step sections render from
  * what this returns.
  *
+ * v0.11.95 (U-5b) — fixes the six issues the split surfaced: a valid
+ * cover clears a stale cover error · the preview URL is revoked · the
+ * file inputs are reset so the same file can be re-picked · a cover
+ * uploaded before a failed song insert is removed again · audio / tag
+ * failures after the song exists no longer pass silently — they are
+ * reported to monitoring and listed in `saveWarnings`, and the form
+ * stays put with a link to the saved song (no redirect, no second
+ * submit) · the unreachable "title required" check is gone (step 1's
+ * "next" is disabled without a title). Trimming lives in `buildSongInsert`.
+ *
+ * v0.11.95 — what is being uploaded (`kind`): lyrics only (no audio
+ * asked, lyrics required), a song with a recording (at least one
+ * playable source required), or a version of another member's lyrics
+ * (`lyricsSource` required, offered only when m023 has run — probed on
+ * mount). Every link goes through `useMediaLinkChecks`: a link that
+ * won't play blocks step 2 with a message saying how to fix it, and the
+ * canonical link is what gets stored.
+ *
  * Behaviour lock: `src/test/upload-song-form.render.test.tsx`.
  */
+
+/** A part of the upload that failed after the song row was created. */
+export type UploadSaveWarning = 'audio' | 'tags'
+
 export function useUploadSong(userId: string) {
   const { t, locale } = useTranslation()
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
@@ -46,6 +74,73 @@ export function useUploadSong(userId: string) {
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  // Set when the song row exists but audio / tags failed (see submit()).
+  const [savedSongId, setSavedSongId] = useState<string | null>(null)
+  const [saveWarnings, setSaveWarnings] = useState<UploadSaveWarning[]>([])
+  const [kind, setKindState] = useState<UploadKind>('song')
+  const [lyricsSource, setLyricsSource] = useState<LyricsSourceSong | null>(null)
+  // m023 (OT-10) — until it runs, "a version to someone's lyrics" is hidden.
+  const [lyricsSourceSupported, setLyricsSourceSupported] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void probeLyricsSourceSupport(supabase).then((ok) => {
+      if (!cancelled) setLyricsSourceSupported(ok)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [supabase])
+
+  const links = useMediaLinkChecks({
+    youtube: form.youtube_url,
+    spotify: form.spotify_url,
+    suno: form.suno_url,
+    sunoEmbed: form.suno_embed_url,
+  })
+  const linkValues: UploadLinks = {
+    youtube_url: mediaLinkValue(links.checks.results.youtube),
+    spotify_url: mediaLinkValue(links.checks.results.spotify),
+    suno_url: mediaLinkValue(links.checks.results.suno),
+    suno_embed_url: mediaLinkValue(links.checks.results.sunoEmbed),
+  }
+  const hasPlayable = !!audioFile || !!(linkValues.youtube_url || linkValues.spotify_url || linkValues.suno_embed_url)
+
+  /** Why step 1 can't continue yet (translation key), or null. */
+  const step1Block: string | null = !form.title.trim()
+    ? 'upload.need_title'
+    : kind === 'lyrics' && !form.lyrics.trim()
+    ? 'upload.need_lyrics'
+    : kind === 'lyrics_version' && !lyricsSource
+    ? 'upload.need_lyrics_source'
+    : null
+
+  /** Why step 2 can't continue yet (translation key), or null. */
+  const step2Block: string | null =
+    kind === 'lyrics'
+      ? null
+      : links.blocked
+      ? 'links.fix_before_next'
+      : links.checking
+      ? 'links.youtube_checking'
+      : !hasPlayable
+      ? 'upload.need_source'
+      : null
+
+  const setKind = (next: UploadKind) => {
+    setKindState(next)
+    setForm((f) => ({
+      ...f,
+      song_type: next === 'lyrics' ? 'lyrics_only' : f.song_type === 'lyrics_only' ? 'complete_song' : f.song_type,
+    }))
+  }
+
+  // Revoke the preview's object URL when it is replaced or on unmount.
+  useEffect(() => {
+    return () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview)
+    }
+  }, [coverPreview])
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
@@ -62,6 +157,8 @@ export function useUploadSong(userId: string) {
 
   const handleCover = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    // Reset so picking the same file again still fires `change`.
+    e.target.value = ''
     if (!file) return
 
     const invalid = coverFileError(file, t)
@@ -70,12 +167,14 @@ export function useUploadSong(userId: string) {
       return
     }
 
+    setError('')
     setCoverFile(file)
     setCoverPreview(URL.createObjectURL(file))
   }
 
   const handleAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
     const invalid = audioFileError(file, t)
@@ -88,22 +187,26 @@ export function useUploadSong(userId: string) {
     setAudioFile(file)
   }
 
-  async function submit() {
-    if (!form.title.trim()) {
-      setError(t('upload.err_title_required'))
-      return
-    }
+  const report = (err: unknown, part: string) =>
+    captureMonitoredError(err, { route: 'upload-song', userId, extra: { part } })
 
+  async function submit() {
+    // Step 1's "next" is disabled without a title, so no title check here.
+    if (savedSongId) return
     setLoading(true)
     setError('')
 
+    let coverPath: string | null = null
     try {
       // Step 0: Ensure a profile row exists (defensive fallback).
-      const { data: existingProfile } = await supabase
+      const { data: existingProfile, error: lookupError } = await supabase
         .from('profiles')
         .select('id')
         .eq('id', userId)
         .maybeSingle()
+      // A failed lookup falls through to the upsert below (which is a
+      // no-op when the row exists) — but it is no longer silent.
+      if (lookupError) report(lookupError, 'profile-lookup')
 
       if (!existingProfile) {
         const { error: profileError } = await supabase
@@ -118,6 +221,7 @@ export function useUploadSong(userId: string) {
       }
 
       // Step 1: Upload cover if provided.
+      // (Lyrics-only uploads never send audio, even one picked earlier.)
       let cover_url: string | null = null
       if (coverFile) {
         const path = generateStoragePath(userId, `tmp_${Date.now()}`, coverFile.name)
@@ -127,13 +231,18 @@ export function useUploadSong(userId: string) {
         if (uploadError) {
           throw new Error(t('upload.err_cover_upload').replace('{message}', uploadError.message))
         }
+        coverPath = path
         const { data: urlData } = supabase.storage.from('song-covers').getPublicUrl(path)
         cover_url = urlData.publicUrl
       }
 
       // Step 2: Create the song record (form already includes lyrics).
       // Suno / lyrics_lang normalisation: see `buildSongInsert`.
-      const songData = buildSongInsert(form, userId, cover_url)
+      const songData = buildSongInsert(form, userId, cover_url, {
+        kind,
+        links: linkValues,
+        lyricsSourceId: kind === 'lyrics_version' ? lyricsSource?.id ?? null : null,
+      })
       const { data: song, error: songError } = (await supabase
         .from('songs')
         .insert(songData as never)
@@ -147,14 +256,21 @@ export function useUploadSong(userId: string) {
         throw new Error(t('upload.err_song_no_id'))
       }
 
+      // The song exists now: the cover is no longer an orphan.
+      coverPath = null
+      const warnings: UploadSaveWarning[] = []
+
       // Step 3: Upload audio file if provided (non-fatal if it fails).
-      if (audioFile) {
+      if (audioFile && kind !== 'lyrics') {
         const path = generateStoragePath(userId, song.id, audioFile.name)
         const { error: audioError } = await supabase.storage
           .from('song-files')
           .upload(path, audioFile, { upsert: true })
-        if (!audioError) {
-          await supabase.from('song_files').insert({
+        if (audioError) {
+          report(audioError, 'audio-upload')
+          warnings.push('audio')
+        } else {
+          const { error: fileRowError } = await supabase.from('song_files').insert({
             song_id: song.id,
             owner_id: userId,
             file_path: path,
@@ -163,19 +279,42 @@ export function useUploadSong(userId: string) {
             file_size_bytes: audioFile.size,
             is_primary: true,
           } as never)
+          if (fileRowError) {
+            report(fileRowError, 'audio-row')
+            warnings.push('audio')
+          }
         }
       }
 
       // Step 4: Add tags if provided (non-fatal).
       if (tags.length > 0) {
-        await supabase
+        const { error: tagsError } = await supabase
           .from('song_tags')
           .insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
+        if (tagsError) {
+          report(tagsError, 'tags')
+          warnings.push('tags')
+        }
       }
 
+      if (warnings.length > 0) {
+        // Stay on step 3: the song is saved, but say what is missing.
+        setSavedSongId(song.id)
+        setSaveWarnings(warnings)
+        return
+      }
       router.push(localePath(`/songs/${song.id}`, locale))
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('upload.err_unexpected'))
+      // Remove a cover uploaded for a song that was never created.
+      if (coverPath) {
+        try {
+          const { error: removeError } = await supabase.storage.from('song-covers').remove([coverPath])
+          if (removeError) report(removeError, 'cover-cleanup')
+        } catch (removeErr) {
+          report(removeErr, 'cover-cleanup')
+        }
+      }
     } finally {
       setLoading(false)
     }
@@ -198,6 +337,16 @@ export function useUploadSong(userId: string) {
     handleCover,
     handleAudio,
     submit,
+    savedSongId,
+    saveWarnings,
+    kind,
+    setKind,
+    lyricsSource,
+    setLyricsSource,
+    lyricsSourceSupported,
+    linkErrors: links.errors,
+    step1Block,
+    step2Block,
   }
 }
 

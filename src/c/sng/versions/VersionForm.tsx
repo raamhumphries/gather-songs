@@ -5,6 +5,8 @@ import { Plus, Trash2, Loader2 } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { FILE_LIMITS } from '@/lib/constants'
 import { VERSION_KINDS, VERSION_LIMITS, type CreditDraft, type VersionDraft } from '@/lib/songVersions'
+import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
+import { MediaLinkProblem } from '@/c/sng/MediaLinkProblem'
 
 /**
  * src/c/sng/versions/VersionForm.tsx  (v0.11.93 — song page S-2)
@@ -15,6 +17,8 @@ import { VERSION_KINDS, VERSION_LIMITS, type CreditDraft, type VersionDraft } fr
  * and credits — a name and/or a platform @username, with a role.
  *
  * The draft lives here; the manager validates and writes on submit.
+ * v0.11.95 — each link is checked as it is typed (`useMediaLinkChecks`):
+ * one that won't play says what to do under the field and blocks saving.
  */
 
 export interface SongFileOption {
@@ -45,6 +49,8 @@ export function VersionForm({ initial, files, busy, error, onSubmit, onCancel }:
   const label = 'block text-sm text-white/80 mb-1'
   const input = 'input-glass w-full'
   const fileMode = draft.file.mode
+  const links = useMediaLinkChecks(draft)
+  const saveBlock = links.blocked ? 'links.fix_before_next' : links.checking ? 'links.youtube_checking' : null
 
   return (
     <form
@@ -143,7 +149,16 @@ export function VersionForm({ initial, files, busy, error, onSubmit, onCancel }:
         ] as const).map(([key, labelKey]) => (
           <div key={key}>
             <label htmlFor={`${id}-${key}`} className={label}>{t(labelKey)}</label>
-            <input id={`${id}-${key}`} dir="ltr" className={input} value={draft[key]} onChange={(e) => set(key, e.target.value)} />
+            <input
+              id={`${id}-${key}`}
+              dir="ltr"
+              className={input}
+              value={draft[key]}
+              onChange={(e) => set(key, e.target.value)}
+              aria-invalid={links.errors[key] ? true : undefined}
+              aria-describedby={links.errors[key] ? `${id}-${key}-problem` : undefined}
+            />
+            <MediaLinkProblem id={`${id}-${key}-problem`} messageKey={links.errors[key]} />
           </div>
         ))}
       </div>
@@ -188,9 +203,14 @@ export function VersionForm({ initial, files, busy, error, onSubmit, onCancel }:
       </fieldset>
 
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      {saveBlock && <p id={`${id}-save-hint`} className="text-xs text-white/65">{t(saveBlock)}</p>}
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className="btn-cyan inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl">
+        <button
+          type="submit"
+          disabled={busy || !!saveBlock}
+          aria-describedby={saveBlock ? `${id}-save-hint` : undefined}
+          className="btn-cyan inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl">
           {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
           {t('versions.save')}
         </button>

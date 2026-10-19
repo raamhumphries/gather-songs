@@ -22,6 +22,20 @@
  * every storage call is captured in order. `t` returns the key, except
  * for the templated strings below, which keep their placeholders so the
  * substitutions are visible.
+ *
+ * v0.11.95 (U-5b) — the six issues this lock pinned are fixed and the
+ * assertions updated: a valid cover clears the error, the genre is
+ * localised on step 3, title / YouTube / Spotify are trimmed (empty
+ * link → NULL), a cover uploaded before a failed insert is removed,
+ * audio / tag failures show a notice + link instead of redirecting,
+ * file inputs reset, the preview URL is revoked, and the step dots
+ * have names / `aria-current` / `disabled`.
+ *
+ * v0.11.95 (operator follow-up) — "what are you uploading?" (song /
+ * lyrics only / a version of someone's lyrics, the last only when m023
+ * is installed), a playable source required for songs, and links that
+ * won't play blocked with a message. The songs-table probe for m023 is
+ * left out of the call-order lists (`flow()`).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -35,6 +49,7 @@ import {
   localizeSongType,
   localizeReadiness,
   localizeContractLabel,
+  localizeGenre,
 } from '@/lib/constants'
 
 interface RecordedCall {
@@ -57,14 +72,27 @@ const mocks = vi.hoisted(() => ({
   song: { id: 'song-1' } as unknown,
   songError: null as unknown,
   uploadError: {} as Record<string, unknown>,
+  insertError: {} as Record<string, unknown>,
+  removeError: null as unknown,
   push: vi.fn(),
+  capture: vi.fn(),
   locale: 'he' as 'he' | 'en',
+  lyricsColumn: false,
+  lyricsSearch: [] as unknown[],
+  embedStatus: 'ok' as string,
 }))
 
 vi.mock('@/lib/sb/client', () => {
   function from(table: string) {
     const call: RecordedCall = { kind: 'db', table, op: '', eqs: [] }
     const finish = async (): Promise<unknown> => {
+      if (table === 'songs' && call.op === 'select') {
+        if (call.select === 'lyrics_source_song_id') {
+          return { data: [], error: mocks.lyricsColumn ? null : { code: '42703' } }
+        }
+        if (call.eqs.some(([k]) => k === 'id')) return { data: mocks.lyricsSearch[0] ?? null, error: null }
+        return { data: mocks.lyricsSearch, error: null }
+      }
       if (table === 'profiles' && call.op === 'select') {
         if (mocks.profileGate) await mocks.profileGate
         if (mocks.profileThrow !== undefined) throw mocks.profileThrow
@@ -72,7 +100,7 @@ vi.mock('@/lib/sb/client', () => {
       }
       if (table === 'profiles' && call.op === 'upsert') return { error: mocks.upsertError }
       if (table === 'songs') return { data: mocks.song, error: mocks.songError }
-      return { error: null }
+      return { error: mocks.insertError[table] ?? null }
     }
     const builder = {
       select: (s: string) => {
@@ -85,6 +113,11 @@ vi.mock('@/lib/sb/client', () => {
         call.op = 'upsert'; call.payload = p; call.options = o; mocks.calls.push(call); return builder
       },
       eq: (col: string, val: unknown) => { call.eqs.push([col, val]); return builder },
+      is: (col: string, val: unknown) => { call.eqs.push([`is:${col}`, val]); return builder },
+      not: () => builder,
+      ilike: (col: string, val: unknown) => { call.eqs.push([`ilike:${col}`, val]); return builder },
+      order: () => builder,
+      limit: () => builder,
       maybeSingle: () => finish(),
       single: () => finish(),
       then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => finish().then(res, rej),
@@ -97,6 +130,10 @@ vi.mock('@/lib/sb/client', () => {
         mocks.calls.push({ kind: 'storage', table: bucket, op: 'upload', payload: path, options, eqs: [], file })
         return { data: { path }, error: mocks.uploadError[bucket] ?? null }
       },
+      remove: async (paths: string[]) => {
+        mocks.calls.push({ kind: 'storage', table: bucket, op: 'remove', payload: paths, eqs: [] })
+        return { data: [], error: mocks.removeError }
+      },
       getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${bucket}/${path}` } }),
     }),
   }
@@ -107,7 +144,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, refresh: vi.fn() }),
   usePathname: () => '/songs/new',
 }))
-vi.mock('@/lib/monitoring', () => ({ captureMonitoredError: vi.fn() }))
+vi.mock('@/lib/monitoring', () => ({ captureMonitoredError: mocks.capture }))
 vi.mock('@/i18n/I18nProvider', () => {
   const templates: Record<string, string> = {
     'upload.err_audio_too_big': 'audio too big {mb}',
@@ -117,6 +154,7 @@ vi.mock('@/i18n/I18nProvider', () => {
     'upload.tag_remove_aria': 'remove {tag}',
     'upload.audio_upload_hint': 'audio hint {mb}',
     'upload.audio_input_aria': 'audio input {mb}',
+    'upload.step_dot_aria': 'step {n}: {name}',
   }
   return {
     useTranslation: () => ({ t: (key: string) => templates[key] ?? key, locale: mocks.locale }),
@@ -124,12 +162,21 @@ vi.mock('@/i18n/I18nProvider', () => {
 })
 
 import { UploadSongForm } from '@/c/sng/UploadSongForm'
+import { clearYouTubeEmbedCache } from '@/lib/useYouTubeEmbedCheck'
 
 const USER = 'user-1234567890'
 const NOW = 1_700_000_000_000
+const YT = 'dQw4w9WgXcQ'
+const UUID = '0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d'
+const SPOTIFY = 'https://open.spotify.com/track/abc123'
 
+/** Every recorded call except the m023 probe and lyrics searches. */
+const flow = () => mocks.calls.filter((c) => !(c.table === 'songs' && c.op === 'select'))
+const flowKeys = () => flow().map((c) => `${c.kind}:${c.table}:${c.op}`)
 const dbWrites = () => mocks.calls.filter((c) => c.kind === 'db' && c.op !== 'select')
 const storageCalls = () => mocks.calls.filter((c) => c.kind === 'storage')
+const dot = (n: number) =>
+  screen.getByRole('button', { name: new RegExp(`^step ${n}: `) }) as HTMLButtonElement
 const callOf = (table: string, op: string) => mocks.calls.find((c) => c.table === table && c.op === op)
 
 function fileOf(name: string, type: string, size: number): File {
@@ -149,10 +196,11 @@ function renderForm() {
   return render(<UploadSongForm userId={USER} />)
 }
 
-/** Fill the title and walk to step 3. */
+/** Fill the title, add a Spotify link (a song needs a source) and walk to step 3. */
 function toReview(title = 'שיר חדש') {
   type(/upload.field_title_short/, title)
   click('upload.next_btn')
+  type('Spotify', SPOTIFY)
   click('upload.next_btn')
   expect(screen.getByRole('heading', { name: 'upload.step3_heading' })).toBeTruthy()
 }
@@ -171,8 +219,8 @@ const DEFAULT_SONG = {
   genre: '',
   readiness: 'draft',
   contract_type: 'A',
-  youtube_url: '',
-  spotify_url: '',
+  youtube_url: null,
+  spotify_url: SPOTIFY,
   suno_url: null,
   suno_embed_url: null,
   is_public: true,
@@ -190,11 +238,22 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     mocks.song = { id: 'song-1' }
     mocks.songError = null
     mocks.uploadError = {}
+    mocks.insertError = {}
+    mocks.removeError = null
     mocks.locale = 'he'
+    mocks.lyricsColumn = false
+    mocks.lyricsSearch = []
+    mocks.embedStatus = 'ok'
+    clearYouTubeEmbedCache()
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ status: mocks.embedStatus }) })))
+    mocks.push.mockClear()
+    mocks.capture.mockClear()
     URL.createObjectURL = vi.fn(() => 'blob:cover-preview')
+    URL.revokeObjectURL = vi.fn()
   })
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('step 1 renders every field with its label, defaults and option lists', () => {
@@ -220,7 +279,13 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
 
     const songType = field('upload.field_song_type_short') as unknown as HTMLSelectElement
     expect(songType.value).toBe('complete_song')
-    expect(Array.from(songType.options).map((o) => o.value)).toEqual(Object.keys(SONG_TYPE_LABELS))
+    expect(Array.from(songType.options).map((o) => o.value)).toEqual(
+      Object.keys(SONG_TYPE_LABELS).filter((k) => k !== 'lyrics_only'),
+    )
+    // "What are you uploading?" — song is the default; no m023 → two choices.
+    const kinds = screen.getAllByRole('radio') as HTMLInputElement[]
+    expect(kinds.map((r) => r.value)).toEqual(['song', 'lyrics'])
+    expect(kinds[0].checked).toBe(true)
     const genre = field('upload.field_genre_short') as unknown as HTMLSelectElement
     expect(genre.value).toBe('')
     expect(Array.from(genre.options).map((o) => o.value)).toEqual(['', ...GENRES])
@@ -235,8 +300,13 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     const toggle = field('upload.toggle_public')
     expect(toggle.type).toBe('checkbox')
     expect(toggle.checked).toBe(true)
-    // Step indicator: three numbered buttons.
+    // Step indicator: three numbered buttons, named, current one marked.
     expect(screen.getAllByRole('button').slice(0, 3).map((b) => b.textContent)).toEqual(['1', '2', '3'])
+    expect(dot(1).getAttribute('aria-label')).toBe('step 1: upload.step1_heading')
+    expect(dot(1).getAttribute('aria-current')).toBe('step')
+    expect(dot(1).type).toBe('button')
+    expect(dot(2).getAttribute('aria-current')).toBeNull()
+    expect([dot(2).disabled, dot(3).disabled]).toEqual([true, true])
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -286,10 +356,10 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(screen.getByText('upload.toggle_private', { selector: 'span' })).toBeTruthy()
   })
 
-  it('step 2 renders media + link fields; back/next keep values; indicator only goes back', () => {
+  it('step 2 renders media + link fields; back/next keep values; indicator only goes back', async () => {
     renderForm()
     // Indicator cannot jump forward from step 1.
-    fireEvent.click(screen.getByRole('button', { name: '3' }))
+    fireEvent.click(dot(3))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
 
     type(/upload.field_title_short/, 'שם')
@@ -311,20 +381,23 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       expect(btn(k)).toBeTruthy()
     }
 
-    type('YouTube', 'https://youtu.be/x')
+    type('YouTube', `https://youtu.be/${YT}`)
     click('upload.back_btn')
     expect(field(/upload.field_title_short/).value).toBe('שם')
     click('upload.next_btn')
-    expect(field('YouTube').value).toBe('https://youtu.be/x')
+    expect(field('YouTube').value).toBe(`https://youtu.be/${YT}`)
+    await waitFor(() => expect(btn('upload.next_btn').disabled).toBe(false))
     click('upload.next_btn')
     expect(screen.getByRole('heading', { name: 'upload.step3_heading' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '1' }))
+    expect(dot(3).getAttribute('aria-current')).toBe('step')
+    expect(dot(2).disabled).toBe(false)
+    fireEvent.click(dot(1))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '2' }))
+    fireEvent.click(dot(2))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
   })
 
-  it('cover: rejects > 5MB and non-images; a valid image shows a preview (error stays)', () => {
+  it('cover: rejects > 5MB and non-images; a valid image shows a preview and clears the error', () => {
     renderForm()
     type(/upload.field_title_short/, 'שם')
     click('upload.next_btn')
@@ -337,8 +410,35 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 5 * 1024 * 1024))
     expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:cover-preview')
     expect(screen.queryByText('upload.cover_upload_hint')).toBeNull()
-    // Unlike audio, a valid cover does NOT clear a previous error.
-    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelupload.err_cover_not_image')
+    // v0.11.95 — like audio, a valid cover clears the previous error.
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('file inputs reset after each pick, so the same file can be picked again', () => {
+    renderForm()
+    type(/upload.field_title_short/, 'שם')
+    click('upload.next_btn')
+    const cover = field('upload.cover_input_aria')
+    const big = fileOf('big.png', 'image/png', 5 * 1024 * 1024 + 1)
+    pick('upload.cover_input_aria', big)
+    expect(cover.value).toBe('')
+    const audio = field('audio input 20')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    expect(audio.value).toBe('')
+  })
+
+  it('the cover preview URL is revoked when replaced and on unmount', () => {
+    let n = 0
+    URL.createObjectURL = vi.fn(() => `blob:p${++n}`)
+    const { unmount } = renderForm()
+    type(/upload.field_title_short/, 'שם')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('a.png', 'image/png', 10))
+    pick('upload.cover_input_aria', fileOf('b.png', 'image/png', 10))
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:p1')
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:p2')
+    unmount()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:p2')
   })
 
   it('audio: rejects > 20MB and non-audio; a valid file shows its name and clears the error', () => {
@@ -361,7 +461,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
   it('step 3 summarises the form', () => {
     renderForm()
     type(/upload.field_title_short/, 'שיר')
-    fireEvent.change(field('upload.field_song_type_short'), { target: { value: 'lyrics_only' } })
+    fireEvent.change(field('upload.field_song_type_short'), { target: { value: 'melody_only' } })
     fireEvent.change(field('upload.field_genre_short'), { target: { value: GENRES[1] } })
     fireEvent.change(field('upload.field_readiness_short'), { target: { value: 'ready' } })
     fireEvent.change(field('upload.field_contract_short'), { target: { value: 'B' } })
@@ -371,7 +471,8 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     click('upload.next_btn')
     const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
     expect(row('upload.review_name')).toBe('שיר')
-    expect(row('upload.review_type')).toBe(localizeSongType('lyrics_only', 'he'))
+    expect(row('upload.review_type')).toBe(localizeSongType('melody_only', 'he'))
+    expect(row('upload.review_kind')).toBe('upload.kind_song')
     expect(row('upload.review_genre')).toBe(GENRES[1])
     expect(row('upload.review_readiness')).toBe(localizeReadiness('ready', 'he'))
     expect(row('upload.review_contract')).toBe(localizeContractLabel('B', 'he'))
@@ -388,11 +489,21 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(row('upload.review_visibility')).toBe('upload.review_visibility_pub')
   })
 
+  it('step 3 localises the genre on /en', () => {
+    mocks.locale = 'en'
+    renderForm()
+    fireEvent.change(field('upload.field_genre_short'), { target: { value: GENRES[1] } })
+    toReview()
+    const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+    expect(row('upload.review_genre')).toBe(localizeGenre(GENRES[1], 'en'))
+    expect(row('upload.review_genre')).not.toBe(GENRES[1])
+  })
+
   it('minimal submit: profile check, exact songs payload, no uploads/tags, redirect', async () => {
     renderForm()
     toReview()
     await submitAndSettle()
-    expect(mocks.calls.map((c) => `${c.kind}:${c.table}:${c.op}`)).toEqual([
+    expect(flowKeys()).toEqual([
       'db:profiles:select',
       'db:songs:insert',
     ])
@@ -421,19 +532,20 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     const audio = fileOf('שיר #1.mp3', 'audio/mpeg', 5678)
     pick('upload.cover_input_aria', cover)
     pick('audio input 20', audio)
-    type('YouTube', ' https://youtu.be/x ')
-    type('Spotify', 'https://open.spotify.com/track/1')
-    type(/upload.suno_page_field/, '  https://suno.com/song/abc  ')
+    type('YouTube', ` https://youtu.be/${YT}?si=share `)
+    type('Spotify', 'https://open.spotify.com/intl-he/track/1')
+    type(/upload.suno_page_field/, `  https://suno.com/song/${UUID}  `)
     type(
       /upload.suno_embed_field/,
-      '<iframe src="https://suno.com/embed/abc" width="760" height="240"></iframe>',
+      `<iframe src="https://suno.com/embed/${UUID}" width="760" height="240"></iframe>`,
     )
+    await waitFor(() => expect(btn('upload.next_btn').disabled).toBe(false))
     click('upload.next_btn')
 
     vi.spyOn(Date, 'now').mockReturnValue(NOW)
     await submitAndSettle()
 
-    expect(mocks.calls.map((c) => `${c.kind}:${c.table}:${c.op}`)).toEqual([
+    expect(flowKeys()).toEqual([
       'db:profiles:select',
       'storage:song-covers:upload',
       'db:songs:insert',
@@ -449,15 +561,16 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
 
     expect(callOf('songs', 'insert')!.payload).toEqual({
       ...DEFAULT_SONG,
-      title: '  שיר מלא ',
+      title: 'שיר מלא',
       description: 'תיאור',
       lyrics: 'בית א',
       lyrics_lang: 'he',
       genre: GENRES[0],
-      youtube_url: ' https://youtu.be/x ',
+      // v0.11.95 — links are stored in their canonical, playable form.
+      youtube_url: `https://www.youtube.com/watch?v=${YT}`,
       spotify_url: 'https://open.spotify.com/track/1',
-      suno_url: 'https://suno.com/song/abc',
-      suno_embed_url: 'https://suno.com/embed/abc',
+      suno_url: `https://suno.com/song/${UUID}`,
+      suno_embed_url: `https://suno.com/embed/${UUID}`,
       cover_url: `https://cdn.test/song-covers/${coverPath}`,
     })
 
@@ -487,12 +600,25 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     type(/upload.field_title_short/, 'שיר חדש')
     click('upload.next_btn')
     type(/upload.suno_page_field/, '   ')
-    type(/upload.suno_embed_field/, '  https://suno.com/embed/xyz  ')
+    type(/upload.suno_embed_field/, `  https://suno.com/embed/${UUID}  `)
     click('upload.next_btn')
     await submitAndSettle()
     expect(callOf('songs', 'insert')!.payload).toMatchObject({
       suno_url: null,
-      suno_embed_url: 'https://suno.com/embed/xyz',
+      suno_embed_url: `https://suno.com/embed/${UUID}`,
+    })
+  })
+
+  it('a Suno page link alone gives the player a derived embed', async () => {
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    type(/upload.suno_page_field/, `https://suno.com/song/my-song-${UUID}`)
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(callOf('songs', 'insert')!.payload).toMatchObject({
+      suno_url: `https://suno.com/song/my-song-${UUID}`,
+      suno_embed_url: `https://suno.com/embed/${UUID}`,
     })
   })
 
@@ -527,6 +653,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     type(/upload.field_title_short/, 'שיר')
     click('upload.next_btn')
     pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 10))
+    type('Spotify', SPOTIFY)
     click('upload.next_btn')
     await submitAndSettle()
     expect(screen.getByRole('alert').textContent).toBe('upload.error_labelcover failed: quota')
@@ -550,7 +677,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(mocks.push).not.toHaveBeenCalled()
   })
 
-  it('audio upload failure is non-fatal: no song_files row, tags still saved, redirect', async () => {
+  it('audio upload failure: song kept, no song_files row, tags saved, notice + link instead of redirect', async () => {
     mocks.uploadError = { 'song-files': { message: 'too slow' } }
     renderForm()
     type(/upload.field_title_short/, 'שיר')
@@ -559,15 +686,87 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     click('upload.next_btn')
     pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
     click('upload.next_btn')
-    await submitAndSettle()
-    expect(mocks.calls.map((c) => `${c.kind}:${c.table}:${c.op}`)).toEqual([
+    click('upload.submit_btn')
+    await screen.findByRole('status')
+    expect(flowKeys()).toEqual([
       'db:profiles:select',
       'db:songs:insert',
       'storage:song-files:upload',
       'db:song_tags:insert',
     ])
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(mocks.push).toHaveBeenCalledWith('/songs/song-1')
+    expect(mocks.push).not.toHaveBeenCalled()
+    const notice = screen.getByRole('status')
+    expect(within(notice).getByText('upload.saved_with_warnings')).toBeTruthy()
+    expect(within(notice).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['upload.warn_audio'])
+    expect(within(notice).getByRole('link', { name: 'upload.go_to_song' }).getAttribute('href')).toBe('/songs/song-1')
+    // No second submit (it would create a duplicate song).
+    expect(screen.queryByRole('button', { name: 'upload.submit_btn' })).toBeNull()
+    expect(mocks.capture).toHaveBeenCalledWith(
+      { message: 'too slow' },
+      expect.objectContaining({ route: 'upload-song', userId: USER, extra: { part: 'audio-upload' } }),
+    )
+  })
+
+  it('song_files row and song_tags failures are reported too (both listed)', async () => {
+    mocks.insertError = { song_files: { message: 'rls' }, song_tags: { message: 'rls' } }
+    mocks.locale = 'en'
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    type('upload.field_tags_short', 'תג')
+    click('upload.tag_add_aria')
+    click('upload.next_btn')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    click('upload.next_btn')
+    click('upload.submit_btn')
+    const notice = await screen.findByRole('status')
+    expect(within(notice).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'upload.warn_audio',
+      'upload.warn_tags',
+    ])
+    expect(within(notice).getByRole('link').getAttribute('href')).toBe('/en/songs/song-1')
+    expect(mocks.capture.mock.calls.map((c) => (c[1] as { extra: { part: string } }).extra.part)).toEqual([
+      'audio-row',
+      'tags',
+    ])
+    expect(mocks.push).not.toHaveBeenCalled()
+  })
+
+  it('a failed song insert removes the cover it just uploaded', async () => {
+    mocks.songError = { message: 'dup' }
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 10))
+    type('Spotify', SPOTIFY)
+    click('upload.next_btn')
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
+    await submitAndSettle()
+    const uploaded = callOf('song-covers', 'upload')!.payload
+    expect(callOf('song-covers', 'remove')!.payload).toEqual([uploaded])
+    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelsong failed: dup')
+  })
+
+  it('a failed cover cleanup is reported, the insert error still shown', async () => {
+    mocks.songError = { message: 'dup' }
+    mocks.removeError = { message: 'denied' }
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 10))
+    type('Spotify', SPOTIFY)
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(mocks.capture).toHaveBeenCalledWith({ message: 'denied' }, expect.objectContaining({ extra: { part: 'cover-cleanup' } }))
+    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelsong failed: dup')
+  })
+
+  it('no cleanup when the cover upload itself failed or there was no cover', async () => {
+    mocks.songError = { message: 'dup' }
+    renderForm()
+    toReview()
+    await submitAndSettle()
+    expect(storageCalls()).toHaveLength(0)
   })
 
   it('a non-Error throw shows the generic message', async () => {
@@ -596,5 +795,173 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     toReview()
     await submitAndSettle()
     expect(mocks.push).toHaveBeenCalledWith('/en/songs/song-1')
+  })
+
+  // ─── v0.11.95 — kinds of upload + playable links ──────────────
+
+  const pickKind = (value: string) =>
+    fireEvent.click(screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).value === value)!)
+
+  it('lyrics only: lyrics required, no audio asked, links ignored, type fixed', async () => {
+    renderForm()
+    // Links typed while still a "song" must not be saved for lyrics.
+    type(/upload.field_title_short/, 'מילים')
+    click('upload.next_btn')
+    type('Spotify', SPOTIFY)
+    click('upload.back_btn')
+    pickKind('lyrics')
+    expect(screen.queryByLabelText('upload.field_song_type_short')).toBeNull()
+    expect(btn('upload.next_btn').disabled).toBe(true)
+    expect(screen.getByText('upload.need_lyrics')).toBeTruthy()
+    expect(field(/upload.field_lyrics_short/).getAttribute('aria-required')).toBe('true')
+    type(/upload.field_lyrics_short/, 'שורה ראשונה\nשורה שנייה')
+    click('upload.next_btn')
+    expect(screen.getByText('upload.lyrics_kind_media_note')).toBeTruthy()
+    expect(screen.queryByLabelText('audio input 20')).toBeNull()
+    expect(screen.queryByLabelText('YouTube')).toBeNull()
+    expect(field('upload.cover_input_aria')).toBeTruthy()
+    click('upload.next_btn')
+    const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+    expect(row('upload.review_kind')).toBe('upload.kind_lyrics')
+    expect(screen.queryByText('upload.review_audio')).toBeNull()
+    await submitAndSettle()
+    expect(callOf('songs', 'insert')!.payload).toEqual({
+      ...DEFAULT_SONG,
+      title: 'מילים',
+      lyrics: 'שורה ראשונה\nשורה שנייה',
+      song_type: 'lyrics_only',
+      spotify_url: null,
+    })
+    expect(mocks.push).toHaveBeenCalledWith('/songs/song-1')
+  })
+
+  it('switching back from lyrics restores a recording type', () => {
+    renderForm()
+    pickKind('lyrics')
+    pickKind('song')
+    expect((field('upload.field_song_type_short') as unknown as HTMLSelectElement).value).toBe('complete_song')
+  })
+
+  it('a song needs at least one playable source to continue', () => {
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    const next = btn('upload.next_btn')
+    expect(next.disabled).toBe(true)
+    const hint = screen.getByText('upload.need_source')
+    expect(next.getAttribute('aria-describedby')).toBe(hint.id)
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    expect(btn('upload.next_btn').disabled).toBe(false)
+  })
+
+  it.each([
+    ['YouTube', 'https://www.youtube.com/playlist?list=PL1', 'links.youtube_playlist'],
+    ['Spotify', 'https://spotify.link/abc', 'links.spotify_short'],
+    ['Spotify', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'links.wrong_site_spotify'],
+    [/upload.suno_page_field/, 'https://suno.com/s/AbC', 'links.suno_short'],
+  ])('a link that will not play is blocked with what to do: %s', (label, value, message) => {
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    type(label, value)
+    const input = field(label)
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(message)
+    expect(btn('upload.next_btn').disabled).toBe(true)
+    expect(screen.getByText('links.fix_before_next')).toBeTruthy()
+    // Clearing the bad link lets the song through (the audio plays).
+    type(label, '')
+    expect(btn('upload.next_btn').disabled).toBe(false)
+  })
+
+  it('a YouTube video whose owner blocked embedding is refused', async () => {
+    mocks.embedStatus = 'blocked'
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    type('YouTube', `https://youtu.be/${YT}`)
+    expect(screen.getByText('links.youtube_checking')).toBeTruthy()
+    expect(btn('upload.next_btn').disabled).toBe(true)
+    await waitFor(() => expect(screen.getByText('links.youtube_not_embeddable')).toBeTruthy())
+    expect(btn('upload.next_btn').disabled).toBe(true)
+    expect(fetch).toHaveBeenCalledWith(`/api/media-check?youtube=${YT}`)
+  })
+
+  it('when the YouTube check cannot answer, the link is let through', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    type('YouTube', `https://youtu.be/${YT}`)
+    await waitFor(() => expect(btn('upload.next_btn').disabled).toBe(false))
+  })
+
+  describe('a version of someone else\'s lyrics (m023)', () => {
+    const SOURCE = {
+      id: UUID,
+      title: 'שיר של כותבת',
+      lyrics: 'בית ראשון\nבית שני\nבית שלישי',
+      lyrics_lang: 'he',
+      writer: { username: 'dana', display_name: 'דנה' },
+    }
+
+    it('is hidden until m023 has run', async () => {
+      renderForm()
+      await waitFor(() => expect(callOf('songs', 'select')?.select).toBe('lyrics_source_song_id'))
+      expect(screen.getAllByRole('radio')).toHaveLength(2)
+    })
+
+    it('pick the lyrics, upload a version: lyrics come from the source, writer credited', async () => {
+      mocks.lyricsColumn = true
+      mocks.lyricsSearch = [SOURCE]
+      renderForm()
+      await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(3))
+      pickKind('lyrics_version')
+      expect(screen.queryByLabelText(/upload.field_lyrics_short/)).toBeNull()
+      type(/upload.field_title_short/, 'הגרסה שלי')
+      expect(btn('upload.next_btn').disabled).toBe(true)
+      expect(screen.getByText('upload.need_lyrics_source')).toBeTruthy()
+
+      fireEvent.change(screen.getByLabelText(/upload.lyrics_source_label/), { target: { value: 'שיר' } })
+      const result = await screen.findByRole('button', { name: /שיר של כותבת/ })
+      const search = mocks.calls.find((c) => c.table === 'songs' && c.select?.includes('writer:owner_id'))!
+      expect(search.eqs).toEqual(
+        expect.arrayContaining([['is_public', true], ['is:lyrics_source_song_id', null], ['ilike:title', '%שיר%']]),
+      )
+      expect(result.textContent).toContain('בית ראשון / בית שני')
+      fireEvent.click(result)
+      expect(screen.getByText('upload.lyrics_source_by')).toBeTruthy()
+      expect(screen.getByText('upload.lyrics_source_note')).toBeTruthy()
+
+      click('upload.next_btn')
+      type('Spotify', SPOTIFY)
+      click('upload.next_btn')
+      const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+      expect(row('upload.review_kind')).toBe('upload.kind_lyrics_version')
+      expect(row('upload.review_lyrics_source')).toBe('שיר של כותבת · דנה')
+      await submitAndSettle()
+      expect(callOf('songs', 'insert')!.payload).toEqual({
+        ...DEFAULT_SONG,
+        title: 'הגרסה שלי',
+        lyrics: '',
+        lyrics_lang: null,
+        lyrics_source_song_id: UUID,
+      })
+    })
+
+    it('a pasted song link finds that song by id', async () => {
+      mocks.lyricsColumn = true
+      mocks.lyricsSearch = [SOURCE]
+      renderForm()
+      await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(3))
+      pickKind('lyrics_version')
+      fireEvent.change(screen.getByLabelText(/upload.lyrics_source_label/), {
+        target: { value: `https://gather-songs.com/songs/${UUID}` },
+      })
+      await screen.findByRole('button', { name: /שיר של כותבת/ })
+      const byId = mocks.calls.find((c) => c.table === 'songs' && c.eqs.some(([k]) => k === 'id'))!
+      expect(byId.eqs).toEqual([['id', UUID]])
+    })
   })
 })

@@ -6,9 +6,13 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatDuration(seconds: number | null): string {
-  if (!seconds) return '--:--'
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
+  // v0.11.95 — whole seconds only (the song page passed raw
+  // `audio.currentTime`, showing "0:2.200753"); Infinity / NaN (live
+  // streams, unknown length) read as unknown.
+  if (!seconds || !Number.isFinite(seconds)) return '--:--'
+  const whole = Math.floor(seconds)
+  const m = Math.floor(whole / 60)
+  const s = whole % 60
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
@@ -116,15 +120,17 @@ export function formatAbsoluteDateTimeIL(dateString: string, locale: 'he' | 'en'
   }).format(date)
 }
 
+// v0.11.95 — one pattern for every YouTube link shape we accept: watch
+// (also when `v` isn't the first parameter, e.g. `?feature=share&v=`),
+// youtu.be, shorts, live, embed, music.youtube, youtube-nocookie.
+// Before, shorts / live / `?feature=…&v=` links never played on the
+// song page. Same rules as `checkYouTubeLink` in `src/lib/mediaLinks.ts`.
+const YOUTUBE_ID_RE =
+  /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
+
 export function getYouTubeEmbedUrl(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-  ]
-  for (const pattern of patterns) {
-    const match = url.match(pattern)
-    if (match) return `https://www.youtube.com/embed/${match[1]}`
-  }
-  return null
+  const match = url.match(YOUTUBE_ID_RE)
+  return match ? `https://www.youtube.com/embed/${match[1]}` : null
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -142,18 +148,15 @@ export function getYouTubeEmbedUrl(url: string): string | null {
 // raw video id, NOT the /embed URL.
 // ──────────────────────────────────────────────────────────────
 export function getYouTubeVideoId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?v=)([^&\n?#\s]+)/i,
-  ]
-  for (const pattern of patterns) {
-    const match = url.match(pattern)
-    if (match) return match[1]
-  }
-  return null
+  return url.match(YOUTUBE_ID_RE)?.[1] ?? null
 }
 
+// v0.11.95 — also the localised form Spotify gives Israeli users
+// (`open.spotify.com/intl-he/track/…`), which never played before.
+const SPOTIFY_RE = /spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([a-zA-Z0-9]+)/i
+
 export function getSpotifyEmbedUrl(url: string): string | null {
-  const match = url.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/)
+  const match = url.match(SPOTIFY_RE)
   if (match) return `https://open.spotify.com/embed/${match[1]}/${match[2]}`
   return null
 }
@@ -175,7 +178,7 @@ export function getSpotifyEmbedUrl(url: string): string | null {
 // caller (`resolveSource`) filters to tracks only.
 // ──────────────────────────────────────────────────────────────
 export function getSpotifyEmbedUri(url: string): { kind: 'track' | 'album' | 'playlist'; uri: string } | null {
-  const match = url.match(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/)
+  const match = url.match(SPOTIFY_RE)
   if (!match) return null
   const kind = match[1] as 'track' | 'album' | 'playlist'
   const id = match[2]
@@ -245,6 +248,12 @@ export function getSpotifyEmbedUri(url: string): { kind: 'track' | 'album' | 'pl
  * cases where id-extraction can't be trusted.
  */
 export function getSunoSongId(url: string): string | null {
+  // v0.11.95 — a UUID anywhere in a Suno URL wins: page URLs with a
+  // slug before the id (`/song/my-title-<uuid>`) used to yield the slug.
+  if (/(?:suno\.com|suno\.ai)\//i.test(url)) {
+    const uuid = url.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+    if (uuid) return uuid[0]
+  }
   const match = url.match(
     /(?:suno\.com|app\.suno\.ai)\/(?:song|s|embed)\/([A-Za-z0-9-]+)/i,
   )
