@@ -176,7 +176,7 @@ CREATE TABLE songs (
   -- VISIBILITY
   is_public        BOOLEAN NOT NULL DEFAULT TRUE,
   -- STATS (auto-updated by triggers)
-  play_count       INTEGER NOT NULL DEFAULT 0,
+  play_count       INTEGER NOT NULL DEFAULT 0,  -- written only by record_song_play() (m020)
   average_rating   DECIMAL(3, 2),
   rating_count     INTEGER NOT NULL DEFAULT 0,
   -- TIMESTAMPS (immutable created_at for copyright proof)

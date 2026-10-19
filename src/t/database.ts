@@ -583,6 +583,11 @@ export type Database = {
         }
         Returns: void
       }
+      // v0.11.91 — m020 (SECURITY DEFINER play counter).
+      record_song_play: {
+        Args: { p_song_id: string }
+        Returns: void
+      }
     }
   }
 }

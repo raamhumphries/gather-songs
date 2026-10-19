@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Play, Pause, Volume2, VolumeX, SkipBack, SkipForward, ExternalLink } from 'lucide-react'
 import {
   formatDuration,
@@ -11,6 +11,8 @@ import {
   getSunoPageUrl,
 } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { createClient } from '@/lib/sb/client'
+import { recordSongPlay, sessionStorageOrNull } from '@/lib/playCount'
 
 interface SongPlayerProps {
   audioUrl?: string | null
@@ -19,6 +21,8 @@ interface SongPlayerProps {
   sunoUrl?: string | null
   sunoEmbedUrl?: string | null
   title: string
+  /** v0.11.91 — when set, the first native-audio play is counted (m020). */
+  songId?: string
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -55,7 +59,7 @@ interface SongPlayerProps {
 // /songs) needs a real `ended` event to move to the next song, which cross-origin
 // iframes cannot give us. ListeningMode therefore continues to use getSunoAudioUrl().
 // ──────────────────────────────────────────────────────────────
-export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title }: SongPlayerProps) {
+export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbedUrl, title, songId }: SongPlayerProps) {
   // v0.11.58 — all visible labels + aria-labels routed through the
   // dictionary. The aria-valuetext for the seek slider now uses
   // `{current}`/`{total}` interpolation so it reads as "1:23 of 3:45"
@@ -69,6 +73,7 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
   const [volume, setVolume] = useState(0.8)
   // React-19 / @types/react-19 — useRef must have an explicit initial value.
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const supabase = useMemo(() => createClient(), [])
 
   const youtubeEmbed = youtubeUrl ? getYouTubeEmbedUrl(youtubeUrl) : null
   const spotifyEmbed = spotifyUrl ? getSpotifyEmbedUrl(spotifyUrl) : null
@@ -101,15 +106,21 @@ export function SongPlayer({ audioUrl, youtubeUrl, spotifyUrl, sunoUrl, sunoEmbe
     const onTime = () => setCurrentTime(el.currentTime)
     const onLoaded = () => setDuration(el.duration)
     const onEnded = () => setPlaying(false)
+    // v0.11.91 — count the play (once per song per session; inert until
+    // m020 runs). Iframe players (YouTube / Spotify / Suno embed) can't be
+    // observed from here, so only this native player counts.
+    const onPlay = () => { if (songId) void recordSongPlay(supabase, sessionStorageOrNull(), songId) }
     el.addEventListener('timeupdate', onTime)
     el.addEventListener('loadedmetadata', onLoaded)
     el.addEventListener('ended', onEnded)
+    el.addEventListener('play', onPlay)
     return () => {
       el.removeEventListener('timeupdate', onTime)
       el.removeEventListener('loadedmetadata', onLoaded)
       el.removeEventListener('ended', onEnded)
+      el.removeEventListener('play', onPlay)
     }
-  }, [effectiveAudioUrl])
+  }, [effectiveAudioUrl, songId, supabase])
 
   const toggle = () => {
     const el = audioRef.current

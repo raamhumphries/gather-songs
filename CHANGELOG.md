@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.90 (2026-10-18)
+> **Current version**: 0.11.91 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.90). Full detail preserved
+  per active release (0.11.60 → 0.11.91). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,18 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.91 — Song play counter, checklist split + three checklist fixes](./docs/changelog/v0-11-91.md)** —
+`songs.play_count` never moved (no writer; listeners can't UPDATE others'
+songs): the site's own player and Listening Mode now count a play once per
+song per session through a SECURITY DEFINER `record_song_play` (`m020`,
+operator task OT-7 — deferred; until then the counter just stays hidden).
+`SongProductionChecklist.tsx` split 958 → 295 lines + five files, behind 19
+behaviour-lock tests; the split surfaced three bugs, now fixed: "internal
+notes" were shown to every visitor, the reorder error was wiped before it
+could show, and roles weren't translated. Tests: 437 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.90 — Page guides on every page + deploy pipeline cleanup](./docs/changelog/v0-11-90.md)** —
 A short "what's on this page and what can you do here" popup opens the
@@ -40,21 +52,6 @@ Workers Builds. Fixes from the operator's screenshots: the map filter
 panel no longer hides under the legend, creator reviews appear right
 after publishing, and song ratings can be removed. No operator action
 required. Tests: 403 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.89 — Map fixed, ratings root cause + fix, rich profile page](./docs/changelog/v0-11-89.md)** —
-The creator map works again (keyless OpenStreetMap with automatic
-failover; CARTO now requires a key). Ratings: both stats triggers ran
-without `SECURITY DEFINER`, so RLS silently dropped every aggregate
-update — fixed by `m019` (the operator runs it once, OT-6) and guarded
-by a new test (Convention #25); failed saves now show a real error
-code. Profiles get a banner, a contact button, an About card, links,
-a completeness meter and a rebuilt editor. Tests: 345 pass /
-16 skipped / 0 fail.
-
-For every other release, see
-[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md).
 
 ---
 

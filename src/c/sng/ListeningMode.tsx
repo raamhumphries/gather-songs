@@ -74,6 +74,7 @@ import {
   Eye, EyeOff, ScrollText,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
+import { recordSongPlay, sessionStorageOrNull } from '@/lib/playCount'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { SongLyricsView } from '@/c/sng/SongLyricsView'
 import {
@@ -258,6 +259,14 @@ export function ListeningMode({
       muted,
       hasUserInteracted,
     })
+
+  // ── Count a play (v0.11.91) ────────────────────────────
+  // Once per song per browser session, when a track actually starts —
+  // isPlaying covers the native, YouTube and Spotify players alike.
+  // Inert until m020 runs (OT-7); see src/lib/playCount.ts.
+  useEffect(() => {
+    if (isPlaying && currentSong) void recordSongPlay(supabase, sessionStorageOrNull(), currentSong.id)
+  }, [isPlaying, currentSong, supabase])
 
   // ── Auto-dismiss toast after 3s ────────────────────────
   useEffect(() => {

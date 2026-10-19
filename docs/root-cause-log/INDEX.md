@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.91-A` | Song play counter never moved — `songs.play_count` had no writer and listeners can't UPDATE others' songs; m020 adds a SECURITY DEFINER `record_song_play` (OT-7) |
 | `§0.11.90-B` | Creator reviews list stayed at "(0)" after publishing — `useState(initialReviews)` ignored the refreshed server data; resynced via useEffect |
 | `§0.11.90-C` | Map filter panel covered by legend / location buttons on phones — equal z-index, later DOM wins; panel raised while open |
 | `§0.11.90-A` | GitHub Actions deploy failed on every push since ≥ v0.11.77 (wrangler-action default 3.90.0 can't read wrangler.jsonc); production was deployed by Workers Builds all along — workflow made manual-only |
