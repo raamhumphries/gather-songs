@@ -1,0 +1,219 @@
+````
+# CONTINUATION PROMPT — gather-songs v0.11.95
+
+> **How to use**: in a new chat, the operator writes something like
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.95.md"_. Read this file top to bottom,
+> then `docs/operational/status-board.md`, then answer in Hebrew.
+>
+> **Continuation from**: v0.11.94 (Hebrew copy review + "the song's
+> journey" S-3 + UploadSongForm split C-6). Everything below is current
+> as of v0.11.94 (2026-10-19).
+
+---
+
+## §0 — Who you're working with (read first)
+
+- **The operator** runs gather-songs.com alone. Writes in **Hebrew**, short
+  messages, sometimes with phone screenshots. **Always answer in Hebrew**,
+  plain language, step-by-step for anything they must do themselves. They
+  are not a developer — no jargon without a one-line explanation.
+- **Work style they asked for** (Convention #24): do the Claude-only work
+  (🤖); everything that needs them (Supabase SQL, dashboards, accounts) is
+  **deferred** to later and documented with a permanent Hebrew guide in
+  `docs/operator-tasks/OT-N-*.md`. **Don't push them to do operator tasks.**
+  They explicitly deferred OT-6, OT-7, OT-8 (and OT-9 is optional).
+- **Release flow** (every version, no exceptions):
+  1. work on the session's branch → commit → push;
+  2. open a PR to `main` (body ends with the Claude Code footer the session
+     gives you), subscribe to PR activity, arm a ~50 min safety check-in;
+  3. report to them in Hebrew: what changed (numbered), what they need to
+     do (usually "כלום"), and ask **"למזג את 0.11.NN?"**;
+  4. merge **only** on their explicit "כן" (approval covers only that PR);
+  5. after merge: cancel the check-in, reset the branch onto `origin/main`,
+     push, continue to the next version.
+  Typical approval: _"כן, תמזג ותמשיך ל־0.11.NN"_.
+- **Before continuing after planning talk** they ask "is everything we
+  discussed in the plan?" — check the status board + design docs and answer
+  explicitly, item by item.
+- They like to **see designs before building** (design canvas artifacts —
+  §6) and to pick/combine options.
+- They report bugs with screenshots; fix them in the current release and add
+  a root-cause entry.
+- Commit/PR attribution lines and model-name rules come from the session's
+  system prompt — follow those, never put a model name in repo content.
+
+---
+
+## §1 — The project in one screen
+
+gather-songs.com — Hebrew-first Israeli platform for music creators:
+upload songs, find collaborators (network + map), contracts guide, messages,
+song production checklist, ratings / reviews, listening mode.
+
+- **Stack**: Next.js 15 App Router + Supabase (Postgres + RLS + Storage +
+  Auth) + Cloudflare Workers via OpenNext. Hebrew UI un-prefixed, English at
+  `/en/...` (middleware rewrite). i18n: `src/i18n/translations.csv` →
+  `npm run build:i18n` → `translations.generated.ts` (commit both).
+- **Deploy**: merge to `main` → **Cloudflare Workers Builds** deploys
+  production automatically. The GitHub Actions deploy workflow is
+  manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
+  also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
+- **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
+  **571 pass / 16 skipped / 0 fail** at v0.11.94 (the 16 need a test Supabase
+  project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
+
+---
+
+## §2 — Where everything is
+
+| What | Where |
+|---|---|
+| **Status board — START HERE** (done / next 🤖 / waiting on operator 👤 / blocked 🔗) | `docs/operational/status-board.md` |
+| Master doc index | `docs/INDEX.md` |
+| Conventions (#1–#25), incl. Hebrew copy rules | `docs/conventions/` (`INDEX.md`, `ui-a11y-rtl.md` → "Hebrew copy") |
+| Release notes, one file per version | `docs/changelog/v0-11-NN.md` + `docs/changelog/INDEX.md` |
+| Bugs + lessons (`§0.11.NN-X`) | `docs/root-cause-log/entries.md` + `INDEX.md` |
+| Feature backlog with detail | `docs/operational/deferred-work.md` |
+| Component map | `docs/operational/component-map.md` |
+| Permission / storage model | `docs/operational/permission-model.md`, `storage-buckets.md` |
+| Operator guides (Hebrew, step-by-step) | `docs/operator-tasks/OT-*.md` |
+| Design plans | `docs/design/song-page.md` (S-1…S-8), `ui-improvements.md` (U-*), `contract-builder.md` (K-*, parked) |
+| DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
+
+**Code map (the parts touched most recently):**
+- Song page: `src/app/songs/[id]/page.tsx` composes `src/c/sng/page/*`
+  (SongHero, SongSaveShare, SongVersionsPanel, SongTabs, SongSidePanel,
+  KeepListening). Pure helpers `src/lib/songPage.ts` (sources, listen
+  items, `?v=` / `?s=` / `?view=journey`, team, journey order); server
+  reads `src/lib/songPageData.ts`.
+- Song versions: owner page `src/app/songs/[id]/versions/page.tsx` +
+  `src/c/sng/versions/*`; drafts / validation `src/lib/songVersions.ts`;
+  tables from `db/m021_song_versions.sql` (**not run yet — OT-8**; the app
+  behaves like v0.11.92 until it runs).
+- Play counter: `src/lib/playCount.ts` → RPC `record_song_play`
+  (`db/m020`, **not run yet — OT-7**).
+- Ratings fix + profile banner: `db/m019` (**not run yet — OT-6**).
+- Upload form: `src/c/sng/UploadSongForm.tsx` → `src/c/sng/upload/*`.
+- Production checklist: `src/c/sng/SongProductionChecklist.tsx` →
+  `src/c/sng/checklist/*`.
+- Page guides (first-visit popup + Navbar "?"): `src/lib/pageGuides.ts`,
+  `src/c/lay/PageGuide.tsx`.
+- Role / tag spellings: `LEGACY_TAG_ALIASES`, `canonicalTag()`,
+  `tagVariants()` in `src/lib/constants.ts` (old spellings still stored
+  until optional `db/m022` — OT-9).
+
+---
+
+## §3 — Operator tasks (all deferred — don't push)
+
+| # | Task | What it unlocks | Guide |
+|---|---|---|---|
+| OT-6 | run `m019` | ratings averages work; profile banner | `docs/operator-tasks/OT-6-run-m019.md` |
+| OT-7 | run `m020` | song play counter | `OT-7-run-m020.md` |
+| OT-8 | run `m021` | song versions (manager + song page) | `OT-8-run-m021.md` |
+| OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
+| OT-2 | Google sign-in → Production | everyone can sign in with Google | `OT-2-google-oauth-publish.md` |
+| OT-1 | email delivery (Resend + DNS + SMTP) | sign-up / password emails | `OT-1-email-delivery-resend.md` |
+| OT-4 | domain reputation warm-up (after OT-1) | mail not in spam | deferred-work |
+| OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
+| OT-5 | map tiles key (optional) | dark map / resilience | `.env.example` |
+
+OT-6/7/8/9 can be done in one sitting (same steps: GitHub → copy raw SQL →
+Supabase SQL Editor → Run).
+
+---
+
+## §4 — Next (🤖) — in this order unless the operator says otherwise
+
+1. **0.11.95 — U-5b**: the 6 upload-form issues the C-6 split surfaced
+   (list in `docs/operational/deferred-work.md` → "Upload form — issues";
+   pinned by `src/test/upload-song-form.render.test.tsx`, update the lock
+   tests as you fix) + **S-5** docked mini player on phones (song page).
+2. **S-4** compare two versions · **S-8** real waveform (song page).
+3. **C-7** next file over 500 lines (`ListeningMode.tsx` 847 or
+   `CreatorMap.tsx` 753) — behaviour-lock-first.
+4. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
+   best with operator screenshots (optional).
+5. Parked (only if they ask): contract builder K-0…K-4
+   (`docs/design/contract-builder.md` — toggles + multiple choice only, no
+   free-choice questions; notes on choices; owner-only edits; not
+   lawyer-reviewed yet). 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
+   private checklist notes, S-6 sing-along, S-7 chords.
+
+---
+
+## §5 — How we work (techniques that proved themselves)
+
+- **Behaviour-lock-first splits**: write a render test against the original
+  file, make it pass, split, run the same test unchanged (C-3, C-5, C-6).
+  Good to delegate to an `Agent` with `isolation: "worktree"`; then
+  `git cherry-pick` its commit and `git worktree remove` it (add
+  `.claude/worktrees/` to `.git/info/exclude`).
+- **Local visual checks** (data pages need sample data):
+  `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npx next dev -p 3123`,
+  a temporary `src/app/zz-preview/page.tsx` rendering components with sample
+  props (**never commit it**; delete it and `.next` afterwards), and
+  playwright-core with `executablePath: '/opt/pw-browsers/chromium'`
+  (install playwright-core in the scratchpad if missing; don't run
+  `playwright install`). Check `scrollWidth === innerWidth` at 390 px. The
+  first load after a compile can log a transient "Invalid or unexpected
+  token" — reload before believing it. CDN hosts (unpkg, tiles) are blocked
+  by the sandbox network.
+- **Supabase writes**: `as never` on payloads; RLS is the real gate; a
+  cross-user trigger must be `SECURITY DEFINER` + pinned `search_path`
+  (Convention #25, enforced by a test); migrations must be idempotent
+  (enforced by `migration-idempotency.test.ts` — no `CREATE TEMP TABLE`;
+  use `DO $$` blocks, `IF NOT EXISTS`, `DROP … IF EXISTS` before
+  `CREATE POLICY/TRIGGER`). Code that depends on a not-yet-run migration
+  must work without it (detect missing table: `isMissingTable()` in
+  `src/lib/songPageData.ts`).
+- **Hebrew copy**: write it natively (rules in
+  `docs/conventions/ui-a11y-rtl.md` → "Hebrew copy");
+  `src/test/hebrew-copy.test.ts` lists forms that must never return.
+  Renaming a string that is also stored data → alias + migration.
+- **Client lists hydrated from server props** must resync with
+  `useEffect(() => setX(prop), [prop])` (§0.11.90-B).
+- **Audit before every release**: no `useRef<T>()` without initial value,
+  no `useState(() =>`, no `console.log` in src, `dangerouslySetInnerHTML`
+  only in `JsonLd.tsx`; doc links resolve (3 historical INSTALL_GUIDE links
+  in v0-11-85/86 changelogs are known and fine).
+
+---
+
+## §6 — Design canvas
+
+The operator's private design canvas (song page options A/B/C + "combined"
+— the one that was built): https://claude.ai/artifact/3oRB37d7pUfs47Gdq9MxXh
+(read it with the Artifact tool, `action: "read"`; new designs go on a new
+canvas from the Design type unless they want this one extended).
+
+---
+
+## §7 — Hard constraints
+
+Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
+behaviour-preserving refactors (≥ 571 pass) · no server-side Sentry ·
+`as never` on Supabase writes · hooks hygiene · storage invariants ·
+migration discipline · #25 · explicit columns on guest-reachable `profiles`
+queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
+Conventions #22/#23/#24.
+
+---
+
+## §8 — Release checklist (every version)
+
+Convention #23 (10 items) + #24:
+- version: `package.json` (+ `npm install --package-lock-only`),
+  `.ai-context.md`, `CHANGELOG.md` (rotate latest → prior), `README.md`;
+- `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
+- status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
+  deferred-work, component-map, design docs, root-cause entry if a bug;
+- delete `INSTALL_GUIDE_v0.11.94.md` → create `INSTALL_GUIDE_v0.11.95.md`
+  (Hebrew first, "מה צריך לעשות?");
+- delete this file → create `CONTINUATION_PROMPT_v0.11.96.md` (keep §0–§8,
+  update §2–§4);
+- audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
+  commit → push → PR → wait for "כן".
+
+End of CONTINUATION_PROMPT_v0.11.95.md.
+````

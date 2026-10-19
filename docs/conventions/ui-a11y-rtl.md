@@ -264,3 +264,23 @@ grep -rn "slider-thumb\]:w-[123]\b\|slider-thumb\]:h-[123]\b" src/ --include="*.
 grep -rn 'button[^>]*onClick' src/ --include="*.tsx" | grep -v "aria-label"
 ```
 Run all three; results should be empty (or hand-justifiable) before shipping.
+
+
+---
+
+## Hebrew copy (v0.11.94 — §0.11.94-A)
+
+- **Write Hebrew natively**, not as a translation of the English string.
+  Known traps: "drop a pin" → **לסמן** (not לדקור); "muted" → **מושתק**;
+  "made with love" → **באהבה**; "your feedback matters" → **חשוב לנו**;
+  "collaboration" → **שיתוף פעולה** (שיתוף alone = sharing).
+- **Slash-imperatives** = masculine imperative + "/י": לחץ/י, כתוב/י, סמן/י,
+  נסה/י. Never past-tense stem + "/י" (לחצ/י ✗, כתב/י ✗).
+- **Progress labels are the system acting** — no slash form: "מסיר מהמפה…",
+  "מאתר מיקום…".
+- **Agreement**: Israeli songs = שירים **ישראליים**; Israeli people = **ישראלים**.
+- **Role names are data** (profile tags, checklist / credit roles). Renaming one
+  = add the old spelling to `LEGACY_TAG_ALIASES` (src/lib/constants.ts) + a
+  data migration — never a plain replace.
+- `src/test/hebrew-copy.test.ts` lists forms that must not come back; add to it
+  when the operator reports a new one.

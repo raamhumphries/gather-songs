@@ -246,7 +246,7 @@ file):
 | 847 | `src/c/sng/ListeningMode.tsx` | already split once in v0.11.79 (shell) — check before re-splitting |
 | 753 | `src/c/map/CreatorMap.tsx` | same — v0.11.79 orchestration shell |
 | 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
-| 730 | `src/c/sng/UploadSongForm.tsx` | **C-6** |
+| ~~730~~ 74 | `src/c/sng/UploadSongForm.tsx` | **C-6 ✅ v0.11.94** — `src/c/sng/upload/` (hook + 3 steps + form helpers); lock test `upload-song-form.render.test.tsx` |
 | 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
 | 689 | `src/c/map/SetLocationModal.tsx` | |
 | 621 | `src/c/auth/AuthModal.tsx` | was 698; v0.11.86 extracted one piece |
@@ -259,7 +259,21 @@ file):
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. Status-board item **C-6** next (C-5 done in v0.11.91).
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94; next **C-7** (biggest remaining component).
+
+### 🐞 Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b)
+
+Pinned as current behaviour by `src/test/upload-song-form.render.test.tsx`
+(update the lock test when fixing each):
+
+1. A rejected cover's error stays after a valid cover is picked (audio clears it).
+2. Step 3 shows the raw Hebrew genre on `/en` (no `localizeGenre`).
+3. Title / YouTube / Spotify are saved untrimmed (only Suno + lyrics_lang are cleaned).
+4. The cover goes to `song-covers/{uid}/tmp_<ts>/…` and is never moved; a failed song insert leaves it orphaned.
+5. Silent failures: audio upload / `song_files` insert (the song saves without audio, no message), `song_tags` insert, profile lookup error.
+6. Minor: cover preview object URL never revoked; file inputs not reset (same file can't be re-picked after a rejection); step buttons lack `type` / `aria-label` / `aria-current`; the unreachable "title required" check in `submit()`.
+
+**Who acts**: 🤖 (U-5b).
 
 ### 🧪 Un-skipping the 16 stub tests
 Cross-references the Open Issue above. Requires a `gather-songs-test` Supabase project, applied migrations, `.env.test` file with `TEST_SUPABASE_URL` + `TEST_SUPABASE_SERVICE_KEY`, then un-skipping `profile-trigger.test.ts` (3 tests) followed by `rls-isolation.test.ts` (13 tests). Mostly operational (Supabase Dashboard) rather than code work.

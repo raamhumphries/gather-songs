@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.93 (2026-10-19)
+> **Current version**: 0.11.94 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.93). Full detail preserved
+  per active release (0.11.60 → 0.11.94). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,17 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.94 — Hebrew copy review + song journey + upload form split](./docs/changelog/v0-11-94.md)** —
+A full review of the Hebrew UI fixed 63 strings (non-words like "מגיבורים",
+literal translations, agreement), 28 malformed slash-imperatives and six role
+names that weren't Hebrew — with aliases so profiles that stored the old
+spellings keep working (optional m022 cleans the data, OT-9) and a guard test.
+Also: "the song's journey" timeline view of versions (S-3), the
+UploadSongForm split behind 20 behaviour-lock tests (C-6), and a full
+handoff prompt for a new chat. Tests: 571 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.93 — Song versions (S-2)](./docs/changelog/v0-11-93.md)** —
 Songs can have versions — demo, acoustic, live, remix and more — each with
@@ -38,18 +49,6 @@ Owners manage them on `/songs/[id]/versions`; the song page lists "the
 original" + versions, and the team / notes follow the chosen one. Needs
 `m021` (operator task OT-8, deferred); until then nothing changes.
 Tests: 516 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.92 — New song page (S-1): the "combined" layout](./docs/changelog/v0-11-92.md)** —
-The song page the operator picked from the design canvas: a hero band
-(cover, title, creator, date, plays, save / share, rating), "ways to
-listen" on one side (uploaded file / Suno / YouTube / Spotify, chosen via
-`?v=` — YouTube no longer hides the uploaded file), the player with lyrics /
-production / suggestions tabs in the centre, and creator, team (from the
-production checklist), about, a collaborate CTA and "keep listening" on the
-other side. Real versions per song come next (S-2, needs a migration).
-Tests: 471 pass / 16 skipped / 0 fail.
 
 
 ---

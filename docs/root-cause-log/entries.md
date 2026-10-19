@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.94-A — Non-words and machine-translated phrasing in the Hebrew UI ("מגיבורים", "ערכאי/ת", "לדקור").
+
+  Operator report: _"מצאתי בעיות ניסוח ומלל בעברית בכמה מקומות וגם מילים לא אמיתיות כמו מגיבורים"_. A full review (all 1,440 translation rows + the Hebrew in `src/lib/constants.ts`) found 63 broken strings, 28 malformed slash-imperatives ("לחצ/י", "כתב/י") and six role names that aren't Hebrew ("ערכאי/ת" for arranger, "תופף/ת" for drummer, "בוקר/ת הופעות" for booking agent, …).
+
+  **Cause.** Copy was written in English first and translated literally ("drop a pin" → "לדקור", "made with love" → "נוצר עם אהבה", "muted" → "מוחלש"), sometimes inventing words; slash-forms were built by appending "/י" to a past-tense stem. Nothing checked the Hebrew itself — tests only check that each key exists in both languages.
+
+  **Fix (v0.11.94).** All strings corrected. The role names are also stored data, so `LEGACY_TAG_ALIASES` + `canonicalTag()` / `tagVariants()` (src/lib/constants.ts) map the old spellings wherever tags are read or filtered; optional m022 (OT-9) rewrites the stored rows. `src/test/hebrew-copy.test.ts` fails if any of the known bad forms returns, and keeps m022 equal to the alias list.
+
+  **Lesson.** Write Hebrew copy natively, not from the English. Slash-imperatives are the masculine imperative + "/י" (לחץ/י, כתוב/י, סמן/י). When a string doubles as stored data (tags, roles, enums shown to users), renaming it needs an alias + a data migration, never a plain find-and-replace.
+
+
 ## §0.11.93-A — (design note) Version files reuse `song_files`, so no storage policy changes.
 
   Not a bug — recorded because it's the non-obvious decision in m021. A version's uploaded audio is stored the same way as a song's main file: an object under `song-files/{owner}/{song}/…` plus a `song_files` row (`is_primary = false`), and `song_versions.file_id` points at that row. The existing storage SELECT policy (`song_files_select_public_or_owner`, m002) already lets anyone read a file whose `song_files` row belongs to a public song, so listeners can play version files with no new storage policy. RLS on `song_versions` only allows a `file_id` of the same song.
