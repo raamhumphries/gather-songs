@@ -243,8 +243,8 @@ file):
 |---|---|---|
 | 1027 | `src/lib/constants.ts` | data tables — may be fine to split by domain, low risk |
 | ~~958~~ 295 | `src/c/sng/SongProductionChecklist.tsx` | **C-5 ✅ v0.11.91** — hook + 4 files in `src/c/sng/checklist/` |
-| 847 | `src/c/sng/ListeningMode.tsx` | already split once in v0.11.79 (shell) — check before re-splitting |
-| 753 | `src/c/map/CreatorMap.tsx` | same — v0.11.79 orchestration shell |
+| ~~856~~ 399 | `src/c/sng/ListeningMode.tsx` | **C-7 ✅ v0.11.97** — `src/c/sng/listening/` (queue hook + 5 parts); lock test `listening-mode.render.test.tsx` |
+| 753 | `src/c/map/CreatorMap.tsx` | v0.11.79 orchestration shell — **next: C-8** |
 | 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
 | ~~730~~ 74 | `src/c/sng/UploadSongForm.tsx` | **C-6 ✅ v0.11.94** — `src/c/sng/upload/` (hook + 3 steps + form helpers); lock test `upload-song-form.render.test.tsx` |
 | 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
@@ -259,7 +259,7 @@ file):
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94; next **C-7** (biggest remaining component).
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97; next **C-8** `CreatorMap.tsx`.
 
 ### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 

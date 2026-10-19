@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.96 (2026-10-19)
+> **Current version**: 0.11.97 (2026-10-19)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.96). Full detail preserved
+  per active release (0.11.60 → 0.11.97). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,29 +30,19 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.97 — ListeningMode split (C-7)](./docs/changelog/v0-11-97.md)** —
+The "radio" player on /songs went from 856 to 399 lines: a queue hook and five
+parts in `src/c/sng/listening/`, moved verbatim behind a 21-test behaviour lock
+written first. Nothing changes for users. Tests: 685 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.96 — Real waveform in the song player](./docs/changelog/v0-11-96.md)** —
 The native player's progress bar becomes a real waveform (S-8), decoded in the
 browser only after the first play, with the seek slider still the accessible
 control; the timeline now runs left to right like its times. Three designs for
 comparing two versions (S-4) wait on the operator's pick.
 Tests: 664 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.95 — Upload for every member type + only links that play + phone mini player](./docs/changelog/v0-11-95.md)** —
-Uploading starts with "what are you uploading?": lyrics only (writers, no
-audio), a song with a recording, or a version of another writer's lyrics
-(producers / musicians; credit + notification; needs m023, OT-10). Every
-YouTube / Spotify / Suno link must be one that plays — the forms say what to
-do otherwise (incl. YouTube videos that block embedding) — and stored links
-in more shapes now play. The six upload-form issues the C-6 split surfaced are fixed (U-5b): failures
-after the song is saved (audio, tags) are reported and shown with a link to
-the song instead of passing silently, a cover from a failed save is removed,
-the genre is localised on step 3, links and title are trimmed, and the step
-dots are accessible. The song page gets a mini player docked to the bottom on
-phones once you scroll away while listening (S-5), plus two player fixes
-(duration stuck at "--:--", fractional seconds).
-Tests: 657 pass / 16 skipped / 0 fail.
 
 ---
 
