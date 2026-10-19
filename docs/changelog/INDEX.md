@@ -17,10 +17,11 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.96)
+## Active release entries (0.11.60 → 0.11.97)
 
 | Version | Date | Title | File |
 |---|---|---|---|
+| **0.11.97** | 2026-10-19 | ListeningMode split (C-7): 856 → 399 lines + 5 parts and a queue hook, behaviour lock first (21 tests) | [→](./v0-11-97.md) |
 | **0.11.96** | 2026-10-19 | Real waveform in the song player (S-8) + three S-4 compare designs on a canvas | [→](./v0-11-96.md) |
 | **0.11.95** | 2026-10-19 | Upload by member type (lyrics only / song / version of a writer's lyrics — m023, OT-10) + only links that play (YouTube embedding check) + upload fixes (U-5b) + phone mini player (S-5) + two player fixes | [→](./v0-11-95.md) |
 | **0.11.94** | 2026-10-19 | Hebrew copy review (63 strings, 6 role names + aliases, m022/OT-9) + song journey (S-3) + UploadSongForm split (C-6) + handoff | [→](./v0-11-94.md) |
