@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { generateStoragePath } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { captureMonitoredError } from '@/lib/monitoring'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -29,8 +30,22 @@ import {
  * What it does NOT own: any markup — the step sections render from
  * what this returns.
  *
+ * v0.11.95 (U-5b) — fixes the six issues the split surfaced: a valid
+ * cover clears a stale cover error · the preview URL is revoked · the
+ * file inputs are reset so the same file can be re-picked · a cover
+ * uploaded before a failed song insert is removed again · audio / tag
+ * failures after the song exists no longer pass silently — they are
+ * reported to monitoring and listed in `saveWarnings`, and the form
+ * stays put with a link to the saved song (no redirect, no second
+ * submit) · the unreachable "title required" check is gone (step 1's
+ * "next" is disabled without a title). Trimming lives in `buildSongInsert`.
+ *
  * Behaviour lock: `src/test/upload-song-form.render.test.tsx`.
  */
+
+/** A part of the upload that failed after the song row was created. */
+export type UploadSaveWarning = 'audio' | 'tags'
+
 export function useUploadSong(userId: string) {
   const { t, locale } = useTranslation()
   const router = useRouter()
@@ -46,6 +61,16 @@ export function useUploadSong(userId: string) {
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  // Set when the song row exists but audio / tags failed (see submit()).
+  const [savedSongId, setSavedSongId] = useState<string | null>(null)
+  const [saveWarnings, setSaveWarnings] = useState<UploadSaveWarning[]>([])
+
+  // Revoke the preview's object URL when it is replaced or on unmount.
+  useEffect(() => {
+    return () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview)
+    }
+  }, [coverPreview])
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v } as typeof f))
@@ -62,6 +87,8 @@ export function useUploadSong(userId: string) {
 
   const handleCover = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    // Reset so picking the same file again still fires `change`.
+    e.target.value = ''
     if (!file) return
 
     const invalid = coverFileError(file, t)
@@ -70,12 +97,14 @@ export function useUploadSong(userId: string) {
       return
     }
 
+    setError('')
     setCoverFile(file)
     setCoverPreview(URL.createObjectURL(file))
   }
 
   const handleAudio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
     const invalid = audioFileError(file, t)
@@ -88,22 +117,26 @@ export function useUploadSong(userId: string) {
     setAudioFile(file)
   }
 
-  async function submit() {
-    if (!form.title.trim()) {
-      setError(t('upload.err_title_required'))
-      return
-    }
+  const report = (err: unknown, part: string) =>
+    captureMonitoredError(err, { route: 'upload-song', userId, extra: { part } })
 
+  async function submit() {
+    // Step 1's "next" is disabled without a title, so no title check here.
+    if (savedSongId) return
     setLoading(true)
     setError('')
 
+    let coverPath: string | null = null
     try {
       // Step 0: Ensure a profile row exists (defensive fallback).
-      const { data: existingProfile } = await supabase
+      const { data: existingProfile, error: lookupError } = await supabase
         .from('profiles')
         .select('id')
         .eq('id', userId)
         .maybeSingle()
+      // A failed lookup falls through to the upsert below (which is a
+      // no-op when the row exists) — but it is no longer silent.
+      if (lookupError) report(lookupError, 'profile-lookup')
 
       if (!existingProfile) {
         const { error: profileError } = await supabase
@@ -127,6 +160,7 @@ export function useUploadSong(userId: string) {
         if (uploadError) {
           throw new Error(t('upload.err_cover_upload').replace('{message}', uploadError.message))
         }
+        coverPath = path
         const { data: urlData } = supabase.storage.from('song-covers').getPublicUrl(path)
         cover_url = urlData.publicUrl
       }
@@ -147,14 +181,21 @@ export function useUploadSong(userId: string) {
         throw new Error(t('upload.err_song_no_id'))
       }
 
+      // The song exists now: the cover is no longer an orphan.
+      coverPath = null
+      const warnings: UploadSaveWarning[] = []
+
       // Step 3: Upload audio file if provided (non-fatal if it fails).
       if (audioFile) {
         const path = generateStoragePath(userId, song.id, audioFile.name)
         const { error: audioError } = await supabase.storage
           .from('song-files')
           .upload(path, audioFile, { upsert: true })
-        if (!audioError) {
-          await supabase.from('song_files').insert({
+        if (audioError) {
+          report(audioError, 'audio-upload')
+          warnings.push('audio')
+        } else {
+          const { error: fileRowError } = await supabase.from('song_files').insert({
             song_id: song.id,
             owner_id: userId,
             file_path: path,
@@ -163,19 +204,42 @@ export function useUploadSong(userId: string) {
             file_size_bytes: audioFile.size,
             is_primary: true,
           } as never)
+          if (fileRowError) {
+            report(fileRowError, 'audio-row')
+            warnings.push('audio')
+          }
         }
       }
 
       // Step 4: Add tags if provided (non-fatal).
       if (tags.length > 0) {
-        await supabase
+        const { error: tagsError } = await supabase
           .from('song_tags')
           .insert(tags.map((tag) => ({ song_id: song.id, tag })) as never)
+        if (tagsError) {
+          report(tagsError, 'tags')
+          warnings.push('tags')
+        }
       }
 
+      if (warnings.length > 0) {
+        // Stay on step 3: the song is saved, but say what is missing.
+        setSavedSongId(song.id)
+        setSaveWarnings(warnings)
+        return
+      }
       router.push(localePath(`/songs/${song.id}`, locale))
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('upload.err_unexpected'))
+      // Remove a cover uploaded for a song that was never created.
+      if (coverPath) {
+        try {
+          const { error: removeError } = await supabase.storage.from('song-covers').remove([coverPath])
+          if (removeError) report(removeError, 'cover-cleanup')
+        } catch (removeErr) {
+          report(removeErr, 'cover-cleanup')
+        }
+      }
     } finally {
       setLoading(false)
     }
@@ -198,6 +262,8 @@ export function useUploadSong(userId: string) {
     handleCover,
     handleAudio,
     submit,
+    savedSongId,
+    saveWarnings,
   }
 }
 

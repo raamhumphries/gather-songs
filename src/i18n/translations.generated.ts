@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T11:09:28.014Z
-// Source size:     144455 bytes
-// Source SHA-256:  377a537454d193686b91aae9b985c04479e26345dbb703a31e1ac7df24dbe7c1
+// Generated at:    2026-10-19T11:55:49.959Z
+// Source size:     145159 bytes
+// Source SHA-256:  4ed873c0beec4b9ce109108f855f67995def9faf01e1517de5e477dca9975d20
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1058,6 +1058,11 @@ upload.review_visibility_pub,ציבורי,Public
 upload.review_visibility_priv,פרטי,Private
 upload.submit_btn,🎵 פרסם שיר,🎵 Publish song
 upload.submitting,מעלה...,Uploading…
+upload.step_dot_aria,"שלב {n} מתוך 3: {name}","Step {n} of 3: {name}"
+upload.saved_with_warnings,"השיר נשמר, אבל לא הכול עלה:","The song was saved, but not everything went through:"
+upload.warn_audio,"קובץ השמע לא הועלה. אפשר להוסיף קישור להאזנה (YouTube, Spotify או Suno) בעריכת השיר.","The audio file was not uploaded. You can add a listening link (YouTube, Spotify or Suno) when editing the song."
+upload.warn_tags,"התגיות לא נשמרו. אפשר להוסיף אותן בעריכת השיר.","The tags were not saved. You can add them when editing the song."
+upload.go_to_song,לעמוד השיר,Go to the song page
 checklist.err_load,שגיאה בטעינת צ'קליסט ההפקה.,Failed to load the production checklist.
 checklist.err_title_required,יש להוסיף כותרת למשימה.,A task title is required.
 checklist.err_save_retry,שמירה נכשלה. נסה/י שוב.,Save failed. Please try again.

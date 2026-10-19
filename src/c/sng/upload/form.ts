@@ -125,8 +125,13 @@ export function buildSongInsert(form: UploadForm, userId: string, cover_url: str
   // v0.11.63 — coerce empty-string lyrics_lang to NULL so the
   // DB stores either a real BCP-47 tag or NULL, never "".
   const lyricsLangNormalized = form.lyrics_lang.trim() || null
+  // v0.11.95 (U-5b) — title and the YouTube / Spotify links are trimmed
+  // too; an empty link is stored as NULL like the Suno fields.
   return {
     ...form,
+    title: form.title.trim(),
+    youtube_url: form.youtube_url.trim() || null,
+    spotify_url: form.spotify_url.trim() || null,
     suno_url: sunoUrlTrimmed,
     suno_embed_url: sunoEmbedNormalized,
     lyrics_lang: lyricsLangNormalized,

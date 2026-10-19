@@ -1042,6 +1042,11 @@ upload.review_visibility_pub,ציבורי,Public
 upload.review_visibility_priv,פרטי,Private
 upload.submit_btn,🎵 פרסם שיר,🎵 Publish song
 upload.submitting,מעלה...,Uploading…
+upload.step_dot_aria,"שלב {n} מתוך 3: {name}","Step {n} of 3: {name}"
+upload.saved_with_warnings,"השיר נשמר, אבל לא הכול עלה:","The song was saved, but not everything went through:"
+upload.warn_audio,"קובץ השמע לא הועלה. אפשר להוסיף קישור להאזנה (YouTube, Spotify או Suno) בעריכת השיר.","The audio file was not uploaded. You can add a listening link (YouTube, Spotify or Suno) when editing the song."
+upload.warn_tags,"התגיות לא נשמרו. אפשר להוסיף אותן בעריכת השיר.","The tags were not saved. You can add them when editing the song."
+upload.go_to_song,לעמוד השיר,Go to the song page
 checklist.err_load,שגיאה בטעינת צ'קליסט ההפקה.,Failed to load the production checklist.
 checklist.err_title_required,יש להוסיף כותרת למשימה.,A task title is required.
 checklist.err_save_retry,שמירה נכשלה. נסה/י שוב.,Save failed. Please try again.

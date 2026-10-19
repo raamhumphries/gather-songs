@@ -237,7 +237,7 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         <span className="text-sm text-white/65" aria-hidden="true">{form.is_public ? t('upload.toggle_public') : t('upload.toggle_private')}</span>
       </div>
 
-      <button onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">{t('upload.next_btn')}</button>
+      <button type="button" onClick={() => setStep(2)} disabled={!form.title.trim()} className="btn-cyan w-full">{t('upload.next_btn')}</button>
     </div>
   )
 }

@@ -202,8 +202,8 @@ export function MediaStep({ id, upload }: MediaStepProps) {
       </div>
 
       <div className="flex gap-3">
-        <button onClick={() => setStep(1)} className="btn-ghost flex-1">{t('upload.back_btn')}</button>
-        <button onClick={() => setStep(3)} className="btn-cyan flex-1">{t('upload.next_btn')}</button>
+        <button type="button" onClick={() => setStep(1)} className="btn-ghost flex-1">{t('upload.back_btn')}</button>
+        <button type="button" onClick={() => setStep(3)} className="btn-cyan flex-1">{t('upload.next_btn')}</button>
       </div>
     </div>
   )

@@ -22,6 +22,14 @@
  * every storage call is captured in order. `t` returns the key, except
  * for the templated strings below, which keep their placeholders so the
  * substitutions are visible.
+ *
+ * v0.11.95 (U-5b) — the six issues this lock pinned are fixed and the
+ * assertions updated: a valid cover clears the error, the genre is
+ * localised on step 3, title / YouTube / Spotify are trimmed (empty
+ * link → NULL), a cover uploaded before a failed insert is removed,
+ * audio / tag failures show a notice + link instead of redirecting,
+ * file inputs reset, the preview URL is revoked, and the step dots
+ * have names / `aria-current` / `disabled`.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -35,6 +43,7 @@ import {
   localizeSongType,
   localizeReadiness,
   localizeContractLabel,
+  localizeGenre,
 } from '@/lib/constants'
 
 interface RecordedCall {
@@ -57,7 +66,10 @@ const mocks = vi.hoisted(() => ({
   song: { id: 'song-1' } as unknown,
   songError: null as unknown,
   uploadError: {} as Record<string, unknown>,
+  insertError: {} as Record<string, unknown>,
+  removeError: null as unknown,
   push: vi.fn(),
+  capture: vi.fn(),
   locale: 'he' as 'he' | 'en',
 }))
 
@@ -72,7 +84,7 @@ vi.mock('@/lib/sb/client', () => {
       }
       if (table === 'profiles' && call.op === 'upsert') return { error: mocks.upsertError }
       if (table === 'songs') return { data: mocks.song, error: mocks.songError }
-      return { error: null }
+      return { error: mocks.insertError[table] ?? null }
     }
     const builder = {
       select: (s: string) => {
@@ -97,6 +109,10 @@ vi.mock('@/lib/sb/client', () => {
         mocks.calls.push({ kind: 'storage', table: bucket, op: 'upload', payload: path, options, eqs: [], file })
         return { data: { path }, error: mocks.uploadError[bucket] ?? null }
       },
+      remove: async (paths: string[]) => {
+        mocks.calls.push({ kind: 'storage', table: bucket, op: 'remove', payload: paths, eqs: [] })
+        return { data: [], error: mocks.removeError }
+      },
       getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${bucket}/${path}` } }),
     }),
   }
@@ -107,7 +123,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, refresh: vi.fn() }),
   usePathname: () => '/songs/new',
 }))
-vi.mock('@/lib/monitoring', () => ({ captureMonitoredError: vi.fn() }))
+vi.mock('@/lib/monitoring', () => ({ captureMonitoredError: mocks.capture }))
 vi.mock('@/i18n/I18nProvider', () => {
   const templates: Record<string, string> = {
     'upload.err_audio_too_big': 'audio too big {mb}',
@@ -117,6 +133,7 @@ vi.mock('@/i18n/I18nProvider', () => {
     'upload.tag_remove_aria': 'remove {tag}',
     'upload.audio_upload_hint': 'audio hint {mb}',
     'upload.audio_input_aria': 'audio input {mb}',
+    'upload.step_dot_aria': 'step {n}: {name}',
   }
   return {
     useTranslation: () => ({ t: (key: string) => templates[key] ?? key, locale: mocks.locale }),
@@ -130,6 +147,8 @@ const NOW = 1_700_000_000_000
 
 const dbWrites = () => mocks.calls.filter((c) => c.kind === 'db' && c.op !== 'select')
 const storageCalls = () => mocks.calls.filter((c) => c.kind === 'storage')
+const dot = (n: number) =>
+  screen.getByRole('button', { name: new RegExp(`^step ${n}: `) }) as HTMLButtonElement
 const callOf = (table: string, op: string) => mocks.calls.find((c) => c.table === table && c.op === op)
 
 function fileOf(name: string, type: string, size: number): File {
@@ -171,8 +190,8 @@ const DEFAULT_SONG = {
   genre: '',
   readiness: 'draft',
   contract_type: 'A',
-  youtube_url: '',
-  spotify_url: '',
+  youtube_url: null,
+  spotify_url: null,
   suno_url: null,
   suno_embed_url: null,
   is_public: true,
@@ -190,8 +209,13 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     mocks.song = { id: 'song-1' }
     mocks.songError = null
     mocks.uploadError = {}
+    mocks.insertError = {}
+    mocks.removeError = null
     mocks.locale = 'he'
+    mocks.push.mockClear()
+    mocks.capture.mockClear()
     URL.createObjectURL = vi.fn(() => 'blob:cover-preview')
+    URL.revokeObjectURL = vi.fn()
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -235,8 +259,13 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     const toggle = field('upload.toggle_public')
     expect(toggle.type).toBe('checkbox')
     expect(toggle.checked).toBe(true)
-    // Step indicator: three numbered buttons.
+    // Step indicator: three numbered buttons, named, current one marked.
     expect(screen.getAllByRole('button').slice(0, 3).map((b) => b.textContent)).toEqual(['1', '2', '3'])
+    expect(dot(1).getAttribute('aria-label')).toBe('step 1: upload.step1_heading')
+    expect(dot(1).getAttribute('aria-current')).toBe('step')
+    expect(dot(1).type).toBe('button')
+    expect(dot(2).getAttribute('aria-current')).toBeNull()
+    expect([dot(2).disabled, dot(3).disabled]).toEqual([true, true])
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -289,7 +318,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
   it('step 2 renders media + link fields; back/next keep values; indicator only goes back', () => {
     renderForm()
     // Indicator cannot jump forward from step 1.
-    fireEvent.click(screen.getByRole('button', { name: '3' }))
+    fireEvent.click(dot(3))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
 
     type(/upload.field_title_short/, 'שם')
@@ -318,13 +347,15 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(field('YouTube').value).toBe('https://youtu.be/x')
     click('upload.next_btn')
     expect(screen.getByRole('heading', { name: 'upload.step3_heading' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '1' }))
+    expect(dot(3).getAttribute('aria-current')).toBe('step')
+    expect(dot(2).disabled).toBe(false)
+    fireEvent.click(dot(1))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '2' }))
+    fireEvent.click(dot(2))
     expect(screen.getByRole('heading', { name: 'upload.step1_heading' })).toBeTruthy()
   })
 
-  it('cover: rejects > 5MB and non-images; a valid image shows a preview (error stays)', () => {
+  it('cover: rejects > 5MB and non-images; a valid image shows a preview and clears the error', () => {
     renderForm()
     type(/upload.field_title_short/, 'שם')
     click('upload.next_btn')
@@ -337,8 +368,35 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 5 * 1024 * 1024))
     expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:cover-preview')
     expect(screen.queryByText('upload.cover_upload_hint')).toBeNull()
-    // Unlike audio, a valid cover does NOT clear a previous error.
-    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelupload.err_cover_not_image')
+    // v0.11.95 — like audio, a valid cover clears the previous error.
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('file inputs reset after each pick, so the same file can be picked again', () => {
+    renderForm()
+    type(/upload.field_title_short/, 'שם')
+    click('upload.next_btn')
+    const cover = field('upload.cover_input_aria')
+    const big = fileOf('big.png', 'image/png', 5 * 1024 * 1024 + 1)
+    pick('upload.cover_input_aria', big)
+    expect(cover.value).toBe('')
+    const audio = field('audio input 20')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    expect(audio.value).toBe('')
+  })
+
+  it('the cover preview URL is revoked when replaced and on unmount', () => {
+    let n = 0
+    URL.createObjectURL = vi.fn(() => `blob:p${++n}`)
+    const { unmount } = renderForm()
+    type(/upload.field_title_short/, 'שם')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('a.png', 'image/png', 10))
+    pick('upload.cover_input_aria', fileOf('b.png', 'image/png', 10))
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:p1')
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:p2')
+    unmount()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:p2')
   })
 
   it('audio: rejects > 20MB and non-audio; a valid file shows its name and clears the error', () => {
@@ -386,6 +444,16 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(row('upload.review_genre')).toBe('—')
     expect(row('upload.review_audio')).toBe('—')
     expect(row('upload.review_visibility')).toBe('upload.review_visibility_pub')
+  })
+
+  it('step 3 localises the genre on /en', () => {
+    mocks.locale = 'en'
+    renderForm()
+    fireEvent.change(field('upload.field_genre_short'), { target: { value: GENRES[1] } })
+    toReview()
+    const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+    expect(row('upload.review_genre')).toBe(localizeGenre(GENRES[1], 'en'))
+    expect(row('upload.review_genre')).not.toBe(GENRES[1])
   })
 
   it('minimal submit: profile check, exact songs payload, no uploads/tags, redirect', async () => {
@@ -449,12 +517,12 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
 
     expect(callOf('songs', 'insert')!.payload).toEqual({
       ...DEFAULT_SONG,
-      title: '  שיר מלא ',
+      title: 'שיר מלא',
       description: 'תיאור',
       lyrics: 'בית א',
       lyrics_lang: 'he',
       genre: GENRES[0],
-      youtube_url: ' https://youtu.be/x ',
+      youtube_url: 'https://youtu.be/x',
       spotify_url: 'https://open.spotify.com/track/1',
       suno_url: 'https://suno.com/song/abc',
       suno_embed_url: 'https://suno.com/embed/abc',
@@ -550,7 +618,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(mocks.push).not.toHaveBeenCalled()
   })
 
-  it('audio upload failure is non-fatal: no song_files row, tags still saved, redirect', async () => {
+  it('audio upload failure: song kept, no song_files row, tags saved, notice + link instead of redirect', async () => {
     mocks.uploadError = { 'song-files': { message: 'too slow' } }
     renderForm()
     type(/upload.field_title_short/, 'שיר')
@@ -559,7 +627,8 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     click('upload.next_btn')
     pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
     click('upload.next_btn')
-    await submitAndSettle()
+    click('upload.submit_btn')
+    await screen.findByRole('status')
     expect(mocks.calls.map((c) => `${c.kind}:${c.table}:${c.op}`)).toEqual([
       'db:profiles:select',
       'db:songs:insert',
@@ -567,7 +636,76 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       'db:song_tags:insert',
     ])
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(mocks.push).toHaveBeenCalledWith('/songs/song-1')
+    expect(mocks.push).not.toHaveBeenCalled()
+    const notice = screen.getByRole('status')
+    expect(within(notice).getByText('upload.saved_with_warnings')).toBeTruthy()
+    expect(within(notice).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['upload.warn_audio'])
+    expect(within(notice).getByRole('link', { name: 'upload.go_to_song' }).getAttribute('href')).toBe('/songs/song-1')
+    // No second submit (it would create a duplicate song).
+    expect(screen.queryByRole('button', { name: 'upload.submit_btn' })).toBeNull()
+    expect(mocks.capture).toHaveBeenCalledWith(
+      { message: 'too slow' },
+      expect.objectContaining({ route: 'upload-song', userId: USER, extra: { part: 'audio-upload' } }),
+    )
+  })
+
+  it('song_files row and song_tags failures are reported too (both listed)', async () => {
+    mocks.insertError = { song_files: { message: 'rls' }, song_tags: { message: 'rls' } }
+    mocks.locale = 'en'
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    type('upload.field_tags_short', 'תג')
+    click('upload.tag_add_aria')
+    click('upload.next_btn')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 10))
+    click('upload.next_btn')
+    click('upload.submit_btn')
+    const notice = await screen.findByRole('status')
+    expect(within(notice).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'upload.warn_audio',
+      'upload.warn_tags',
+    ])
+    expect(within(notice).getByRole('link').getAttribute('href')).toBe('/en/songs/song-1')
+    expect(mocks.capture.mock.calls.map((c) => (c[1] as { extra: { part: string } }).extra.part)).toEqual([
+      'audio-row',
+      'tags',
+    ])
+    expect(mocks.push).not.toHaveBeenCalled()
+  })
+
+  it('a failed song insert removes the cover it just uploaded', async () => {
+    mocks.songError = { message: 'dup' }
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 10))
+    click('upload.next_btn')
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
+    await submitAndSettle()
+    const uploaded = callOf('song-covers', 'upload')!.payload
+    expect(callOf('song-covers', 'remove')!.payload).toEqual([uploaded])
+    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelsong failed: dup')
+  })
+
+  it('a failed cover cleanup is reported, the insert error still shown', async () => {
+    mocks.songError = { message: 'dup' }
+    mocks.removeError = { message: 'denied' }
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 10))
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(mocks.capture).toHaveBeenCalledWith({ message: 'denied' }, expect.objectContaining({ extra: { part: 'cover-cleanup' } }))
+    expect(screen.getByRole('alert').textContent).toBe('upload.error_labelsong failed: dup')
+  })
+
+  it('no cleanup when the cover upload itself failed or there was no cover', async () => {
+    mocks.songError = { message: 'dup' }
+    renderForm()
+    toReview()
+    await submitAndSettle()
+    expect(storageCalls()).toHaveLength(0)
   })
 
   it('a non-Error throw shows the generic message', async () => {
