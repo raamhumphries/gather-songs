@@ -38,7 +38,7 @@ import { JsonLd } from '@/c/seo/JsonLd'
 
 interface PageProps {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ v?: string | string[]; s?: string | string[] }>
+  searchParams: Promise<{ v?: string | string[]; s?: string | string[]; view?: string | string[] }>
 }
 
 /**
@@ -188,7 +188,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  */
 export default async function SongDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const { v, s } = await searchParams
+  const { v, s, view } = await searchParams
   const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : null)
 
   const supabase = await createClient()
@@ -379,6 +379,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             selectedItemId={item?.id ?? null}
             selectedSource={source}
             isOwner={isOwner}
+            view={one(view) === 'journey' ? 'journey' : 'list'}
+            originalDate={song.created_at}
             locale={locale}
             t={t}
           />

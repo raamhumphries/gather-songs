@@ -252,9 +252,34 @@ export function resolveListenSelection(
   return { item, source: pickSource(item.sources, wanted) }
 }
 
+/** How the versions column is shown (S-3, v0.11.94). */
+export type VersionsView = 'list' | 'journey'
+
 /** `?v=…&s=…` for an item / source (the source only when not the default). */
-export function listenHref(songId: string, itemId: string, source?: SongSourceKind | null): string {
+export function listenHref(songId: string, itemId: string, source?: SongSourceKind | null, view?: VersionsView): string {
   const params = new URLSearchParams({ v: itemId })
   if (source) params.set('s', source)
+  if (view === 'journey') params.set('view', 'journey')
   return `/songs/${songId}?${params.toString()}`
+}
+
+/**
+ * "The song's journey" (S-3): items in time order, oldest first. The
+ * original counts from the song's upload date; a version from its
+ * recording date; undated versions go last, in their stored order.
+ */
+export function journeyOrder(items: ListenItem[], originalDate: string): { item: ListenItem; date: string | null }[] {
+  const dated = items.map((item, index) => ({
+    item,
+    index,
+    date: item.id === 'original' ? originalDate.slice(0, 10) : item.recordedOn,
+  }))
+  return dated
+    .sort((a, b) => {
+      if (a.date && b.date) return a.date.localeCompare(b.date) || a.index - b.index
+      if (a.date) return -1
+      if (b.date) return 1
+      return a.index - b.index
+    })
+    .map(({ item, date }) => ({ item, date }))
 }

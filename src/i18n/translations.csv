@@ -1439,3 +1439,7 @@ versions.err_credit_empty,בכל שורה בקרדיטים צריך שם או ש
 versions.err_credit_too_long,שם או תפקיד ארוכים מדי.,A name or role is too long.
 versions.err_credit_username_invalid,שם משתמש לא תקין.,A username is not valid.
 versions.err_too_many_credits,אפשר עד 20 אנשים לגרסה.,Up to 20 people per version.
+songpage.view_aria,איך להציג את הגרסאות,How to show the versions
+songpage.view_list,רשימה,List
+songpage.view_journey,המסע של השיר,The song's journey
+songpage.journey_no_date,בלי תאריך,No date

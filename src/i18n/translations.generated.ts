@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-19T07:40:06.077Z
-// Source size:     144074 bytes
-// Source SHA-256:  4b80fd0fa0560ae1171c2851afd1ee5de0eac15be1195991133b3f0e1886485c
+// Generated at:    2026-10-19T07:50:22.919Z
+// Source size:     144306 bytes
+// Source SHA-256:  bc2125fbcb181601b971f4ff95923c35e12cc9e5a0cf305239377022705c89c0
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1455,4 +1455,8 @@ versions.err_credit_empty,בכל שורה בקרדיטים צריך שם או ש
 versions.err_credit_too_long,שם או תפקיד ארוכים מדי.,A name or role is too long.
 versions.err_credit_username_invalid,שם משתמש לא תקין.,A username is not valid.
 versions.err_too_many_credits,אפשר עד 20 אנשים לגרסה.,Up to 20 people per version.
+songpage.view_aria,איך להציג את הגרסאות,How to show the versions
+songpage.view_list,רשימה,List
+songpage.view_journey,המסע של השיר,The song's journey
+songpage.journey_no_date,בלי תאריך,No date
 `

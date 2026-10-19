@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   songSources, pickSource, playerPropsFor, teamFromChecklist, uniqueSongs,
-  buildListenItems, resolveListenSelection, listenHref, teamFromCredits,
+  buildListenItems, resolveListenSelection, listenHref, teamFromCredits, journeyOrder,
   type SongSourceInput, type VersionRow,
 } from '@/lib/songPage'
 
@@ -182,5 +182,23 @@ describe('versions: resolveListenSelection', () => {
   it('listenHref adds ?s= only when given', () => {
     expect(listenHref('s1', 'a')).toBe('/songs/s1?v=a')
     expect(listenHref('s1', 'original', 'youtube')).toBe('/songs/s1?v=original&s=youtube')
+  })
+})
+
+describe('journeyOrder (S-3)', () => {
+  const base = buildListenItems({ input: { ...none, youtube_url: 'y' }, about: null, team: [] }, [
+    { id: 'undated', title: 'U', kind: 'other', recorded_on: null, about: null, file_id: null, youtube_url: 'y', spotify_url: null, suno_url: null, suno_embed_url: null },
+    { id: 'late', title: 'L', kind: 'live', recorded_on: '2026-09-01', about: null, file_id: null, youtube_url: 'y', spotify_url: null, suno_url: null, suno_embed_url: null },
+    { id: 'early', title: 'E', kind: 'demo', recorded_on: '2026-01-10', about: null, file_id: null, youtube_url: 'y', spotify_url: null, suno_url: null, suno_embed_url: null },
+  ], [])
+
+  it('oldest first; the original at its upload date; undated last', () => {
+    expect(journeyOrder(base, '2026-05-05T08:00:00Z').map((x) => [x.item.id, x.date])).toEqual([
+      ['early', '2026-01-10'], ['original', '2026-05-05'], ['late', '2026-09-01'], ['undated', null],
+    ])
+  })
+
+  it('listenHref keeps the journey view', () => {
+    expect(listenHref('s1', 'early', null, 'journey')).toBe('/songs/s1?v=early&view=journey')
   })
 })
