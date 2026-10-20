@@ -9,6 +9,23 @@
 ---
 
 
+## §0.11.106-A — Four more internal links ignored the language.
+
+  Found while splitting `MessagesClient.tsx` (C-14), not reported.
+
+  **Cause.** These are the same class as §0.11.104-A. The grep in v0.11.104 only matched `href="/…"` string literals, and these were template literals or sat in other files:
+  - the inbox's "@username" profile link (`` href={`/pro/${…}`} `` on a raw `<a>`);
+  - the map's guest "join" button (`/?auth=register&reason=map`);
+  - the guest "+ team" link in the creator list (`/?auth=login&reason=team`);
+  - the attachment sign-in prompt in song suggestions (`/?auth=login&reason=attachment&returnTo=…`).
+
+  English visitors landed on Hebrew pages or a Hebrew sign-in dialog.
+
+  **Fix (v0.11.106).** All four go through `localePath(…, locale)` (it keeps the query: `/en?auth=…`). `src/test/locale-links.render.test.tsx` fails without the fix. Every remaining `` href={`/…`} `` in `src/` was checked: the rest use `LLink`, which localizes itself.
+
+  **Lesson.** Grep for both `href="/` and `` href={`/ ``. A raw `<a>` is the risk; `LLink` is safe.
+
+
 ## §0.11.104-A — The sign-up "terms of use" link always opened the Hebrew page.
 
   Found while splitting `AuthModal.tsx` (C-12), not reported.

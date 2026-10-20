@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.105 (2026-10-20)
+> **Current version**: 0.11.106 (2026-10-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.105). Full detail preserved
+  per active release (0.11.60 → 0.11.106). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,18 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.106 — MessagesClient split (C-14) + four links follow the language](./docs/changelog/v0-11-106.md)** —
+The inbox went from 505 to 75 lines (inbox hook, conversation list, chat
+pane) behind a 9-test behaviour lock written first, the last file on the
+C-list. Fixed on the way: four raw internal links sent English visitors to
+Hebrew pages (§0.11.106-A). Tests: 841 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.105 — MapPageClient split (C-13)](./docs/changelog/v0-11-105.md)** —
 The /map page's team state went from 567 to 104 lines (team-state hook +
 teams panel) behind an 11-test behaviour lock written first. Nothing changes
 for users. Tests: 828 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.104 — AuthModal split (C-12) + terms link locale](./docs/changelog/v0-11-104.md)** —
-The sign-in / sign-up dialog went from 621 to 290 lines (form hook, fields,
-Google button) behind a 17-test behaviour lock written first. Fixed on the
-way: the sign-up "terms" link always opened the Hebrew page (§0.11.104-A).
-Tests: 817 pass / 16 skipped / 0 fail.
 
 ---
 

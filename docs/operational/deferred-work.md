@@ -253,13 +253,13 @@ file):
 | ~~619~~ 394 | `src/app/songs/[id]/page.tsx` | ✅ v0.11.92 — song page redesign moved pieces to `src/c/sng/page/` + `src/lib/songPage*.ts` |
 | 588 | `src/t/database.ts` | type definitions — can stay |
 | ~~567~~ 104 | `src/c/map/MapPageClient.tsx` | **C-13 ✅ v0.11.105** — `useCreatorTeams.ts`, `TeamsPanel.tsx`; lock test `map-page-client.render.test.tsx` |
-| 505 | `src/c/msg/MessagesClient.tsx` | |
+| ~~505~~ 75 | `src/c/msg/MessagesClient.tsx` | **C-14 ✅ v0.11.106** — `useInbox.ts`, `ConversationList.tsx`, `ChatPane.tsx`; lock test `messages-client.render.test.tsx` (+ four link-locale fixes, §0.11.106-A) |
 
 **Method** (proven on Navbar in v0.11.88): write a behaviour-lock
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103, C-12 ✅ v0.11.104, C-13 ✅ v0.11.105; next **C-14** `MessagesClient.tsx` (505), the last one.
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103, C-12 ✅ v0.11.104, C-13 ✅ v0.11.105, C-14 ✅ v0.11.106. **The list is done**; `constants.ts` (data) and `database.ts` (types) stay.
 
 ### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 
