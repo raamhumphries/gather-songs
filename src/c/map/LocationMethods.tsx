@@ -159,7 +159,7 @@ export function LocationMethods({ baseId, id, loc }: LocationMethodsProps) {
               {activeMethod === 'manual' && (
                 <div id={`${baseId}-method-manual`} role="tabpanel" className="space-y-2">
                   <p id={id.manualHelp} className="text-xs text-white/65">
-                    ${t('setloc.manual_help').replace('{minLat}', String(IL_LAT_MIN)).replace('{maxLat}', String(IL_LAT_MAX)).replace('{minLng}', String(IL_LNG_MIN)).replace('{maxLng}', String(IL_LNG_MAX))}
+                    {t('setloc.manual_help').replace('{minLat}', String(IL_LAT_MIN)).replace('{maxLat}', String(IL_LAT_MAX)).replace('{minLng}', String(IL_LNG_MIN)).replace('{maxLng}', String(IL_LNG_MAX))}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div>

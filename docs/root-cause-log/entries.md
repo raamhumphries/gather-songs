@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.103-A — A stray "$" before the manual-entry help in "set my location".
+
+  Found while splitting `SetLocationModal.tsx` (C-11), not reported.
+
+  **Cause.** The help line under the "manual" tab was written as `${t('setloc.manual_help')…}` inside JSX text. That's template-literal syntax, so the `$` rendered literally: the line read "$הזנת קואורדינטות…".
+
+  **Fix (v0.11.103).** `{t('setloc.manual_help')…}` in `src/c/map/LocationMethods.tsx`. A test asserts the help text has no leading "$" (it fails without the fix). A grep found no other `${…}` text nodes in `src/`.
+
+  **Lesson.** In JSX, `{…}` interpolates and `${…}` doesn't. It only works inside a template string.
+
+
 ## §0.11.98-B — Map results "vanished" after filtering.
 
   Operator: _"לאחר סינון במפה הישויות נעלמות מהמפה"_.

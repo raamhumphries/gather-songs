@@ -169,6 +169,16 @@ describe('manual entry', () => {
   })
 })
 
+describe('manual help text (§0.11.103-A)', () => {
+  it('shows the allowed range with no stray "$" before it', () => {
+    open()
+    fireEvent.click(screen.getByRole('tab', { name: 'setloc.tab_manual_label' }))
+    const help = screen.getByText((text) => text.includes('setloc.manual_help'))
+    expect(help.textContent).toBe('setloc.manual_help')
+    expect(help.textContent?.startsWith('$')).toBe(false)
+  })
+})
+
 describe('save', () => {
   it('updates the city, calls the RPC, then onSuccess + onClose', async () => {
     const { onSuccess, onClose } = open({ lat: 32.8, lng: 35.0 })
