@@ -37,6 +37,7 @@
 // flag inside the marker rebuild.
 // ============================================================
 
+import { shouldFitToResults } from './filterCreators'
 import { useCallback, useEffect, useRef } from 'react'
 import type { MapCreator } from '@/t/database'
 import type { LocaleCode } from '@/i18n/config'
@@ -185,8 +186,17 @@ export function useCreatorMarkers(input: UseCreatorMarkersInput): UseCreatorMark
         // crosshair are enough feedback. This stops the
         // pan/zoom/tile-refetch storm that previously left the tile
         // pane apparently black until the user manually nudged the map.
-        const shouldFit =
-          !hasInitiallyFitRef.current || requestRefitRef.current
+        // v0.11.98 (§0.11.98-B) — also re-frame when the filter left none
+        // of its results inside the visible map (they looked "vanished").
+        const view = mapInstanceRef.current.getBounds()
+        const anyInView = filteredCreators.some(
+          (c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng) && view.contains([c.map_lat, c.map_lng]),
+        )
+        const shouldFit = shouldFitToResults({
+          firstFitDone: hasInitiallyFitRef.current,
+          refitRequested: requestRefitRef.current,
+          anyInView,
+        })
         if (shouldFit) {
           const bounds = L.latLngBounds(
             filteredCreators.map((c) => [c.map_lat, c.map_lng] as [number, number]),

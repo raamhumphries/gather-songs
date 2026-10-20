@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.98-B — Map results "vanished" after filtering.
+
+  Operator: _"לאחר סינון במפה הישויות נעלמות מהמפה"_.
+
+  **Cause.** By design since 0.11.42, filter changes never move the map (re-framing on every radius-slider step caused a pan / zoom / tile-refetch storm and a half-black map). So when the user was zoomed into one area and the filter's matches were elsewhere, the map showed nothing while the list showed the matches.
+
+  **Fix (v0.11.98).** `shouldFitToResults` (src/c/map/filterCreators.ts): re-frame on the first fit, on a requested re-fit, and when no filtered result is inside the visible map; otherwise keep the view. Used by `useCreatorMarkers.ts`; unit-tested; checked in the browser.
+
+  **Lesson.** "Don't move the map" needs an exception for "nothing to see": a fix for one symptom (the tile storm) shouldn't leave the user with an empty view and no hint why.
+
+
 ## §0.11.98-A — The base map vanished when filtering by location (pick a point).
 
   Operator: _"המפה לא עובדת טוב, כשמסננים לפי מיקום מפת הבסיס נעלמת"_.

@@ -81,3 +81,16 @@ export function usedCategoriesOf(creators: MapCreator[]): MarkerCategory[] {
   creators.forEach((c) => set.add(categoryOf(c.expertise_tags || [])))
   return Array.from(set)
 }
+
+/**
+ * v0.11.98 (§0.11.98-B) — should the markers rebuild re-frame the map?
+ * Yes on the first fit, when a re-fit was requested (clear-all, new
+ * dataset), and — new — when a filter left NONE of its results inside
+ * the visible map: the operator saw the markers "vanish" after filtering
+ * while the matches sat outside the current view. While at least one
+ * result is visible (e.g. dragging the radius slider) the view stays
+ * put, keeping the 0.11.42 rule that stopped the pan / zoom storm.
+ */
+export function shouldFitToResults(opts: { firstFitDone: boolean; refitRequested: boolean; anyInView: boolean }): boolean {
+  return !opts.firstFitDone || opts.refitRequested || !opts.anyInView
+}
