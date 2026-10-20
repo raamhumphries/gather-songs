@@ -24,6 +24,7 @@ import {
 import { truncateDescription } from '@/lib/utils'
 import { buildPageMetadata, buildSongSchema, localePath } from '@/lib/seo'
 import { buildListenItems, resolveListenSelection, playerPropsFor } from '@/lib/songPage'
+import { comparableItems, compareHref, resolveComparePair } from '@/lib/songCompare'
 import {
   getSong,
   getPrimaryFileUrl,
@@ -263,6 +264,12 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     : { audioUrl: null, suno_url: null, suno_embed_url: null, youtube_url: null, spotify_url: null }
   const isVersion = !!item && item.id !== 'original'
 
+  // v0.11.99 (S-4) — "Compare versions" only when two items have an
+  // uploaded file; side A is the item being played when it can be.
+  const comparable = comparableItems(items, primaryFile?.id ?? null, new Set((song.song_files ?? []).map((f) => f.id)))
+  const comparePair = resolveComparePair(comparable, item?.id, null)
+  const compareLink = comparePair ? compareHref(song.id, comparePair.a.id, comparePair.b.id) : null
+
   // v0.11.63 — a `lyrics_only` song with nothing to play anywhere: its
   // lyrics ARE the song, so they take the player's place (prominent)
   // and the lyrics tab is skipped.
@@ -403,6 +410,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             originalDate={song.created_at}
             locale={locale}
             t={t}
+            compareHref={compareLink}
           />
         </div>
 

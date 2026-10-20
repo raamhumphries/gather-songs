@@ -1,16 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.99
+# CONTINUATION PROMPT — gather-songs v0.11.100
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.99.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.100.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.98 (CreatorMap split C-8). Before it:
-> v0.11.97 ListeningMode split C-7;
-> v0.11.96 real waveform S-8 + three S-4 compare designs awaiting the
-> operator's pick; v0.11.95 upload by member type, only links that play,
+> **Continuation from**: v0.11.99 (compare two versions S-4, design ב׳).
+> Before it: v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
+> ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.98 (2026-10-19).
+> Everything below is current as of v0.11.99 (2026-10-20).
 
 ---
 
@@ -46,6 +45,11 @@
   explicitly, item by item.
 - They like to **see designs before building** (design canvas artifacts —
   §6) and to pick/combine options.
+- **Netlify preview "ad"** (v0.11.99): on `deploy-preview-N--gather-songs.netlify.app`
+  Netlify shows its own "Collaborate on projects… Create a free account" panel
+  (the Netlify Drawer). It's Netlify's, only on previews, not in our code and
+  not on gather-songs.com; the operator can turn it off in Netlify (Project
+  configuration → Build & deploy → Deploy Previews → Netlify Drawer).
 - They report bugs with screenshots; fix them in the current release and add
   a root-cause entry.
 - Commit/PR attribution lines and model-name rules come from the session's
@@ -68,7 +72,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **706 pass / 16 skipped / 0 fail** at v0.11.98 (the 16 need a test Supabase
+  **723 pass / 16 skipped / 0 fail** at v0.11.99 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -150,25 +154,21 @@ Supabase SQL Editor → Run).
 
 ## §4 — Next (🤖) — in this order unless the operator says otherwise
 
-1. **S-4 compare two versions — the operator picked ב׳** (v0.11.98 chat) on
-   https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaToc: ONE player with an A/B
-   switch that continues from the same second; two version selects; shows
-   the playing version's name / kind / date; native audio only — the
-   compare entry point must not appear unless both versions are uploaded
-   audio files. Only visible with
-   versions (after OT-8); the compare button must hide when it can't work.
-   Reuse `PlayerWaveform` / `src/lib/waveform.ts` (S-8).
-2. **C-9** next file over 500 lines — behaviour-lock-first: `seo.ts` 741
+Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/compare`,
+`src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
+when two items have uploaded files.
+
+1. **C-9** next file over 500 lines — behaviour-lock-first: `seo.ts` 741
    (pure helpers: split metadata vs JSON-LD builders) or
    `SetLocationModal.tsx` 689; then `useMediaController.ts` 709 (canary
    tests exist). Done: C-7 ListeningMode ✅ v0.11.97 (856 → 399,
    `src/c/sng/listening/`), C-8 CreatorMap ✅ v0.11.98 (753 → 442,
    `src/c/map/filterCreators.ts` + `useTeamMenu.ts` + 3 parts).
-3. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
+2. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
    best with operator screenshots (optional).
-4. Follow-ups listed in deferred-work: versions of a writer's lyrics
+3. Follow-ups listed in deferred-work: versions of a writer's lyrics
    (writer's consent, edit the reference, credit on cards) — after OT-10.
-5. Parked (only if they ask): contract builder K-0…K-4
+4. Parked (only if they ask): contract builder K-0…K-4
    (`docs/design/contract-builder.md` — toggles + multiple choice only, no
    free-choice questions; notes on choices; owner-only edits; not
    lawyer-reviewed yet). 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
@@ -227,7 +227,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 706 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 723 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -243,12 +243,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.98.md` → create `INSTALL_GUIDE_v0.11.99.md`
+- delete `INSTALL_GUIDE_v0.11.99.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.12.00.md` or `v0.11.100` — ask the operator which numbering they want (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.101.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.99.md.
+End of CONTINUATION_PROMPT_v0.11.100.md.
 ````

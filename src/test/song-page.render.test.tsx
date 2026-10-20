@@ -137,6 +137,14 @@ describe('SongVersionsPanel', () => {
     const { container } = render(<SongVersionsPanel songId="s1" items={[original([])]} selectedItemId="original" selectedSource={null} isOwner={false} view="list" originalDate="2026-01-01" locale="he" t={t} />)
     expect(container.innerHTML).toBe('')
   })
+
+  it('S-4: "compare versions" shows only when the page passes a compare link', () => {
+    const items = [original(['file']), version('v1', 'אקוסטית', ['file'])]
+    const { rerender } = render(<SongVersionsPanel songId="s1" items={items} selectedItemId="original" selectedSource="file" isOwner={false} view="list" originalDate="2026-01-01" locale="en" t={t} compareHref="/songs/s1/compare?a=original&b=v1" />)
+    expect(screen.getByTestId('song-compare-entry').getAttribute('href')).toBe('/en/songs/s1/compare?a=original&b=v1')
+    rerender(<SongVersionsPanel songId="s1" items={items} selectedItemId="original" selectedSource="file" isOwner={false} view="list" originalDate="2026-01-01" locale="en" t={t} />)
+    expect(screen.queryByTestId('song-compare-entry')).toBeNull()
+  })
 })
 
 describe('SongTabs', () => {

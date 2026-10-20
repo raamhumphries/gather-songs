@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-20T14:05:04.717Z
-// Source size:     153741 bytes
-// Source SHA-256:  499a9bb46bb98c0d9767c2befaaea452b986eb9bce7bc7b35e28dd68014c0552
+// Generated at:    2026-10-20T14:24:15.537Z
+// Source size:     154828 bytes
+// Source SHA-256:  af5a25620e928a240d3c19211b748b246c30e5603356734ceb4053110db342a5
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1411,6 +1411,18 @@ songpage.kind_remix,רמיקס,Remix
 songpage.kind_instrumental,אינסטרומנטלית,Instrumental
 songpage.kind_cover,קאבר,Cover
 songpage.kind_other,אחר,Other
+compare.page_title,השוואה בין גרסאות,Compare versions
+compare.page_description,"שתי גרסאות של אותו שיר בנגן אחד: מתג א׳/ב׳ שממשיך מאותה שנייה.","Two versions of one song in one player: an A/B switch that carries on from the same second."
+compare.intro,"נגן אחד: לוחצים א׳ או ב׳, והשיר ממשיך מאותה שנייה בגרסה השנייה. כך שומעים בדיוק מה השתנה.","One player: press A or B and the song carries on from the same second in the other version. That way you hear exactly what changed."
+compare.side_a,א׳,A
+compare.side_b,ב׳,B
+compare.select_a_aria,גרסה א׳,Version A
+compare.select_b_aria,גרסה ב׳,Version B
+compare.switch_aria,איזו גרסה מתנגנת,Which version plays
+compare.player_aria,נגן ההשוואה,Compare player
+compare.playing_now,מתנגנת: {title},Playing: {title}
+compare.entry,השוואה בין גרסאות,Compare versions
+compare.entry_hint,מתג א׳/ב׳ מאותה שנייה,A/B switch from the same second
 versions.page_title,גרסאות השיר,Song versions
 versions.page_description,"הוספה ועריכה של גרסאות לשיר — דמו, אקוסטית, רמיקס ועוד.","Add and edit versions of a song — demo, acoustic, remix and more."
 versions.intro,"כל גרסה מופיעה בעמוד השיר עם נגן, כמה מילים עליה והאנשים שעשו אותה.","Each version shows on the song page with a player, a few words about it and the people who made it."

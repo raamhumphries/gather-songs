@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Play, Volume2, Plus, Layers } from 'lucide-react'
+import { Play, Volume2, Plus, Layers, ArrowLeftRight } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { formatAbsoluteDateIL } from '@/lib/utils'
 import { localePath } from '@/lib/seo'
@@ -23,6 +23,10 @@ import { journeyOrder, listenHref, type ListenItem, type SongSourceKind, type Ve
  *     cards on a vertical timeline, oldest first — the original at its
  *     upload date, versions at their recording dates.
  *
+ *   - "Compare versions" (S-4, v0.11.99): a link to the A/B compare
+ *     page, only when the page passes `compareHref` (two items with
+ *     uploaded files — the switch can't time YouTube / Spotify / Suno).
+ *
  * Phones: the cards sit in one row that scrolls sideways (list view).
  * Owner: "Manage versions" and "Add a file or link".
  */
@@ -38,6 +42,8 @@ interface SongVersionsPanelProps {
   originalDate: string
   locale: LocaleCode
   t: (key: string) => string
+  /** S-4 (v0.11.99): the compare page, when two items have uploaded files. */
+  compareHref?: string | null
 }
 
 const cardClass = (on: boolean) =>
@@ -56,7 +62,7 @@ function PlayDot({ on }: { on: boolean }) {
   )
 }
 
-export function SongVersionsPanel({ songId, items, selectedItemId, selectedSource, isOwner, view, originalDate, locale, t }: SongVersionsPanelProps) {
+export function SongVersionsPanel({ songId, items, selectedItemId, selectedSource, isOwner, view, originalDate, locale, t, compareHref = null }: SongVersionsPanelProps) {
   const single = items.length <= 1
   const only = single ? items[0] ?? null : null
   if (single && (only?.sources.length ?? 0) === 0 && !isOwner) return null
@@ -203,6 +209,22 @@ export function SongVersionsPanel({ songId, items, selectedItemId, selectedSourc
             )
           })}
         </ol>
+      )}
+
+      {compareHref && (
+        <Link
+          href={localePath(compareHref, locale)}
+          data-testid="song-compare-entry"
+          className="flex items-center gap-3 min-h-[44px] rounded-2xl p-3 bg-cyan-400/[0.07] border border-cyan-400/30 hover:bg-cyan-400/[0.12] transition-colors"
+        >
+          <span aria-hidden="true" className="flex-none w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center">
+            <ArrowLeftRight className="w-4 h-4" />
+          </span>
+          <span className="flex flex-col min-w-0">
+            <span className="font-semibold text-white">{t('compare.entry')}</span>
+            <span className="text-xs text-white/65">{t('compare.entry_hint')}</span>
+          </span>
+        </Link>
       )}
 
       {isOwner && (
