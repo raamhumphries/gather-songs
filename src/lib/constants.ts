@@ -31,21 +31,32 @@ export const READINESS_COLORS: Record<ReadinessType, string> = {
 }
 
 // ─── Contract Type Labels and Descriptions (Hebrew) ────────
+//
+// v0.11.110 (K-0, §0.11.110-A) — names that say what happens to the song,
+// no letters. The letters stay only in the database (`songs.contract_type`).
+// Before, the cards / upload form and the /deals guide gave the same letter
+// two different meanings (e.g. A = "lead creator" here, "credit sharing"
+// there); the names below follow the guide's meanings.
+// Design: docs/design/contract-builder.md §2.
 
 export const CONTRACT_LABELS: Record<ContractType, string> = {
-  A: 'חוזה A — היוצר הראשי',
-  B: 'חוזה B — שיתוף שווה',
-  C: 'חוזה C — מפיק מוביל',
-  D: 'חוזה D — שיתוף פתוח',
-  E: 'חוזה E — ביצוע בלבד',
+  A: 'שותפות שווה',
+  B: 'שותפות לפי אחוזים',
+  C: 'רישיון שימוש',
+  D: 'העברת זכויות',
+  E: 'יצירה חופשית',
 }
 
-export const CONTRACT_SHORT_LABELS: Record<ContractType, string> = {
-  A: 'חוזה A',
-  B: 'חוזה B',
-  C: 'חוזה C',
-  D: 'חוזה D',
-  E: 'חוזה E',
+// The names are short already; kept as a separate map for the song cards.
+export const CONTRACT_SHORT_LABELS: Record<ContractType, string> = { ...CONTRACT_LABELS }
+
+/** One sentence: what the type means for the song. */
+export const CONTRACT_DESCRIPTIONS: Record<ContractType, string> = {
+  A: 'השיר של שנינו, חצי־חצי, וקרדיט לכולם.',
+  B: 'השיר של שנינו, אבל החלוקה לא שווה — לפי מה שכל אחד תרם.',
+  C: 'השיר נשאר שלי; מותר לך להשתמש בו בתנאים מוגדרים.',
+  D: 'השיר עובר אליך לגמרי (בדרך כלל תמורת תשלום).',
+  E: 'יוצרים יחד בלי מטרה מסחרית; כל אחד חופשי עם הגרסה שלו.',
 }
 
 export const CONTRACT_COLORS: Record<ContractType, string> = {
@@ -625,19 +636,21 @@ export const READINESS_LABELS_EN: Record<ReadinessType, string> = {
 }
 
 export const CONTRACT_LABELS_EN: Record<ContractType, string> = {
-  A: 'Contract A — Lead creator',
-  B: 'Contract B — Equal split',
-  C: 'Contract C — Producer-led',
-  D: 'Contract D — Open collaboration',
-  E: 'Contract E — Performance only',
+  A: 'Equal partnership',
+  B: 'Split partnership',
+  C: 'Usage license',
+  D: 'Rights transfer',
+  E: 'Free collaboration',
 }
 
-export const CONTRACT_SHORT_LABELS_EN: Record<ContractType, string> = {
-  A: 'Contract A',
-  B: 'Contract B',
-  C: 'Contract C',
-  D: 'Contract D',
-  E: 'Contract E',
+export const CONTRACT_SHORT_LABELS_EN: Record<ContractType, string> = { ...CONTRACT_LABELS_EN }
+
+export const CONTRACT_DESCRIPTIONS_EN: Record<ContractType, string> = {
+  A: 'The song is ours, half and half, with credit for everyone.',
+  B: "The song is ours, but the split isn't equal — it follows what each of us put in.",
+  C: 'The song stays mine; you may use it on agreed terms.',
+  D: 'The song passes to you completely (usually for a payment).',
+  E: "We create together with no commercial aim; each of us is free with our own version.",
 }
 
 export const CHECKLIST_STATUS_LABELS_EN: Record<ChecklistStatus, string> = {
@@ -882,6 +895,10 @@ export function localizeContractLabel(value: ContractType, locale: LocaleCode): 
 
 export function localizeContractShortLabel(value: ContractType, locale: LocaleCode): string {
   return locale === 'he' ? CONTRACT_SHORT_LABELS[value] : CONTRACT_SHORT_LABELS_EN[value]
+}
+
+export function localizeContractDescription(value: ContractType, locale: LocaleCode): string {
+  return locale === 'he' ? CONTRACT_DESCRIPTIONS[value] : CONTRACT_DESCRIPTIONS_EN[value]
 }
 
 export function localizeChecklistStatus(value: ChecklistStatus, locale: LocaleCode): string {

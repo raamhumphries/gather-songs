@@ -4,6 +4,7 @@ import { MessageCircle, User, Users, Tag, Handshake } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import type { SongListItem, TeamMember } from '@/lib/songPage'
+import type { ContractType } from '@/t/database'
 import { KeepListening } from './KeepListening'
 
 /**
@@ -30,6 +31,10 @@ interface SongSidePanelProps {
   description: string | null
   tags: string[]
   contractLabel: string
+  /** v0.11.110 — links "what does it mean?" to this type's card on /deals. */
+  contractType?: ContractType
+  /** v0.11.110 — "similar" listening mode keeps the song's genre. */
+  genre?: string | null
   readinessLabel: string
   more: SongListItem[]
   similar: SongListItem[]
@@ -55,7 +60,7 @@ function Avatar({ name, url, size }: { name: string; url: string | null; size: n
 }
 
 export function SongSidePanel({
-  creator, team, versionTitle, versionAbout, description, tags, contractLabel, readinessLabel,
+  creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, genre, readinessLabel,
   more, similar, isOwner, isAuthenticated, locale, t,
 }: SongSidePanelProps) {
   const messageHref = isAuthenticated
@@ -159,7 +164,7 @@ export function SongSidePanel({
         <p className="text-sm text-violet-100/85">
           {t('songpage.collab_terms').replace('{contract}', contractLabel).replace('{readiness}', readinessLabel)}
           {' '}
-          <Link href={localePath('/deals', locale)} className="underline underline-offset-2 text-violet-200 hover:text-white">
+          <Link href={localePath(contractType ? `/deals#contract-${contractType.toLowerCase()}` : '/deals', locale)} className="underline underline-offset-2 text-violet-200 hover:text-white">
             {t('songpage.collab_what_contract')}
           </Link>
         </p>
@@ -171,7 +176,7 @@ export function SongSidePanel({
       </section>
 
       {/* 5. Keep listening */}
-      <KeepListening more={more} similar={similar} creatorName={creator.displayName} creatorUsername={creator.username} />
+      <KeepListening more={more} similar={similar} creatorName={creator.displayName} creatorUsername={creator.username} genre={genre} />
     </aside>
   )
 }

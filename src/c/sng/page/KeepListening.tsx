@@ -22,9 +22,11 @@ interface KeepListeningProps {
   creatorName: string
   /** v0.11.108 — for the "listen to <name>'s songs" link. */
   creatorUsername: string
+  /** v0.11.110 — the song's genre: "similar" opens listening mode on it. */
+  genre?: string | null
 }
 
-export function KeepListening({ more, similar, creatorName, creatorUsername }: KeepListeningProps) {
+export function KeepListening({ more, similar, creatorName, creatorUsername, genre }: KeepListeningProps) {
   const { t, locale } = useTranslation()
   const [view, setView] = useState<'more' | 'similar'>(more.length > 0 ? 'more' : 'similar')
 
@@ -47,7 +49,7 @@ export function KeepListening({ more, similar, creatorName, creatorUsername }: K
             {t('songpage.listen_creator').replace('{name}', creatorName)}
           </Link>
         ) : (
-          <Link href={localePath('/songs?listen=1', locale)} className="text-xs text-cyan-300 hover:text-cyan-100">
+          <Link href={localePath(genre ? `/songs?genre=${encodeURIComponent(genre)}&listen=1` : '/songs?listen=1', locale)} className="text-xs text-cyan-300 hover:text-cyan-100">
             {t('songs.listening_mode')}
           </Link>
         )}

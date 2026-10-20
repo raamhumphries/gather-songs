@@ -225,7 +225,7 @@ contact.cat_support_body,לא בטוח/ה איך משהו עובד? נתקלת �
 contact.cat_privacy_title,חשבון ופרטיות,Account & privacy
 contact.cat_privacy_body,"למחיקת חשבון, עדכון פרטים אישיים, שאלות זכויות יוצרים על תכנים שלך, או כל בקשה הקשורה לפרטיות — שלח/י מייל מהכתובת הרשומה לחשבון שלך.","For account deletion, personal details updates, copyright questions on your content, or any privacy-related request — email us from the address registered to your account."
 contact.cat_business_title,חוזים ועסקים,Contracts & business
-contact.cat_business_body,"פניות עסקיות, שיתופי פעולה עם הפלטפורמה, או שאלות לגבי מודל החוזים המוצע באתר (חוזים A–E) — נשמח לדבר.","Business inquiries, partnerships with the platform, or questions about the proposed contract model (contracts A–E) — happy to talk."
+contact.cat_business_body,"פניות עסקיות, שיתופי פעולה עם הפלטפורמה, או שאלות לגבי סוגי ההסכמים המוצעים באתר — נשמח לדבר.","Business inquiries, partnerships with the platform, or questions about the agreement types offered on the site — happy to talk."
 contact.cat_feedback_title,משוב והצעות,Feedback & suggestions
 contact.cat_feedback_body,יש פיצ'ר שחסר? משהו שהיה יכול לעבוד טוב יותר? אנחנו בונים את Gather Songs יחד עם הקהילה — המשוב שלך חשוב לנו.,Missing a feature? Something that could work better? We're building Gather Songs together with the community — your feedback matters.
 contact.user_to_user_title,מחפש/ת ליצור קשר עם יוצר/ת אחר/ת?,Looking to contact another creator?
@@ -235,34 +235,28 @@ contact.back_home,חזרה לעמוד הבית,Back to home
 deals.title,מדריך חוזי שיתוף פעולה,Collaboration contracts guide
 deals.intro,כל מה שאתה צריך לדעת על סוגי ההסכמים בפלטפורמה. הבנה נכונה של החוזים מבטיחה שיתוף פעולה הוגן ובטוח.,Everything you need to know about the agreement types on the platform. A clear understanding ensures a fair and safe collaboration.
 deals.disclaimer,"המידע כאן הוא לצרכי הנחיה בלבד ואינו ייעוץ משפטי. לפרויקטים בעלי ערך מסחרי, מומלץ להתייעץ עם עורך דין מוזיקה מוסמך.","Information here is for guidance only and is not legal advice. For commercial-value projects, consult a qualified music lawyer."
-deals.badge_prefix,חוזה,Contract
-deals.a_label,חוזה א׳ — שיתוף קרדיט,Contract A — Credit sharing
 deals.a_summary,הסכם שיתוף פשוט לפרויקטים בשלבים ראשוניים. כל שותף מקבל קרדיט מלא ונשמרת בעלות משותפת.,A simple sharing agreement for early-stage projects. Each partner gets full credit and joint ownership is preserved.
 deals.a_p1,קרדיט ליוצר המקורי ולכל מי שתרם,Credit to the original creator and everyone who contributed
 deals.a_p2,חלוקת תמלוגים שווה אם יש הכנסה עתידית,Equal royalty split if future income arises
 deals.a_p3,מתאים לשירים בשלב רעיון ראשוני,Suitable for songs at the initial idea stage
 deals.a_p4,ניתן לשינוי בהסכמה הדדית,Modifiable by mutual agreement
-deals.b_label,חוזה ב׳ — עיבוד ושיתוף,Contract B — Arrangement & sharing
 deals.b_summary,"מתאים כאשר יוצר שני מוסיף עיבוד, מיקס, או פיצ׳ר. מגדיר בבירור את חלוקת הזכויות.","Suitable when a second creator adds arrangement, mix, or feature. Clearly defines rights split."
 deals.b_p1,יוצר מקורי שומר 60-80% מהזכויות,Original creator keeps 60–80% of rights
 deals.b_p2,יוצר שני מקבל 20-40% בהתאם לתרומה,Second creator gets 20–40% based on contribution
 deals.b_p3,מוגדר מה קורה אם השיר משויך לסגנון מסוים,Defines what happens if the song is tagged with a specific style
 deals.b_p4,חתימה דיגיטלית מומלצת,Digital signature recommended
 deals.b_warning,מומלץ לפרט את אחוזי החלוקה המדויקים לפני תחילת עבודה,Specify exact split percentages before starting work
-deals.c_label,חוזה ג׳ — רישוי ושימוש,Contract C — Licensing & usage
 deals.c_summary,"הרשאה לשימוש בשיר לצרכים מסוימים בלבד (פרסומות, סרטים, אירועים) ללא העברת בעלות.","Permission to use the song for specific purposes only (ads, films, events) without ownership transfer."
 deals.c_p1,הבעלות נשארת בידי היוצר,Ownership stays with the creator
 deals.c_p2,"מוגדר סוג השימוש, תקופה, ואזור גיאוגרפי","Use type, period, and geographic area are defined"
 deals.c_p3,דמי רישוי חד-פעמיים או שוטפים,One-time or recurring licensing fee
 deals.c_p4,מתאים לשימושי סינק ולרינגטונים,Suitable for sync placements and ringtones
-deals.d_label,חוזה ד׳ — העברת זכויות מלאה,Contract D — Full rights transfer
 deals.d_summary,העברה מלאה של כל הזכויות ליוצר אחר. פעולה בלתי הפיכה — קרא בעיון לפני החתימה.,Full transfer of all rights to another creator. Irreversible — read carefully before signing.
 deals.d_p1,כל הזכויות עוברות לצד השני,All rights pass to the other party
 deals.d_p2,היוצר המקורי לא מקבל תמלוגים עתידיים,The original creator receives no future royalties
 deals.d_p3,בדרך כלל כרוך בתשלום חד-פעמי,Usually involves a one-time payment
 deals.d_p4,דרוש עורך דין לאישור,A lawyer is required to approve
 deals.d_warning,פעולה בלתי הפיכה! מומלץ מאוד להתייעץ עם עורך דין מוזיקה לפני חתימה,Irreversible! Strongly consult a music lawyer before signing
-deals.e_label,חוזה ה׳ — קו-רייטינג חופשי,Contract E — Free co-writing
 deals.e_summary,כתיבה משותפת ללא מחויבות מסחרית. כל שותף חופשי לעשות מה שירצה עם הגרסה שלו.,Joint writing with no commercial commitment. Each partner is free to do as they wish with their version.
 deals.e_p1,כל שותף מקבל עותק מלא לשימוש חופשי,Each partner gets a full copy for free use
 deals.e_p2,אין מחויבות לתמלוגים משותפים,No joint royalties obligation
@@ -329,6 +323,9 @@ net.btn_signin_to_contact,התחבר/י ליצירת קשר,Sign in to contact
 net.btn_signin_title,התחברות חינמית מאפשרת לשלוח הודעות ישירות,Free sign-in unlocks direct messaging
 dash.greeting,"שלום, {name} 👋","Hello, {name} 👋"
 dash.subtitle,הדשבורד האישי שלך,Your personal dashboard
+dash.contract_names_notice,"לסוגי החוזים יש עכשיו שמות ברורים (למשל ""שותפות שווה"" או ""רישיון שימוש"") במקום אותיות. כדאי לבדוק שהסוג של כל שיר שלך עדיין נכון.","Contract types now have clear names (like ""Equal partnership"" or ""Usage license"") instead of letters. Check that each of your songs still has the right one."
+dash.contract_names_mine,לשירים שלי,My songs
+dash.contract_names_guide,מה כל סוג אומר,What each type means
 dash.stat_unread_messages,הודעות שלא נקראו,Unread messages
 dash.stat_my_songs,השירים שלי,My songs
 dash.stat_saved,שמורים,Saved
@@ -1183,7 +1180,7 @@ meta.write.description,"סביבת כתיבת שירים מקוונת — עור
 meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
 meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
 meta.tos.description,"תנאי השימוש בפלטפורמת Gather Songs — זכויות וחובות המשתמשים, בעלות על תוכן יצירתי, פרטיות והגבלות שימוש. מומלץ לקרוא לפני העלאת שיר.","The Gather Songs Terms of Use — user rights and obligations, creative ownership, privacy, and usage limits. Recommended reading before uploading a song."
-meta.deals.description,"מדריך לחמשת סוגי חוזי שיתוף הפעולה בפלטפורמה (A-E) — לכל סוג חוזה איזון זכויות שונה בין יוצר, מפיק, זמר, מלחין ונגנים. בחרו את החוזה הנכון לשיר.","A guide to the five collaboration contract types on the platform (A–E) — each contract balances rights differently between creator, producer, singer, composer, and instrumentalists. Pick the right one for your song."
+meta.deals.description,"מדריך לחמשת סוגי ההסכמים בין יוצרים: שותפות שווה, שותפות לפי אחוזים, רישיון שימוש, העברת זכויות ויצירה חופשית — מה כל סוג אומר על השיר, ומתי לבחור בו.","A guide to the five agreement types between creators: equal partnership, split partnership, usage license, rights transfer and free collaboration — what each means for the song and when to pick it."
 meta.profile_view.description,"פרופיל יוצר — שירים מקוריים, מומחיות מוזיקלית, מה הוא מחפש בשיתופי פעולה ואפשרות לשלוח הודעה ישירה. לחצו כדי לראות את הקטלוג המלא.","Creator profile — original songs, musical expertise, what they're looking for in collaborations, and a direct-message link. Click through to see the full catalog."
 meta.profile_edit.description,"ערכו את פרטי הפרופיל שלכם — שם תצוגה, ביוגרפיה, אווטאר, תגיות מומחיות, מה אתם מחפשים בשיתוף פעולה, מיקום במפה ופרטי קשר.","Edit your profile details — display name, bio, avatar, expertise tags, what you're looking for in a collaboration, map location, and contact info."
 meta.notfound.description,"העמוד שחיפשתם אינו קיים, הוסר, או שאין לכם הרשאת גישה אליו. חזרו לדף הראשי או חפשו במאגר השירים.","The page you're looking for doesn't exist, was removed, or isn't accessible to you. Go back to the home page or search the song catalog."
@@ -1207,7 +1204,7 @@ landing.tile.songs.desc,דפדוף בין יצירות של יוצרים אחר�
 landing.tile.songs.detail,"סינון לפי סגנון, אורך ומוכנות; שמירת מועדפים וכתיבת תגובות.","Filter by style, length, and readiness; save favorites and leave feedback."
 landing.tile.deals.title,סוגי חוזים,Contract types
 landing.tile.deals.desc,חמישה חוזים סטנדרטיים ברורים,Five clear standard contracts
-landing.tile.deals.detail,"חוזים A–E שמאזנים בין יוצר, מפיק, זמר ומוזיקאים — לבחור לפני תחילת שיתוף הפעולה.","Contracts A–E balancing rights between creator, producer, singer, and musicians — pick one before a collaboration begins."
+landing.tile.deals.detail,"שותפות שווה, שותפות לפי אחוזים, רישיון שימוש, העברת זכויות או יצירה חופשית — לבחור לפני תחילת שיתוף הפעולה.","Equal partnership, split partnership, usage license, rights transfer or free collaboration — pick one before a collaboration begins."
 landing.tile.about.title,אודות,About
 landing.tile.about.desc,מה זה gather-songs,What Gather-Songs is
 landing.tile.about.detail,הסיפור מאחורי הפרויקט ולמי הוא מיועד.,The story behind the project and who it's for.
