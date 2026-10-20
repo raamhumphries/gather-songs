@@ -9,6 +9,28 @@
 ---
 
 
+## §0.11.108-B — Listening mode from a creator's profile played everyone's songs.
+
+  Reported by the operator: _"כשנכנסים למצב האזנה מעמוד הפרופיל של משתמש הוא לא מסונן לשירים של אותו יוצר בלבד. זה מוביל לעמוד האזנה גנרי עם כל השירים."_
+
+  **Cause.** Listening mode lived only on `/songs` (`SongsPageClient`), fed by that page's list. The profile had no listening mode of its own. The only link near a creator — "מצב האזנה" beside "more by <name>" on the song page (`KeepListening`) — pointed at plain `/songs`, which didn't even open the player; there, every public song played. Nothing carried "this creator" across.
+
+  **Fix (v0.11.108).** `ListeningMode` takes an optional `creatorName`: the queue is the songs it's given, the panel shows one fixed source "השירים של <name>" instead of the four chips, and the empty message talks about the creator. The profile gets a "האזנה לשירים" button beside the songs heading (`ProfileListening`) that opens it with that profile's public songs; `/pro/<username>?listen=1` opens it straight away. On the song page, "more by" now links to `/pro/<username>?listen=1` ("האזנה לשירים של <name>") and "similar" to `/songs?listen=1`, which now opens the player. Tests: `creator-listening.render.test.tsx` (+7), +2 in `listening-mode.render.test.tsx`, +1 in `profile-page.render.test.tsx`. Checked in Chromium at 390px.
+
+  **Lesson.** When a link means "this creator" / "this filter", the context has to travel in the URL and the target has to read it. A link to a generic page is not a filtered view.
+
+
+## §0.11.108-A — "@username" showed as "username@" on Hebrew pages.
+
+  Found in the v0.11.108 U-5 sweep of data pages (sample data, 390px screenshots), not reported.
+
+  **Cause.** A Latin `@handle` inside an RTL line is reordered by the Unicode bidi algorithm: the leading "@" is a neutral character, so it moves to the visual end. The profile hero, song side panel and search results already wrapped it in `dir="ltr"`, but the inbox conversation header and the partner-search cards (`/net`) didn't. The profile hero's wrapper also forced the handle to the far side from the name.
+
+  **Fix (v0.11.108).** `<span dir="ltr">@{username}</span>` in the inbox header and the `/net` cards; on the profile hero the span sits inside the line, so the handle lines up under the name. `src/test/username-direction.test.ts` scans every `.tsx` in `src/`: any `@{…username}` must have `dir="ltr"` on its line. It found exactly these two before the fix.
+
+  **Lesson.** Mixed-direction text needs an isolating element (`dir="ltr"` / `<bdi>`). Put it on an inline span, not the block, so alignment follows the page.
+
+
 ## §0.11.107-B — On phones the songwriting editor was ~100px wide.
 
   Found in the v0.11.107 U-5 sweep (390px screenshots), not reported.

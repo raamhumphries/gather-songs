@@ -70,7 +70,8 @@ export function ChatPane({ inbox, currentUserId }: { inbox: ReturnType<typeof us
                     href={localePath(`/pro/${encodeURIComponent(selectedUser.username)}`, locale)}
                     className="text-[11px] text-white/60 hover:text-cyan-300 truncate"
                   >
-                    @{selectedUser.username}
+                    {/* v0.11.108 (§0.11.108-A) — an isolated LTR run, so RTL pages show "@name", not "name@". */}
+                    <span dir="ltr">@{selectedUser.username}</span>
                   </a>
                 </div>
               </div>

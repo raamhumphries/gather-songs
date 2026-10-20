@@ -12,9 +12,11 @@ interface SongsPageClientProps {
   songs: SongWithProfile[]
   currentUserId?: string
   filtersComponent: React.ReactNode
+  /** v0.11.108 — `?listen=1` opens the player straight away. */
+  initialListenOpen?: boolean
 }
 
-export function SongsPageClient({ songs, currentUserId, filtersComponent }: SongsPageClientProps) {
+export function SongsPageClient({ songs, currentUserId, filtersComponent, initialListenOpen = false }: SongsPageClientProps) {
   const { t } = useTranslation()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   // 0.11.46 — Listening Mode (sticky bottom radio-style player).
@@ -22,7 +24,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent }: Song
   // server-loaded `songs` array as the seed pool for the "current"
   // source. Personal sources (saves / creators / recommended) are
   // fetched lazily by <ListeningMode /> itself.
-  const [listenOpen, setListenOpen] = useState(false)
+  const [listenOpen, setListenOpen] = useState(initialListenOpen)
 
   return (
     <>

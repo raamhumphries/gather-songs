@@ -22,6 +22,7 @@ const db = vi.hoisted(() => ({
   user: null as { id: string } | null,
   profile: null as Row | null,
   cover: { data: null as Row | null, error: null as unknown },
+  listening: null as Record<string, unknown> | null,
 }))
 
 vi.mock('@/lib/sb/server', () => ({
@@ -48,6 +49,9 @@ vi.mock('@/c/sng/SongGrid', () => ({ SongGrid: () => <div data-testid="songs" />
 vi.mock('@/c/pro/CreatorReviewControl', () => ({ CreatorReviewControl: () => <div data-testid="review-control" /> }))
 vi.mock('@/c/pro/CreatorReviewsList', () => ({ CreatorReviewsList: () => <div data-testid="reviews" /> }))
 vi.mock('@/c/seo/JsonLd', () => ({ JsonLd: () => null }))
+vi.mock('@/c/pro/ProfileListening', () => ({
+  ProfileListening: (props: Record<string, unknown>) => { db.listening = props; return null },
+}))
 
 import ProfilePage from '@/app/pro/[username]/page'
 
@@ -60,8 +64,8 @@ const BASE: Row = {
   profile_expertise_tags: [{ tag: 'מפיק' }], profile_looking_for_tags: [],
 }
 
-async function renderProfile() {
-  return render(await ProfilePage({ params: Promise.resolve({ username: 'noa' }) }))
+async function renderProfile(searchParams: Record<string, string> = {}) {
+  return render(await ProfilePage({ params: Promise.resolve({ username: 'noa' }), searchParams: Promise.resolve(searchParams) }))
 }
 
 describe('/pro/[username] — rich profile (v0.11.89)', () => {
@@ -160,5 +164,13 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     await renderProfile()
     expect(screen.getByRole('link', { name: /4\.5/ }).getAttribute('href')).toBe('#reviews')
     expect(screen.getByRole('link', { name: /profile.stat_songs_many/ }).getAttribute('href')).toBe('#songs')
+  })
+
+  // v0.11.108 (§0.11.108-B) — listening mode with this creator's songs only.
+  it('hands the creator\'s songs to listening mode; ?listen=1 opens it', async () => {
+    await renderProfile()
+    expect(db.listening).toMatchObject({ songs: [], creatorName: 'נועה', currentUserId: undefined, initialOpen: false })
+    await renderProfile({ listen: '1' })
+    expect(db.listening).toMatchObject({ initialOpen: true })
   })
 })

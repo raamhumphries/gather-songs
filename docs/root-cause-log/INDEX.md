@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.108-B` | Listening mode from a creator's profile played everyone's songs — creator-only listening mode on the profile; the song page's link goes there (reported) |
+| `§0.11.108-A` | "@username" showed as "username@" on Hebrew pages (inbox header, /net cards) — now an LTR span, with a static test over src/ |
 | `§0.11.107-B` | On phones the songwriting editor was ~100px wide — a fixed 240px drafts sidebar beside it; now stacked below `md` |
 | `§0.11.107-A` | Songwriting drafts: a button inside a button, list roles that hid the buttons — now `<ul>/<li>` with sibling open / delete buttons, with a test |
 | `§0.11.106-A` | Four more internal links ignored the language — inbox profile link, map "join", guest "+ team", attachment sign-in; template-literal hrefs the v0.11.104 grep missed; now `localePath`, with a test |

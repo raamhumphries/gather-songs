@@ -171,7 +171,7 @@ export function SongSidePanel({
       </section>
 
       {/* 5. Keep listening */}
-      <KeepListening more={more} similar={similar} creatorName={creator.displayName} />
+      <KeepListening more={more} similar={similar} creatorName={creator.displayName} creatorUsername={creator.username} />
     </aside>
   )
 }

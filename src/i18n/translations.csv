@@ -875,6 +875,7 @@ profile.review_count_many,{n} ביקורות,{n} reviews
 profile.looking_for_label,מחפש:,Looking for:
 profile.songs_heading,שירים ({count}),Songs ({count})
 profile.songs_empty,אין שירים ציבוריים עדיין,No public songs yet
+profile.listen_btn,האזנה לשירים,Listen to the songs
 player.open_suno_title,פתח את עמוד השיר באתר Suno,Open the song page on Suno
 player.audio_aria,נגן אודיו — {title},Audio player — {title}
 player.position_aria,מיקום בשיר,Position in song
@@ -1120,6 +1121,9 @@ listening.video_show_title,הצג את הוידאו,Show the video
 listening.video_hide_btn,הסתר וידאו,Hide video
 listening.video_show_btn,הצג וידאו,Show video
 listening.queue_source_heading,מקור התור,Queue source
+listening.creator_source,השירים של {name},{name}'s songs
+listening.creator_source_desc,"רק השירים הציבוריים של היוצר/ת הזה/ו, בסדר אקראי.","Only this creator's public songs, in random order."
+listening.creator_empty,"לאף שיר של {name} אין עדיין מקור השמעה, או שאף שיר לא מתאים לסינון.","None of {name}'s songs has a playable source yet, or none match the filter."
 listening.guest_action,"להאזין למקור אישי כמו ""השמורים שלי"" או ""מומלץ עבורי""","listen to a personal source like ""My saved"" or ""Recommended for me"""
 listening.filter_more,סינון נוסף,More filters
 listening.unmute_aria,בטל השתקה,Unmute
@@ -1372,6 +1376,7 @@ songpage.collab_cta,שלחו הודעה ליוצר/ת,Message the creator
 songpage.more_heading,להמשיך להאזין,Keep listening
 songpage.more_by,עוד של {name},More by {name}
 songpage.more_similar,בסגנון דומה,Similar songs
+songpage.listen_creator,האזנה לשירים של {name},Listen to {name}'s songs
 songpage.tab_lyrics,מילים,Lyrics
 songpage.tab_production,הפקה,Production
 songpage.tab_suggestions,הצעות,Suggestions

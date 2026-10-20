@@ -116,7 +116,7 @@ describe('conversation list', () => {
     setup(history, shira)
     expect(rows()[0].textContent).toBe('ששירהinbox.draft_indicator')
     expect(screen.getByText(/inbox\.thread_empty_with/)).toBeTruthy()
-    expect(screen.getByText('@shira').getAttribute('href')).toBe('/pro/shira')
+    expect(screen.getByText('@shira').closest('a')?.getAttribute('href')).toBe('/pro/shira')
   })
 })
 
@@ -131,7 +131,7 @@ describe('a thread', () => {
     expect(mocks.updates[0].ids).toEqual(['m1', 'm3'])
     expect(mocks.updates[0].payload).toMatchObject({ is_read: true })
     expect(rows()[1].textContent).toBe('דדנהtext-m3')
-    expect(screen.getByText('@dana').getAttribute('href')).toBe('/pro/dana')
+    expect(screen.getByText('@dana').closest('a')?.getAttribute('href')).toBe('/pro/dana')
   })
 
   it('a fully-read thread writes nothing', () => {

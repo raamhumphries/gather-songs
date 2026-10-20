@@ -73,6 +73,9 @@ interface ListeningModePanelProps {
   onVolumeChange: (v: number) => void
   muted: boolean
   onMutedToggle: () => void
+  /** v0.11.108 (§0.11.108-B) — a creator's own songs only: one fixed
+   *  source instead of the four chips. */
+  creatorName?: string
 }
 
 export function ListeningModePanel({
@@ -96,6 +99,7 @@ export function ListeningModePanel({
   onVolumeChange,
   muted,
   onMutedToggle,
+  creatorName,
 }: ListeningModePanelProps) {
   const { t, locale } = useTranslation()
 
@@ -181,15 +185,29 @@ export function ListeningModePanel({
         <p className="text-[11px] text-white/65 mb-1.5 font-medium">
           {t('listening.queue_source_heading')}
         </p>
-        <div className="flex flex-wrap gap-1.5">
-          <SourceChip s="current" />
-          <SourceChip s="saves" />
-          <SourceChip s="creators" />
-          <SourceChip s="recommended" />
-        </div>
-        <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
-          {localizeListeningSourceDescription(source, locale)}
-        </p>
+        {creatorName ? (
+          <>
+            <p className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border bg-cyan-400/20 border-cyan-400/60 text-cyan-300">
+              <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              {t('listening.creator_source').replace('{name}', creatorName)}
+            </p>
+            <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
+              {t('listening.creator_source_desc')}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              <SourceChip s="current" />
+              <SourceChip s="saves" />
+              <SourceChip s="creators" />
+              <SourceChip s="recommended" />
+            </div>
+            <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
+              {localizeListeningSourceDescription(source, locale)}
+            </p>
+          </>
+        )}
       </div>
 
       {/* Personal source blocked → GuestPrompt */}

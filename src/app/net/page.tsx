@@ -116,7 +116,7 @@ function CreatorCard({
         )}
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-white truncate">{creator.display_name || creator.username}</p>
-          <p className="text-white/60 text-xs truncate">@{creator.username}</p>
+          <p className="text-white/60 text-xs truncate"><span dir="ltr">@{creator.username}</span></p>
           {creator.city && (
             <p className="text-white/60 text-xs flex items-center gap-1 mt-0.5">
               <MapPin className="w-2.5 h-2.5" />

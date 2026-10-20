@@ -10,6 +10,7 @@ import { buildPageMetadata } from '@/lib/seo'
 import { buildProfileSchema } from '@/lib/seoSchema'
 import { ProfileHero } from '@/c/pro/ProfileHero'
 import { ProfileAbout } from '@/c/pro/ProfileAbout'
+import { ProfileListening } from '@/c/pro/ProfileListening'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
@@ -20,6 +21,7 @@ import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 
 interface PageProps {
   params: Promise<{ username: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
 /**
@@ -167,8 +169,11 @@ type RawReviewRow = {
   } | null
 }
 
-export default async function ProfilePage({ params }: PageProps) {
+export default async function ProfilePage({ params, searchParams }: PageProps) {
   const { username } = await params
+  // v0.11.108 (§0.11.108-B) — `?listen=1` opens listening mode with this
+  // creator's songs (the song page's "listen to <name>'s songs" link).
+  const listen = (await searchParams)?.listen === '1'
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   // v0.11.58 — all visible strings localized + locale used to localize
@@ -340,10 +345,18 @@ export default async function ProfilePage({ params }: PageProps) {
 
       {/* Songs */}
       <div className="mb-8" id="songs">
-        <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-          <Music2 className="w-5 h-5 text-cyan-400" />
-          {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+            <Music2 className="w-5 h-5 text-cyan-400" />
+            {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}
+          </h2>
+          <ProfileListening
+            songs={songs ?? []}
+            currentUserId={user?.id}
+            creatorName={displayName}
+            initialOpen={listen}
+          />
+        </div>
         <SongGrid
           songs={songs ?? []}
           currentUserId={user?.id}

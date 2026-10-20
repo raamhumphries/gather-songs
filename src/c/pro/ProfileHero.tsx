@@ -108,7 +108,8 @@ export function ProfileHero({
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3">{displayName}</h1>
-        <p className="text-white/60 text-sm" dir="ltr" style={{ textAlign: 'start' }}>@{username}</p>
+        {/* v0.11.108 — the @handle lines up under the name (same side); only the handle itself runs LTR. */}
+        <p className="text-white/60 text-sm"><span dir="ltr">@{username}</span></p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a

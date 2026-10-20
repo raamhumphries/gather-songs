@@ -76,6 +76,7 @@ export default async function SongsPage({ searchParams }: PageProps) {
       <SongsPageClient
         songs={songs}
         currentUserId={user?.id}
+        initialListenOpen={params.listen === '1'}
         filtersComponent={
           <Suspense fallback={null}>
             <SongFilters />
