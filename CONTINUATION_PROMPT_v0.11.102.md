@@ -6,7 +6,7 @@
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
 > **Continuation from**: v0.11.101 (seo.ts split C-9). Before it: v0.11.100
-> Data API grants for Supabase's Oct 30 change + Conventions #26/#27; v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
+> Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
 > Everything below is current as of v0.11.101 (2026-10-20).
@@ -37,13 +37,10 @@
 - **Who uses the site** (operator, v0.11.95): writers who only write
   lyrics, performers, producers and musicians — design every flow for all
   of them, and **don't show a feature to someone who can't use it**.
-- **Summaries — a RULE** (operator, v0.11.98, repeated v0.11.100 — asked
-  three times): every time work is done, and every time you ask "למזג?",
-  write a FULL summary **in Hebrew** in the chat: what changed (numbered,
-  plain words), what they need to do (usually "כלום"), what's next, then the
-  question. Short replies to bot / CI events still end with a one-line Hebrew
-  reminder of what is waiting. Never only English, never only a status line.
-  Also in `CLAUDE.md` and Convention #26 (`docs/conventions/documentation.md`).
+- **Summaries** (operator, v0.11.98): when a round of work is done, end with
+  a FULL Hebrew summary in the chat (what changed, numbered; what they need
+  to do; what's next) — not just a one-line status. Only in the chat — they
+  don't want it added to repo files or rules (v0.11.101).
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.

@@ -263,7 +263,7 @@ SECURITY INVOKER.
 
 ---
 
-## 27. Every new table gets explicit Data API grants
+## 26. Every new table gets explicit Data API grants
 
 **Established**: v0.11.100 (2026-10-20), after Supabase's notice: from
 **2026-10-30** new tables in `public` no longer get Data API access by
