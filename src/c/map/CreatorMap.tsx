@@ -72,16 +72,17 @@ import { AddToTeamMenu } from './AddToTeamMenu'
 import type { MapTeamHandlers } from './MapPageClient'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { createClient } from '@/lib/sb/client'
-import { haversineDistanceKm } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
-import { MapPin, MessageCircle, MousePointerClick, Trash2, Crosshair } from 'lucide-react'
 
-import { categoryOf, type MarkerCategory } from './markerStyles'
 import { useLeafletMap } from './useLeafletMap'
 import { useCreatorMarkers } from './useCreatorMarkers'
 import { useDistanceFilter } from './useDistanceFilter'
-import { CreatorMapLegend } from './CreatorMapLegend'
 import { CreatorList } from './CreatorList'
+import { collectTags, filterCreators, usedCategoriesOf } from './filterCreators'
+import { useTeamMenu } from './useTeamMenu'
+import { MapModeHints } from './MapModeHints'
+import { MapSelfControls } from './MapSelfControls'
+import { MapHelp } from './MapHelp'
 
 interface CreatorMapProps {
   creators: MapCreator[]
@@ -103,15 +104,9 @@ interface CreatorMapProps {
 
 export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers }: CreatorMapProps) {
   // ── i18n bootstrap (v0.11.57) ───────────────────────────────────────
-  // `dir` flows into the popup HTML builder so the popup container
-  // mirrors the page direction (was hardcoded `direction:rtl`). The
-  // `popupLabels` bag carries the five popup strings that used to be Hebrew
-  // literals inside the template — now sourced from the dictionary so
-  // they flip automatically when the user switches language.
-  //
-  // Memoised on `dir` + `t` (both stable per locale — `t` is a
-  // useCallback inside I18nProvider) so the marker-rebuild effect's
-  // dependency list doesn't churn on every render.
+  // `dir` flows into the popup HTML builder so the popup mirrors the
+  // page direction; `popupLabels` are the popup's strings. Memoised on
+  // `t` (stable per locale) so the marker-rebuild effect doesn't churn.
   const { t, dir, locale } = useTranslation()
   const popupLabels = useMemo(
     () => ({
@@ -131,40 +126,15 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
   const [removing, setRemoving] = useState(false)
 
-  // Per-row "+ לצוות" menu state (0.11.41). `teamMenuFor` holds the
-  // creator the menu was opened for AND the anchor's bounding rect so
-  // <AddToTeamMenu /> can position itself. NULL = menu closed.
-  const [teamMenuFor, setTeamMenuFor] = useState<{
-    creator: MapCreator
-    anchorRect: DOMRect
-  } | null>(null)
-  const handleCloseTeamMenu = useCallback(() => setTeamMenuFor(null), [])
-  // Bound handlers — AddToTeamMenu expects (teamId, creatorId) signatures,
-  // and we want to no-op cleanly if the menu somehow opens for a guest.
-  const handleAddToTeam = useCallback(
-    async (teamId: string, creatorId: string) => {
-      if (!teamHandlers) return
-      await teamHandlers.addCreatorToTeam(teamId, creatorId)
-    },
-    [teamHandlers],
-  )
-  const handleRemoveFromTeam = useCallback(
-    async (teamId: string, creatorId: string) => {
-      if (!teamHandlers) return
-      await teamHandlers.removeCreatorFromTeam(teamId, creatorId)
-    },
-    [teamHandlers],
-  )
-  const handleCreateTeamAndAdd = useCallback(
-    async (teamName: string, creatorId: string) => {
-      if (!teamHandlers) return
-      await teamHandlers.createTeamAndAddCreator(teamName, creatorId)
-    },
-    [teamHandlers],
-  )
-  const handleOpenTeamMenu = useCallback((creator: MapCreator, anchorRect: DOMRect) => {
-    setTeamMenuFor({ creator, anchorRect })
-  }, [])
+  // Per-row "+ לצוות" menu (0.11.41) — useTeamMenu (v0.11.98).
+  const {
+    teamMenuFor,
+    handleOpenTeamMenu,
+    handleCloseTeamMenu,
+    handleAddToTeam,
+    handleRemoveFromTeam,
+    handleCreateTeamAndAdd,
+  } = useTeamMenu(teamHandlers)
 
   const [isSetLocationModalOpen, setIsSetLocationModalOpen] = useState(false)
   const [pendingLocation, setPendingLocation] = useState<{ lat: number; lng: number } | null>(null)
@@ -172,91 +142,24 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const canPlace = !!(isAuthenticated && currentUserId)
   const isOnMap = !!currentUserId && creators.some((c) => c.id === currentUserId)
 
-  // ─── Distance filter (state + overlay) ────────────────────────────
-  // The hook needs refs that the map-init hook owns, so we plumb them
-  // through after useLeafletMap runs (see below). However, the
-  // distance-filter pick-mode ref is OWNED by this hook and is what
-  // useLeafletMap reads inside its click handler. We initialise the
-  // hook with placeholder refs first and pass the real ones through
-  // immediately — that works because the overlay effect gates on
-  // `mapReady`, which is false until the init hook finishes.
+  // ─── Hook wiring ──────────────────────────────────────────────────
+  // Order: useLeafletMap (creates the map refs) → useDistanceFilter
+  // (needs those refs for its overlay effect, which gates on
+  // `mapReady`) → useCreatorMarkers.
   //
-  // To keep the order linear, useDistanceFilter is called BEFORE
-  // useLeafletMap below; the distance hook only needs the
-  // `isPickingDistanceCenterRef` for the click handler, and the
-  // overlay-effect refs are read inside an effect (lazy). Concretely,
-  // useDistanceFilter returns its own refs; useLeafletMap returns
-  // the map refs; we connect them in the input bag passed to
-  // useDistanceFilter via state-after-first-render.
-  //
-  // Easier in practice: call useLeafletMap FIRST with a placeholder
-  // ref, then create useDistanceFilter using the real refs from
-  // useLeafletMap. JavaScript is single-threaded so the hook order
-  // is fine even though they appear to depend on each other.
+  // The one loop: the map's click handler must know whether distance
+  // pick mode is on, and apply a picked center — both owned by
+  // useDistanceFilter, which is called after. Broken with two refs
+  // created here: `isPickingDistanceCenterRefStandalone` (synced from
+  // the distance hook below) and `applyPickedCenterRef` (installed
+  // below). Refs are stable, so passing them early is safe.
 
-  // ─── Refs that distance/markers/leaflet hooks share ──────────────
-  // The init hook populates these; the markers + distance-overlay hooks
-  // read them. By creating them in this scope and passing them down,
-  // we keep ownership clear and the lifecycle simple.
-  //
-  // We DO have one circular reference: useLeafletMap's click handler
-  // needs to read `isPickingDistanceCenterRef`, which is owned by
-  // useDistanceFilter. The clean way to break the loop is to keep
-  // useDistanceFilter's pick-mode ref independent of the map (it's
-  // just a flag), and pass it INTO useLeafletMap.
-  //
-  // Order of hook calls below:
-  //   1. useDistanceFilter — creates the pick-mode ref + distance state.
-  //   2. useLeafletMap — receives the pick-mode ref, returns the map refs.
-  //   3. useCreatorMarkers — receives both sets of refs + filtered list.
-  //
-  // useDistanceFilter's OVERLAY effect needs the map refs. It accepts
-  // them as input; they're empty refs on the first render but the effect
-  // gates on `mapReady` (false until useLeafletMap finishes) so by the
-  // time the effect actually runs, the refs are populated.
-  // NOTE: refs are stable across renders — passing the same ref object
-  // every time is safe and dependency arrays treat it as stable.
-
-  // We need stable click-handler callbacks BEFORE calling useLeafletMap.
-  // These reference distance state — but we can use refs to dispatch
-  // into the distance hook AFTER it's set up. The cleanest pattern is
-  // a circular: declare the distance handler bag inside a ref the
-  // map-init hook reads, populated AFTER useDistanceFilter runs.
-  //
-  // Simpler: hoist the bridge into intermediate refs.
-  // ──────────────────────────────────────────────────────────────────
-
-  // requestRefitRef is bumped to true whenever we want the markers hook
-  // to re-frame the viewport on its next run (clear filters; new
-  // `creators` prop). Owned here because both this component
-  // (effect on `creators` prop, handleClearFilters) AND the markers
-  // hook (which consumes + resets it) touch it.
+  // requestRefitRef is set when the markers hook should re-frame the
+  // viewport on its next run (clear filters; new `creators` prop). The
+  // markers hook consumes + resets it.
   const requestRefitRef = useRef(false)
 
-  // ─── 1. Distance filter state (no map refs needed yet) ────────────
-  // Map refs aren't ready on the first render, so we pass placeholders
-  // and populate the OVERLAY effect inputs AFTER useLeafletMap returns.
-  // Trick: we forward-reference the refs by using lazily-resolved
-  // wrappers. Concretely, we declare the refs here and let
-  // useLeafletMap fill them.
-  //
-  // The hooks below use refs that haven't been populated by
-  // useLeafletMap yet — but that's fine because the effects that
-  // actually USE the refs gate on `mapReady=false` initially.
-  //
-  // To make this work cleanly we declare the distance-filter call
-  // AFTER useLeafletMap below — but useLeafletMap needs the
-  // `isPickingDistanceCenterRef` from this hook. The chicken-and-egg
-  // is resolved by creating the pick-mode ref OUTSIDE both hooks
-  // and passing it into both.
-
   const isPickingDistanceCenterRefStandalone = useRef(false)
-
-  // Set up the pick-distance-center callback that useLeafletMap's
-  // click handler invokes. It needs to update the distance hook's
-  // state — but the distance hook hasn't been declared yet. Use a
-  // ref-forwarding pattern: the actual handler will be installed
-  // after useDistanceFilter declares it.
   const applyPickedCenterRef = useRef<((lat: number, lng: number) => void) | null>(null)
   const onPickDistanceCenter = useCallback((lat: number, lng: number) => {
     applyPickedCenterRef.current?.(lat, lng)
@@ -268,7 +171,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     setIsSetLocationModalOpen(true)
   }, [])
 
-  // ─── 2. Initialise Leaflet (creates the map refs) ────────────────
+  // ─── 1. Initialise Leaflet (creates the map refs) ────────────────
   const {
     mapRef,
     mapInstanceRef,
@@ -286,7 +189,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     onHover: setHoverPoint,
   })
 
-  // ─── 3. Distance filter (needs the map refs for the overlay) ─────
+  // ─── 2. Distance filter (needs the map refs for the overlay) ─────
   const {
     distance,
     isPickingDistanceCenter,
@@ -305,74 +208,26 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     currentUserMapLocation: currentUserMapLocation ?? null,
   })
 
-  // Sync the standalone pick-mode ref (read by useLeafletMap's click
-  // handler) with the canonical one inside useDistanceFilter. They
-  // hold the same value; this just bridges them across hook boundaries.
+  // Bridge the pick-mode flag and the picked-center handler into the
+  // refs the map's click handler reads.
   useEffect(() => {
     isPickingDistanceCenterRefStandalone.current = isPickingDistanceCenterRef.current
   })
   useEffect(() => {
     isPickingDistanceCenterRefStandalone.current = isPickingDistanceCenter
   }, [isPickingDistanceCenter, isPickingDistanceCenterRef])
-
-  // Install the picked-center handler now that useDistanceFilter has
-  // declared it.
   useEffect(() => {
     applyPickedCenterRef.current = applyPickedCenter
   }, [applyPickedCenter])
 
-  // ─── 4. Filtered creators (tag + distance) ───────────────────────
-  const { allExpertiseTags, allLookingForTags } = useMemo(() => {
-    const expertiseSet = new Set<string>()
-    const lookingForSet = new Set<string>()
-    creators.forEach((creator) => {
-      creator.expertise_tags?.forEach((tag) => expertiseSet.add(tag))
-      creator.looking_for_tags?.forEach((tag) => lookingForSet.add(tag))
-    })
-    return {
-      allExpertiseTags: Array.from(expertiseSet).sort(),
-      allLookingForTags: Array.from(lookingForSet).sort(),
-    }
-  }, [creators])
+  // ─── 3. Filtered creators (tag + distance) ───────────────────────
+  const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
+  const filteredCreators = useMemo(
+    () => filterCreators(creators, selectedExpertise, selectedLookingFor, distance),
+    [creators, selectedExpertise, selectedLookingFor, distance],
+  )
 
-  const filteredCreators = useMemo(() => {
-    // Pre-compute distance filter readiness once so we don't redo the
-    // ternary for every creator. The distance filter only applies when
-    // a source is selected AND a center exists — without those, every
-    // creator passes the distance test.
-    const distanceActive =
-      distance.source !== 'none' &&
-      distance.center !== null &&
-      Number.isFinite(distance.center.lat) &&
-      Number.isFinite(distance.center.lng)
-
-    const noTagFilters =
-      selectedExpertise.length === 0 && selectedLookingFor.length === 0
-    if (noTagFilters && !distanceActive) return creators
-
-    return creators.filter((creator) => {
-      const matchesExpertise =
-        selectedExpertise.length === 0 ||
-        selectedExpertise.some((tag) => creator.expertise_tags?.includes(tag))
-      const matchesLookingFor =
-        selectedLookingFor.length === 0 ||
-        selectedLookingFor.some((tag) => creator.looking_for_tags?.includes(tag))
-      if (!matchesExpertise || !matchesLookingFor) return false
-
-      if (distanceActive) {
-        const km = haversineDistanceKm(
-          distance.center!.lat,
-          distance.center!.lng,
-          creator.map_lat,
-          creator.map_lng,
-        )
-        if (!(km <= distance.radiusKm)) return false
-      }
-      return true
-    })
-  }, [creators, selectedExpertise, selectedLookingFor, distance])
-
-  // ─── 5. Markers + focusCreator ───────────────────────────────────
+  // ─── 4. Markers + focusCreator ───────────────────────────────────
   const { focusCreator: focusCreatorRaw } = useCreatorMarkers({
     mapReady,
     mapInstanceRef,
@@ -400,10 +255,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
   // 0.11.42 — When the underlying `creators` prop changes (a fresh server
   // render landed — e.g. the user came back to /map after adding their own
-  // pin), allow exactly ONE re-fit on the next markers rebuild. This is
-  // distinct from filter-driven changes (which keep the viewport stable):
-  // the upstream dataset itself genuinely changed, so the previous frame
-  // may no longer be representative.
+  // pin), allow exactly ONE re-fit on the next markers rebuild. Filter
+  // changes keep the viewport stable; a new dataset may not.
   useEffect(() => {
     requestRefitRef.current = true
   }, [creators])
@@ -437,10 +290,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     // 0.11.40 — "clear all filters" also resets the distance filter, so the
     // user gets a single button that turns off every active narrowing.
     resetDistance()
-    // 0.11.42 — request a one-shot re-fit on the next markers-effect run.
-    // The viewport gets reframed to the full creator set in the same tick
-    // the markers rebuild, so there's no flicker between filter-clear and
-    // the new framed view.
+    // 0.11.42 — request a one-shot re-fit on the next markers-effect run,
+    // in the same tick the markers rebuild (no flicker).
     requestRefitRef.current = true
   }, [resetDistance])
 
@@ -451,11 +302,10 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     if (!confirm(t('map.confirm_remove_self'))) return
     setRemoving(true)
     const supabase = createClient()
-    // v0.11.74 — atomic two-table update via RPC. The previous
-    // direct UPDATE on `profiles` is no longer possible because
-    // map_lat/map_lng/map_location_label moved to `profile_private`.
-    // The RPC sets show_on_map=false AND clears the coords in one
-    // PL/pgSQL function so the two tables can never diverge.
+    // v0.11.74 — atomic two-table update via RPC: map_lat/map_lng/
+    // map_location_label live on `profile_private`; the RPC sets
+    // show_on_map=false AND clears the coords in one function so the
+    // two tables can never diverge.
     await supabase.rpc('update_my_map_location', {
       p_show_on_map: false,
       p_map_lat: null,
@@ -465,24 +315,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     window.location.reload()
   }
 
-  const usedCategories = useMemo(() => {
-    const set = new Set<MarkerCategory>()
-    filteredCreators.forEach((c) => set.add(categoryOf(c.expertise_tags || [])))
-    return Array.from(set)
-  }, [filteredCreators])
+  const usedCategories = useMemo(() => usedCategoriesOf(filteredCreators), [filteredCreators])
 
   // ─── Render ───────────────────────────────────────────────────────
   return (
     <div className="space-y-4">
-      {/*
-        Polite live-region for SR users (v0.11.60). Map filtering is
-        client-side: `filteredCreators` is recomputed by useMemo
-        whenever expertise / looking-for / distance state changes.
-        We announce the new visible-count after a debounce so a
-        single radius-slider drag (which emits many intermediate
-        values) collapses into one announcement. The announcer is
-        silent on first mount — see ResultsAnnouncer.tsx for details.
-      */}
+      {/* Polite live-region (v0.11.60): the visible count after a
+          debounce, so one radius-slider drag is one announcement;
+          silent on first mount. */}
       <ResultsAnnouncer
         count={filteredCreators.length}
         messageKey="a11y.results.map_creators_count"
@@ -492,66 +332,29 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Map column */}
         <div className="lg:col-span-2 relative">
-          <div
-            ref={mapRef}
-            // Cursor state (0.11.40): crosshair while ANY clickable mode
-            // is active — that's either "drop my pin" (auth user) OR the
-            // distance "pick reference point" mode (any user).
-            className={`w-full rounded-2xl overflow-hidden ${
-              isPickingDistanceCenter || canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : ''
-            }`}
-            style={{ height: '70vh', minHeight: 460 }}
-          />
-
-          {/*
-            Cursor hint — text depends on the active click mode (0.11.40):
-              • pick-distance-center mode: "click to place reference point"
-              • else, authenticated user: "click to drop your pin"
-              • guest with no active mode: no hint (a click does nothing)
-          */}
-          {hoverPoint && (isPickingDistanceCenter || canPlace) && (
+          {/* Cursor state (0.11.40): crosshair while ANY clickable mode
+              is active — "drop my pin" (auth user) OR the distance "pick
+              reference point" mode (any user).
+              v0.11.98 (§0.11.98-A) — the changing class lives on this
+              wrapper, NOT on the Leaflet container: React rewrites a
+              node's whole `className` when it changes, which wiped the
+              classes Leaflet and the basemap code add to the container
+              (`leaflet-container`, `basemap-invert`, …) — the base map
+              vanished as soon as a guest started picking a point. */}
+          <div className={isPickingDistanceCenter || canPlace ? '[&_.leaflet-grab]:cursor-crosshair' : undefined}>
             <div
-              className={`pointer-events-none absolute z-[1100] glass rounded-lg px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 whitespace-nowrap ${
-                isPickingDistanceCenter ? 'text-violet-200' : 'text-cyan-200'
-              }`}
-              style={{
-                left: hoverPoint.x,
-                top: hoverPoint.y,
-                transform: 'translate(-110%, -130%)',
-              }}
-            >
-              {isPickingDistanceCenter ? (
-                <>
-                  <Crosshair className="w-3.5 h-3.5" />
-                  {t('map.pickref_hover_tip')}
-                </>
-              ) : (
-                <>
-                  <MousePointerClick className="w-3.5 h-3.5" />
-                  {t('map.placeself_hover_tip')}
-                </>
-              )}
-            </div>
-          )}
+              ref={mapRef}
+              className="w-full rounded-2xl overflow-hidden"
+              style={{ height: '70vh', minHeight: 460 }}
+            />
+          </div>
 
-          {/* Persistent pick-mode banner — surfaces the active state even
-              when the cursor is OFF the map (e.g. while the user moves to
-              the filter panel). Placed at bottom-center to avoid the four
-              overlay corners (search top-right, filter+zoom top-left,
-              legend bottom-left, self-controls bottom-right). */}
-          {isPickingDistanceCenter && (
-            <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1050] glass-lg rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-violet-200 shadow-lg pointer-events-auto whitespace-nowrap">
-              <Crosshair className="w-3.5 h-3.5" />
-              <span>{t('map.pickref_banner')}</span>
-              <button
-                onClick={() => setIsPickingDistanceCenter(false)}
-                className="rounded-md px-2 py-0.5 text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label={t('map.pickref_cancel_aria')}
-              >
-                {t('map.pickref_cancel_btn')}
-              </button>
-            </div>
-          )}
+          <MapModeHints
+            hoverPoint={hoverPoint}
+            isPickingDistanceCenter={isPickingDistanceCenter}
+            canPlace={canPlace}
+            onCancelPicking={() => setIsPickingDistanceCenter(false)}
+          />
 
           <MapFilters
             availableExpertiseTags={allExpertiseTags}
@@ -573,79 +376,18 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
           <MapSearch onLocationSelect={handleLocationSelect} />
 
-          {/*
-            Right-side overlay stack (bottom-anchored, 0.11.41):
-              - Legend (always shown when relevant)
-              - Self-controls (auth user) OR register prompt (guest)
-
-            Layout history: legend used to live at `bottom-4 left-4` while
-            self-controls sat at `bottom-4 right-4`. The filter pill (top-left)
-            and its expandable panel cover the whole left column when open
-            — on shorter viewports the panel's `max-h-[70vh]` reached down
-            far enough to overlap the bottom-left legend, partially hiding
-            it. Moving the legend to the right-side stack eliminates that
-            overlap entirely: the filter panel lives in the left column,
-            the search lives in the top-right, and the legend + self
-            controls share the bottom-right column. The two right-side
-            stacks (search at top, this one at bottom) never overlap because
-            the map is at least 460px tall.
-          */}
-          <div
-            className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2"
-            style={{ maxWidth: 'min(60%, 320px)' }}
-          >
-            <CreatorMapLegend usedCategories={usedCategories} isOnMap={isOnMap} />
-
-            {/* Self controls / register prompt */}
-            {canPlace ? (
-              <>
-                <div className="glass rounded-xl px-3 py-2 text-xs text-white/65 flex items-center gap-1.5">
-                  <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
-                  {isOnMap
-                    ? t('map.update_pin_tooltip')
-                    : t('map.add_pin_tooltip')}
-                </div>
-                {/*
-                  v0.11.53: keyboard-accessible alternative to "click the
-                  map" — opens SetLocationModal in KEYBOARD MODE (no
-                  pre-supplied coordinates), where the user can pick a
-                  location via address search, GPS, or manual lat/lng.
-                  Mouse users can keep using the click flow; this button
-                  exists so the same task is reachable without a pointing
-                  device. WCAG 2.5.7 (Dragging Movements) compliance.
-                */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPendingLocation({ lat: NaN, lng: NaN })
-                    setIsSetLocationModalOpen(true)
-                  }}
-                  className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20 flex items-center gap-1.5"
-                >
-                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                  {isOnMap ? t('map.update_pin_keyboard_btn') : t('map.add_pin_keyboard_btn')}
-                </button>
-                {isOnMap && (
-                  <button
-                    onClick={removeFromMap}
-                    disabled={removing}
-                    className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    {removing ? t('map.removing_self') : t('map.remove_self_btn')}
-                  </button>
-                )}
-              </>
-            ) : (
-              <a
-                href="/?auth=register&reason=map"
-                className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
-                title={t('map.guest_join_tooltip')}
-              >
-                {t('map.guest_join_btn')}
-              </a>
-            )}
-          </div>
+          <MapSelfControls
+            usedCategories={usedCategories}
+            canPlace={canPlace}
+            isOnMap={isOnMap}
+            removing={removing}
+            onPlaceWithKeyboard={() => {
+              // v0.11.53 — keyboard mode: no pre-supplied coordinates.
+              setPendingLocation({ lat: NaN, lng: NaN })
+              setIsSetLocationModalOpen(true)
+            }}
+            onRemoveFromMap={removeFromMap}
+          />
         </div>
 
         {/* Creator list column */}
@@ -665,53 +407,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
         />
       </div>
 
-      {/* How-to instructions */}
-      <div className="glass rounded-2xl p-5">
-        <h2 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-cyan-400" />
-          {t('map.help_title')}
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-cyan-300 font-medium">
-              <MousePointerClick className="w-4 h-4" />
-              {t('map.help_section_join')}
-            </div>
-            <p className="text-white/55 leading-relaxed">
-              {canPlace
-                ? t('map.help_join_authed')
-                : t('map.help_join_guest')}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-violet-300 font-medium">
-              <Trash2 className="w-4 h-4" />
-              {t('map.help_section_modify')}
-            </div>
-            <p className="text-white/55 leading-relaxed">
-              {t('map.help_modify_body')}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-lime-300 font-medium">
-              <MessageCircle className="w-4 h-4" />
-              {t('map.help_section_find')}
-            </div>
-            <p className="text-white/55 leading-relaxed">
-              {t('map.help_find_body')}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-cyan-300 font-medium">
-              <Crosshair className="w-4 h-4" />
-              {t('map.help_section_distance')}
-            </div>
-            <p className="text-white/55 leading-relaxed">
-              {t('map.help_distance_body')}
-            </p>
-          </div>
-        </div>
-      </div>
+      <MapHelp canPlace={canPlace} />
 
       {/* Set Location Modal */}
       {pendingLocation && (
@@ -732,8 +428,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
         Add-to-team menu (0.11.41) — rendered at the page level (not
         nested inside the list row) so it can use position:fixed
         coordinates without being clipped by the right-column's
-        overflow-y-auto scroller. The menu accepts the anchor's
-        bounding rect and positions itself relative to the viewport.
+        overflow-y-auto scroller.
       */}
       {teamMenuFor && teamHandlers && (
         <AddToTeamMenu

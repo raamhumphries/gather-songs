@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.98-B` | Map results "vanished" after filtering — filter changes never moved the map (0.11.42), so matches outside the view were off-screen; now re-frames only when none is visible |
+| `§0.11.98-A` | Base map vanished in "pick a point" mode — React rewrote the Leaflet container's `className`, wiping `leaflet-container` / `basemap-invert`; the changing class moved to a wrapper |
 | `§0.11.95-C` | Links saved that never played (YouTube Shorts / embedding disabled, Spotify short & /intl-he/, Suno share links) — one "will it play" check in every form + YouTube oEmbed check; parsers accept the same shapes |
 | `§0.11.95-B` | Song page player: duration stuck at "--:--" (metadata loaded before hydration) and fractional seconds ("0:2.200753") — read state on mount; `formatDuration` floors |
 | `§0.11.95-A` | Upload form saved songs without audio / tags silently and left an orphaned cover when the insert failed — failures reported + listed with a link; cover removed (U-5b) |

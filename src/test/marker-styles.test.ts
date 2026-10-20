@@ -231,3 +231,19 @@ describe('safeUrlForCss', () => {
     expect(safeUrlForCss({} as any)).toBe('')
   })
 })
+
+// v0.11.98 (§0.11.98-B) — re-framing after a filter.
+import { shouldFitToResults } from '@/c/map/filterCreators'
+
+describe('shouldFitToResults', () => {
+  it('fits on the first run and when a re-fit was requested', () => {
+    expect(shouldFitToResults({ firstFitDone: false, refitRequested: false, anyInView: true })).toBe(true)
+    expect(shouldFitToResults({ firstFitDone: true, refitRequested: true, anyInView: true })).toBe(true)
+  })
+  it('fits when the filter left no result inside the visible map', () => {
+    expect(shouldFitToResults({ firstFitDone: true, refitRequested: false, anyInView: false })).toBe(true)
+  })
+  it('keeps the view while at least one result is visible (radius drag, tag toggle)', () => {
+    expect(shouldFitToResults({ firstFitDone: true, refitRequested: false, anyInView: true })).toBe(false)
+  })
+})
