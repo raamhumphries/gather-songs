@@ -9,6 +9,28 @@
 ---
 
 
+## §0.11.107-B — On phones the songwriting editor was ~100px wide.
+
+  Found in the v0.11.107 U-5 sweep (390px screenshots), not reported.
+
+  **Cause.** `/write` laid the drafts sidebar (fixed `w-60`, 240px) and the editor side by side at every width. At 390px the editor kept about 100px, and song lines broke word by word.
+
+  **Fix (v0.11.107).** Below `md` the page stacks: drafts on top (full width, up to 30vh, scrolls), the editor below at full width (342px at 390px). From `md` up it's unchanged. Checked with screenshots at 390 and 1280.
+
+  **Lesson.** A fixed-width sidebar needs a phone layout. Screenshot every page at 390px with real content, not only the empty state.
+
+
+## §0.11.107-A — Songwriting drafts: a button inside a button, and list roles that hid the buttons.
+
+  Found in the v0.11.107 U-5 sweep (axe-core: `aria-required-children`; the dev overlay showed "2 Issues"), not reported.
+
+  **Cause.** Each draft in `/write` was a `<button role="listitem">` with the delete `<button>` inside it. A nested button is invalid HTML: browsers and screen readers handle it unpredictably, and React warns. The `listitem` role also replaced the button role, so screen readers didn't announce drafts as buttons. With no drafts, the empty message sat inside an empty `role="list"`.
+
+  **Fix (v0.11.107).** `<ul>` → one `<li>` per draft with two sibling buttons (open / delete). The list renders only when there are drafts. The new `songwriting.render.test.tsx` pins the behaviour (load, new, autosave, switch-saves, delete-asks) and the markup. axe is clean with and without drafts.
+
+  **Lesson.** Never put an interactive element inside another. Use a row with siblings. Don't put ARIA list roles on buttons.
+
+
 ## §0.11.106-A — Four more internal links ignored the language.
 
   Found while splitting `MessagesClient.tsx` (C-14), not reported.

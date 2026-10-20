@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.106)
+## Active release entries (0.11.60 → 0.11.107)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.106** | 2026-10-20 | MessagesClient split (C-14, last of the C-list): 505 → 75 lines + inbox hook, conversation list, chat pane; behaviour lock first (9 tests) + four internal links follow the language (§0.11.106-A) | [→](./v0-11-106.md) |
+| **0.11.107** | 2026-10-20 | U-5 sweep of 12 public pages (he/en × 390/1280, axe): /write stacks on phones (§0.11.107-B) + valid draft-list markup (§0.11.107-A) | [→](./v0-11-107.md) |
+| 0.11.106 | 2026-10-20 | MessagesClient split (C-14, last of the C-list): 505 → 75 lines + inbox hook, conversation list, chat pane; behaviour lock first (9 tests) + four internal links follow the language (§0.11.106-A) | [→](./v0-11-106.md) |
 | 0.11.105 | 2026-10-20 | MapPageClient split (C-13): 567 → 104 lines + team-state hook and teams panel; behaviour lock first (11 tests) | [→](./v0-11-105.md) |
 | 0.11.104 | 2026-10-20 | AuthModal split (C-12): 621 → 290 lines + form hook, fields, Google button; behaviour lock first (17 tests) + the sign-up terms link follows the language (§0.11.104-A) | [→](./v0-11-104.md) |
 | 0.11.103 | 2026-10-20 | SetLocationModal split (C-11): 689 → 253 lines + hook, method tabs, Israel bounds; behaviour lock first (13 tests) + stray "$" in the manual-entry help fixed (§0.11.103-A) | [→](./v0-11-103.md) |

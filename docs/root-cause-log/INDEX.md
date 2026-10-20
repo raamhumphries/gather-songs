@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.107-B` | On phones the songwriting editor was ~100px wide — a fixed 240px drafts sidebar beside it; now stacked below `md` |
+| `§0.11.107-A` | Songwriting drafts: a button inside a button, list roles that hid the buttons — now `<ul>/<li>` with sibling open / delete buttons, with a test |
 | `§0.11.106-A` | Four more internal links ignored the language — inbox profile link, map "join", guest "+ team", attachment sign-in; template-literal hrefs the v0.11.104 grep missed; now `localePath`, with a test |
 | `§0.11.104-A` | The sign-up "terms of use" link always opened the Hebrew page — a raw `<a href="/tos">`; now `localePath('/tos', locale)` + `rel="noopener noreferrer"`, with a test |
 | `§0.11.103-A` | A stray "$" before the manual-entry help in "set my location" — `${t(…)}` in JSX text renders the `$`; now `{t(…)}`, with a test |
