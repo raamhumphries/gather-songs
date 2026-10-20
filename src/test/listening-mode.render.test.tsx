@@ -315,8 +315,9 @@ describe('<ListeningMode> behaviour lock (C-7)', () => {
     mocks.pool.currentPool = [song('1'), song('2', { genre: 'רוק' }), song('3', { readiness: 'ready' })]
     renderMode({ guest: true })
     const p = mocks.panelProps!
+    // v0.11.108 — + 'creatorName' (undefined here; see the last describe).
     expect(Object.keys(p).sort()).toEqual([
-      'currentIndex', 'currentSong', 'emptyMessage', 'filtersOpen', 'genreFilter', 'isGuest', 'loadingSource',
+      'creatorName', 'currentIndex', 'currentSong', 'emptyMessage', 'filtersOpen', 'genreFilter', 'isGuest', 'loadingSource',
       'muted', 'onFiltersOpenChange', 'onGenreFilterChange', 'onMutedToggle', 'onReadinessFilterChange',
       'onSourceChange', 'onVolumeChange', 'personalSourceBlocked', 'readinessFilter', 'songCount', 'source',
       'sourceError', 'volume',
@@ -349,5 +350,29 @@ describe('<ListeningMode> behaviour lock (C-7)', () => {
     act(() => { (mocks.panelProps!.onReadinessFilterChange as (r: string) => void)('demo') })
     expect(title()).toBe('שיר 2')
     expect(mocks.panelProps!.currentIndex).toBe(0)
+  })
+})
+
+// v0.11.108 (§0.11.108-B) — on a creator's profile the queue is that
+// creator's songs only; the panel gets the name and the empty message
+// talks about the creator, not the discovery filter.
+describe('<ListeningMode creatorName>', () => {
+  beforeEach(() => {
+    mocks.resolved = native
+    mocks.resolving = false
+  })
+
+  it('hands the creator to the panel and keeps the "current" source', () => {
+    mocks.pool = { currentPool: [song('1')], loadingSource: false, sourceError: null }
+    render(<ListeningMode initialSongs={[] as never} currentUserId={undefined} onClose={onClose} creatorName="נועה" />)
+    expect(mocks.panelProps).toMatchObject({ creatorName: 'נועה', source: 'current', personalSourceBlocked: false })
+    expect((mocks.poolInput as { source: string }).source).toBe('current')
+  })
+
+  it('empty queue → the creator message', () => {
+    mocks.pool = { currentPool: [], loadingSource: false, sourceError: null }
+    mocks.resolved = null
+    render(<ListeningMode initialSongs={[] as never} currentUserId="me" onClose={onClose} creatorName="נועה" />)
+    expect(mocks.panelProps!.emptyMessage).toBe('listening.creator_empty')
   })
 })

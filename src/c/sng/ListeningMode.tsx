@@ -114,12 +114,17 @@ interface ListeningModeProps {
   /** Called when the user dismisses the player. Parent should
    *  unmount us so audio fully stops. */
   onClose: () => void
+  /** v0.11.108 (§0.11.108-B) — set on a creator's profile: the queue is
+   *  only that creator's songs (`initialSongs`), and the saves /
+   *  creators / recommended sources are not offered. */
+  creatorName?: string
 }
 
 export function ListeningMode({
   initialSongs,
   currentUserId,
   onClose,
+  creatorName,
 }: ListeningModeProps) {
   // v0.11.58 — every visible label + every aria-label + status copy
   // routed through the dictionary.
@@ -260,7 +265,9 @@ export function ListeningMode({
     personalSourceBlocked
       ? null
       : songCount === 0
-        ? localizeListeningSourceEmpty(source, locale)
+        ? creatorName
+          ? t('listening.creator_empty').replace('{name}', creatorName)
+          : localizeListeningSourceEmpty(source, locale)
         : null
 
   // For the source badge and conditional UI bits.
@@ -391,6 +398,7 @@ export function ListeningMode({
             onVolumeChange={setVolume}
             muted={muted}
             onMutedToggle={() => setMuted((m) => !m)}
+            creatorName={creatorName}
           />
         )}
       </div>

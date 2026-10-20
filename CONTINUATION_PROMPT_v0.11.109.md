@@ -6,7 +6,8 @@
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
 > **Continuation from**: v0.11.108 (U-5 sweep of data pages with sample data;
-> "@username" direction §0.11.108-A). Before it: v0.11.107 /write on phones
+> "@username" direction §0.11.108-A; creator-only listening mode on the
+> profile, reported, §0.11.108-B). Before it: v0.11.107 /write on phones
 > + draft list markup §0.11.107-A/B; v0.11.106 MessagesClient split C-14
 > (the C-list is done) + four links follow the language §0.11.106-A;
 > v0.11.105 MapPageClient split C-13;
@@ -78,7 +79,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **849 pass / 16 skipped / 0 fail** at v0.11.108 (the 16 need a test Supabase
+  **859 pass / 16 skipped / 0 fail** at v0.11.108 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -164,7 +165,16 @@ Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/co
 `src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
 when two items have uploaded files.
 
-0. **U-5 sweep tool** (v0.11.107): dev server with a dummy Supabase + a
+0. **First: stop the endless skip** (found in v0.11.108, not fixed): when
+   YouTube can't load at all (offline / blocked), `useMediaController` calls
+   `onEnded` after the error, ListeningMode moves to the next song, which
+   fails the same way — forever ("Maximum update depth exceeded" in the
+   console; also on `/songs`). Stop after one full lap of failures with a
+   message. Reproduce: `zz-preview` page with `SongsPageClient` and two
+   YouTube songs, dev server without internet.
+   Listening mode now has a creator mode (`creatorName` prop;
+   `ProfileListening` on `/pro/<username>`, `?listen=1`; `/songs?listen=1`).
+0b. **U-5 sweep tool** (v0.11.107): dev server with a dummy Supabase + a
    playwright-core script over the public pages (he / en × 390 / 1280):
    sideways scroll, raw i18n keys, `lang`/`dir`, axe-core WCAG 2.1 AA
    (serious / critical) — `node_modules/axe-core/axe.min.js` injected with
@@ -258,7 +268,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 849 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 859 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·

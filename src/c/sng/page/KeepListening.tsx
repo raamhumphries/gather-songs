@@ -20,9 +20,11 @@ interface KeepListeningProps {
   more: SongListItem[]
   similar: SongListItem[]
   creatorName: string
+  /** v0.11.108 — for the "listen to <name>'s songs" link. */
+  creatorUsername: string
 }
 
-export function KeepListening({ more, similar, creatorName }: KeepListeningProps) {
+export function KeepListening({ more, similar, creatorName, creatorUsername }: KeepListeningProps) {
   const { t, locale } = useTranslation()
   const [view, setView] = useState<'more' | 'similar'>(more.length > 0 ? 'more' : 'similar')
 
@@ -37,9 +39,18 @@ export function KeepListening({ more, similar, creatorName }: KeepListeningProps
     <section aria-labelledby="song-more-heading" className="space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="song-more-heading" className="font-bold text-white">{t('songpage.more_heading')}</h2>
-        <Link href={localePath('/songs', locale)} className="text-xs text-cyan-300 hover:text-cyan-100">
-          {t('songs.listening_mode')}
-        </Link>
+        {/* v0.11.108 (§0.11.108-B) — "more by" opens listening mode with
+            only this creator's songs (on their profile); "similar" opens
+            it on /songs. Before, both went to /songs without opening it. */}
+        {view === 'more' ? (
+          <Link href={localePath(`/pro/${creatorUsername}?listen=1`, locale)} className="text-xs text-cyan-300 hover:text-cyan-100">
+            {t('songpage.listen_creator').replace('{name}', creatorName)}
+          </Link>
+        ) : (
+          <Link href={localePath('/songs?listen=1', locale)} className="text-xs text-cyan-300 hover:text-cyan-100">
+            {t('songs.listening_mode')}
+          </Link>
+        )}
       </div>
 
       {both ? (

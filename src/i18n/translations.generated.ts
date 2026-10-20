@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-20T19:34:44.188Z
-// Source size:     154828 bytes
-// Source SHA-256:  af5a25620e928a240d3c19211b748b246c30e5603356734ceb4053110db342a5
+// Generated at:    2026-10-20T20:21:19.278Z
+// Source size:     155432 bytes
+// Source SHA-256:  63af71f64ccb34f3054785d231e282d922b183cc977f6d96e00e25aef97bdea4
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -891,6 +891,7 @@ profile.review_count_many,{n} ביקורות,{n} reviews
 profile.looking_for_label,מחפש:,Looking for:
 profile.songs_heading,שירים ({count}),Songs ({count})
 profile.songs_empty,אין שירים ציבוריים עדיין,No public songs yet
+profile.listen_btn,האזנה לשירים,Listen to the songs
 player.open_suno_title,פתח את עמוד השיר באתר Suno,Open the song page on Suno
 player.audio_aria,נגן אודיו — {title},Audio player — {title}
 player.position_aria,מיקום בשיר,Position in song
@@ -1136,6 +1137,9 @@ listening.video_show_title,הצג את הוידאו,Show the video
 listening.video_hide_btn,הסתר וידאו,Hide video
 listening.video_show_btn,הצג וידאו,Show video
 listening.queue_source_heading,מקור התור,Queue source
+listening.creator_source,השירים של {name},{name}'s songs
+listening.creator_source_desc,"רק השירים הציבוריים של היוצר/ת הזה/ו, בסדר אקראי.","Only this creator's public songs, in random order."
+listening.creator_empty,"לאף שיר של {name} אין עדיין מקור השמעה, או שאף שיר לא מתאים לסינון.","None of {name}'s songs has a playable source yet, or none match the filter."
 listening.guest_action,"להאזין למקור אישי כמו ""השמורים שלי"" או ""מומלץ עבורי""","listen to a personal source like ""My saved"" or ""Recommended for me"""
 listening.filter_more,סינון נוסף,More filters
 listening.unmute_aria,בטל השתקה,Unmute
@@ -1388,6 +1392,7 @@ songpage.collab_cta,שלחו הודעה ליוצר/ת,Message the creator
 songpage.more_heading,להמשיך להאזין,Keep listening
 songpage.more_by,עוד של {name},More by {name}
 songpage.more_similar,בסגנון דומה,Similar songs
+songpage.listen_creator,האזנה לשירים של {name},Listen to {name}'s songs
 songpage.tab_lyrics,מילים,Lyrics
 songpage.tab_production,הפקה,Production
 songpage.tab_suggestions,הצעות,Suggestions

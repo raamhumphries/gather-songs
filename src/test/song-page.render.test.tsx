@@ -190,7 +190,7 @@ describe('KeepListening', () => {
   const song = (id: string, byline: string | null = null) => ({ id, title: `title ${id}`, coverUrl: null, byline })
 
   it('switches between "more by" and "similar"', () => {
-    render(<KeepListening more={[song('a')]} similar={[song('b', 'Dana')]} creatorName="נועה" />)
+    render(<KeepListening more={[song('a')]} similar={[song('b', 'Dana')]} creatorName="נועה" creatorUsername="noa" />)
     expect(screen.getByText('title a').closest('a')?.getAttribute('href')).toBe('/songs/a')
     expect(screen.queryByText('title b')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'songpage.more_similar' }))
@@ -199,13 +199,13 @@ describe('KeepListening', () => {
   })
 
   it('shows a single list without chips', () => {
-    render(<KeepListening more={[]} similar={[song('b')]} creatorName="נועה" />)
+    render(<KeepListening more={[]} similar={[song('b')]} creatorName="נועה" creatorUsername="noa" />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('title b')).toBeTruthy()
   })
 
   it('renders nothing when both lists are empty', () => {
-    const { container } = render(<KeepListening more={[]} similar={[]} creatorName="נועה" />)
+    const { container } = render(<KeepListening more={[]} similar={[]} creatorName="נועה" creatorUsername="noa" />)
     expect(container.innerHTML).toBe('')
   })
 })

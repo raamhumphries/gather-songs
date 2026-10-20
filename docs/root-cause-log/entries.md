@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.108-B — Listening mode from a creator's profile played everyone's songs.
+
+  Reported by the operator: _"כשנכנסים למצב האזנה מעמוד הפרופיל של משתמש הוא לא מסונן לשירים של אותו יוצר בלבד. זה מוביל לעמוד האזנה גנרי עם כל השירים."_
+
+  **Cause.** Listening mode lived only on `/songs` (`SongsPageClient`), fed by that page's list. The profile had no listening mode of its own. The only link near a creator — "מצב האזנה" beside "more by <name>" on the song page (`KeepListening`) — pointed at plain `/songs`, which didn't even open the player; there, every public song played. Nothing carried "this creator" across.
+
+  **Fix (v0.11.108).** `ListeningMode` takes an optional `creatorName`: the queue is the songs it's given, the panel shows one fixed source "השירים של <name>" instead of the four chips, and the empty message talks about the creator. The profile gets a "האזנה לשירים" button beside the songs heading (`ProfileListening`) that opens it with that profile's public songs; `/pro/<username>?listen=1` opens it straight away. On the song page, "more by" now links to `/pro/<username>?listen=1` ("האזנה לשירים של <name>") and "similar" to `/songs?listen=1`, which now opens the player. Tests: `creator-listening.render.test.tsx` (+7), +2 in `listening-mode.render.test.tsx`, +1 in `profile-page.render.test.tsx`. Checked in Chromium at 390px.
+
+  **Lesson.** When a link means "this creator" / "this filter", the context has to travel in the URL and the target has to read it. A link to a generic page is not a filtered view.
+
+
 ## §0.11.108-A — "@username" showed as "username@" on Hebrew pages.
 
   Found in the v0.11.108 U-5 sweep of data pages (sample data, 390px screenshots), not reported.

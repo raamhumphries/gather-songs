@@ -1,6 +1,6 @@
 # INSTALL_GUIDE — gather-songs v0.11.108
 
-**Version 0.11.108** | Focus: U-5 sweep of data pages — "@username" direction. Claude-only release.
+**Version 0.11.108** | Focus: U-5 sweep of data pages — "@username" direction + creator-only listening mode. Claude-only release.
 
 ---
 
@@ -14,6 +14,10 @@
 2. **🔤 שם המשתמש הוצג הפוך:** בראש שיחה בתיבת ההודעות ובכרטיסים בעמוד "חפש
    שותפים" הופיע "dana@" במקום "@dana". תוקן. בפרופיל, שם המשתמש עכשיו מיושר מתחת
    לשם (לפני זה הוא היה בצד השני). נוספה בדיקה שתתפוס את זה בכל מקום באתר.
+3. **🎧 מצב האזנה מהפרופיל (תיקון למה שדיווחת):** בפרופיל של יוצר יש עכשיו כפתור
+   "האזנה לשירים" ליד כותרת השירים — הוא פותח את הנגן עם **רק השירים של אותו
+   יוצר**. בעמוד שיר, הקישור ליד "עוד של…" מוביל לשם ("האזנה לשירים של…"),
+   והקישור ליד "בסגנון דומה" פותח את מצב ההאזנה בעמוד השירים.
 
 ### 1. מה צריך לעשות? — **כלום.**
 
@@ -27,7 +31,7 @@ OT-1 → OT-4 → OT-3 → OT-5. פירוט ב־[לוח המצב](./docs/operati
 ## 🇬🇧 Installation guide — English
 
 ### 0. What's new
-U-5 sweep of the song / profile / inbox / dashboard components with sample data (he/en × 390/1280): clean except the "@username" direction in the inbox header and /net cards (§0.11.108-A), fixed with a static guard test.
+U-5 sweep of the song / profile / inbox / dashboard components with sample data (he/en × 390/1280): clean except the "@username" direction in the inbox header and /net cards (§0.11.108-A), fixed with a static guard test. Reported fix: listening mode from a creator's profile plays only their songs (§0.11.108-B).
 
 ### 1. What to do — nothing.
 
@@ -36,7 +40,7 @@ U-5 sweep of the song / profile / inbox / dashboard components with sample data 
 ## 📋 Verification checklist
 
 - [ ] `package.json` version = `0.11.108`
-- [ ] `npm test` = 849 pass / 16 skipped / 0 fail
+- [ ] `npm test` = 859 pass / 16 skipped / 0 fail
 - [ ] `npx tsc --noEmit` = 0 errors
 - [ ] /inbox (Hebrew) → conversation header shows "@name"; /net cards show "@name"; profile "@name" sits under the name
 

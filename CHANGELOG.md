@@ -34,7 +34,10 @@ split structure fresh — every future release entry lands under
 The song, profile, inbox and dashboard components were checked with long
 sample data (Hebrew / English, phone / desktop, axe-core). Fixed: "@username"
 showed as "username@" in the inbox header and on /net cards (§0.11.108-A),
-now guarded by a static test. Tests: 849 pass / 16 skipped / 0 fail.
+now guarded by a static test. Reported fix: listening mode from a creator's
+profile played everyone's songs — the profile now has its own listening mode
+with only that creator's songs, and the song page's link goes there
+(§0.11.108-B). Tests: 859 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

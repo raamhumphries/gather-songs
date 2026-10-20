@@ -21,7 +21,7 @@
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.108** | 2026-10-20 | U-5 sweep of data pages with sample data (song / profile / inbox / dashboard): "@username" direction fixed in the inbox header and /net cards (§0.11.108-A) + static guard test | [→](./v0-11-108.md) |
+| **0.11.108** | 2026-10-20 | U-5 sweep of data pages with sample data (song / profile / inbox / dashboard): "@username" direction fixed in the inbox header and /net cards (§0.11.108-A) + static guard test; listening mode on a creator's profile plays only their songs (§0.11.108-B, reported) | [→](./v0-11-108.md) |
 | 0.11.107 | 2026-10-20 | U-5 sweep of 12 public pages (he/en × 390/1280, axe): /write stacks on phones (§0.11.107-B) + valid draft-list markup (§0.11.107-A) | [→](./v0-11-107.md) |
 | 0.11.106 | 2026-10-20 | MessagesClient split (C-14, last of the C-list): 505 → 75 lines + inbox hook, conversation list, chat pane; behaviour lock first (9 tests) + four internal links follow the language (§0.11.106-A) | [→](./v0-11-106.md) |
 | 0.11.105 | 2026-10-20 | MapPageClient split (C-13): 567 → 104 lines + team-state hook and teams panel; behaviour lock first (11 tests) | [→](./v0-11-105.md) |
