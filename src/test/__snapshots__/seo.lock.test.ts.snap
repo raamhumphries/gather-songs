@@ -1,0 +1,712 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildPageMetadata > image 1`] = `
+{
+  "alternates": {
+    "canonical": "/pro/dana",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/pro/dana",
+      "he-IL": "https://gather-songs.com/pro/dana",
+      "x-default": "https://gather-songs.com/pro/dana",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "en_US",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "דנה",
+        "height": 630,
+        "url": "https://cdn.example/a.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "he_IL",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "profile",
+    "url": "/pro/dana",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "https://cdn.example/a.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > noCanonical 1`] = `
+{
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "en_US",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-default.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "he_IL",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "website",
+  },
+  "robots": {
+    "follow": false,
+    "index": false,
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-default.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > noindex 1`] = `
+{
+  "alternates": {
+    "canonical": "/en/mine",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/mine",
+      "he-IL": "https://gather-songs.com/mine",
+      "x-default": "https://gather-songs.com/mine",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "he_IL",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-default.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "en_US",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "website",
+    "url": "/en/mine",
+  },
+  "robots": {
+    "follow": false,
+    "index": false,
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-default.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > nullImage 1`] = `
+{
+  "alternates": {
+    "canonical": "/about",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/about",
+      "he-IL": "https://gather-songs.com/about",
+      "x-default": "https://gather-songs.com/about",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "en_US",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-default.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "he_IL",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "article",
+    "url": "/about",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-default.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > plainEn 1`] = `
+{
+  "alternates": {
+    "canonical": "/en/songs/1",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/songs/1",
+      "he-IL": "https://gather-songs.com/songs/1",
+      "x-default": "https://gather-songs.com/songs/1",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "he_IL",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-default.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "en_US",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "website",
+    "url": "/en/songs/1",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-default.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > plainHe 1`] = `
+{
+  "alternates": {
+    "canonical": "/songs/1",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/songs/1",
+      "he-IL": "https://gather-songs.com/songs/1",
+      "x-default": "https://gather-songs.com/songs/1",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "en_US",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-default.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "he_IL",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "website",
+    "url": "/songs/1",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-default.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > relativeImage 1`] = `
+{
+  "alternates": {
+    "canonical": "/en",
+    "languages": {
+      "en-US": "https://gather-songs.com/en",
+      "he-IL": "https://gather-songs.com/",
+      "x-default": "https://gather-songs.com/",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "he_IL",
+    "description": "תיאור",
+    "images": [
+      {
+        "alt": "שיר",
+        "height": 630,
+        "url": "/og-x.png",
+        "width": 1200,
+      },
+    ],
+    "locale": "en_US",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "website",
+    "url": "/en",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "images": [
+      "/og-x.png",
+    ],
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildPageMetadata > song 1`] = `
+{
+  "alternates": {
+    "canonical": "/songs/1",
+    "languages": {
+      "en-US": "https://gather-songs.com/en/songs/1",
+      "he-IL": "https://gather-songs.com/songs/1",
+      "x-default": "https://gather-songs.com/songs/1",
+    },
+  },
+  "description": "תיאור",
+  "openGraph": {
+    "alternateLocale": "en_US",
+    "description": "תיאור",
+    "locale": "he_IL",
+    "siteName": "Gather Songs",
+    "title": "שיר | Gather Songs",
+    "type": "music.song",
+    "url": "/songs/1",
+  },
+  "title": "שיר",
+  "twitter": {
+    "card": "summary_large_image",
+    "description": "תיאור",
+    "title": "שיר | Gather Songs",
+  },
+}
+`;
+
+exports[`buildProfileSchema > bare 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "dana",
+  "url": "https://gather-songs.com/pro/dana",
+}
+`;
+
+exports[`buildProfileSchema > en 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 3,
+    "ratingValue": 4.2,
+    "worstRating": 1,
+  },
+  "alternateName": "dana",
+  "description": "כותבת שירים",
+  "image": "https://cdn.example/a.png",
+  "knowsAbout": [
+    "כתיבה",
+    "שירה",
+  ],
+  "name": "דנה",
+  "sameAs": [
+    "https://dana.example",
+    "https://youtube.com/@dana",
+    "https://open.spotify.com/artist/x",
+  ],
+  "url": "https://gather-songs.com/en/pro/dana",
+}
+`;
+
+exports[`buildProfileSchema > full 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 3,
+    "ratingValue": 4.2,
+    "worstRating": 1,
+  },
+  "alternateName": "dana",
+  "description": "כותבת שירים",
+  "image": "https://cdn.example/a.png",
+  "knowsAbout": [
+    "כתיבה",
+    "שירה",
+  ],
+  "name": "דנה",
+  "sameAs": [
+    "https://dana.example",
+    "https://youtube.com/@dana",
+    "https://open.spotify.com/artist/x",
+  ],
+  "url": "https://gather-songs.com/pro/dana",
+}
+`;
+
+exports[`buildProfileSchema > sameAsUsername 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 3,
+    "ratingValue": 4.2,
+    "worstRating": 1,
+  },
+  "description": "כותבת שירים",
+  "image": "https://cdn.example/a.png",
+  "knowsAbout": [
+    "כתיבה",
+    "שירה",
+  ],
+  "name": "dana",
+  "sameAs": [
+    "https://dana.example",
+    "https://youtube.com/@dana",
+    "https://open.spotify.com/artist/x",
+  ],
+  "url": "https://gather-songs.com/pro/dana",
+}
+`;
+
+exports[`buildSongSchema > bareMinimum 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "byArtist": {
+    "@type": "Person",
+    "name": "u",
+    "url": "https://gather-songs.com/pro/u",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > en 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/en/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT3M45S",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/en/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > exactMinutes 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT3M",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > full 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT3M45S",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > hourLong 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT1H30S",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > noRatingsYet 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT3M45S",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > private 1`] = `null`;
+
+exports[`buildSongSchema > shortest 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "duration": "PT45S",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildSongSchema > zero 1`] = `
+{
+  "@context": "https://schema.org",
+  "@type": "MusicRecording",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingCount": 12,
+    "ratingValue": 4.5,
+    "worstRating": 1,
+  },
+  "byArtist": {
+    "@type": "Person",
+    "name": "דנה",
+    "url": "https://gather-songs.com/pro/dana",
+  },
+  "datePublished": "2026-03-01T10:00:00Z",
+  "description": "על השיר",
+  "genre": "pop",
+  "image": "https://cdn.example/c.jpg",
+  "inLanguage": "he",
+  "isAccessibleForFree": true,
+  "name": "שיר ארוך",
+  "url": "https://gather-songs.com/songs/s1",
+}
+`;
+
+exports[`buildWebsiteSchema > he (default) and en 1`] = `
+[
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "description": "שירים",
+        "inLanguage": [
+          "he-IL",
+          "en-US",
+        ],
+        "name": "Gather Songs",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "query-input": "required name=search_term_string",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://gather-songs.com/search?q={search_term_string}",
+          },
+        },
+        "url": "https://gather-songs.com/",
+      },
+      {
+        "@type": "Organization",
+        "logo": "https://gather-songs.com/og-default.png",
+        "name": "Gather Songs",
+        "url": "https://gather-songs.com",
+      },
+    ],
+  },
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "description": "Songs",
+        "inLanguage": [
+          "he-IL",
+          "en-US",
+        ],
+        "name": "Gather Songs",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "query-input": "required name=search_term_string",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://gather-songs.com/en/search?q={search_term_string}",
+          },
+        },
+        "url": "https://gather-songs.com/en",
+      },
+      {
+        "@type": "Organization",
+        "logo": "https://gather-songs.com/og-default.png",
+        "name": "Gather Songs",
+        "url": "https://gather-songs.com",
+      },
+    ],
+  },
+]
+`;
+
+exports[`locale helpers > paths, absolute URLs, hreflang, alternates 1`] = `
+{
+  "abs": [
+    "https://gather-songs.com/",
+    "https://gather-songs.com/en",
+    "https://gather-songs.com/songs/1",
+    "https://gather-songs.com/en/songs/1",
+    "https://gather-songs.com/search?q=x",
+    "https://gather-songs.com/en/search?q=x",
+  ],
+  "alternates": [
+    {
+      "en-US": "https://gather-songs.com/en",
+      "he-IL": "https://gather-songs.com/",
+      "x-default": "https://gather-songs.com/",
+    },
+    {
+      "en-US": "https://gather-songs.com/en/songs/1",
+      "he-IL": "https://gather-songs.com/songs/1",
+      "x-default": "https://gather-songs.com/songs/1",
+    },
+  ],
+  "paths": [
+    "/",
+    "/en",
+    "/songs",
+    "/en/songs",
+    "/songs/1?v=a",
+    "/en/songs/1?v=a",
+    "/about",
+    "/en/about",
+    "/en/x",
+    "/en/en/x",
+  ],
+  "site": "https://gather-songs.com",
+  "tags": [
+    "he-IL",
+    "en-US",
+  ],
+}
+`;
