@@ -1,16 +1,16 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.104
+# CONTINUATION PROMPT — gather-songs v0.11.105
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.104.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.105.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.103 (SetLocationModal split C-11 + stray "$"
-> fix §0.11.103-A). Before it: v0.11.102 useMediaController split C-10; v0.11.101 seo.ts split C-9; v0.11.100
+> **Continuation from**: v0.11.104 (AuthModal split C-12 + terms link
+> locale fix §0.11.104-A). Before it: v0.11.103 SetLocationModal split C-11; v0.11.102 useMediaController split C-10; v0.11.101 seo.ts split C-9; v0.11.100
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.103 (2026-10-20).
+> Everything below is current as of v0.11.104 (2026-10-20).
 
 ---
 
@@ -74,7 +74,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **799 pass / 16 skipped / 0 fail** at v0.11.103 (the 16 need a test Supabase
+  **817 pass / 16 skipped / 0 fail** at v0.11.104 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -160,9 +160,11 @@ Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/co
 `src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
 when two items have uploaded files.
 
-1. **C-12** `src/c/auth/AuthModal.tsx` 621 — behaviour-lock-first; then
-   `MapPageClient.tsx` 567, `MessagesClient.tsx` 505 (`constants.ts` data
-   and `database.ts` types can stay). Done: C-11 SetLocationModal ✅
+1. **C-13** `src/c/map/MapPageClient.tsx` 567 — behaviour-lock-first; then
+   `MessagesClient.tsx` 505 (`constants.ts` data and `database.ts` types can
+   stay). Done: C-12 AuthModal ✅ v0.11.104 (621 → 290, `useAuthForm.ts` +
+   `AuthFields.tsx` + `GoogleSignInButton.tsx`, lock
+   `auth-modal.render.test.tsx`), C-11 SetLocationModal ✅
    v0.11.103 (689 → 253, `useSetLocation.ts` + `LocationMethods.tsx` +
    `setLocationGeo.ts`, lock `set-location-modal.render.test.tsx`), C-10 useMediaController ✅
    v0.11.102 (709 → 478, `embedSdks.ts` + `mediaControllerTypes.ts` +
@@ -238,7 +240,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 799 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 817 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -254,12 +256,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.103.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.104.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.105.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.106.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.104.md.
+End of CONTINUATION_PROMPT_v0.11.105.md.
 ````

@@ -2,6 +2,7 @@
 
 import { X, MicVocal, Loader2 } from 'lucide-react'
 import FocusTrap from 'focus-trap-react'
+import { localePath } from '@/lib/seo'
 import { ConfirmationPendingRecovery } from './ConfirmationPendingRecovery'
 import { useAuthForm } from './useAuthForm'
 import { AuthFields } from './AuthFields'
@@ -52,7 +53,7 @@ export function AuthModal({
 }: AuthModalProps) {
   const form = useAuthForm({ onClose, initialMode, initialError, initialInfo, returnTo })
   const {
-    t, mode, setMode, email, loading, error, info, success, confirmationPending,
+    t, locale, mode, setMode, email, loading, error, info, success, confirmationPending,
     titleId, errorId, infoId, successId, resetTransientState, handleSubmit, handleGoogleLogin,
   } = form
 
@@ -277,7 +278,8 @@ export function AuthModal({
             {mode === 'register' && !success && (
               <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
                 {t('auth.terms_prefix')}
-                <a href="/tos" target="_blank" className="mx-1" style={{ color: 'var(--cyan)' }}>{t('auth.terms_link')}</a>
+                {/* v0.11.104 — locale-aware (Convention #20, §0.11.104-A). */}
+                <a href={localePath('/tos', locale)} target="_blank" rel="noopener noreferrer" className="mx-1" style={{ color: 'var(--cyan)' }}>{t('auth.terms_link')}</a>
                 {t('auth.terms_suffix')}
               </p>
             )}

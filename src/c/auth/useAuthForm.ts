@@ -218,7 +218,7 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
   }
 
   return {
-    t, mode, setMode,
+    t, locale, mode, setMode,
     email, setEmail, password, setPassword, displayName, setDisplayName,
     showPassword, setShowPassword, loading, error, info, success, confirmationPending,
     titleId, displayNameId, emailId, passwordId, errorId, infoId, successId,

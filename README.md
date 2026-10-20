@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.103** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.104** | Next.js 15 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -22,9 +22,9 @@
   step-by-step guides for the operator's pending tasks (`OT-N`).
 - **[`docs/changelog/v0-11-98.md`](./docs/changelog/v0-11-98.md)** —
   latest release notes (CreatorMap split).
-- **[`INSTALL_GUIDE_v0.11.103.md`](./INSTALL_GUIDE_v0.11.103.md)** —
+- **[`INSTALL_GUIDE_v0.11.104.md`](./INSTALL_GUIDE_v0.11.104.md)** —
   upgrade guide for existing operators (this release: nothing required).
-- **[`CONTINUATION_PROMPT_v0.11.104.md`](./CONTINUATION_PROMPT_v0.11.104.md)** —
+- **[`CONTINUATION_PROMPT_v0.11.105.md`](./CONTINUATION_PROMPT_v0.11.105.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 
 > Historical release notices that used to live at the top of this

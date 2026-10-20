@@ -163,6 +163,17 @@ describe('register', () => {
     open({ initialMode: 'register' })
     expect(screen.getByText('auth.terms_link').closest('a')?.getAttribute('target')).toBe('_blank')
   })
+
+  it('§0.11.104-A: the terms link follows the language (and opens safely)', () => {
+    const { unmount } = open({ initialMode: 'register' })
+    expect(screen.getByText('auth.terms_link').closest('a')?.getAttribute('href')).toBe('/tos')
+    unmount()
+    mocks.locale.current = 'en'
+    open({ initialMode: 'register' })
+    const link = screen.getByText('auth.terms_link').closest('a')!
+    expect(link.getAttribute('href')).toBe('/en/tos')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
 })
 
 describe('forgot password', () => {
