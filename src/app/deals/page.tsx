@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { FileText, CheckCircle, AlertCircle, Info } from 'lucide-react'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
+import { localizeContractLabel, localizeContractDescription } from '@/lib/constants'
+import type { ContractType } from '@/t/database'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -12,15 +14,17 @@ import { buildPageMetadata } from '@/lib/seo'
  * warning row only when the t() lookup returns a non-empty translation).
  *
  * The icon emojis ("🤝", "🎛️", etc.) stay inline — they're language-neutral.
- * The "חוזה X" badge is composed at render time from `deals.badge_prefix`
- * plus the literal letter, so swapping the prefix to "Contract" in English
- * Just Works without touching the per-contract rows.
  *
  * v0.11.59 — `meta.deals.title` is shorter than the visible H1
  * ("מדריך חוזי שיתוף פעולה") so the browser tab stays readable when
  * truncated. Document title intentionally differs from the H1.
  *
  * v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
+ *
+ * v0.11.110 (K-0, §0.11.110-A) — the names and one-line meanings come from
+ * `src/lib/constants.ts` (the same names the song cards and the upload form
+ * show), with no "contract A" letter badge. Each card has an anchor
+ * (`#contract-a` … `#contract-e`) for the "what does it mean?" links.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContractsPage() {
-  const { t } = await getServerT()
+  const { t, locale } = await getServerT()
 
   // Helper — pull a warning if present, otherwise return null so the
   // warning row collapses. We treat missing-key fallbacks (which return
@@ -47,8 +51,7 @@ export default async function ContractsPage() {
 
   const contracts = [
     {
-      id: 'a',
-      label: t('deals.a_label'),
+      id: 'A' as ContractType,
       color: 'from-cyan-500/20 to-cyan-500/5 border-cyan-500/30',
       badge: 'bg-cyan-400/20 text-cyan-300',
       icon: '🤝',
@@ -57,8 +60,7 @@ export default async function ContractsPage() {
       warning: warningOrNull('deals.a_warning'),
     },
     {
-      id: 'b',
-      label: t('deals.b_label'),
+      id: 'B' as ContractType,
       color: 'from-violet-500/20 to-violet-500/5 border-violet-500/30',
       badge: 'bg-violet-400/20 text-violet-300',
       icon: '🎛️',
@@ -67,8 +69,7 @@ export default async function ContractsPage() {
       warning: warningOrNull('deals.b_warning'),
     },
     {
-      id: 'c',
-      label: t('deals.c_label'),
+      id: 'C' as ContractType,
       color: 'from-amber-500/20 to-amber-500/5 border-amber-500/30',
       badge: 'bg-amber-400/20 text-amber-300',
       icon: '📜',
@@ -77,8 +78,7 @@ export default async function ContractsPage() {
       warning: warningOrNull('deals.c_warning'),
     },
     {
-      id: 'd',
-      label: t('deals.d_label'),
+      id: 'D' as ContractType,
       color: 'from-red-500/20 to-red-500/5 border-red-500/30',
       badge: 'bg-red-400/20 text-red-300',
       icon: '🔄',
@@ -87,8 +87,7 @@ export default async function ContractsPage() {
       warning: warningOrNull('deals.d_warning'),
     },
     {
-      id: 'e',
-      label: t('deals.e_label'),
+      id: 'E' as ContractType,
       color: 'from-lime-500/20 to-lime-500/5 border-lime-500/30',
       badge: 'bg-lime-400/20 text-lime-300',
       icon: '🎵',
@@ -120,16 +119,21 @@ export default async function ContractsPage() {
 
       <div className="space-y-6">
         {contracts.map((c) => (
-          <div key={c.id} className={`glass rounded-2xl p-6 border bg-gradient-to-br ${c.color}`}>
+          <section
+            key={c.id}
+            id={`contract-${c.id.toLowerCase()}`}
+            aria-labelledby={`contract-${c.id.toLowerCase()}-title`}
+            className={`scroll-mt-24 glass rounded-2xl p-6 border bg-gradient-to-br ${c.color}`}
+          >
             <div className="flex items-start gap-4">
               <div className="text-3xl" aria-hidden="true">{c.icon}</div>
               <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h2 className="text-lg font-bold text-white">{c.label}</h2>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.badge}`}>
-                    {t('deals.badge_prefix')} {c.id.toUpperCase()}
-                  </span>
-                </div>
+                <h2 id={`contract-${c.id.toLowerCase()}-title`} className="text-lg font-bold text-white mb-1">
+                  {localizeContractLabel(c.id, locale)}
+                </h2>
+                <p className={`inline-block px-2.5 py-1 rounded-lg text-sm font-medium mb-3 ${c.badge}`}>
+                  {localizeContractDescription(c.id, locale)}
+                </p>
                 <p className="text-white/60 text-sm mb-4">{c.summary}</p>
 
                 <div className="space-y-2 mb-4">
@@ -149,7 +153,7 @@ export default async function ContractsPage() {
                 )}
               </div>
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </div>

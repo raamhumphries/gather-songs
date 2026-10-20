@@ -8,6 +8,7 @@ import {
 import { createClient } from '@/lib/sb/server'
 import { DashboardClient, type DashboardNotification } from '@/c/msg/DashboardClient'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
+import { ContractNamesNotice } from '@/c/sng/ContractNamesNotice'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
@@ -138,6 +139,9 @@ export default async function DashboardPage() {
         </h1>
         <p className="text-white/50 mt-1">{t('dash.subtitle')}</p>
       </div>
+
+      {/* v0.11.110 (K-0) — the contract types were renamed; owners check theirs. */}
+      {(songCount ?? 0) > 0 && <ContractNamesNotice />}
 
       {/* ── Stats ─────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">

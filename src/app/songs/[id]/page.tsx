@@ -436,6 +436,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             description={song.description}
             tags={tags}
             contractLabel={contractLabel}
+            contractType={song.contract_type}
+            genre={song.genre}
             readinessLabel={readinessLabel}
             more={more}
             similar={similar}

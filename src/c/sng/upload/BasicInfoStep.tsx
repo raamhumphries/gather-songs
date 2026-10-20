@@ -13,6 +13,7 @@ import {
   localizeContractLabel,
   localizeLyricsLang,
 } from '@/lib/constants'
+import { ContractHint } from '@/c/sng/ContractHint'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
@@ -173,11 +174,13 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         </div>
         <div>
           <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('upload.field_contract_short')}</label>
-          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
+          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} aria-describedby={`${id.contract}-hint`} className={inputClass}>
             {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
           </select>
         </div>
       </div>
+      {/* v0.11.110 (K-0) — what the chosen contract type means. */}
+      <ContractHint id={`${id.contract}-hint`} value={form.contract_type} />
 
       {/* Tags */}
       <div>

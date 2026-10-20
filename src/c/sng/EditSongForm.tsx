@@ -22,6 +22,7 @@ import { MediaLinkProblem } from '@/c/sng/MediaLinkProblem'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { ContractHint } from './ContractHint'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
@@ -249,11 +250,13 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
         </div>
         <div>
           <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('edit.field_contract')}</label>
-          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} className={inputClass}>
+          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} aria-describedby={`${id.contract}-hint`} className={inputClass}>
             {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
           </select>
         </div>
       </div>
+      {/* v0.11.110 (K-0) — what the chosen contract type means. */}
+      <ContractHint id={`${id.contract}-hint`} value={form.contract_type} />
       <div>
         <label htmlFor={id.youtube} className="block text-sm text-white/65 mb-1">
           <span lang="en">YouTube</span> URL

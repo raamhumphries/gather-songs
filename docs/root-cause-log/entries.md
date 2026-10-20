@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.110-A — The same contract letter meant two different things.
+
+  Known since v0.11.88 (written up in `docs/design/contract-builder.md` §1); fixed as K-0 when the operator chose it.
+
+  **Cause.** The contract types were letters A–E with their names written twice: once in `src/lib/constants.ts` (song cards, filters, upload / edit forms: A = "lead creator", B = "equal split", C = "producer-led", D = "open collaboration", E = "performance only") and once in the `/deals` guide's translations (A = "credit sharing", B = "arrangement & sharing", C = "licensing", D = "full rights transfer", E = "free co-writing"). The two lists drifted apart, so a song's card and the guide described different agreements.
+
+  **Fix (v0.11.110).** One list of names (and one-sentence meanings) in `src/lib/constants.ts`, following the guide's meanings: שותפות שווה / שותפות לפי אחוזים / רישיון שימוש / העברת זכויות / יצירה חופשית. `/deals` reads them from there (its own `deals.*_label` keys and the letter badge are gone). Letters stay only in the database. Song owners get a one-time dashboard note to check their songs' types. `contract-names.render.test.tsx` checks the names and that `/deals` shows exactly the card names.
+
+  **Lesson.** A label shown in two places must come from one source. If a guide explains a value, it should read the same map the form uses.
+
+
 ## §0.11.109-A — When no song could play, the player skipped round the queue forever.
 
   Found while checking §0.11.108-B in a browser without internet (the console filled with "Maximum update depth exceeded"), not reported.
