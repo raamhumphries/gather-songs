@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.108 (2026-10-20)
+> **Current version**: 0.11.109 (2026-10-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.108). Full detail preserved
+  per active release (0.11.60 → 0.11.109). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,14 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.109 — The player stops when no song can play](./docs/changelog/v0-11-109.md)** —
+When YouTube couldn't load (offline or blocked), every song failed and the
+listening-mode player skipped round the queue forever. It now stops after one
+lap with a message; a song that plays or any button press starts again
+(§0.11.109-A). Tests: 863 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.108 — U-5 sweep of data pages](./docs/changelog/v0-11-108.md)** —
 The song, profile, inbox and dashboard components were checked with long
@@ -38,14 +46,6 @@ now guarded by a static test. Reported fix: listening mode from a creator's
 profile played everyone's songs — the profile now has its own listening mode
 with only that creator's songs, and the song page's link goes there
 (§0.11.108-B). Tests: 859 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.107 — U-5 sweep: /write on phones](./docs/changelog/v0-11-107.md)** —
-A sweep of 12 public pages (Hebrew / English, phone / desktop, axe-core) found
-one page to fix: `/write`. Its editor was ~100px wide on phones (now stacked),
-and its draft list nested a button in a button with roles that hid the buttons
-(now a proper list). Tests: 848 pass / 16 skipped / 0 fail.
 
 ---
 

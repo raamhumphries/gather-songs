@@ -376,3 +376,68 @@ describe('<ListeningMode creatorName>', () => {
     expect(mocks.panelProps!.emptyMessage).toBe('listening.creator_empty')
   })
 })
+
+// v0.11.109 (§0.11.109-A) — when every song fails (YouTube blocked,
+// offline) the player used to skip round the queue forever.
+describe('<ListeningMode> stops after a full lap of failures', () => {
+  beforeEach(() => {
+    mocks.pool = { currentPool: [song('1'), song('2'), song('3')], loadingSource: false, sourceError: null }
+    mocks.resolved = native
+    mocks.resolving = false
+    mocks.ctrl = {
+      play: vi.fn(async () => true), pause: vi.fn(), seek: vi.fn(),
+      isPlaying: false, currentTime: 0, duration: 0, isLoading: false,
+    }
+    mocks.shuffle = (a) => a.slice()
+  })
+  const fail = () => act(() => { (mocks.ctrlOpts!.onEnded as () => void)() })
+
+  it('three songs that never play → stop on the third, with a message', () => {
+    renderMode()
+    fail()
+    act(() => { mocks.advanceOnError!() })
+    expect(title()).toBe('שיר 3')
+    expect(screen.queryByRole('alert')).toBeNull()
+    fail()
+    expect(title()).toBe('שיר 3')
+    expect(screen.getByRole('alert').textContent).toBe('listening.all_failed')
+    fail()
+    expect(title()).toBe('שיר 3')
+  })
+
+  it('"next" clears the message and counts again', () => {
+    renderMode()
+    fail(); fail(); fail()
+    fireEvent.click(btn('listening.next_aria'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(title()).toBe('שיר 1')
+    fail()
+    expect(title()).toBe('שיר 2')
+  })
+
+  it('a song that played moves on normally, and resets the count', () => {
+    const { rerender } = renderMode()
+    fail(); fail()
+    expect(title()).toBe('שיר 3')
+    mocks.ctrl = { ...mocks.ctrl, isPlaying: true }
+    rerender(<ListeningMode initialSongs={[] as never} currentUserId="me" onClose={onClose} />)
+    mocks.ctrl = { ...mocks.ctrl, isPlaying: false }
+    rerender(<ListeningMode initialSongs={[] as never} currentUserId="me" onClose={onClose} />)
+    fail()
+    expect(title()).toBe('שיר 1')
+    fail()
+    expect(title()).toBe('שיר 2')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('one song that ends normally is not a failure', () => {
+    mocks.pool.currentPool = [song('1')]
+    const { rerender } = renderMode()
+    mocks.ctrl = { ...mocks.ctrl, isPlaying: true }
+    rerender(<ListeningMode initialSongs={[] as never} currentUserId="me" onClose={onClose} />)
+    mocks.ctrl = { ...mocks.ctrl, isPlaying: false }
+    rerender(<ListeningMode initialSongs={[] as never} currentUserId="me" onClose={onClose} />)
+    fail()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

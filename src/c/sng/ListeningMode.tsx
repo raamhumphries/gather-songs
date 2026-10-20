@@ -185,6 +185,35 @@ export function ListeningMode({
   const { queue, currentIndex, currentSong, advance, previous, reshuffle } = useListeningQueue(filteredPool)
   const personalSourceBlocked = isGuest && source !== 'current'
 
+  // ── Stop after a full lap of failures (v0.11.109, §0.11.109-A) ──
+  // A track that fails (YouTube blocked, offline, a missing file) moves
+  // on by itself. When EVERY song fails, that used to go round the queue
+  // forever. Automatic moves past songs that never played are counted;
+  // once they cover the whole queue we stop and say so. A song that
+  // plays, any transport button, or a new queue starts again from zero.
+  const autoSkipsRef = useRef(0)
+  const playedRef = useRef(false)
+  const [allFailed, setAllFailed] = useState(false)
+  const resetSkips = useCallback(() => {
+    autoSkipsRef.current = 0
+    setAllFailed(false)
+  }, [])
+  const autoAdvance = useCallback(() => {
+    if (playedRef.current) {
+      autoSkipsRef.current = 0
+      advance()
+      return
+    }
+    autoSkipsRef.current += 1
+    if (autoSkipsRef.current >= queue.length) {
+      setAllFailed(true)
+      return
+    }
+    advance()
+  }, [advance, queue.length])
+  useEffect(() => { playedRef.current = false }, [currentSong])
+  useEffect(() => { resetSkips() }, [filteredPool, resetSkips])
+
   // ── Resolve the current track into a ResolvedSource ────────
   // For native songs this also signs the storage URL. The hook
   // owns the resolving leak fix from v0.11.78 — see useResolvedSource.ts.
@@ -193,7 +222,7 @@ export function ListeningMode({
   const { resolvedSource, resolving } = useResolvedSource({
     currentSong,
     supabase,
-    advanceOnError: advance,
+    advanceOnError: autoAdvance,
   })
 
   const handleError = useCallback((msg: string) => {
@@ -220,7 +249,7 @@ export function ListeningMode({
       audioRef,
       youtubeMountRef,
       spotifyMountRef,
-      onEnded:           advance,
+      onEnded:           autoAdvance,
       onError:           handleError,
       errorMessages:     mediaErrorMessages,
       volume,
@@ -236,6 +265,13 @@ export function ListeningMode({
     if (isPlaying && currentSong) void recordSongPlay(supabase, sessionStorageOrNull(), currentSong.id)
   }, [isPlaying, currentSong, supabase])
 
+  // A song that actually plays clears the failure count.
+  useEffect(() => {
+    if (!isPlaying) return
+    playedRef.current = true
+    resetSkips()
+  }, [isPlaying, resetSkips])
+
   // ── Auto-dismiss toast after 3s ────────────────────────
   useEffect(() => {
     if (!toast) return
@@ -245,6 +281,7 @@ export function ListeningMode({
 
   // ── Imperative actions ─────────────────────────────────
   const togglePlay = useCallback(() => {
+    resetSkips()
     if (isPlaying) {
       pause()
     } else {
@@ -252,11 +289,14 @@ export function ListeningMode({
         if (started) setHasUserInteracted(true)
       })
     }
-  }, [isPlaying, play, pause])
+  }, [isPlaying, play, pause, resetSkips])
+
+  // The buttons are the visitor's choice: they also start a fresh count.
+  const next = useCallback(() => { resetSkips(); advance() }, [resetSkips, advance])
 
   // Within the first 3 seconds "previous" goes to the previous track;
   // later in the song it restarts the current one.
-  const prev = useCallback(() => previous(currentTime, seek), [previous, currentTime, seek])
+  const prev = useCallback(() => { resetSkips(); previous(currentTime, seek) }, [resetSkips, previous, currentTime, seek])
 
   // ── Render ─────────────────────────────────────────────
 
@@ -296,6 +336,25 @@ export function ListeningMode({
         count={filteredPool.length}
         messageKey="a11y.results.listening_queue_count"
       />
+
+      {/* Every song in the queue failed — stays until something plays or
+          the visitor presses a button (v0.11.109). */}
+      {allFailed && (
+        <div className="mx-auto max-w-5xl mb-2 pointer-events-auto" role="alert">
+          <div
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs"
+            style={{
+              background: 'rgba(255,184,0,0.12)',
+              border: '1px solid rgba(255,184,0,0.40)',
+              color: '#FFE9A3',
+              boxShadow: '0 4px 22px rgba(0,0,0,0.45)',
+            }}
+          >
+            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+            <span>{t('listening.all_failed')}</span>
+          </div>
+        </div>
+      )}
 
       {/* Auto-dismissing error toast — anchored just above the player. */}
       {toast && (
@@ -353,7 +412,7 @@ export function ListeningMode({
             expanded={expanded}
             onPrev={prev}
             onTogglePlay={togglePlay}
-            onNext={advance}
+            onNext={next}
             onReshuffle={reshuffle}
             onToggleLyrics={() => setShowLyrics((v) => !v)}
             onToggleExpanded={() => setExpanded((v) => !v)}

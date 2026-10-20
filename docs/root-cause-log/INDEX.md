@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.109-A` | When no song could play (YouTube blocked / offline), the player skipped round the queue forever — now it stops after one lap with a message |
 | `§0.11.108-B` | Listening mode from a creator's profile played everyone's songs — creator-only listening mode on the profile; the song page's link goes there (reported) |
 | `§0.11.108-A` | "@username" showed as "username@" on Hebrew pages (inbox header, /net cards) — now an LTR span, with a static test over src/ |
 | `§0.11.107-B` | On phones the songwriting editor was ~100px wide — a fixed 240px drafts sidebar beside it; now stacked below `md` |

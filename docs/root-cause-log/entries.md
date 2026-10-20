@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.109-A — When no song could play, the player skipped round the queue forever.
+
+  Found while checking §0.11.108-B in a browser without internet (the console filled with "Maximum update depth exceeded"), not reported.
+
+  **Cause.** A failed track (`useMediaController`: YouTube / Spotify SDK didn't load, the audio file failed; `useResolvedSource`: signing failed) reports the error and then calls the same "ended" handler as a song that finished, so `ListeningMode` moves to the next one. Nothing remembered that the previous songs had failed too. With every song failing at once (YouTube blocked or offline), the moves never stopped.
+
+  **Fix (v0.11.109).** `ListeningMode` wraps those automatic moves (`autoAdvance`): a move past a song that never played is counted, and when the count reaches the queue length it stops and shows a lasting message (`listening.all_failed`). A song that plays, play / next / previous, or a new queue resets it; a song that ended after playing never counts. +4 tests in `listening-mode.render.test.tsx`; checked in Chromium offline (stops at 3/3, no update-depth error).
+
+  **Lesson.** Every "on error, try the next one" needs a limit. One lap of the list is a natural one.
+
+
 ## §0.11.108-B — Listening mode from a creator's profile played everyone's songs.
 
   Reported by the operator: _"כשנכנסים למצב האזנה מעמוד הפרופיל של משתמש הוא לא מסונן לשירים של אותו יוצר בלבד. זה מוביל לעמוד האזנה גנרי עם כל השירים."_
