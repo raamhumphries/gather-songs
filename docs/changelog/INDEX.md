@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.101)
+## Active release entries (0.11.60 → 0.11.102)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.101** | 2026-10-20 | seo.ts split (C-9): 741 → 363 lines, JSON-LD builders → `src/lib/seoSchema.ts`; behaviour lock first (23 snapshots) | [→](./v0-11-101.md) |
+| **0.11.102** | 2026-10-20 | useMediaController split (C-10): 709 → 478 lines + SDK loaders, types, per-driver controls; behaviour lock first (13 tests) | [→](./v0-11-102.md) |
+| 0.11.101 | 2026-10-20 | seo.ts split (C-9): 741 → 363 lines, JSON-LD builders → `src/lib/seoSchema.ts`; behaviour lock first (23 snapshots) | [→](./v0-11-101.md) |
 | 0.11.100 | 2026-10-20 | SQL files ready for Supabase's Data API change (2026-10-30): explicit GRANTs after every `CREATE TABLE` (m021, schema.sql, m010/13/14/18) + `migration-grants.test.ts` | [→](./v0-11-100.md) |
 | 0.11.99 | 2026-10-20 | Compare two versions (S-4, design ב׳): `/songs/[id]/compare` — one player, A/B switch from the same second; entry only when two items have uploaded files | [→](./v0-11-99.md) |
 | 0.11.98 | 2026-10-20 | Map: base map and results no longer vanish when filtering (§0.11.98-A/B) + CreatorMap split (C-8): 753 → 442 lines + pure filters, team-menu hook, 3 parts; behaviour lock first (17 tests) | [→](./v0-11-98.md) |
