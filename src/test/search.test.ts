@@ -22,7 +22,7 @@ import {
   SEARCH_PREVIEW_LIMIT,
   SEARCH_TAG_LOOKUP_LIMIT,
 } from '@/lib/search'
-import { buildWebsiteSchema } from '@/lib/seo'
+import { buildWebsiteSchema } from '@/lib/seoSchema'
 
 describe('sanitizeSearchTerm', () => {
   it('returns empty for non-strings, empty and whitespace', () => {

@@ -1,10 +1,7 @@
 import type { Metadata } from 'next'
 import { getServerT } from '@/i18n/serverT'
-import {
-  buildWebsiteSchema,
-  buildLanguageAlternates,
-  localePath,
-} from '@/lib/seo'
+import { buildLanguageAlternates, localePath } from '@/lib/seo'
+import { buildWebsiteSchema } from '@/lib/seoSchema'
 import { JsonLd } from '@/c/seo/JsonLd'
 import { LandingComposition } from '@/c/home/LandingComposition'
 

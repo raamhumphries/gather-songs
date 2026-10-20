@@ -1,15 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.101
+# CONTINUATION PROMPT — gather-songs v0.11.102
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.101.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.102.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.100 (Data API grants in the SQL files for
-> Supabase's Oct 30 change). Before it: v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
+> **Continuation from**: v0.11.101 (seo.ts split C-9). Before it: v0.11.100
+> Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.100 (2026-10-20).
+> Everything below is current as of v0.11.101 (2026-10-20).
 
 ---
 
@@ -37,13 +37,10 @@
 - **Who uses the site** (operator, v0.11.95): writers who only write
   lyrics, performers, producers and musicians — design every flow for all
   of them, and **don't show a feature to someone who can't use it**.
-- **Summaries — a RULE** (operator, v0.11.98, repeated v0.11.100 — asked
-  three times): every time work is done, and every time you ask "למזג?",
-  write a FULL summary **in Hebrew** in the chat: what changed (numbered,
-  plain words), what they need to do (usually "כלום"), what's next, then the
-  question. Short replies to bot / CI events still end with a one-line Hebrew
-  reminder of what is waiting. Never only English, never only a status line.
-  Also in `CLAUDE.md` and Convention #26 (`docs/conventions/documentation.md`).
+- **Summaries** (operator, v0.11.98): when a round of work is done, end with
+  a FULL Hebrew summary in the chat (what changed, numbered; what they need
+  to do; what's next) — not just a one-line status. Only in the chat — they
+  don't want it added to repo files or rules (v0.11.101).
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.
@@ -76,7 +73,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **749 pass / 16 skipped / 0 fail** at v0.11.100 (the 16 need a test Supabase
+  **772 pass / 16 skipped / 0 fail** at v0.11.101 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -162,10 +159,10 @@ Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/co
 `src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
 when two items have uploaded files.
 
-1. **C-9** next file over 500 lines — behaviour-lock-first: `seo.ts` 741
-   (pure helpers: split metadata vs JSON-LD builders) or
-   `SetLocationModal.tsx` 689; then `useMediaController.ts` 709 (canary
-   tests exist). Done: C-7 ListeningMode ✅ v0.11.97 (856 → 399,
+1. **C-10** next file over 500 lines — behaviour-lock-first:
+   `useMediaController.ts` 709 (canary tests exist) or
+   `SetLocationModal.tsx` 689. Done: C-9 seo.ts ✅ v0.11.101 (741 → 363,
+   JSON-LD builders → `src/lib/seoSchema.ts`, lock `seo.lock.test.ts`), C-7 ListeningMode ✅ v0.11.97 (856 → 399,
    `src/c/sng/listening/`), C-8 CreatorMap ✅ v0.11.98 (753 → 442,
    `src/c/map/filterCreators.ts` + `useTeamMenu.ts` + 3 parts).
 2. More **U-5** UI passes on data pages (song / profile / inbox / dash) —
@@ -236,7 +233,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 749 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 772 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -252,12 +249,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.100.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.101.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.102.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.103.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.101.md.
+End of CONTINUATION_PROMPT_v0.11.102.md.
 ````
