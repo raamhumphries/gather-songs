@@ -54,7 +54,7 @@ describe('the names', () => {
 describe('/deals uses the same names', () => {
   it('one card per type, named like the song cards, with an anchor and no letter badge', async () => {
     const { container } = render(await ContractsPage())
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    const headings = Array.from(container.querySelectorAll('section[id^="contract-"] h2')).map((h) => h.textContent)
     expect(headings).toEqual(TYPES.map((k) => CONTRACT_LABELS[k]))
     for (const k of TYPES) {
       const card = container.querySelector(`#contract-${k.toLowerCase()}`) as HTMLElement
@@ -66,8 +66,8 @@ describe('/deals uses the same names', () => {
 
   it('English', async () => {
     mocks.locale = 'en'
-    render(await ContractsPage())
-    expect(screen.getAllByRole('heading', { level: 2 })[2].textContent).toBe('Usage license')
+    const { container } = render(await ContractsPage())
+    expect(container.querySelector('#contract-c h2')?.textContent).toBe('Usage license')
   })
 })
 
