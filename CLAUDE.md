@@ -7,7 +7,7 @@ Read first: the newest `CONTINUATION_PROMPT_v*.md` in the repo root, then
 
 - **Always answer in Hebrew**, in simple language. The operator is not a
   developer — explain any technical word in one line.
-- **Hebrew summary — every time** (asked three times): when a round of work
+- **Hebrew summary — every time** (Convention #26, asked four times): when a round of work
   is done, and whenever you ask "למזג את 0.11.NN?", write a FULL summary in
   Hebrew in the chat:
   1. what changed — numbered, in plain words;

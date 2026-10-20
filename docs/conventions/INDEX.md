@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 25 established patterns
+# 🧰 Conventions Index — the 27 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -41,6 +41,8 @@
 | 23 | Per-release documentation maintenance discipline | [documentation.md](./documentation.md) | v0.11.83 |
 | 24 | Status board + ownership tags (Claude-only work first, operator work deferred) | [documentation.md](./documentation.md) | v0.11.86 |
 | 25 | Cross-user trigger functions are SECURITY DEFINER + pinned search_path | [deployment-domain.md](./deployment-domain.md) | v0.11.89 |
+| 26 | **Every round ends with a full Hebrew summary to the operator** (what changed · what to do · what's next · "למזג?") | [documentation.md](./documentation.md) | v0.11.100 |
+| 27 | Every new table gets explicit Data API grants (Supabase change 2026-10-30) | [deployment-domain.md](./deployment-domain.md) | v0.11.100 |
 
 ---
 
@@ -56,20 +58,20 @@
 → [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
 
 ### 🚀 Deployment + localisation + RPC + Link — before touching CF setup or i18n
-→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25)
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #27)
 
 ### 📡 Error monitoring — before touching Sentry init or capture helpers
 → [monitoring.md](./monitoring.md) (Convention #21)
 
 ### 📚 Documentation lifecycle — before deleting/trimming docs OR cutting a release
-→ [documentation.md](./documentation.md) (Conventions #22, #23, #24)
+→ [documentation.md](./documentation.md) (Conventions #22, #23, #24, #26)
 
 ---
 
 ## Adding a new convention
 
 When a pattern becomes established enough to be a rule, add it as
-Convention #26 (or the next number). Steps:
+Convention #28 (or the next number). Steps:
 
 1. Pick the topical file it fits into (or create a new topical file
    if it's a new area — e.g. a "testing conventions" file).
@@ -86,3 +88,4 @@ was added in v0.11.83 (per-release maintenance discipline) — see
 their release entries in `docs/changelog/` for full context.
 Convention #24 was added in v0.11.86 (status board + who-acts tags).
 Convention #25 was added in v0.11.89 (SECURITY DEFINER on cross-user triggers, §0.11.89-A).
+Conventions #26 (Hebrew summary to the operator) and #27 (Data API grants) were added in v0.11.100.

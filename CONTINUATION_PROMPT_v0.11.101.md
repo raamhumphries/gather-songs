@@ -43,7 +43,7 @@
   plain words), what they need to do (usually "כלום"), what's next, then the
   question. Short replies to bot / CI events still end with a one-line Hebrew
   reminder of what is waiting. Never only English, never only a status line.
-  Also in `CLAUDE.md`.
+  Also in `CLAUDE.md` and Convention #26 (`docs/conventions/documentation.md`).
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.

@@ -372,3 +372,33 @@ ls docs/operator-tasks/
 - **Not "hide blockers"** — a 👤 item that blocks users (e.g. OT-1:
   email signups receive no email) stays visible at the top of the
   👤 table with its consequence spelled out.
+
+---
+
+## 26. Every round ends with a full Hebrew summary to the operator
+
+**Established**: v0.11.100 (2026-10-20). The operator asked for it four
+times (v0.11.98 ×2, v0.11.100 ×2): _"בבקשה כתוב לי כאן בצ׳ט בעברית סיכום
+לאחר שתסיים"_, _"תוסיף את הצורך בסיכום בעברית לחוקי הפרויקט"_.
+
+**Why.** The operator runs the site alone and is not a developer. PR
+bodies and commit messages are in English; the chat is where they decide.
+Without a summary in their language they can't tell what changed or
+what they're approving.
+
+**The rule.** Whenever a round of work is done, and **every** time you ask
+"למזג את 0.11.NN?", the chat message is a full summary **in Hebrew**,
+in plain words, in this order:
+
+1. **מה השתנה** — numbered, one plain sentence each (what the user of the
+   site will notice; "nothing changes for users" when that's the case);
+2. **מה אתה צריך לעשות** — usually "כלום"; otherwise step by step;
+3. **מה הלאה** — the next version;
+4. the question — **"למזג את 0.11.NN?"**.
+
+Short replies to bot / CI events (Netlify, Cloudflare, check suites) are
+fine, but they too are in Hebrew and end with one line saying what is
+waiting. Never English only; never a status line instead of the summary.
+
+**Check.** The same rule is in `CLAUDE.md` (loaded into every Claude
+session automatically) and in the CONTINUATION_PROMPT §0 "Summaries".
