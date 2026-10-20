@@ -41,7 +41,7 @@ describe('§0.11.106-A — raw links follow the language', () => {
     mocks.locale = 'en'
     const dana = { id: 'dana', username: 'dana', display_name: 'Dana', avatar_url: null }
     render(<MessagesClient messages={[]} currentUserId="me" initialRecipient={dana} />)
-    expect(screen.getByText('@dana').getAttribute('href')).toBe('/en/pro/dana')
+    expect(screen.getByText('@dana').closest('a')?.getAttribute('href')).toBe('/en/pro/dana')
   })
 
   it('map: the guest "join" button opens the English sign-up', () => {

@@ -1,19 +1,20 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.108
+# CONTINUATION PROMPT — gather-songs v0.11.109
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.108.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.109.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.107 (U-5 sweep: /write on phones + its draft
-> list markup, §0.11.107-A/B). Before it: v0.11.106 MessagesClient split C-14
+> **Continuation from**: v0.11.108 (U-5 sweep of data pages with sample data;
+> "@username" direction §0.11.108-A). Before it: v0.11.107 /write on phones
+> + draft list markup §0.11.107-A/B; v0.11.106 MessagesClient split C-14
 > (the C-list is done) + four links follow the language §0.11.106-A;
 > v0.11.105 MapPageClient split C-13;
 > v0.11.104 AuthModal split C-12 + terms link locale fix §0.11.104-A; v0.11.103 SetLocationModal split C-11; v0.11.102 useMediaController split C-10; v0.11.101 seo.ts split C-9; v0.11.100
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.107 (2026-10-20).
+> Everything below is current as of v0.11.108 (2026-10-20).
 
 ---
 
@@ -77,7 +78,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **848 pass / 16 skipped / 0 fail** at v0.11.107 (the 16 need a test Supabase
+  **849 pass / 16 skipped / 0 fail** at v0.11.108 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -168,8 +169,10 @@ when two items have uploaded files.
    sideways scroll, raw i18n keys, `lang`/`dir`, axe-core WCAG 2.1 AA
    (serious / critical) — `node_modules/axe-core/axe.min.js` injected with
    `addScriptTag`. At v0.11.107 all public pages are clean. Next U-5 targets
-   are data pages (song / profile / inbox / dash) — need sample data or the
-   operator's screenshots. Seed localStorage with `addInitScript` for /write.
+   were data pages — done in v0.11.108 with a temporary `zz-preview` page
+   rendering the song / profile / inbox / dashboard components with long
+   sample data (all clean after the "@username" fix). Remaining U-5 needs the
+   operator's screenshots of real pages. Seed localStorage with `addInitScript` for /write.
 1. **The C-list is done** (files over 500 lines): C-14 MessagesClient ✅
    v0.11.106 (505 → 75, `useInbox.ts` + `ConversationList.tsx` +
    `ChatPane.tsx`, lock `messages-client.render.test.tsx`); `constants.ts`
@@ -255,7 +258,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 848 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 849 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -271,12 +274,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.107.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.108.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.109.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.110.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.108.md.
+End of CONTINUATION_PROMPT_v0.11.109.md.
 ````

@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.108-A — "@username" showed as "username@" on Hebrew pages.
+
+  Found in the v0.11.108 U-5 sweep of data pages (sample data, 390px screenshots), not reported.
+
+  **Cause.** A Latin `@handle` inside an RTL line is reordered by the Unicode bidi algorithm: the leading "@" is a neutral character, so it moves to the visual end. The profile hero, song side panel and search results already wrapped it in `dir="ltr"`, but the inbox conversation header and the partner-search cards (`/net`) didn't. The profile hero's wrapper also forced the handle to the far side from the name.
+
+  **Fix (v0.11.108).** `<span dir="ltr">@{username}</span>` in the inbox header and the `/net` cards; on the profile hero the span sits inside the line, so the handle lines up under the name. `src/test/username-direction.test.ts` scans every `.tsx` in `src/`: any `@{…username}` must have `dir="ltr"` on its line. It found exactly these two before the fix.
+
+  **Lesson.** Mixed-direction text needs an isolating element (`dir="ltr"` / `<bdi>`). Put it on an inline span, not the block, so alignment follows the page.
+
+
 ## §0.11.107-B — On phones the songwriting editor was ~100px wide.
 
   Found in the v0.11.107 U-5 sweep (390px screenshots), not reported.
