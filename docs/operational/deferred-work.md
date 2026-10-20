@@ -252,14 +252,14 @@ file):
 | ~~621~~ 290 | `src/c/auth/AuthModal.tsx` | **C-12 ✅ v0.11.104** — `useAuthForm.ts`, `AuthFields.tsx`, `GoogleSignInButton.tsx`; lock test `auth-modal.render.test.tsx` (+ the terms link locale fix, §0.11.104-A) |
 | ~~619~~ 394 | `src/app/songs/[id]/page.tsx` | ✅ v0.11.92 — song page redesign moved pieces to `src/c/sng/page/` + `src/lib/songPage*.ts` |
 | 588 | `src/t/database.ts` | type definitions — can stay |
-| 567 | `src/c/map/MapPageClient.tsx` | |
+| ~~567~~ 104 | `src/c/map/MapPageClient.tsx` | **C-13 ✅ v0.11.105** — `useCreatorTeams.ts`, `TeamsPanel.tsx`; lock test `map-page-client.render.test.tsx` |
 | 505 | `src/c/msg/MessagesClient.tsx` | |
 
 **Method** (proven on Navbar in v0.11.88): write a behaviour-lock
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103, C-12 ✅ v0.11.104; next **C-13** `MapPageClient.tsx` (567), then `MessagesClient.tsx` (505).
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103, C-12 ✅ v0.11.104, C-13 ✅ v0.11.105; next **C-14** `MessagesClient.tsx` (505), the last one.
 
 ### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 
