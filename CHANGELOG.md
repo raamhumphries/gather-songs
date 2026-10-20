@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.102 (2026-10-20)
+> **Current version**: 0.11.103 (2026-10-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.102). Full detail preserved
+  per active release (0.11.60 → 0.11.103). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,20 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.103 — SetLocationModal split (C-11) + a stray "$"](./docs/changelog/v0-11-103.md)** —
+The "set my location" dialog on /map went from 689 to 253 lines (hook,
+method tabs, Israel bounds) behind a 13-test behaviour lock written first.
+Fixed on the way: the manual-entry help started with a stray "$" (§0.11.103-A).
+Tests: 799 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.102 — useMediaController split (C-10)](./docs/changelog/v0-11-102.md)** —
 The hook behind the /songs radio player went from 709 to 478 lines: SDK
 typings + loaders, public types and per-driver play / pause / seek moved to
 three files in `src/lib/media/`, behind a 13-test behaviour lock written first
 (the hook's first direct tests). Nothing changes for users.
 Tests: 785 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.101 — seo.ts split (C-9)](./docs/changelog/v0-11-101.md)** —
-`src/lib/seo.ts` went from 741 to 363 lines: the schema.org JSON-LD builders
-moved verbatim to `src/lib/seoSchema.ts`, behind a 23-snapshot behaviour lock
-written first (unchanged after). Nothing changes for users or search engines.
-Tests: 772 pass / 16 skipped / 0 fail.
 
 ---
 
