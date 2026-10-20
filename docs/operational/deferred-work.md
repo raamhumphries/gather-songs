@@ -249,7 +249,7 @@ file):
 | ~~730~~ 74 | `src/c/sng/UploadSongForm.tsx` | **C-6 ✅ v0.11.94** — `src/c/sng/upload/` (hook + 3 steps + form helpers); lock test `upload-song-form.render.test.tsx` |
 | ~~709~~ 478 | `src/lib/media/useMediaController.ts` | **C-10 ✅ v0.11.102** — `embedSdks.ts`, `mediaControllerTypes.ts`, `mediaDrivers.ts`; lock test `media-controller.lock.test.tsx` |
 | ~~689~~ 253 | `src/c/map/SetLocationModal.tsx` | **C-11 ✅ v0.11.103** — `useSetLocation.ts`, `LocationMethods.tsx`, `setLocationGeo.ts`; lock test `set-location-modal.render.test.tsx` (+ the stray "$" fix, §0.11.103-A) |
-| 621 | `src/c/auth/AuthModal.tsx` | was 698; v0.11.86 extracted one piece |
+| ~~621~~ 290 | `src/c/auth/AuthModal.tsx` | **C-12 ✅ v0.11.104** — `useAuthForm.ts`, `AuthFields.tsx`, `GoogleSignInButton.tsx`; lock test `auth-modal.render.test.tsx` (+ the terms link locale fix, §0.11.104-A) |
 | ~~619~~ 394 | `src/app/songs/[id]/page.tsx` | ✅ v0.11.92 — song page redesign moved pieces to `src/c/sng/page/` + `src/lib/songPage*.ts` |
 | 588 | `src/t/database.ts` | type definitions — can stay |
 | 567 | `src/c/map/MapPageClient.tsx` | |
@@ -259,7 +259,7 @@ file):
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103; next **C-12** `AuthModal.tsx` (621), then `MapPageClient.tsx` (567), `MessagesClient.tsx` (505).
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101, C-10 ✅ v0.11.102, C-11 ✅ v0.11.103, C-12 ✅ v0.11.104; next **C-13** `MapPageClient.tsx` (567), then `MessagesClient.tsx` (505).
 
 ### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 

@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.103)
+## Active release entries (0.11.60 → 0.11.104)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.103** | 2026-10-20 | SetLocationModal split (C-11): 689 → 253 lines + hook, method tabs, Israel bounds; behaviour lock first (13 tests) + stray "$" in the manual-entry help fixed (§0.11.103-A) | [→](./v0-11-103.md) |
+| **0.11.104** | 2026-10-20 | AuthModal split (C-12): 621 → 290 lines + form hook, fields, Google button; behaviour lock first (17 tests) + the sign-up terms link follows the language (§0.11.104-A) | [→](./v0-11-104.md) |
+| 0.11.103 | 2026-10-20 | SetLocationModal split (C-11): 689 → 253 lines + hook, method tabs, Israel bounds; behaviour lock first (13 tests) + stray "$" in the manual-entry help fixed (§0.11.103-A) | [→](./v0-11-103.md) |
 | 0.11.102 | 2026-10-20 | useMediaController split (C-10): 709 → 478 lines + SDK loaders, types, per-driver controls; behaviour lock first (13 tests) | [→](./v0-11-102.md) |
 | 0.11.101 | 2026-10-20 | seo.ts split (C-9): 741 → 363 lines, JSON-LD builders → `src/lib/seoSchema.ts`; behaviour lock first (23 snapshots) | [→](./v0-11-101.md) |
 | 0.11.100 | 2026-10-20 | SQL files ready for Supabase's Data API change (2026-10-30): explicit GRANTs after every `CREATE TABLE` (m021, schema.sql, m010/13/14/18) + `migration-grants.test.ts` | [→](./v0-11-100.md) |

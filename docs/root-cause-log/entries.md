@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.104-A — The sign-up "terms of use" link always opened the Hebrew page.
+
+  Found while splitting `AuthModal.tsx` (C-12), not reported.
+
+  **Cause.** The terms line under the sign-up form used a plain `<a href="/tos">`. Hebrew lives at un-prefixed paths and English at `/en/…` (Convention #20), so English visitors got the Hebrew terms. The Footer already used `localePath`. It also opened a new tab without `rel="noopener noreferrer"`.
+
+  **Fix (v0.11.104).** `href={localePath('/tos', locale)}` plus `rel="noopener noreferrer"`. A test checks `/tos` for Hebrew and `/en/tos` for English; it fails without the fix. A grep found no other unlocalized internal `href`.
+
+  **Lesson.** Every internal link goes through `localePath` / `LLink`, including a raw `<a>` that opens a new tab.
+
+
 ## §0.11.103-A — A stray "$" before the manual-entry help in "set my location".
 
   Found while splitting `SetLocationModal.tsx` (C-11), not reported.

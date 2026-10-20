@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.104-A` | The sign-up "terms of use" link always opened the Hebrew page — a raw `<a href="/tos">`; now `localePath('/tos', locale)` + `rel="noopener noreferrer"`, with a test |
 | `§0.11.103-A` | A stray "$" before the manual-entry help in "set my location" — `${t(…)}` in JSX text renders the `$`; now `{t(…)}`, with a test |
 | `§0.11.98-B` | Map results "vanished" after filtering — filter changes never moved the map (0.11.42), so matches outside the view were off-screen; now re-frames only when none is visible |
 | `§0.11.98-A` | Base map vanished in "pick a point" mode — React rewrote the Leaflet container's `className`, wiping `leaflet-container` / `basemap-invert`; the changing class moved to a wrapper |
