@@ -59,211 +59,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ResolvedSource } from './resolveSource'
+import { loadSpotifyApi, loadYouTubeApi, type SpotifyController, type YTPlayer } from './embedSdks'
+import type { MediaController, MediaControllerOptions } from './mediaControllerTypes'
+import { pauseDriver, playDriver, seekDriver } from './mediaDrivers'
 
-// ─── Minimal local typings for the third-party SDKs ────────
-// We don't pull @types/youtube as a dep because it would bring
-// global type pollution into the rest of the project. The
-// surface we touch is small enough to type locally.
+export type { MediaController, MediaControllerOptions } from './mediaControllerTypes'
 
-interface YTPlayerEvent {
-  data: number
-  target: YTPlayer
-}
-
-interface YTPlayer {
-  loadVideoById(id: string): void
-  cueVideoById(id: string): void
-  playVideo(): void
-  pauseVideo(): void
-  seekTo(seconds: number, allowSeekAhead: boolean): void
-  getCurrentTime(): number
-  getDuration(): number
-  setVolume(v: number): void  // 0-100
-  mute(): void
-  unMute(): void
-  destroy(): void
-  // attaching listeners after construction:
-  addEventListener(event: 'onStateChange', listener: (e: YTPlayerEvent) => void): void
-  addEventListener(event: 'onError',       listener: (e: YTPlayerEvent) => void): void
-  removeEventListener(event: 'onStateChange', listener: (e: YTPlayerEvent) => void): void
-  removeEventListener(event: 'onError',       listener: (e: YTPlayerEvent) => void): void
-}
-
-interface YTApi {
-  Player: new (
-    el: HTMLElement | string,
-    opts: {
-      videoId?: string
-      width?: number | string
-      height?: number | string
-      playerVars?: Record<string, unknown>
-      events?: {
-        onReady?: (e: { target: YTPlayer }) => void
-        onStateChange?: (e: YTPlayerEvent) => void
-        onError?: (e: YTPlayerEvent) => void
-      }
-    },
-  ) => YTPlayer
-  PlayerState: {
-    UNSTARTED: -1
-    ENDED: 0
-    PLAYING: 1
-    PAUSED: 2
-    BUFFERING: 3
-    CUED: 5
-  }
-}
-
-interface SpotifyController {
-  loadUri(uri: string): void
-  play(): void
-  resume(): void
-  togglePlay(): void
-  pause(): void
-  seek(seconds: number): void
-  destroy(): void
-  addListener(event: 'ready' | 'playback_update' | 'error',
-              cb: (e: { data: SpotifyPlaybackData }) => void): void
-  removeListener(event: 'ready' | 'playback_update' | 'error',
-                 cb: (e: { data: SpotifyPlaybackData }) => void): void
-}
-
-interface SpotifyPlaybackData {
-  isPaused: boolean
-  isBuffering: boolean
-  duration: number  // milliseconds
-  position: number  // milliseconds
-}
-
-interface SpotifyIFrameApi {
-  createController(
-    element: HTMLElement,
-    options: { uri: string; width?: string | number; height?: string | number },
-    callback: (controller: SpotifyController) => void,
-  ): void
-}
-
-// Extend the Window type without polluting global.d.ts.
-type WinWithSdk = Window & {
-  YT?: YTApi
-  onYouTubeIframeAPIReady?: () => void
-  SpotifyIFrameApi?: SpotifyIFrameApi
-  onSpotifyIframeApiReady?: (api: SpotifyIFrameApi) => void
-}
-
-// ─── Lazy SDK loaders (singletons across the session) ──────
-
-let ytLoadPromise: Promise<YTApi> | null = null
-function loadYouTubeApi(): Promise<YTApi> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('SSR'))
-  if (ytLoadPromise) return ytLoadPromise
-  ytLoadPromise = new Promise<YTApi>((resolve, reject) => {
-    const w = window as WinWithSdk
-    if (w.YT?.Player) { resolve(w.YT); return }
-    const previous = w.onYouTubeIframeAPIReady
-    w.onYouTubeIframeAPIReady = () => {
-      previous?.()
-      if (w.YT?.Player) resolve(w.YT)
-      else reject(new Error('YT api ready fired without YT.Player'))
-    }
-    const tag = document.createElement('script')
-    tag.src = 'https://www.youtube.com/iframe_api'
-    tag.async = true
-    tag.onerror = () => reject(new Error('Failed to load YouTube IFrame API script'))
-    document.body.appendChild(tag)
-  })
-  return ytLoadPromise
-}
-
-let spLoadPromise: Promise<SpotifyIFrameApi> | null = null
-function loadSpotifyApi(): Promise<SpotifyIFrameApi> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('SSR'))
-  if (spLoadPromise) return spLoadPromise
-  spLoadPromise = new Promise<SpotifyIFrameApi>((resolve, reject) => {
-    const w = window as WinWithSdk
-    if (w.SpotifyIFrameApi) { resolve(w.SpotifyIFrameApi); return }
-    const previous = w.onSpotifyIframeApiReady
-    w.onSpotifyIframeApiReady = (api: SpotifyIFrameApi) => {
-      previous?.(api)
-      w.SpotifyIFrameApi = api
-      resolve(api)
-    }
-    const tag = document.createElement('script')
-    tag.src = 'https://open.spotify.com/embed/iframe-api/v1'
-    tag.async = true
-    tag.onerror = () => reject(new Error('Failed to load Spotify IFrame API script'))
-    document.body.appendChild(tag)
-  })
-  return spLoadPromise
-}
+// v0.11.102 (C-10): the SDK typings + loaders live in `./embedSdks`,
+// the public types in `./mediaControllerTypes`, and the per-driver
+// play / pause / seek in `./mediaDrivers`.
 
 // ─── Hook API ──────────────────────────────────────────────
-
-export interface MediaControllerOptions {
-  /** Required DOM refs. Parent provides one element per driver
-   *  (so the parent owns layout / visibility). */
-  audioRef:        React.RefObject<HTMLAudioElement | null>
-  youtubeMountRef: React.RefObject<HTMLDivElement | null>
-  spotifyMountRef: React.RefObject<HTMLDivElement | null>
-
-  /** Fired when the current track finishes naturally. The parent
-   *  should advance the queue. */
-  onEnded: () => void
-
-  /** Fired when the current track fails to load / play. The
-   *  parent typically shows a toast and advances. The string is
-   *  a short ready-to-display sentence in the active locale. */
-  onError: (msg: string) => void
-
-  /**
-   * Pre-localized error sentences for the 6 distinct error cases the
-   * controller can emit. v0.11.58 — added so the hook itself stays free
-   * of language literals. The parent component (ListeningMode) builds
-   * this object via the i18n `t()` function and passes it in.
-   */
-  errorMessages: {
-    /** Player isn't initialized yet (audio/youtube/spotify ref not ready) */
-    notReady: string
-    /** No audio URL on the song row */
-    noAudioUrl: string
-    /** YouTube playback error from the IFrame API */
-    youtubeUnavailable: string
-    /** YouTube IFrame API failed to load (likely 3rd-party content block) */
-    youtubeLoadFailed: string
-    /** Spotify playback error */
-    spotifyUnavailable: string
-    /** Spotify IFrame API failed to load */
-    spotifyLoadFailed: string
-    /** Native <audio> element fired an `error` event */
-    audioFileFailed: string
-  }
-
-  /** Linear 0-1; native uses directly, YouTube is rescaled
-   *  internally. Spotify ignores (no API surface). */
-  volume:  number
-  muted:   boolean
-
-  /** Until this is true, the controller only LOADS new tracks
-   *  and never auto-plays them. Flip it after the user clicks
-   *  the play button once. */
-  hasUserInteracted: boolean
-}
-
-export interface MediaController {
-  /** Best-effort play. Resolves true if playback actually
-   *  started, false otherwise (no source, autoplay block, …). */
-  play:  () => Promise<boolean>
-  pause: () => void
-  /** Seconds from start. */
-  seek:  (seconds: number) => void
-
-  /** Live state. Updated through internal subscriptions. */
-  isPlaying:   boolean
-  currentTime: number
-  duration:    number
-  isLoading:   boolean
-}
-
 /**
  * Builds a unified player around the active source. Re-runs when
  * `source` changes; cleans up its previous wiring before wiring
@@ -648,61 +454,24 @@ export function useMediaController(
 
   // ── Imperative controls returned to the parent ─────────────
 
+  const handles = () => ({ audio: opts.audioRef.current, yt: ytPlayerRef.current, sp: spControllerRef.current })
+
   const play = useCallback(async (): Promise<boolean> => {
     const driver = activeDriverRef.current
-    if (!driver) return false
-    if (driver === 'native') {
-      const el = opts.audioRef.current
-      if (!el) return false
-      try {
-        await el.play()
-        setIsPlaying(true)
-        return true
-      } catch {
-        return false
-      }
-    }
-    if (driver === 'youtube') {
-      const yt = ytPlayerRef.current
-      if (!yt) return false
-      try { yt.playVideo(); return true } catch { return false }
-    }
-    if (driver === 'spotify') {
-      const sp = spControllerRef.current
-      if (!sp) return false
-      try { sp.resume(); return true } catch {
-        try { sp.play(); return true } catch { return false }
-      }
-    }
-    return false
+    const ok = await playDriver(driver, handles())
+    if (ok && driver === 'native') setIsPlaying(true)
+    return ok
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.audioRef])
 
   const pause = useCallback(() => {
-    const driver = activeDriverRef.current
-    if (driver === 'native') {
-      const el = opts.audioRef.current
-      if (el) el.pause()
-    } else if (driver === 'youtube') {
-      const yt = ytPlayerRef.current
-      if (yt) { try { yt.pauseVideo() } catch { /* */ } }
-    } else if (driver === 'spotify') {
-      const sp = spControllerRef.current
-      if (sp) { try { sp.pause() } catch { /* */ } }
-    }
+    pauseDriver(activeDriverRef.current, handles())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.audioRef])
 
   const seek = useCallback((seconds: number) => {
-    const driver = activeDriverRef.current
-    if (driver === 'native') {
-      const el = opts.audioRef.current
-      if (el) { el.currentTime = seconds; setCurrentTime(seconds) }
-    } else if (driver === 'youtube') {
-      const yt = ytPlayerRef.current
-      if (yt) { try { yt.seekTo(seconds, true); setCurrentTime(seconds) } catch { /* */ } }
-    } else if (driver === 'spotify') {
-      const sp = spControllerRef.current
-      if (sp) { try { sp.seek(seconds); setCurrentTime(seconds) } catch { /* */ } }
-    }
+    if (seekDriver(activeDriverRef.current, handles(), seconds)) setCurrentTime(seconds)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.audioRef])
 
   return { play, pause, seek, isPlaying, currentTime, duration, isLoading }
