@@ -128,7 +128,9 @@ export function SongwritingClient() {
   const dateLocale = locale === 'he' ? 'he-IL' : 'en-US'
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex overflow-hidden">
+    // v0.11.107 (§0.11.107-B) — phones stack the drafts above the editor
+    // (a fixed 240px sidebar left the editor ~100px wide at 390px).
+    <div className="h-[calc(100vh-4rem)] flex flex-col md:flex-row overflow-hidden">
       {/* Drafts sidebar
           v0.11.57 — `border-l` → `border-e`. The aside contains the
           drafts list and sits next to the editor pane; the dividing
@@ -140,7 +142,7 @@ export function SongwritingClient() {
           LTR). The old hardcoded `border-l` was correct in RTL but
           put the divider on the outer screen edge in LTR. */}
       <aside
-        className="w-60 flex-shrink-0 border-e flex flex-col"
+        className="w-full md:w-60 max-h-[30vh] md:max-h-none flex-shrink-0 border-b md:border-b-0 md:border-e flex flex-col"
         style={{ background: 'rgba(6,6,10,0.9)', borderColor: 'rgba(255,255,255,0.06)' }}
         aria-label={t('write.drafts_aria')}
       >
@@ -157,52 +159,60 @@ export function SongwritingClient() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto" role="list">
-          {drafts.length === 0 && (
+        {/* v0.11.107 (§0.11.107-A) — one <li> per draft holding two
+            sibling buttons (open / delete). Before, the delete button sat
+            inside the draft button (invalid HTML) and each draft button
+            carried role="listitem", which hid its button role from screen
+            readers; the empty state sat inside an empty role="list". */}
+        {drafts.length === 0 ? (
+          <div className="flex-1 overflow-y-auto">
             <div className="p-4 text-center text-white/65 text-sm">
               <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" aria-hidden="true" />
               {t('write.no_drafts')}
             </div>
-          )}
-          {drafts.map((d) => {
-            const draftTitle = d.title || untitled
-            return (
-              <button
-                key={d.id}
-                type="button"
-                role="listitem"
-                onClick={() => selectDraft(d)}
-                aria-current={selectedId === d.id ? 'true' : undefined}
-                aria-label={t('write.draft_label_aria').replace('{title}', draftTitle)}
-                className={`w-full text-start p-3 border-b group transition-colors ${
-                  selectedId === d.id
-                    // v0.11.57 — accent stripe moved from `border-l-2` →
-                    // `border-e-2`. The accent sits on the side of the
-                    // button closest to the editor in both directions.
-                    ? 'bg-cyan-400/10 border-e-2 border-e-cyan-400'
-                    : 'hover:bg-white/5'
-                }`}
-                style={{ borderBottomColor: 'rgba(255,255,255,0.04)' }}
-              >
-                <div className="flex items-start justify-between gap-1">
-                  <p className="text-sm text-white truncate flex-1">{draftTitle}</p>
+          </div>
+        ) : (
+          <ul className="flex-1 overflow-y-auto">
+            {drafts.map((d) => {
+              const draftTitle = d.title || untitled
+              const isOn = selectedId === d.id
+              return (
+                <li
+                  key={d.id}
+                  className={`group flex items-start gap-1 border-b transition-colors ${
+                    isOn
+                      // v0.11.57 — accent stripe on the side facing the editor.
+                      ? 'bg-cyan-400/10 border-e-2 border-e-cyan-400'
+                      : 'hover:bg-white/5'
+                  }`}
+                  style={{ borderBottomColor: 'rgba(255,255,255,0.04)' }}
+                >
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); deleteDraft(d.id) }}
+                    onClick={() => selectDraft(d)}
+                    aria-current={isOn ? 'true' : undefined}
+                    aria-label={t('write.draft_label_aria').replace('{title}', draftTitle)}
+                    className="flex-1 min-w-0 text-start p-3"
+                  >
+                    <p className="text-sm text-white truncate">{draftTitle}</p>
+                    <p className="text-xs text-white/65 mt-1 flex items-center gap-1">
+                      <Clock className="w-2.5 h-2.5" aria-hidden="true" />
+                      {new Date(d.updatedAt).toLocaleDateString(dateLocale)}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteDraft(d.id)}
                     aria-label={t('write.delete_draft_aria').replace('{title}', draftTitle)}
-                    className="p-1 -m-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-white/65 hover:text-red-400 focus-visible:text-red-400 transition-all flex-shrink-0"
+                    className="m-2 ms-0 p-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-white/65 hover:text-red-400 focus-visible:text-red-400 transition-all flex-shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
-                </div>
-                <p className="text-xs text-white/65 mt-1 flex items-center gap-1">
-                  <Clock className="w-2.5 h-2.5" aria-hidden="true" />
-                  {new Date(d.updatedAt).toLocaleDateString(dateLocale)}
-                </p>
-              </button>
-            )
-          })}
-        </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </aside>
 
       {/* Editor */}
