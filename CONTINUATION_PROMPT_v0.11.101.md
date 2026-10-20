@@ -37,9 +37,13 @@
 - **Who uses the site** (operator, v0.11.95): writers who only write
   lyrics, performers, producers and musicians — design every flow for all
   of them, and **don't show a feature to someone who can't use it**.
-- **Summaries** (operator, v0.11.98): when a round of work is done, end with
-  a FULL Hebrew summary in the chat (what changed, numbered; what they need
-  to do; what's next) — not just a one-line status. They asked twice.
+- **Summaries — a RULE** (operator, v0.11.98, repeated v0.11.100 — asked
+  three times): every time work is done, and every time you ask "למזג?",
+  write a FULL summary **in Hebrew** in the chat: what changed (numbered,
+  plain words), what they need to do (usually "כלום"), what's next, then the
+  question. Short replies to bot / CI events still end with a one-line Hebrew
+  reminder of what is waiting. Never only English, never only a status line.
+  Also in `CLAUDE.md`.
 - **Before continuing after planning talk** they ask "is everything we
   discussed in the plan?" — check the status board + design docs and answer
   explicitly, item by item.
