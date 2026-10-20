@@ -215,20 +215,20 @@ draft copy in [`../design/ui-improvements.md`](../design/ui-improvements.md):
   never incremented by any code. **Who acts**: 🤖 (may need a small
   migration → 🔗, to be checked).
 
-### 📜 Contract builder — toggle + multiple-choice questionnaire (surfaced by v0.11.88) — parked
+### 📜 Contract builder — toggle + multiple-choice questionnaire (surfaced by v0.11.88) — K-0 / K-1 done
 
 Operator request, then refined: only on/off toggles and visible
 multiple-choice buttons (no dropdowns, no typed values), notes on every
 answer plus unlimited custom terms, only the song owner can edit, and
 plain names instead of letters (Claude's choice: שותפות שווה · שותפות
-לפי אחוזים · רישיון שימוש · העברת זכויות · יצירה חופשית). **Parked by
-the operator — "not in the near term"**; no lawyer review yet, so the
+לפי אחוזים · רישיון שימוש · העברת זכויות · יצירה חופשית). Parked in
+v0.11.88; the operator asked for it in v0.11.110 (_"תעשה את 3, שמות לסוגי
+החוזים וגם תעשה כל מה שניתן בלעדיי"_). No lawyer review yet, so the
 design stays open. Design: [`../design/contract-builder.md`](../design/contract-builder.md).
 
-- **K-0** apply the new names everywhere (also fixes the live
-  contradiction between `CONTRACT_LABELS` in `constants.ts` and
-  `/deals`). **Who acts**: 🤖.
-- **K-1** client-only builder on `/deals`. **Who acts**: 🤖.
+- ✅ **K-0** (v0.11.110) the new names everywhere, one source; fixed the
+  contradiction between `CONTRACT_LABELS` and `/deals` (§0.11.110-A).
+- ✅ **K-1** (v0.11.111) client-only builder on `/deals#builder`.
 - **K-2** persist on the song, owner-only edits via RLS. **Who acts**: 🔗.
 - **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
 - **K-4** lawyer review. **Who acts**: 👤.

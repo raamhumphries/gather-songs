@@ -4,6 +4,7 @@ import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
 import { localizeContractLabel, localizeContractDescription } from '@/lib/constants'
 import type { ContractType } from '@/t/database'
+import { ContractBuilder } from '@/c/deals/ContractBuilder'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -25,6 +26,9 @@ import type { ContractType } from '@/t/database'
  * `src/lib/constants.ts` (the same names the song cards and the upload form
  * show), with no "contract A" letter badge. Each card has an anchor
  * (`#contract-a` … `#contract-e`) for the "what does it mean?" links.
+ *
+ * v0.11.111 (K-1) — the contract builder (`ContractBuilder`) under the five
+ * types, with a "build your agreement" link at the top.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -107,6 +111,10 @@ export default async function ContractsPage() {
         <p className="text-white/50 max-w-lg mx-auto">
           {t('deals.intro')}
         </p>
+        {/* v0.11.111 (K-1) — jump to the builder below the five types. */}
+        <a href="#builder" className="inline-block mt-4 btn-cyan text-sm">
+          {t('builder.title')}
+        </a>
       </div>
 
       {/* Disclaimer */}
@@ -155,6 +163,11 @@ export default async function ContractsPage() {
             </div>
           </section>
         ))}
+      </div>
+
+      {/* v0.11.111 (K-1) — build your own agreement (browser draft). */}
+      <div className="mt-12">
+        <ContractBuilder />
       </div>
     </div>
   )

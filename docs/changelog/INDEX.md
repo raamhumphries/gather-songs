@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.110)
+## Active release entries (0.11.60 → 0.11.111)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.110** | 2026-10-20 | K-0: clear names for the contract types everywhere (cards, forms, /deals), one source, hint under the form select, one-time note for song owners (§0.11.110-A); "similar" listening keeps the genre | [→](./v0-11-110.md) |
+| **0.11.111** | 2026-10-20 | K-1: the contract builder questionnaire on /deals — switches and visible choices only, notes, own terms, live summary with the type, warnings, copy / print; a browser draft | [→](./v0-11-111.md) |
+| 0.11.110 | 2026-10-20 | K-0: clear names for the contract types everywhere (cards, forms, /deals), one source, hint under the form select, one-time note for song owners (§0.11.110-A); "similar" listening keeps the genre | [→](./v0-11-110.md) |
 | 0.11.109 | 2026-10-20 | The player stops after one lap when no song in the queue can play (YouTube blocked / offline), instead of skipping forever (§0.11.109-A) | [→](./v0-11-109.md) |
 | 0.11.108 | 2026-10-20 | U-5 sweep of data pages with sample data (song / profile / inbox / dashboard): "@username" direction fixed in the inbox header and /net cards (§0.11.108-A) + static guard test; listening mode on a creator's profile plays only their songs (§0.11.108-B, reported) | [→](./v0-11-108.md) |
 | 0.11.107 | 2026-10-20 | U-5 sweep of 12 public pages (he/en × 390/1280, axe): /write stacks on phones (§0.11.107-B) + valid draft-list markup (§0.11.107-A) | [→](./v0-11-107.md) |

@@ -235,6 +235,104 @@ contact.back_home,חזרה לעמוד הבית,Back to home
 deals.title,מדריך חוזי שיתוף פעולה,Collaboration contracts guide
 deals.intro,כל מה שאתה צריך לדעת על סוגי ההסכמים בפלטפורמה. הבנה נכונה של החוזים מבטיחה שיתוף פעולה הוגן ובטוח.,Everything you need to know about the agreement types on the platform. A clear understanding ensures a fair and safe collaboration.
 deals.disclaimer,"המידע כאן הוא לצרכי הנחיה בלבד ואינו ייעוץ משפטי. לפרויקטים בעלי ערך מסחרי, מומלץ להתייעץ עם עורך דין מוזיקה מוסמך.","Information here is for guidance only and is not legal advice. For commercial-value projects, consult a qualified music lawyer."
+builder.title,בונים הסכם,Build your agreement
+builder.intro,עונים על כמה שאלות — מתגים ובחירה בין אפשרויות — והסוג והתקציר מתעדכנים מיד. הכול נשמר רק בדפדפן שלך.,Answer a few questions — switches and visible choices — and the type and summary update as you go. It all stays in your browser only.
+builder.questions_aria,שאלות ההסכם,Agreement questions
+builder.q.ownership,מה קורה לבעלות על השיר?,What happens to ownership of the song?
+builder.q.commercial,"מותר שימוש מסחרי? (מכירה, הופעות בתשלום, פרסומות)","Commercial use allowed? (sales, paid shows, ads)"
+builder.q.split,איך מתחלקות ההכנסות?,How is the income split?
+builder.q.master,למי זכויות ההקלטה (המאסטר)?,Who owns the recording (the master)?
+builder.q.credit,קרדיט חובה בכל פרסום,Credit required in every release
+builder.q.exclusive,בלעדיות — אסור לתת את השיר לאחרים בזמן ההסכם,Exclusive — the song may not go to others during the agreement
+builder.q.modify,מותר לשנות ולעבד בלי אישור,Changes and arrangements allowed without approval
+builder.q.timeLimited,ההסכם מוגבל בזמן,The agreement has a time limit
+builder.q.duration,לכמה זמן?,For how long?
+builder.q.territory,איפה מותר להשתמש?,Where may it be used?
+builder.q.upfront,יש תשלום מראש,There is an upfront payment
+builder.q.acum,רישום באקו״ם לפי החלוקה,Register with ACUM according to the split
+builder.q.firstRefusal,זכות סירוב ראשונה לשותף/ה לפני מכירה לאחרים,Partner gets first refusal before a sale to others
+builder.q.proceedAlone,מותר להמשיך לבד אם שותף/ה לא עונה,May go on alone if a partner does not answer
+builder.q.proceedAfter,אחרי כמה זמן?,After how long?
+builder.q.mediation,"קודם גישור, רק אחר כך בית משפט","Mediation first, court only after"
+builder.opt.ownership.mine,נשארת אצלי,Stays with me
+builder.opt.ownership.shared,משותפת,Shared
+builder.opt.ownership.transfer,עוברת לשותף/ה,Passes to the partner
+builder.opt.split.p50,50/50,50/50
+builder.opt.split.p60,60/40,60/40
+builder.opt.split.p70,70/30,70/30
+builder.opt.split.p80,80/20,80/20
+builder.opt.split.p90,90/10,90/10
+builder.opt.master.same,כמו זכויות השיר,Same as the song
+builder.opt.master.funder,למי שמימן את ההקלטה,Whoever paid for the recording
+builder.opt.master.shared,משותפות,Shared
+builder.opt.duration.y1,שנה,1 year
+builder.opt.duration.y3,3 שנים,3 years
+builder.opt.duration.y5,5 שנים,5 years
+builder.opt.duration.y10,10 שנים,10 years
+builder.opt.territory.israel,ישראל,Israel
+builder.opt.territory.world,כל העולם,Worldwide
+builder.opt.proceedAfter.d14,14 יום,14 days
+builder.opt.proceedAfter.d30,30 יום,30 days
+builder.opt.proceedAfter.d60,60 יום,60 days
+builder.opt.proceedAfter.d90,90 יום,90 days
+builder.clause.ownership.mine,הבעלות על השיר נשארת אצל היוצר/ת.,Ownership of the song stays with the creator.
+builder.clause.ownership.shared_equal,"הבעלות על השיר משותפת, וההכנסות מתחלקות חצי־חצי ({option}).","Ownership is shared, and income is split equally ({option})."
+builder.clause.ownership.shared_split,"הבעלות על השיר משותפת, וההכנסות מתחלקות {option} — לפי מה שכל צד תרם.","Ownership is shared, and income is split {option} — by what each side put in."
+builder.clause.ownership.transfer,הבעלות על השיר עוברת במלואה לשותף/ה.,Ownership of the song passes fully to the partner.
+builder.clause.commercial.on,"מותר שימוש מסחרי: מכירה, הופעות בתשלום ופרסומות.","Commercial use is allowed: sales, paid shows and ads."
+builder.clause.commercial.off,אין שימוש מסחרי — רק שימוש אישי ויצירתי.,No commercial use — personal and creative use only.
+builder.clause.master.same,זכויות ההקלטה (המאסטר) הולכות יחד עם זכויות השיר.,The recording (master) rights follow the song rights.
+builder.clause.master.funder,זכויות ההקלטה (המאסטר) שייכות למי שמימן את ההקלטה.,The recording (master) belongs to whoever paid for it.
+builder.clause.master.shared,זכויות ההקלטה (המאסטר) משותפות.,The recording (master) rights are shared.
+builder.clause.credit.on,חובה לתת קרדיט בכל פרסום.,Credit is required in every release.
+builder.clause.credit.off,אין חובת קרדיט.,Credit is not required.
+builder.clause.exclusive.on,בלעדיות: אסור לתת את השיר לאחרים בזמן ההסכם.,Exclusive: the song may not go to others during the agreement.
+builder.clause.exclusive.off,אין בלעדיות — מותר לתת את השיר גם לאחרים.,Not exclusive — the song may also go to others.
+builder.clause.modify.on,מותר לשנות ולעבד את השיר בלי לבקש אישור.,The song may be changed or arranged without asking.
+builder.clause.modify.off,כל שינוי או עיבוד דורש אישור.,Any change or arrangement needs approval.
+builder.clause.timeLimited.on,תוקף ההסכם: {option}.,The agreement lasts {option}.
+builder.clause.timeLimited.off,ההסכם לא מוגבל בזמן.,The agreement has no time limit.
+builder.clause.territory.israel,השימוש מותר בישראל בלבד.,Use is allowed in Israel only.
+builder.clause.territory.world,השימוש מותר בכל העולם.,Use is allowed worldwide.
+builder.clause.upfront.on,יש תשלום מראש.,There is an upfront payment.
+builder.clause.upfront.off,אין תשלום מראש.,There is no upfront payment.
+builder.clause.acum.on,השיר יירשם באקו״ם לפי החלוקה.,The song will be registered with ACUM according to the split.
+builder.clause.acum.off,אין התחייבות לרישום באקו״ם.,No commitment to register with ACUM.
+builder.clause.firstRefusal.on,"לפני מכירה לאחרים, לשותף/ה יש זכות סירוב ראשונה.","Before a sale to others, the partner gets first refusal."
+builder.clause.firstRefusal.off,אין זכות סירוב ראשונה.,No right of first refusal.
+builder.clause.proceedAlone.on,"אם שותף/ה לא עונה תוך {option}, מותר להמשיך לבד.","If a partner does not answer within {option}, the other may go on alone."
+builder.clause.proceedAlone.off,כל החלטה דורשת את שני הצדדים.,Every decision needs both sides.
+builder.clause.mediation.on,"במחלוקת — קודם גישור, ורק אחר כך בית משפט.","In a dispute — mediation first, court only after."
+builder.clause.mediation.off,במחלוקת אפשר לפנות ישר לבית משפט.,"In a dispute, either side may go straight to court."
+builder.warn.transfer_irreversible,העברת זכויות היא בלתי הפיכה. מומלץ מאוד להתייעץ עם עורך דין מוזיקה לפני שמסכימים.,A rights transfer cannot be undone. Strongly consider a music lawyer before agreeing.
+builder.warn.transfer_no_upfront,הבעלות עוברת בלי תשלום מראש — כדאי לוודא שזה באמת מה שרוצים.,Ownership passes with no upfront payment — make sure that is really what you want.
+builder.warn.exclusive_forever,"בלעדיות בלי הגבלת זמן — השיר עלול להיות ""תקוע"" לתמיד. כדאי להגביל בזמן.",Exclusive with no time limit — the song could be stuck forever. Consider a time limit.
+builder.note_add,+ הערה,+ Note
+builder.note_label,הערה לשאלה: {question},Note on: {question}
+builder.note_remove,הסרת ההערה,Remove the note
+builder.chars_left,נשארו {count} תווים,{count} characters left
+builder.terms_heading,תנאים משלך,Your own terms
+builder.term_add,+ הוספת תנאי משלך,+ Add your own term
+builder.term_title,כותרת התנאי,Term title
+builder.term_details,פירוט,Details
+builder.term_remove,מחיקת התנאי,Delete the term
+builder.summary_heading,התקציר,The summary
+builder.summary_type,סוג ההסכם,Agreement type
+builder.custom_marker,+ תנאים מותאמים,+ custom terms
+builder.general_note,רקע / הקשר להסכם,Background / context
+builder.clauses_heading,הסעיפים,The clauses
+builder.custom_heading,תנאים נוספים שהוגדרו על ידי היוצר,Extra terms set by the creator
+builder.untitled_term,תנאי בלי כותרת,Untitled term
+builder.warnings_heading,שימו לב,Watch out
+builder.copy,העתקת התקציר,Copy the summary
+builder.copied,התקציר הועתק,Summary copied
+builder.copy_failed,לא הצלחנו להעתיק — אפשר לסמן ולהעתיק ידנית,Could not copy — select and copy it by hand
+builder.print,הדפסה / PDF,Print / PDF
+builder.reset,התחלה מחדש,Start over
+builder.reset_confirm,"למחוק את כל התשובות, ההערות והתנאים?","Delete all answers, notes and terms?"
+builder.disclaimer,"כלי עזר ולא ייעוץ משפטי. הנוסחים עוד לא נבדקו על ידי עורך דין, והכול פתוח לשינוי.","A helper, not legal advice. The wording has not been reviewed by a lawyer yet, and everything may change."
+builder.on,כן,Yes
+builder.off,לא,No
 deals.a_summary,הסכם שיתוף פשוט לפרויקטים בשלבים ראשוניים. כל שותף מקבל קרדיט מלא ונשמרת בעלות משותפת.,A simple sharing agreement for early-stage projects. Each partner gets full credit and joint ownership is preserved.
 deals.a_p1,קרדיט ליוצר המקורי ולכל מי שתרם,Credit to the original creator and everyone who contributed
 deals.a_p2,חלוקת תמלוגים שווה אם יש הכנסה עתידית,Equal royalty split if future income arises
