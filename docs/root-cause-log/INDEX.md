@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.106-A` | Four more internal links ignored the language — inbox profile link, map "join", guest "+ team", attachment sign-in; template-literal hrefs the v0.11.104 grep missed; now `localePath`, with a test |
 | `§0.11.104-A` | The sign-up "terms of use" link always opened the Hebrew page — a raw `<a href="/tos">`; now `localePath('/tos', locale)` + `rel="noopener noreferrer"`, with a test |
 | `§0.11.103-A` | A stray "$" before the manual-entry help in "set my location" — `${t(…)}` in JSX text renders the `$`; now `{t(…)}`, with a test |
 | `§0.11.98-B` | Map results "vanished" after filtering — filter changes never moved the map (0.11.42), so matches outside the view were off-screen; now re-frames only when none is visible |

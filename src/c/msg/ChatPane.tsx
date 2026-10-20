@@ -3,6 +3,7 @@
 import { Send, MessageSquare, Loader2 } from 'lucide-react'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { formatRelativeDate } from '@/lib/utils'
+import { localePath } from '@/lib/seo'
 import type { useInbox } from './useInbox'
 
 /**
@@ -66,7 +67,7 @@ export function ChatPane({ inbox, currentUserId }: { inbox: ReturnType<typeof us
                     {selectedUser.display_name || selectedUser.username}
                   </p>
                   <a
-                    href={`/pro/${encodeURIComponent(selectedUser.username)}`}
+                    href={localePath(`/pro/${encodeURIComponent(selectedUser.username)}`, locale)}
                     className="text-[11px] text-white/60 hover:text-cyan-300 truncate"
                   >
                     @{selectedUser.username}

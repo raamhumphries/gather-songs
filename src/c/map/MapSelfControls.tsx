@@ -2,6 +2,7 @@
 
 import { MapPin, MousePointerClick, Trash2 } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 import { CreatorMapLegend } from './CreatorMapLegend'
 import type { MarkerCategory } from './markerStyles'
 
@@ -28,7 +29,7 @@ interface MapSelfControlsProps {
 }
 
 export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, onPlaceWithKeyboard, onRemoveFromMap }: MapSelfControlsProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   return (
     <div
       className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2"
@@ -65,7 +66,7 @@ export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, o
         </>
       ) : (
         <a
-          href="/?auth=register&reason=map"
+          href={localePath('/?auth=register&reason=map', locale)}
           className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
           title={t('map.guest_join_tooltip')}
         >

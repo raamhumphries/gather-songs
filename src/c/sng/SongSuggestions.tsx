@@ -18,6 +18,7 @@ import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate, formatFileSize, generateStoragePath } from '@/lib/utils'
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 import {
   FILE_LIMITS,
   ALLOWED_AUDIO_TYPES,
@@ -121,7 +122,8 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
   // and gives us exactly what we need — the song-detail route the
   // user was on when they clicked the attachment lock icon.
   const safeReturnTo = pathname.startsWith('/') && !pathname.startsWith('//') ? pathname : '/'
-  const authPromptHref = `/?auth=login&reason=attachment&returnTo=${encodeURIComponent(safeReturnTo)}`
+  // v0.11.106 (§0.11.106-A) — the sign-in host follows the language.
+  const authPromptHref = localePath(`/?auth=login&reason=attachment&returnTo=${encodeURIComponent(safeReturnTo)}`, locale)
 
   const loadSuggestions = useCallback(async () => {
     const { data } = await supabase

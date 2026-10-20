@@ -24,6 +24,7 @@
 // ============================================================
 
 import { useTranslation } from '@/i18n/I18nProvider'
+import { localePath } from '@/lib/seo'
 import { MapPin, User, Search, UserPlus, Lock } from 'lucide-react'
 import type { MapCreator } from '@/t/database'
 import type { MapTeamHandlers } from './MapPageClient'
@@ -59,7 +60,7 @@ export function CreatorList({
   onOpenTeamMenu,
   openTeamMenuCreatorId,
 }: CreatorListProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
 
   return (
     <div className="lg:col-span-1">
@@ -217,7 +218,7 @@ export function CreatorList({
                         </button>
                       ) : !isAuthenticated ? (
                         <a
-                          href="/?auth=login&reason=team"
+                          href={localePath('/?auth=login&reason=team', locale)}
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1.5 text-[11px] text-white/65 hover:text-cyan-300 transition-colors"
                           title={t('map.team_guest_title')}
