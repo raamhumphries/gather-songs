@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.100 (2026-10-20)
+> **Current version**: 0.11.101 (2026-10-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.100). Full detail preserved
+  per active release (0.11.60 → 0.11.101). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,21 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.101 — seo.ts split (C-9)](./docs/changelog/v0-11-101.md)** —
+`src/lib/seo.ts` went from 741 to 363 lines: the schema.org JSON-LD builders
+moved verbatim to `src/lib/seoSchema.ts`, behind a 23-snapshot behaviour lock
+written first (unchanged after). Nothing changes for users or search engines.
+Tests: 772 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.100 — SQL files ready for Supabase's Oct 30 change](./docs/changelog/v0-11-100.md)** —
 From 2026-10-30 Supabase stops granting Data API access to new tables by
 itself. Every `CREATE TABLE` in `db/` is now followed by explicit grants (most
 importantly m021, still to be run as OT-8), so the files work before and after
 that date; RLS is unchanged. A new test keeps it that way.
 Tests: 749 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.99 — Compare two versions (S-4)](./docs/changelog/v0-11-99.md)** —
-The design the operator picked (ב׳): `/songs/[id]/compare` — one player with a
-big A/B switch that carries on from the same second in the other version, two
-version selects, the waveform, and what's playing. The "compare versions"
-entry shows only when two of the song's versions have uploaded audio files
-(YouTube / Spotify / Suno can't be timed). Tests: 723 pass / 16 skipped / 0 fail.
 
 ---
 

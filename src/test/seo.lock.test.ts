@@ -16,7 +16,7 @@ import { describe, it, expect } from 'vitest'
 import {
   SITE_URL, localePath, localeAbsoluteUrl, hreflangTag, buildLanguageAlternates, buildPageMetadata,
 } from '@/lib/seo'
-import { buildSongSchema, buildProfileSchema, buildWebsiteSchema } from '@/lib/seo'
+import { buildSongSchema, buildProfileSchema, buildWebsiteSchema } from '@/lib/seoSchema'
 
 describe('locale helpers', () => {
   it('paths, absolute URLs, hreflang, alternates', () => {

@@ -245,7 +245,7 @@ file):
 | ~~958~~ 295 | `src/c/sng/SongProductionChecklist.tsx` | **C-5 ✅ v0.11.91** — hook + 4 files in `src/c/sng/checklist/` |
 | ~~856~~ 399 | `src/c/sng/ListeningMode.tsx` | **C-7 ✅ v0.11.97** — `src/c/sng/listening/` (queue hook + 5 parts); lock test `listening-mode.render.test.tsx` |
 | ~~753~~ 442 | `src/c/map/CreatorMap.tsx` | **C-8 ✅ v0.11.98** — `filterCreators.ts`, `useTeamMenu.ts`, `MapModeHints` / `MapSelfControls` / `MapHelp`; lock test `creator-map.render.test.tsx` |
-| 741 | `src/lib/seo.ts` | pure helpers; split metadata vs JSON-LD builders |
+| ~~741~~ 363 | `src/lib/seo.ts` | **C-9 ✅ v0.11.101** — JSON-LD builders → `src/lib/seoSchema.ts`; lock test `seo.lock.test.ts` |
 | ~~730~~ 74 | `src/c/sng/UploadSongForm.tsx` | **C-6 ✅ v0.11.94** — `src/c/sng/upload/` (hook + 3 steps + form helpers); lock test `upload-song-form.render.test.tsx` |
 | 709 | `src/lib/media/useMediaController.ts` | hook — split carefully (canary tests exist) |
 | 689 | `src/c/map/SetLocationModal.tsx` | |
@@ -259,7 +259,7 @@ file):
 render test against the current file, split, run the same test
 unchanged. One or two files per release, biggest first.
 
-**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98; next **C-9** `seo.ts` (741, pure helpers) or `SetLocationModal.tsx` (689).
+**Who acts**: 🤖. C-5 ✅ v0.11.91, C-6 ✅ v0.11.94, C-7 ✅ v0.11.97, C-8 ✅ v0.11.98, C-9 ✅ v0.11.101; next **C-10** `useMediaController.ts` (709) or `SetLocationModal.tsx` (689).
 
 ### ✅ Upload form — issues surfaced by the C-6 split (v0.11.94, status board U-5b) — CLOSED in v0.11.95
 

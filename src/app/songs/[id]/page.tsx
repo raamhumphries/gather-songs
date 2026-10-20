@@ -22,7 +22,8 @@ import {
   localizeGenre,
 } from '@/lib/constants'
 import { truncateDescription } from '@/lib/utils'
-import { buildPageMetadata, buildSongSchema, localePath } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
+import { buildSongSchema } from '@/lib/seoSchema'
 import { buildListenItems, resolveListenSelection, playerPropsFor } from '@/lib/songPage'
 import { comparableItems, compareHref, resolveComparePair } from '@/lib/songCompare'
 import {

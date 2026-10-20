@@ -1,0 +1,392 @@
+import type { LocaleCode } from '@/i18n/config'
+import { SITE_URL, localeAbsoluteUrl } from '@/lib/seo'
+
+/**
+ * src/lib/seoSchema.ts  (v0.11.101 — C-9)
+ *
+ * The schema.org JSON-LD builders, moved verbatim out of `src/lib/seo.ts`
+ * (741 → 363 lines there). `seo.ts` keeps the site URL, the locale URL
+ * helpers and `buildPageMetadata`; the builders below use its
+ * `SITE_URL` / `localeAbsoluteUrl`.
+ *
+ * Behaviour lock: `src/test/seo.lock.test.ts` (snapshots written before
+ * the split, unchanged after).
+ */
+
+/* ─────────────────────────────────────────────────────────────────────
+ *  schema.org JSON-LD builders — v0.11.71 (SEO Foundation Phase 3)
+ *
+ *  Each builder returns a plain object suitable for passing to the
+ *  `<JsonLd>` component (`src/c/seo/JsonLd.tsx`). The component handles
+ *  serialisation + `<` escaping; the builders handle the shape +
+ *  privacy gates + conditional fields (aggregateRating, sameAs).
+ *
+ *  Why returns are `Record<string, unknown>` instead of typed interfaces:
+ *  schema.org is an open vocabulary; the per-`@type` shape rules are
+ *  too loose to model as strict TS interfaces without giving up the
+ *  flexibility schema.org itself promotes. We type the INPUTS strictly
+ *  (so callers can't forget a field) and treat the outputs as the
+ *  presentation-layer payload they are.
+ *
+ *  Privacy: only public content gets a JSON-LD payload. A private song
+ *  returns `null` from buildSongSchema and the caller doesn't render
+ *  `<JsonLd>`. This is BELT-AND-SUSPENDERS — v0.11.69 already makes
+ *  private songs `noindex`, and the page body 404s for non-owners. But
+ *  emitting structured data for the OWNER's view of their own private
+ *  song would still be wrong: the rich-result eligibility flows from
+ *  the structured data, and a draft shouldn't be eligible.
+ * ──────────────────────────────────────────────────────────────────── */
+
+/**
+ * Format a duration in seconds as an ISO 8601 duration string.
+ *
+ * schema.org's `duration` property on `MusicRecording` expects the ISO
+ * 8601 duration format: `PT{H}H{M}M{S}S` (PT3M45S for 3:45, PT1H02M for
+ * exactly one hour two minutes).
+ *
+ * Edge cases:
+ *  - 0 seconds → `'PT0S'` (zero must still emit something parseable).
+ *  - hours suppressed when 0 (PT3M45S, not PT0H3M45S).
+ *  - minutes suppressed when 0 AND the duration is ≥1h (PT1H30S not
+ *    PT1H0M30S).
+ *  - seconds suppressed when 0 AND duration is ≥1m (PT3M not PT3M0S).
+ *  - Always emits at least one component (the `PT0S` fallback).
+ *
+ * We don't model fractional seconds; song duration in the schema is an
+ * integer column.
+ */
+function formatIsoDuration(seconds: number): string {
+  if (seconds <= 0) return 'PT0S'
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  let out = 'PT'
+  if (h > 0) out += `${h}H`
+  if (m > 0) out += `${m}M`
+  // Emit seconds when nonzero, OR when the whole duration is < 60s
+  // (so `PT45S` survives — without this we'd get `PT` for 0 < n < 60
+  // never happens because of the h/m loops, but the explicit guard
+  // documents the intent).
+  if (s > 0 || (h === 0 && m === 0)) out += `${s}S`
+  return out
+}
+
+/* ─── Song schema (MusicRecording) ──────────────────────────────────── */
+
+/**
+ * Input shape for `buildSongSchema`. Mirrors the columns of
+ * `public.songs` plus the joined owner profile fields needed for the
+ * `byArtist` relationship. The caller is responsible for selecting
+ * these columns from PostgREST — see `src/app/songs/[id]/page.tsx`'s
+ * `getSong()` and its joined `profiles` select.
+ */
+export interface SongSchemaInput {
+  id: string
+  title: string
+  description: string | null
+  cover_url: string | null
+  duration_seconds: number | null
+  genre: string | null
+  /** BCP-47 lang tag from m017 (e.g. 'he', 'en', 'ar'). NULL means
+   *  unknown; we omit `inLanguage` rather than guess. */
+  lyrics_lang: string | null
+  /** ISO timestamp from `songs.created_at`. */
+  created_at: string
+  /** Privacy gate. Builder returns null for `is_public=false`. */
+  is_public: boolean
+  /** Aggregate from `songs.average_rating` (kept in sync by the
+   *  song-ratings trigger). String when the value arrives via
+   *  PostgREST's numeric → string coercion; number when computed
+   *  client-side. Either form coerces to Number below. */
+  average_rating: number | string | null
+  /** Number of ratings, also from the songs row. */
+  rating_count: number
+  /** Joined owner profile. Display name preferred, falls back to
+   *  username. URL always uses username. */
+  owner: {
+    username: string
+    display_name: string | null
+  }
+}
+
+/**
+ * Build a schema.org `MusicRecording` object for a song.
+ *
+ * Returns `null` for `is_public=false` songs — the caller (the song
+ * detail page) MUST guard the `<JsonLd>` render with `{schema && …}`.
+ *
+ * v0.11.72: takes `locale` so the `url` (the canonical Music
+ * Recording URL) AND the `byArtist.url` (the canonical Person URL)
+ * point at the LOCALE-SPECIFIC version of each. Without this, the
+ * Hebrew-page JSON-LD would emit the same URLs as the English-page
+ * JSON-LD, contradicting the hreflang alternates declared in the
+ * `<head>` and confusing Google's understanding of the language
+ * relationship between pages.
+ *
+ * Conditional fields:
+ *   - `description`: only when the song has one (truncated to a
+ *     reasonable length to mirror what the meta description shows).
+ *   - `image`: only when cover_url is present; resolved to absolute
+ *     URL via SITE_URL. Cover URLs from Supabase Storage are already
+ *     absolute (`https://...supabase.co/...`), but we don't assume
+ *     that — the spec wants absolute URLs and our metadata helper
+ *     already accepts both forms. We pass through whatever is set.
+ *   - `duration`: only when duration_seconds is a positive integer.
+ *   - `genre`: only when set.
+ *   - `inLanguage`: only when lyrics_lang is set.
+ *   - `aggregateRating`: only when rating_count > 0. Critical — Google
+ *     rejects MusicRecording with an aggregateRating that has zero
+ *     ratings (it triggers a "missing field 'ratingValue'" error if
+ *     average_rating is null but you emitted the block anyway).
+ *
+ * `isAccessibleForFree: true` because the platform itself is free to
+ * browse; this isn't a paywalled product.
+ */
+export function buildSongSchema(
+  song: SongSchemaInput,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> | null {
+  if (!song.is_public) return null
+
+  const ownerName = song.owner.display_name?.trim() || song.owner.username
+  const schema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicRecording',
+    name: song.title,
+    url: localeAbsoluteUrl(`/songs/${song.id}`, locale),
+    datePublished: song.created_at,
+    isAccessibleForFree: true,
+    byArtist: {
+      '@type': 'Person',
+      name: ownerName,
+      url: localeAbsoluteUrl(`/pro/${song.owner.username}`, locale),
+    },
+  }
+
+  if (song.description?.trim()) {
+    schema.description = song.description.trim()
+  }
+  if (song.cover_url) {
+    schema.image = song.cover_url
+  }
+  if (typeof song.duration_seconds === 'number' && song.duration_seconds > 0) {
+    schema.duration = formatIsoDuration(song.duration_seconds)
+  }
+  if (song.genre) {
+    schema.genre = song.genre
+  }
+  if (song.lyrics_lang) {
+    schema.inLanguage = song.lyrics_lang
+  }
+
+  // aggregateRating ONLY when there's at least one rating. Coerce
+  // average from string|number to Number — PostgREST returns numeric
+  // as string; in-memory computed values may be number. Number(null)
+  // is 0 so the `null` short-circuit above protects against that.
+  if (song.rating_count > 0 && song.average_rating !== null && song.average_rating !== undefined) {
+    const avg = Number(song.average_rating)
+    if (Number.isFinite(avg) && avg > 0) {
+      schema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: avg,
+        ratingCount: song.rating_count,
+        bestRating: 5,
+        worstRating: 1,
+      }
+    }
+  }
+
+  return schema
+}
+
+/* ─── Profile schema (Person) ───────────────────────────────────────── */
+
+/**
+ * Input shape for `buildProfileSchema`. The caller (`/pro/[username]`)
+ * selects these columns from the profiles row plus
+ * `profile_expertise_tags` (mapped to a plain string array).
+ *
+ * NOTE — `expertise_tags` are kept in their original Hebrew form.
+ * schema.org's `knowsAbout` accepts free-text strings; Google
+ * understands Hebrew text and uses it for topical relevance signals.
+ * Translating to English would lose meaning ("שירה" → "singing" is
+ * fine, but "אקורדיון דיאטוני" → "diatonic accordion" is awkward and
+ * we'd be guessing the locale-target). Leaving them in source form is
+ * the safe default.
+ */
+export interface ProfileSchemaInput {
+  username: string
+  display_name: string | null
+  bio: string | null
+  avatar_url: string | null
+  website_url: string | null
+  youtube_url: string | null
+  spotify_url: string | null
+  instagram_url: string | null
+  soundcloud_url: string | null
+  expertise_tags: string[]
+  /** Aggregate from `profiles.average_review` (numeric column, may
+   *  arrive as string via PostgREST). Number is coerced below. */
+  average_review: number | string | null
+  /** Number of reviews. */
+  review_count: number
+}
+
+/**
+ * Build a schema.org `Person` object for a creator profile.
+ *
+ * Always returns a payload — profiles are public-by-default in this
+ * app (the page itself doesn't auth-check before rendering, modulo RLS
+ * on private fields like email/phone which we don't include in the
+ * schema anyway). No null short-circuit here.
+ *
+ * Why `Person` and not `MusicGroup`: MusicGroup is for bands. The
+ * profile model doesn't distinguish individuals from bands yet (a
+ * future enhancement could add a `creator_kind` enum). Using `Person`
+ * for everyone is a safe default — Google handles it gracefully and
+ * matches the bulk of our user base (individual creators).
+ *
+ * Conditional fields:
+ *   - `alternateName`: only when display_name differs from username
+ *     (otherwise we'd emit `alternateName: 'alice'` for someone whose
+ *     `name` is also 'alice', which is noise).
+ *   - `description`: only when bio is set.
+ *   - `image`: only when avatar_url is set.
+ *   - `knowsAbout`: only when there's at least one expertise tag.
+ *   - `sameAs`: array of every non-null social URL; omitted entirely
+ *     if all four are null (an empty array would be malformed).
+ *   - `aggregateRating`: only when review_count > 0 (same logic as
+ *     song schema). Note: schema.org explicitly allows
+ *     aggregateRating on Person for creator reviews, distinct from
+ *     reviews of products.
+ */
+export function buildProfileSchema(
+  profile: ProfileSchemaInput,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> {
+  const name = profile.display_name?.trim() || profile.username
+  const schema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    url: localeAbsoluteUrl(`/pro/${profile.username}`, locale),
+  }
+
+  // alternateName: only when display_name is set AND differs from username.
+  if (profile.display_name?.trim() && profile.display_name.trim() !== profile.username) {
+    schema.alternateName = profile.username
+  }
+  if (profile.bio?.trim()) {
+    schema.description = profile.bio.trim()
+  }
+  if (profile.avatar_url) {
+    schema.image = profile.avatar_url
+  }
+  if (profile.expertise_tags.length > 0) {
+    schema.knowsAbout = profile.expertise_tags
+  }
+
+  // sameAs — array of social URLs. Filter to non-null/non-empty.
+  const sameAs = [
+    profile.website_url,
+    profile.youtube_url,
+    profile.spotify_url,
+    profile.instagram_url,
+    profile.soundcloud_url,
+  ].filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+  if (sameAs.length > 0) {
+    schema.sameAs = sameAs
+  }
+
+  // aggregateRating — coerce numeric from PostgREST string.
+  if (profile.review_count > 0 && profile.average_review !== null && profile.average_review !== undefined) {
+    const avg = Number(profile.average_review)
+    if (Number.isFinite(avg) && avg > 0) {
+      schema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: avg,
+        ratingCount: profile.review_count,
+        bestRating: 5,
+        worstRating: 1,
+      }
+    }
+  }
+
+  return schema
+}
+
+/* ─── Website + Organization schema (home page) ────────────────────── */
+
+/**
+ * Build a combined schema.org `WebSite` + `Organization` payload using
+ * `@graph`, the idiomatic way to emit multiple top-level schemas in
+ * one block.
+ *
+ * Why both:
+ *   - `WebSite` declares the site as a navigable web property with a
+ *     name, URL, language set, and tagline. This is what powers the
+ *     "Sitelinks" search box if Google ever decides we qualify.
+ *   - `Organization` declares Gather Songs as the producing entity.
+ *     Pairs with the WebSite via implicit identification (both share
+ *     `name` and `url`). Surfaces our logo in Google's knowledge
+ *     panel when one is generated for the brand.
+ *
+ * `potentialAction: SearchAction` (v0.11.87) — advertises the
+ *   site-wide search (`/search?q=…`, shipped in v0.11.87) so Google may
+ *   show a sitelinks search box. The target is locale-aware: Hebrew
+ *   home → `/search`, English home → `/en/search`. Before v0.11.87 it
+ *   was deliberately omitted because declaring a search Google can't
+ *   find draws a "broken SearchAction" rich-results warning.
+ *
+ * What's deliberately NOT here:
+ *   - `Organization.address`, `.contactPoint`, `.founder` — none of
+ *     these are facts the platform exposes about itself publicly.
+ *     Inventing them would just add noise.
+ *   - A separate `logo` asset distinct from the OG default —
+ *     `/og-default.png` doubles as the brand mark for now. When a
+ *     dedicated square logo ships, swap the `logo` reference here.
+ */
+export function buildWebsiteSchema(
+  brand: string,
+  tagline: string,
+  locale: LocaleCode = 'he',
+): Record<string, unknown> {
+  // Home URL points to the locale-specific home page (un-prefixed for
+  // Hebrew, /en for English). The WebSite + Organization pair declares
+  // ONE language version of the site; the hreflang annotations in the
+  // <head> tell Google about the alternate.
+  const homeUrl = localeAbsoluteUrl('/', locale)
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: brand,
+        url: homeUrl,
+        description: tagline,
+        // Both supported locales. Order doesn't carry semantic weight
+        // for schema.org consumers, but he-IL first matches the
+        // platform's primary audience.
+        inLanguage: ['he-IL', 'en-US'],
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${localeAbsoluteUrl('/search', locale)}?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        name: brand,
+        url: SITE_URL,
+        // /og-default.png doubles as the brand logo. The asset is
+        // uploaded manually per the v0.11.69 install guide. If
+        // missing, the URL still validates; Google falls back to
+        // omitting the logo from any knowledge panel.
+        logo: `${SITE_URL}/og-default.png`,
+      },
+    ],
+  }
+}

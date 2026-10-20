@@ -53,7 +53,7 @@ import type { JSX } from 'react'
  * of optional properties, many with `oneOf` semantics that don't map
  * cleanly to TypeScript discriminated unions. Type safety is enforced
  * upstream: callers should construct their schema via the typed builder
- * functions in `src/lib/seo.ts` (`buildSongSchema`, `buildProfileSchema`,
+ * functions in `src/lib/seoSchema.ts` (`buildSongSchema`, `buildProfileSchema`,
  * `buildWebsiteSchema`) and pass the result here. This component is the
  * "render the bytes" layer; the "validate the shape" layer lives in the
  * builders.
@@ -69,7 +69,7 @@ import type { JSX } from 'react'
  */
 interface JsonLdProps {
   /** A schema.org object. Construct via the typed builders in
-   *  `src/lib/seo.ts` (e.g. `buildSongSchema`, `buildProfileSchema`,
+   *  `src/lib/seoSchema.ts` (e.g. `buildSongSchema`, `buildProfileSchema`,
    *  `buildWebsiteSchema`) rather than hand-rolling — the builders
    *  enforce the right `@type`, the right field names, and the privacy
    *  gates (a private song returns `null`; the page then doesn't render
