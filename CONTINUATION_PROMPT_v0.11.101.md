@@ -1,15 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.100
+# CONTINUATION PROMPT — gather-songs v0.11.101
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.100.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.101.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.99 (compare two versions S-4, design ב׳).
-> Before it: v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
+> **Continuation from**: v0.11.100 (Data API grants in the SQL files for
+> Supabase's Oct 30 change). Before it: v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.99 (2026-10-20).
+> Everything below is current as of v0.11.100 (2026-10-20).
 
 ---
 
@@ -72,7 +72,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **723 pass / 16 skipped / 0 fail** at v0.11.99 (the 16 need a test Supabase
+  **749 pass / 16 skipped / 0 fail** at v0.11.100 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -201,6 +201,11 @@ when two items have uploaded files.
   `CREATE POLICY/TRIGGER`). Code that depends on a not-yet-run migration
   must work without it (detect missing table: `isMissingTable()` in
   `src/lib/songPageData.ts`).
+- **Data API grants** (v0.11.100, Supabase change from 2026-10-30): every
+  `CREATE TABLE` in `db/*.sql` must be followed in the same file by
+  `GRANT SELECT … TO anon` (only if guests read it) and
+  `GRANT SELECT, INSERT, UPDATE, DELETE … TO authenticated` / `service_role`;
+  enforced by `src/test/migration-grants.test.ts`. RLS still gates rows.
 - **Hebrew copy**: write it natively (rules in
   `docs/conventions/ui-a11y-rtl.md` → "Hebrew copy");
   `src/test/hebrew-copy.test.ts` lists forms that must never return.
@@ -227,7 +232,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 723 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 749 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -243,12 +248,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.99.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.100.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
-- delete this file → create `CONTINUATION_PROMPT_v0.11.101.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
+- delete this file → create `CONTINUATION_PROMPT_v0.11.102.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.100.md.
+End of CONTINUATION_PROMPT_v0.11.101.md.
 ````

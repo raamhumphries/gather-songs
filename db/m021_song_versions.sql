@@ -112,6 +112,18 @@ CREATE TRIGGER trg_song_versions_updated_at
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ─── 6. RLS ──────────────────────────────────────────────────
+-- ─── Data API grants (v0.11.100) ─────────────────────────────
+-- From 2026-10-30 Supabase no longer grants API access to NEW tables
+-- in "public" by itself: without these lines supabase-js gets
+-- "permission denied" on a table this file creates. RLS above still
+-- decides which rows each user can see or change. GRANT is idempotent.
+GRANT SELECT ON public.song_versions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.song_versions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.song_versions TO service_role;
+GRANT SELECT ON public.song_version_credits TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.song_version_credits TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.song_version_credits TO service_role;
+
 ALTER TABLE public.song_versions        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.song_version_credits ENABLE ROW LEVEL SECURITY;
 

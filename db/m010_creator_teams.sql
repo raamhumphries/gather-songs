@@ -241,6 +241,18 @@ CREATE POLICY "creator_team_members_delete_own"
     )
   );
 
+-- ─── Data API grants (v0.11.100) ─────────────────────────────
+-- From 2026-10-30 Supabase no longer grants API access to NEW tables
+-- in "public" by itself: without these lines supabase-js gets
+-- "permission denied" on a table this file creates. RLS still
+-- decides which rows each user can see or change. GRANT is idempotent.
+GRANT SELECT ON public.creator_teams TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.creator_teams TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.creator_teams TO service_role;
+GRANT SELECT ON public.creator_team_members TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.creator_team_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.creator_team_members TO service_role;
+
 COMMIT;
 
 -- ============================================================

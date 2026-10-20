@@ -1302,5 +1302,62 @@ REVOKE EXECUTE ON FUNCTION update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEX
 GRANT  EXECUTE ON FUNCTION update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) TO authenticated;
 
 -- ============================================================
+-- DATA API GRANTS (v0.11.100)
+-- ============================================================
+-- From 2026-10-30 Supabase no longer grants API access to new
+-- tables in "public" by itself (this file builds a NEW project,
+-- e.g. the OT-3 test project). Without these lines supabase-js
+-- gets "permission denied". RLS still decides which rows each
+-- user can see or change. Private tables (profile_private,
+-- messages, notifications) get no anon grant: guests never read
+-- them, and the map view runs with its owner's rights.
+GRANT SELECT ON profiles TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_private TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_private TO service_role;
+GRANT SELECT ON profile_expertise_tags TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_expertise_tags TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_expertise_tags TO service_role;
+GRANT SELECT ON profile_looking_for_tags TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_looking_for_tags TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON profile_looking_for_tags TO service_role;
+GRANT SELECT ON songs TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON songs TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON songs TO service_role;
+GRANT SELECT ON song_files TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_files TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_files TO service_role;
+GRANT SELECT ON song_tags TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_tags TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_tags TO service_role;
+GRANT SELECT ON song_ratings TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_ratings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_ratings TO service_role;
+GRANT SELECT ON song_saves TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_saves TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_saves TO service_role;
+GRANT SELECT ON song_suggestions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_suggestions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_suggestions TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON messages TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON messages TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON notifications TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON notifications TO service_role;
+GRANT SELECT ON creator_teams TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_teams TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_teams TO service_role;
+GRANT SELECT ON creator_team_members TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_team_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_team_members TO service_role;
+GRANT SELECT ON creator_reviews TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_reviews TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON creator_reviews TO service_role;
+GRANT SELECT ON song_production_checklist TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_production_checklist TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON song_production_checklist TO service_role;
+
+
+-- ============================================================
 -- END OF SCHEMA
 -- ============================================================
