@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-20T20:21:19.278Z
-// Source size:     155432 bytes
-// Source SHA-256:  63af71f64ccb34f3054785d231e282d922b183cc977f6d96e00e25aef97bdea4
+// Generated at:    2026-10-20T20:27:21.340Z
+// Source size:     155719 bytes
+// Source SHA-256:  31656c367bf37f248246ddb223fee2778c469523bf23c30281e5ed96be8ba134
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1140,6 +1140,7 @@ listening.queue_source_heading,מקור התור,Queue source
 listening.creator_source,השירים של {name},{name}'s songs
 listening.creator_source_desc,"רק השירים הציבוריים של היוצר/ת הזה/ו, בסדר אקראי.","Only this creator's public songs, in random order."
 listening.creator_empty,"לאף שיר של {name} אין עדיין מקור השמעה, או שאף שיר לא מתאים לסינון.","None of {name}'s songs has a playable source yet, or none match the filter."
+listening.all_failed,"אף שיר בתור לא הצליח להתנגן כרגע. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב (נגן או הבא).","None of the songs in the queue could play right now. Check your connection and try again (play or next)."
 listening.guest_action,"להאזין למקור אישי כמו ""השמורים שלי"" או ""מומלץ עבורי""","listen to a personal source like ""My saved"" or ""Recommended for me"""
 listening.filter_more,סינון נוסף,More filters
 listening.unmute_aria,בטל השתקה,Unmute

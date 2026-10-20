@@ -1124,6 +1124,7 @@ listening.queue_source_heading,מקור התור,Queue source
 listening.creator_source,השירים של {name},{name}'s songs
 listening.creator_source_desc,"רק השירים הציבוריים של היוצר/ת הזה/ו, בסדר אקראי.","Only this creator's public songs, in random order."
 listening.creator_empty,"לאף שיר של {name} אין עדיין מקור השמעה, או שאף שיר לא מתאים לסינון.","None of {name}'s songs has a playable source yet, or none match the filter."
+listening.all_failed,"אף שיר בתור לא הצליח להתנגן כרגע. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב (נגן או הבא).","None of the songs in the queue could play right now. Check your connection and try again (play or next)."
 listening.guest_action,"להאזין למקור אישי כמו ""השמורים שלי"" או ""מומלץ עבורי""","listen to a personal source like ""My saved"" or ""Recommended for me"""
 listening.filter_more,סינון נוסף,More filters
 listening.unmute_aria,בטל השתקה,Unmute
