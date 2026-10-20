@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.99)
+## Active release entries (0.11.60 → 0.11.100)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.99** | 2026-10-20 | Compare two versions (S-4, design ב׳): `/songs/[id]/compare` — one player, A/B switch from the same second; entry only when two items have uploaded files | [→](./v0-11-99.md) |
+| **0.11.100** | 2026-10-20 | SQL files ready for Supabase's Data API change (2026-10-30): explicit GRANTs after every `CREATE TABLE` (m021, schema.sql, m010/13/14/18) + `migration-grants.test.ts` | [→](./v0-11-100.md) |
+| 0.11.99 | 2026-10-20 | Compare two versions (S-4, design ב׳): `/songs/[id]/compare` — one player, A/B switch from the same second; entry only when two items have uploaded files | [→](./v0-11-99.md) |
 | 0.11.98 | 2026-10-20 | Map: base map and results no longer vanish when filtering (§0.11.98-A/B) + CreatorMap split (C-8): 753 → 442 lines + pure filters, team-menu hook, 3 parts; behaviour lock first (17 tests) | [→](./v0-11-98.md) |
 | **0.11.97** | 2026-10-19 | ListeningMode split (C-7): 856 → 399 lines + 5 parts and a queue hook, behaviour lock first (21 tests) | [→](./v0-11-97.md) |
 | **0.11.96** | 2026-10-19 | Real waveform in the song player (S-8) + three S-4 compare designs on a canvas | [→](./v0-11-96.md) |

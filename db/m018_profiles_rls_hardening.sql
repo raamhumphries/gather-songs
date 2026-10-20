@@ -476,6 +476,14 @@ REVOKE EXECUTE ON FUNCTION public.update_my_map_location(BOOLEAN, NUMERIC, NUMER
 REVOKE EXECUTE ON FUNCTION public.update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) FROM anon;
 GRANT  EXECUTE ON FUNCTION public.update_my_map_location(BOOLEAN, NUMERIC, NUMERIC, TEXT) TO authenticated;
 
+-- ─── Data API grants (v0.11.100) ─────────────────────────────
+-- From 2026-10-30 Supabase no longer grants API access to NEW tables
+-- in "public" by itself: without these lines supabase-js gets
+-- "permission denied" on a table this file creates. RLS still
+-- decides which rows each user can see or change. GRANT is idempotent.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profile_private TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profile_private TO service_role;
+
 COMMIT;
 
 -- ============================================================

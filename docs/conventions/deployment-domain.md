@@ -260,3 +260,25 @@ that redefines a trigger function must keep both.
 **Not covered.** Functions that only modify `NEW` (the `updated_at`
 triggers, m009's immutable-field lock) run no statements and stay
 SECURITY INVOKER.
+
+---
+
+## 27. Every new table gets explicit Data API grants
+
+**Established**: v0.11.100 (2026-10-20), after Supabase's notice: from
+**2026-10-30** new tables in `public` no longer get Data API access by
+themselves; supabase-js answers "permission denied" until a `GRANT` runs.
+
+**The rule.** Every `CREATE TABLE` in `db/schema.sql` / `db/m*.sql` is
+followed, in the same file, by:
+
+```sql
+GRANT SELECT ON public.<table> TO anon;                                  -- only if guests read it
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.<table> TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.<table> TO service_role;
+```
+
+RLS still decides the rows; the grant only opens the door. Private tables
+(`profile_private`, `messages`, `notifications`) get no `anon` grant.
+
+**Check.** `src/test/migration-grants.test.ts`.
