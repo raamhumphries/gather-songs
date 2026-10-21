@@ -1695,3 +1695,31 @@ songpage.edit_agreement,עריכת ההסכם על השיר,Edit the agreement o
 songpage.view_agreement,ההסכם על השיר,The agreement on this song
 songpage.build_save_agreement,בניית הסכם ושמירה על השיר,Build an agreement and save it on the song
 builder.intro_song,"עונים על כמה שאלות — מתגים ובחירה בין אפשרויות — והסוג והתקציר מתעדכנים מיד. ההסכם נשמר על השיר רק כשלוחצים על ""שמירה על השיר""; עד אז הוא נשמר רק בדפדפן שלך.","Answer a few questions — switches and visible choices — and the type and summary update as you go. The agreement is saved on the song only when you press ""Save on the song""; until then it stays in your browser."
+builder.song_saved_partner,ההסכם נשמר על השיר והשותף/ה קיבל/ה הודעה. סוג החוזה של השיר עודכן בהתאם.,The agreement is saved on the song and your partner was notified. The song's contract type was updated to match.
+partner.heading,שותף/ה להסכם,Partner on the agreement
+partner.none,עוד לא נבחר/ה שותף/ה. השותף/ה יוכל/תוכל לאשר את ההסכם או להשאיר הערה — לא לשנות אותו.,No partner yet. The partner can approve the agreement or leave a comment — not change it.
+partner.unknown,משתמש/ת,A member
+partner.remove,הסרה,Remove
+partner.from_team,מהצוות של השיר:,From the song's team:
+partner.by_username,או לפי שם משתמש:,Or by username:
+partner.pick,בחירה,Choose
+partner.not_found,לא מצאנו משתמש/ת בשם הזה.,We couldn't find a member with that username.
+partner.self,את/ה בעל/ת השיר — בחר/י מישהו אחר.,You own the song — choose someone else.
+partner.notified,השותף/ה קיבל/ה הודעה ויכול/ה לאשר בעמוד השיר. כל שינוי שתשמור/י מבטל אישור קודם.,Your partner was notified and can approve on the song page. Any change you save cancels an earlier approval.
+partner.after_save,השותף/ה יקבל/תקבל הודעה כשתשמור/י את ההסכם על השיר.,Your partner is notified when you save the agreement on the song.
+partner.private_song,השיר פרטי — השותף/ה יוכל/תוכל לראות ולאשר רק אחרי שתהפוך/י אותו לציבורי.,The song is private — your partner can see and approve it only once you make it public.
+approval.heading,אישור ההסכם,Approving the agreement
+approval.no_partner,עוד לא בחרת שותף/ה שיאשר/תאשר. אפשר לבחור בעריכת ההסכם.,You haven't chosen a partner to approve it yet. You can in the agreement editor.
+approval.waiting,מחכים לתשובה של {name}.,Waiting for {name} to answer.
+approval.asked,ביקשו ממך לעבור על ההסכם ולאשר אותו או להשאיר הערה.,You were asked to look at this agreement and approve it or leave a comment.
+approval.stale,{name} ענה/תה על גרסה קודמת. מאז ההסכם השתנה — מחכים לתשובה על הגרסה הנוכחית.,{name} answered an earlier version. The agreement changed since — waiting for an answer on this one.
+approval.stale_you,ענית על גרסה קודמת של ההסכם. מאז הוא השתנה — אפשר לאשר או להעיר שוב.,You answered an earlier version. It changed since — you can approve or comment again.
+approval.approved,✓ {name} אישר/ה את ההסכם ({date}).,✓ {name} approved the agreement ({date}).
+approval.approved_you,✓ אישרת את ההסכם ({date}).,✓ You approved the agreement ({date}).
+approval.commented,{name} השאיר/ה הערה ({date}):,{name} left a comment ({date}):
+approval.commented_you,השארת הערה ({date}):,You left a comment ({date}):
+approval.note_label,הערה (לא חובה לאישור),Note (optional when approving)
+approval.approve,אני מאשר/ת את ההסכם,I approve the agreement
+approval.send_comment,שליחת הערה בלי לאשר,Send a comment without approving
+approval.withdraw,ביטול התשובה שלי,Withdraw my answer
+approval.not_binding,אישור באתר — לא חתימה על חוזה מחייב.,An approval on the site — not a signed binding contract.

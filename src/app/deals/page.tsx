@@ -6,7 +6,8 @@ import { localizeContractLabel, localizeContractDescription } from '@/lib/consta
 import type { ContractType } from '@/t/database'
 import { ContractBuilder, type BuilderPreset, type BuilderSong } from '@/c/deals/ContractBuilder'
 import { createClient } from '@/lib/sb/server'
-import { getSongAgreement } from '@/lib/songAgreement'
+import { getAgreementParty, getSongAgreement } from '@/lib/songAgreement'
+import { getChecklistTeam } from '@/lib/songPageData'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -70,17 +71,28 @@ async function builderContext(
 
   const supabase = await createClient()
   const [{ data }, { data: auth }] = await Promise.all([
-    supabase.from('songs').select('title, owner_id').eq('id', songId).maybeSingle(),
+    supabase.from('songs').select('title, owner_id, is_public').eq('id', songId).maybeSingle(),
     supabase.auth.getUser(),
   ])
-  const row = data as { title: string; owner_id: string } | null
+  const row = data as { title: string; owner_id: string; is_public?: boolean } | null
   const songTitle = row?.title ?? null
   const preset = type ? { type, songTitle } : null
   if (!row || !auth?.user || auth.user.id !== row.owner_id) return { preset, song: null }
 
   const saved = await getSongAgreement(supabase, songId)
   if (!saved.supported) return { preset, song: null }
-  return { preset, song: { id: songId, ownerId: row.owner_id, title: row.title, saved: saved.agreement, savedAt: saved.updatedAt } }
+  // v0.11.121 (K-3) — the partner, and the song's team to pick one from.
+  const [party, team] = await Promise.all([getAgreementParty(supabase, songId), getChecklistTeam(supabase, songId)])
+  return {
+    preset,
+    song: {
+      id: songId, ownerId: row.owner_id, title: row.title, saved: saved.agreement, savedAt: saved.updatedAt,
+      isPublic: row.is_public !== false,
+      partySupported: party.supported,
+      partner: party.partner,
+      team: team.filter((m) => m.username).map((m) => ({ id: m.key, name: m.name, username: m.username as string })),
+    },
+  }
 }
 
 export default async function ContractsPage({ searchParams }: PageProps = {}) {

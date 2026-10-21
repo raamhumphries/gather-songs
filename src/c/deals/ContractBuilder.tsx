@@ -12,7 +12,8 @@ import { BuilderQuestion } from './BuilderQuestion'
 import { BuilderTerms } from './BuilderTerms'
 import { BuilderSummary } from './BuilderSummary'
 import { SaveToSong } from './SaveToSong'
-import { sameDraft } from '@/lib/songAgreement'
+import { sameDraft, type AgreementPartner } from '@/lib/songAgreement'
+import type { TeamCandidate } from './PartnerPicker'
 
 /**
  * src/c/deals/ContractBuilder.tsx  (v0.11.111 — K-1)
@@ -43,6 +44,11 @@ export interface BuilderSong {
   title: string
   saved: ContractDraft | null
   savedAt: string | null
+  /** v0.11.121 (K-3, m027) — picking the partner who approves it. */
+  isPublic?: boolean
+  team?: TeamCandidate[]
+  partySupported?: boolean
+  partner?: AgreementPartner | null
 }
 
 export function ContractBuilder({ preset = null, song = null }: { preset?: BuilderPreset | null; song?: BuilderSong | null }) {

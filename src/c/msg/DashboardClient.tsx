@@ -29,7 +29,7 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useRouter } from 'next/navigation'
 import {
   Bell, Check, MessageCircle, Star, MessageSquare,
-  Bookmark, UserPlus, Loader2, Sparkles, PenLine,
+  Bookmark, UserPlus, Loader2, Sparkles, PenLine, FileSignature,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
@@ -59,6 +59,8 @@ const TYPE_ICON: Record<string, typeof Bell> = {
   new_follower: UserPlus,
   new_creator_review: Sparkles,
   new_lyrics_version: PenLine, // v0.11.95 — m023
+  agreement_request: FileSignature, // v0.11.121 — m027
+  agreement_response: FileSignature,
 }
 
 const TYPE_ACCENT: Record<string, string> = {
@@ -69,6 +71,8 @@ const TYPE_ACCENT: Record<string, string> = {
   new_follower: 'text-lime-300',
   new_creator_review: 'text-cyan-300',
   new_lyrics_version: 'text-cyan-300',
+  agreement_request: 'text-lime-300',
+  agreement_response: 'text-lime-300',
 }
 
 /** Where should a click on this notification take the user? */
@@ -87,6 +91,9 @@ function targetHref(n: DashboardNotification, currentUsername: string | null): s
     case 'song_saved':
     case 'new_lyrics_version': // reference_id = the new version (m023)
       return n.reference_id ? `/songs/${n.reference_id}` : '/mine'
+    case 'agreement_request':  // v0.11.121 — reference_id = the song (m027)
+    case 'agreement_response':
+      return n.reference_id ? `/songs/${n.reference_id}?tab=agreement` : '/dash'
     case 'new_follower':
       return '/dash'
     case 'new_creator_review':
