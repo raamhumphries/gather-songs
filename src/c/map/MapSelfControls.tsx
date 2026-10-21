@@ -3,8 +3,6 @@
 import { MapPin, MousePointerClick, Trash2 } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
-import { CreatorMapLegend } from './CreatorMapLegend'
-import type { MarkerCategory } from './markerStyles'
 
 /**
  * src/c/map/MapSelfControls.tsx  (v0.11.98 — C-8)
@@ -20,7 +18,6 @@ import type { MarkerCategory } from './markerStyles'
  */
 
 interface MapSelfControlsProps {
-  usedCategories: MarkerCategory[]
   canPlace: boolean
   isOnMap: boolean
   removing: boolean
@@ -28,14 +25,13 @@ interface MapSelfControlsProps {
   onRemoveFromMap: () => void
 }
 
-export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, onPlaceWithKeyboard, onRemoveFromMap }: MapSelfControlsProps) {
+export function MapSelfControls({ canPlace, isOnMap, removing, onPlaceWithKeyboard, onRemoveFromMap }: MapSelfControlsProps) {
   const { t, locale } = useTranslation()
   return (
     <div
       className="absolute bottom-4 right-4 z-[1000] flex flex-col items-end gap-2"
       style={{ maxWidth: 'min(60%, 320px)' }}
     >
-      <CreatorMapLegend usedCategories={usedCategories} isOnMap={isOnMap} />
 
       {canPlace ? (
         <>

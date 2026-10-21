@@ -220,14 +220,15 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
   })
 
   // v0.11.122 (§0.11.122-B) — the filters own the map while open.
-  it('open filters: no search or my-pin overlays on the map', () => {
+  it('open filters: no search or my-pin overlays on the map; the legend (under the map) stays', () => {
     renderMap()
     mocks.search = null
     mocks.legend = null
     act(() => { (mocks.filters!.onOpenChange as (o: boolean) => void)(true) })
     expect(mocks.filters!.isOpen).toBe(true)
     expect(mocks.search).toBeNull()
-    expect(mocks.legend).toBeNull()
+    expect(screen.queryByText('map.add_pin_keyboard_btn')).toBeNull()
+    expect(mocks.legend).not.toBeNull()
     act(() => { (mocks.filters!.onOpenChange as (o: boolean) => void)(false) })
     expect(mocks.search).not.toBeNull()
   })

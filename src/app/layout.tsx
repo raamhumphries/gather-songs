@@ -1,5 +1,10 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+// v0.11.122 — Leaflet's own styles ship with the site (they came from
+// unpkg.com, a third party: if it failed, the whole map broke). Before
+// globals.css, which overrides parts of them.
+import 'leaflet/dist/leaflet.css'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
 import './globals.css'
 import { Navbar } from '@/c/lay/Navbar'
 import { Footer } from '@/c/lay/Footer'
@@ -180,19 +185,6 @@ export default async function RootLayout({
         <link
           href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap"
           rel="stylesheet"
-        />
-        <link
-          rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-          crossOrigin=""
-        />
-        {/* leaflet.markercluster — only the core stylesheet is needed.
-            We skip MarkerCluster.Default.css because the map provides its own
-            iconCreateFunction with bespoke glassmorphic styling. */}
-        <link
-          rel="stylesheet"
-          href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
         />
       </head>
       <body className="bg-background text-text-primary font-sans antialiased">

@@ -37,7 +37,7 @@ export function CreatorMapLegend({ usedCategories, isOnMap }: CreatorMapLegendPr
 
   return (
     <div
-      className="map-overlay rounded-xl px-3 py-2 flex flex-wrap gap-x-3 gap-y-1 justify-end"
+      className="glass rounded-xl px-3 py-2 flex flex-wrap gap-x-4 gap-y-1"
       aria-label={t('map.legend_aria')}
       role="region"
     >

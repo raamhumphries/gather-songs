@@ -45,6 +45,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildClusterHtml } from './markerStyles'
 import { getBasemaps, basemapClass, shouldFailover } from './basemaps'
+import { coastLines, mapTilesOn, placesForZoom } from './mapOutline'
+import { LAND_BOX, LAND_RINGS } from './landOutline'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyLayer = any
@@ -65,6 +67,8 @@ export interface UseLeafletMapInput {
   /** Called on every mousemove inside the map container. The CreatorMap
    *  shell uses this to position the cursor-hint tooltip. */
   onHover: (point: { x: number; y: number } | null) => void
+  /** v0.11.122 — the language of the city names on the outline map. */
+  locale?: 'he' | 'en'
 }
 
 export interface UseLeafletMapOutput {
@@ -86,7 +90,7 @@ export interface UseLeafletMapOutput {
 }
 
 export function useLeafletMap(input: UseLeafletMapInput): UseLeafletMapOutput {
-  const { canPlace, isPickingDistanceCenterRef, onPickDistanceCenter, onDropMyPin, onHover } = input
+  const { canPlace, isPickingDistanceCenterRef, onPickDistanceCenter, onDropMyPin, onHover, locale = 'he' } = input
 
   const mapRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<AnyLayer>(null)
@@ -154,7 +158,38 @@ export function useLeafletMap(input: UseLeafletMapInput): UseLeafletMapOutput {
         shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
       })
 
-      const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true })
+      const tilesOn = mapTilesOn()
+      const map = L.map(mapRef.current, { center: [31.5, 34.8], zoom: 8, zoomControl: true, ...(tilesOn ? {} : { minZoom: 6, maxZoom: 14 }) })
+      // v0.11.122 — no tile basemap (the operator's call): a dark
+      // background, the coastline and city names, all shipped with the
+      // site (./mapOutline.ts). Distances come from the coordinates, not
+      // the tiles, so the distance filter is unaffected.
+      if (!tilesOn) {
+        mapRef.current.classList.add('map-outline')
+        map.createPane('land').style.zIndex = '200'
+        const places = map.createPane('placeLabels')
+        places.style.zIndex = '350'
+        places.style.pointerEvents = 'none'
+        L.polygon(LAND_RINGS as unknown as [number, number][][], {
+          pane: 'land', interactive: false, stroke: false, fillColor: 'rgba(148, 163, 184, 0.10)', fillOpacity: 1,
+        }).addTo(map)
+        L.polyline(coastLines(LAND_RINGS, LAND_BOX) as unknown as [number, number][][], {
+          pane: 'land', interactive: false, color: 'rgba(148, 163, 184, 0.55)', weight: 1,
+        }).addTo(map)
+        map.attributionControl.addAttribution('Natural Earth')
+        const labels = L.layerGroup().addTo(map)
+        const showPlaces = () => {
+          labels.clearLayers()
+          for (const pl of placesForZoom(map.getZoom())) {
+            L.marker([pl.lat, pl.lng], {
+              pane: 'placeLabels', interactive: false, keyboard: false,
+              icon: L.divIcon({ className: 'map-place-label', html: `<span>${locale === 'en' ? pl.en : pl.he}</span>`, iconSize: [0, 0] }),
+            }).addTo(labels)
+          }
+        }
+        showPlaces()
+        map.on('zoomend', showPlaces)
+      }
       // Basemap tiles — v0.11.89 (status-board U-1). Providers, their
       // order and the failover rule live in `./basemaps.ts` (pure,
       // unit-tested). CARTO `dark_all`, used until v0.11.88, now serves an
@@ -204,7 +239,7 @@ export function useLeafletMap(input: UseLeafletMapInput): UseLeafletMapOutput {
         })
         tileLayer.addTo(map)
       }
-      showBasemap(0)
+      if (tilesOn) showBasemap(0)
 
       // Defensive: when the user opens the filter panel or resizes the
       // browser, the map container's `clientWidth/Height` can momentarily
