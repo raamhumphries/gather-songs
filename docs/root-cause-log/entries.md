@@ -9,6 +9,28 @@
 ---
 
 
+## §0.11.112-B — The Cloudflare build stopped: Next.js 15 reached its end of support.
+
+  Found when PR #29's Cloudflare build failed after 40 seconds on 2026-10-21.
+
+  **Cause.** OpenNext (the Cloudflare build tool) refuses a Next.js major version more than two years after its release (`checkNextVersionSupport` in `@opennextjs/aws`). Next.js 15 was released on 2024-10-21, so every build from 2026-10-21 on fails with "Next.js version 15.5.18 is not supported", including `main`. Nothing in the repo changed; the calendar did.
+
+  **Fix (v0.11.112).** Next.js 16.4.2 (supported to 2027-10), `@opennextjs/cloudflare` 1.20.12, `wrangler` 4.151.3, `@sentry/nextjs` 11 (Sentry 9 doesn't allow Next.js 16; its new `dataCollection` is switched fully off to keep the old `sendDefaultPii: false` privacy). Checked with the real OpenNext build + wrangler locally.
+
+  **Lesson.** Framework majors have an end date that breaks the build by itself. Upgrade a major before it turns two; the next one is Next.js 16 on 2027-10-21.
+
+
+## §0.11.112-A — English pages (`/en/...`) rendered in Hebrew on Cloudflare.
+
+  Found while checking §0.11.112-B on a real local Cloudflare build (OpenNext + wrangler), not reported. It affected the live site.
+
+  **Cause.** The middleware rewrites `/en/about` to `/about` and puts the locale on the *response* (cookie + headers). On Cloudflare, OpenNext runs the middleware a second time on the rewritten `/about`. That run saw an un-prefixed path, set the locale to Hebrew and overwrote the first run's headers. `next dev` runs it once, so every sweep (which used `next dev`) saw English.
+
+  **Fix (v0.11.112).** The first run also puts the locale and the visible path on the forwarded *request*, plus a marker (`x-gather-rewritten-from: /en/about`). The second run keeps English when the marker is an English path that rewrites to exactly the path being served (`src/lib/localeRewrite.ts`). `locale-rewrite.test.ts` runs the real middleware twice; the "stays English" test fails on the old code.
+
+  **Lesson.** Check routing on the real deploy target's build (OpenNext + wrangler locally), not only `next dev`. Middleware may run more than once per request there.
+
+
 ## §0.11.110-A — The same contract letter meant two different things.
 
   Known since v0.11.88 (written up in `docs/design/contract-builder.md` §1); fixed as K-0 when the operator chose it.
