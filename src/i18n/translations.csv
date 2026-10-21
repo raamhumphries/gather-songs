@@ -1724,3 +1724,18 @@ approval.send_comment,שליחת הערה בלי לאשר,Send a comment without
 approval.withdraw,ביטול התשובה שלי,Withdraw my answer
 approval.not_binding,אישור באתר — לא חתימה על חוזה מחייב.,An approval on the site — not a signed binding contract.
 map.filters_show_results,הצגת {count} יוצרים,Show {count} creators
+role.cta.singer,הזמינו אותי לשיר את השיר שלכם,Book me to sing your song
+role.cta.writer,יש לי לחן למילים שלך,I have a melody for your lyrics
+role.cta.composer,יש לי מילים ללחן שלך,I have lyrics for your melody
+role.cta.player,הזמינו לסשן,Book a session
+role.cta.dj,רמיקס לשיר שלכם?,A remix of your song?
+role.cta.producer,בקשת הצעה,Request a quote
+role.cta.mix,בקשת הצעה,Request a quote
+role.cta.engineer,בקשת הצעה,Request a quote
+role.cta.visual,בקשת הצעה,Request a quote
+role.cta.coach,קביעת שיעור,Book a lesson
+role.cta.business,בואו נדבר על קריירה,Let's talk career
+role.cta_signin,{action} (צריך להתחבר),{action} (sign in first)
+profile.works_heading,עבודות שעשיתי ({count}),Work I did ({count})
+profile.works_sub,שירים של אחרים שעבדתי עליהם — מרשימת ההפקה או מהגרסאות.,Other people's songs I worked on — from the production list or the versions.
+profile.works_empty_own,"כאן יופיעו שירים של אחרים שעבדת עליהם. כשבעל/ת שיר מסמן/ת אותך ברשימת ההפקה או בקרדיטים של גרסה, השיר נוסף לכאן.","Songs of others you worked on show up here. When a song's owner names you in its production list or a version's credits, the song is added here."

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { MapPin, Edit, MessageCircle, Music2, Star, Award } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
+import { localizeRole } from '@/lib/constants'
 
 /**
  * src/c/pro/ProfileHero.tsx  (v0.11.89 — status-board U-2 / U-4)
@@ -38,6 +39,12 @@ interface ProfileHeroProps {
   /** v0.11.116 (m024) — the short "about me" line and the open badge. */
   tagline?: string | null
   openToCollab?: boolean
+  /** v0.11.123 — the person's roles, main one first (shown under the name, up to 3). */
+  roles?: string[]
+  /** v0.11.123 — the contact button's i18n key, by role (`profile.send_message` when none). */
+  ctaKey?: string
+  /** v0.11.123 — service providers: the credits chip comes first. */
+  creditsFirst?: boolean
   isOwnProfile: boolean
   isAuthenticated: boolean
   locale: LocaleCode
@@ -56,12 +63,23 @@ function readonlyStars(value: number) {
 
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
-  avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false, isOwnProfile, isAuthenticated, locale, t,
+  avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false,
+  roles = [], ctaKey = 'profile.send_message', creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
   const songsLabel = (songCount === 1 ? t('profile.stat_songs_one') : t('profile.stat_songs_many'))
     .replace('{n}', String(songCount))
+
+  const creditsChip = creditCount > 0 && (
+    <a
+      href="#credits"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
+    >
+      <Award className="w-4 h-4 text-violet-300" aria-hidden="true" />
+      {(creditCount === 1 ? t('profile.stat_credits_one') : t('profile.stat_credits_many')).replace('{n}', String(creditCount))}
+    </a>
+  )
 
   return (
     <div className="glass rounded-2xl overflow-hidden mb-6">
@@ -99,7 +117,7 @@ export function ProfileHero({
           ) : isAuthenticated ? (
             <Link href={localePath(`/inbox?to=${profileId}`, locale)} className="btn-cyan flex items-center gap-2 text-sm px-4 py-2 rounded-xl">
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              {t('profile.send_message')}
+              {t(ctaKey)}
             </Link>
           ) : (
             <Link
@@ -107,7 +125,8 @@ export function ProfileHero({
               className="btn-ghost flex items-center gap-2 text-sm"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              {t('profile.contact_signin')}
+              {/* v0.11.123 — the role's wording, with "sign in" said up front. */}
+              {ctaKey === 'profile.send_message' ? t('profile.contact_signin') : t('role.cta_signin').replace('{action}', t(ctaKey))}
             </Link>
           )}
         </div>
@@ -115,6 +134,11 @@ export function ProfileHero({
         <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3">{displayName}</h1>
         {/* v0.11.108 — the @handle lines up under the name (same side); only the handle itself runs LTR. */}
         <p className="text-white/60 text-sm"><span dir="ltr">@{username}</span></p>
+        {roles.length > 0 && (
+          <p className="text-cyan-200/90 text-sm font-medium mt-1">
+            {roles.slice(0, 3).map((r) => localizeRole(r, locale)).join(' · ')}
+          </p>
+        )}
         {tagline && <p className="text-white/85 mt-1.5 max-w-2xl" dir="auto">{tagline}</p>}
         {openToCollab && (
           <p className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-lime-400/15 text-lime-200 border border-lime-400/30">
@@ -124,6 +148,7 @@ export function ProfileHero({
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {creditsFirst && creditsChip}
           <a
             href="#reviews"
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
@@ -137,22 +162,17 @@ export function ProfileHero({
             <span className="font-semibold">{avgReview !== null ? avgReview.toFixed(1) : '—'}</span>
             <span className="text-white/60 text-xs">({reviewLabel})</span>
           </a>
-          <a
-            href="#songs"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
-          >
-            <Music2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-            {songsLabel}
-          </a>
-          {creditCount > 0 && (
+          {/* A service provider with no songs of their own has no songs section to jump to. */}
+          {!(creditsFirst && songCount === 0) && (
             <a
-              href="#credits"
+              href="#songs"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
             >
-              <Award className="w-4 h-4 text-violet-300" aria-hidden="true" />
-              {(creditCount === 1 ? t('profile.stat_credits_one') : t('profile.stat_credits_many')).replace('{n}', String(creditCount))}
+              <Music2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
+              {songsLabel}
             </a>
           )}
+          {!creditsFirst && creditsChip}
           {city && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/70">
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />

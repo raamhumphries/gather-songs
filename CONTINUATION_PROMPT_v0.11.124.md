@@ -1,13 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.123
+# CONTINUATION PROMPT — gather-songs v0.11.124
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.123.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.124.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.122 (the map fixed for good — filters,
+> **Continuation from**: v0.11.123 (role-based profiles, stage 1 — the
+> page follows the role family, no migration). Before it: v0.11.122 (the map fixed for good — filters,
 > legend under the map, no tile basemap — + see-through glass site-wide
-> since Next 16, §0.11.122-A/B). Before it:
+> since Next 16, §0.11.122-A/B);
 > v0.11.121 (K-3: the partner approves the agreement — m027 / OT-14); v0.11.120 (K-2: the
 > agreement saved on the song — m026 / OT-13); v0.11.119 (the open call on the map +
 > role names in English on /en/map and /en/net, §0.11.119-A); v0.11.118 (an open
@@ -28,7 +29,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.122 (2026-10-21).
+> Everything below is current as of v0.11.123 (2026-10-21).
 
 ---
 
@@ -92,7 +93,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1048 pass / 16 skipped / 0 fail** at v0.11.122 (the 16 need a test Supabase
+  **1059 pass / 16 skipped / 0 fail** at v0.11.123 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -208,8 +209,33 @@ when two items have uploaded files.
    an answer counts while `agreement_at` = `agreement_updated_at`; RLS owner +
    partner only; notification triggers `agreement_request` /
    `agreement_response`; `PartnerPicker`, `AgreementApproval`). **All the
-   operator's picks 3–8 are done.** Next: role-based profiles — wait for the
-   operator's answers on the examples. **Map overlays (§0.11.122-B):** while
+   operator's picks 3–8 are done.**
+   **Role-based profiles** (approved: _"דוגמאות פרופילים לפי תפקיד נראה מעולה
+   אתה יכול לעשות את זה? תתחיל לתכנן שלבים לגרסאות הבאות ואז תתחיל לעבוד"_),
+   one release each:
+   - P-1 ✅ v0.11.123 — stage 1, no migration: `src/lib/profileRoles.ts`
+     (`ROLE_KIND` for every EXPERTISE_TAG — a test fails when a new tag has
+     none; family by tag count, tie → artist; kind = main family's first
+     tag in EXPERTISE_TAGS order; `ctaKey` → `role.cta.<kind>`); the profile
+     page renders `layout.sections` (artist: songs, credits, reviews;
+     service: credits as "עבודות שעשיתי", reviews, songs — hidden from
+     visitors when empty); `ProfileHero roles / ctaKey / creditsFirst`.
+     Defaults taken from the design: arranger + vocal coach = service.
+   - **P-2 next, v0.11.124 — stage 2a, ONE migration m028 (OT-15):**
+     `profiles.primary_role` (one of EXPERTISE_TAGS, CHECK), `role_details`
+     JSONB (voice type, instruments + level, remote, turnaround, studio —
+     size CHECK) and `services` JSONB for 2b, in one file so the operator
+     runs one SQL. Read them in their own query (graceful before m028, like
+     `profileExtras.ts`); editor: main role as visible choices from the
+     person's marked roles, details as switches / visible chips only (no
+     dropdowns, no typed values; free text only in a note); the facts strip
+     in the hero per the design's "מה משתנה לפי תפקיד" table. When set,
+     `primary_role` overrides the stage-1 guess.
+   - P-3, v0.11.125 — stage 2b, no new SQL: the service page (services as
+     cards with turnaround; a tab for the other family; "בקשת הצעה" opens a
+     short questionnaire → a message).
+   - P-4, v0.11.126 — stage 3: /net and /map filters by the details.
+   - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
    / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
    anything new floating on the map uses `.map-overlay` and must hide while
@@ -235,9 +261,10 @@ when two items have uploaded files.
    point-in-polygon on the creator's map location; `profiles.city` is free
    text, don't trust it for this). Distance stays haversine. Order: after
    role-based profiles unless the operator says otherwise.
-   Role-based profiles: examples sent as an artifact
-   (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
-   vs service providers); wait for the operator's answers before code.
+   Role-based profiles design (approved):
+   https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
+   vs service providers; its "מה משתנה לפי תפקיד" table lists each role's
+   facts strip and button.
    **Check routing on a real Cloudflare build** (`npx opennextjs-cloudflare
    build` with NEXT_PUBLIC_* set, then `npx wrangler dev`), not only `next
    dev` — the middleware runs twice there (§0.11.112-A).
@@ -363,12 +390,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.122.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.123.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.123.md.
+End of CONTINUATION_PROMPT_v0.11.124.md.
 ````

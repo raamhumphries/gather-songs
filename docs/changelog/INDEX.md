@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.122)
+## Active release entries (0.11.60 → 0.11.123)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.122** | 2026-10-21 | The map fixed for good (no tile basemap — coastline + city names shipped with the site; legend under the map): glass was see-through site-wide since Next 16 (§0.11.122-A, CSS order); filters own the map while open — phone bottom sheet, desktop panel inside the map, other overlays hidden, pick closes/reopens (§0.11.122-B) | [→](./v0-11-122.md) |
+| **0.11.123** | 2026-10-21 | Role-based profiles, stage 1 (no migration): the roles pick a family — artists lead with their songs, service providers with the work they did on others' songs, then reviews; roles under the name; the contact button worded by role ("בקשת הצעה", "הזמינו לסשן"…) | [→](./v0-11-123.md) |
+| 0.11.122 | 2026-10-21 | The map fixed for good (no tile basemap — coastline + city names shipped with the site; legend under the map): glass was see-through site-wide since Next 16 (§0.11.122-A, CSS order); filters own the map while open — phone bottom sheet, desktop panel inside the map, other overlays hidden, pick closes/reopens (§0.11.122-B) | [→](./v0-11-122.md) |
 | 0.11.121 | 2026-10-21 | K-3: the partner approves or comments on the agreement saved on the song (owner picks the partner; an edit cancels approvals; owner + partner only; notifications); one migration m027 (OT-14, after OT-13) | [→](./v0-11-121.md) |
 | 0.11.120 | 2026-10-21 | K-2: the agreement saved on the song (owner-only save / edit / remove in the builder; read-only "Agreement" tab on the song page; contract type follows it); one migration m026 (OT-13), works before it runs | [→](./v0-11-120.md) |
 | 0.11.119 | 2026-10-21 | The open call on the map (popup, list, filter; reads m025, no new migration) + role names in English on /en/map and /en/net (§0.11.119-A) + popup contrast | [→](./v0-11-119.md) |

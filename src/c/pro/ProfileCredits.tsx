@@ -20,19 +20,28 @@ import type { ProfileCredit } from '@/lib/profileCredits'
 
 interface ProfileCreditsProps {
   credits: ProfileCredit[]
+  /**
+   * v0.11.123 — service providers: this is their portfolio, so it is
+   * worded "work I did", and the owner sees how it fills up when empty.
+   */
+  asWork?: boolean
+  isOwnProfile?: boolean
   locale: LocaleCode
   t: (key: string) => string
 }
 
-export function ProfileCredits({ credits, locale, t }: ProfileCreditsProps) {
-  if (credits.length === 0) return null
+export function ProfileCredits({ credits, asWork = false, isOwnProfile = false, locale, t }: ProfileCreditsProps) {
+  if (credits.length === 0 && !(asWork && isOwnProfile)) return null
   return (
     <section className="mb-8 scroll-mt-24" id="credits" aria-labelledby="profile-credits-heading">
       <h2 id="profile-credits-heading" className="text-xl font-semibold text-white mb-1 flex items-center gap-2">
         <Award className="w-5 h-5 text-violet-300" aria-hidden="true" />
-        {t('profile.credits_heading').replace('{count}', String(credits.length))}
+        {t(asWork ? 'profile.works_heading' : 'profile.credits_heading').replace('{count}', String(credits.length))}
       </h2>
-      <p className="text-sm text-white/60 mb-4">{t('profile.credits_sub')}</p>
+      <p className="text-sm text-white/60 mb-4">{t(asWork ? 'profile.works_sub' : 'profile.credits_sub')}</p>
+      {credits.length === 0 && (
+        <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/60">{t('profile.works_empty_own')}</p>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2">
         {credits.map((c) => (
           <li key={c.songId} className="glass rounded-2xl p-3 flex items-center gap-3 min-w-0">
