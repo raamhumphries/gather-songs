@@ -4,14 +4,15 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useState } from 'react'
 import {
   Play, Heart, Star, Clock, Music2, FileText, Mic2,
-  BookOpen, ExternalLink, User
+  BookOpen, ExternalLink, User, Megaphone
 } from 'lucide-react'
 import { cn, formatDuration, formatRelativeDate, truncate } from '@/lib/utils'
 import {
   SONG_TYPE_LABELS, READINESS_LABELS, READINESS_COLORS,
   CONTRACT_SHORT_LABELS, CONTRACT_COLORS,
-  localizeSongType, localizeReadiness, localizeContractShortLabel, localizeGenre,
+  localizeSongType, localizeReadiness, localizeContractShortLabel, localizeGenre, localizeRole,
 } from '@/lib/constants'
+import { readOpenCall } from '@/lib/openCall'
 import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
@@ -38,6 +39,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
   const supabase = createClient()
 
   const TypeIcon = SONG_TYPE_ICONS[song.song_type as keyof typeof SONG_TYPE_ICONS] ?? Music2
+  const openCall = readOpenCall(song)
   const isOwner = currentUserId === song.owner_id
 
   async function handleSave(e: React.MouseEvent) {
@@ -252,6 +254,16 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
               </>
             )}
           </div>
+
+          {/* v0.11.118 (#7) — the open call (m025; nothing before it). */}
+          {openCall && (
+            <p className="flex items-start gap-1.5 text-xs text-amber-100">
+              <Megaphone className="w-3.5 h-3.5 flex-none mt-px text-amber-200" aria-hidden="true" />
+              <span className="line-clamp-2">
+                {t('open_call.card_looking').replace('{roles}', openCall.roles.map((r) => localizeRole(r, locale)).join(' · '))}
+              </span>
+            </p>
+          )}
 
           {/* Description */}
           {song.description && (

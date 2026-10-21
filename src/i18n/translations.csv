@@ -1647,3 +1647,28 @@ songpage.lyrics_writer_fallback,"כותב/ת באתר","a writer on the site"
 songpage.lyrics_versions_heading,"גרסאות למילים האלה","Versions of these lyrics"
 songpage.lyrics_versions_help,"מפיקים ומוזיקאים באתר יצרו גרסה משלהם למילים.","Producers and musicians on the site made their own version of these lyrics."
 common.filters_active,פעילים,active
+open_call.heading,קול קורא,Open call
+open_call.looking_for,מחפשים לשיר הזה:,Looking for on this song:
+open_call.cta,אני רוצה להצטרף — שליחת הודעה,I'd like to join — send a message
+open_call.owner_prompt,"מחפש/ת מישהו לשיר הזה? פרסם/י קול קורא — הוא יופיע כאן, בכרטיס השיר ובאזור האישי של מי שעושה בדיוק את זה.","Looking for someone for this song? Post an open call — it shows here, on the song card and on the dashboard of people who do exactly that."
+open_call.publish,פרסום קול קורא,Post an open call
+open_call.edit,עריכת הקול הקורא,Edit the open call
+open_call.remove,הסרת הקול הקורא,Remove the open call
+open_call.roles_legend,את מי את/ה מחפש/ת? (עד 3),Who are you looking for? (up to 3)
+open_call.roles_count,נבחרו {count} מתוך 3,{count} of 3 picked
+open_call.group_create,כתיבה ושירה,Writing and vocals
+open_call.group_play,נגינה,Playing
+open_call.group_produce,הפקה,Production
+open_call.group_visual,עיצוב ווידאו,Design and video
+open_call.note_label,הערה (לא חובה),Note (optional)
+open_call.note_placeholder,"למשל: סגנון, מועד, איפה מקליטים","For example: style, timing, where you record"
+open_call.save,פרסום,Publish
+open_call.saved,הקול הקורא פורסם.,The open call is posted.
+open_call.removed,הקול הקורא הוסר.,The open call was removed.
+open_call.error,"לא הצלחנו לשמור. נסה/י שוב בעוד רגע.","We couldn't save it. Please try again in a moment."
+open_call.find_people,לחיצה על תפקיד מחפשת אנשים מתאימים בחיפוש השותפים.,Tap a role to find people for it in partner search.
+open_call.card_looking,מחפשים: {roles},Looking for: {roles}
+songs.filter_open_call,רק שירים עם קול קורא,Only songs with an open call
+dash.open_calls_title,קולות קוראים בשבילך,Open calls for you
+dash.open_calls_sub,שירים שמחפשים בדיוק את מה שאת/ה עושה,Songs looking for exactly what you do
+dash.open_calls_by,של {name},by {name}

@@ -39,6 +39,8 @@ import {
 import { JsonLd } from '@/c/seo/JsonLd'
 import { getLyricsSource, getLyricsVersions } from '@/lib/lyricsSource'
 import { LyricsCredit, LyricsVersionsCard } from '@/c/sng/page/LyricsSource'
+import { SongOpenCall } from '@/c/sng/page/SongOpenCall'
+import { getSongOpenCall } from '@/lib/openCall'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -226,7 +228,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
   // lyrics + credit; a song with lyrics lists the versions made from them.
   const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
-  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
@@ -235,6 +237,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     getSongVersions(supabase, song.id),
     lyricsSourceId ? getLyricsSource(supabase, lyricsSourceId) : Promise.resolve(null),
     song.lyrics?.trim() ? getLyricsVersions(supabase, song.id) : Promise.resolve([]),
+    // v0.11.118 (#7, m025) — the open call; supported=false before m025.
+    getSongOpenCall(supabase, song.id),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -393,6 +397,17 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             <SongDownloadButton
               filePath={itemFile.file_path}
               fileName={itemFile.file_name ?? `${song.title}.audio`}
+              isAuthenticated={isAuthenticated}
+            />
+          )}
+
+          {/* v0.11.118 (#7) — who the owner is looking for on this song. */}
+          {openCall.supported && (
+            <SongOpenCall
+              songId={song.id}
+              ownerId={song.owner_id}
+              call={openCall.call}
+              isOwner={isOwner}
               isAuthenticated={isAuthenticated}
             />
           )}

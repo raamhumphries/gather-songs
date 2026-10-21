@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
-import { X } from 'lucide-react'
+import { Megaphone, X } from 'lucide-react'
 import {
   GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS,
   localizeGenre, localizeSongType, localizeReadiness, localizeContractLabel,
@@ -22,8 +22,11 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  *
  * v0.11.75: `router.push` targets carry the locale prefix so the soft
  * navigation stays in the user's chosen language.
+ *
+ * v0.11.118 (#7): `openCallSupported` (m025 has run) adds "only songs
+ * with an open call" (`?call=1`).
  */
-export function SongFilters() {
+export function SongFilters({ openCallSupported = false }: { openCallSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, locale } = useTranslation()
@@ -43,7 +46,7 @@ export function SongFilters() {
 
   const clear = () => router.push(localePath('/songs', locale), { scroll: false })
 
-  const hasFilters = ['genre', 'type', 'readiness', 'contract'].some((k) => searchParams.has(k))
+  const hasFilters = ['genre', 'type', 'readiness', 'contract', 'call'].some((k) => searchParams.has(k))
 
   const Chip = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
     <button
@@ -72,6 +75,23 @@ export function SongFilters() {
           aria-label={t('common.search')}
         />
       </div>
+
+      {openCallSupported && (
+        <button
+          type="button"
+          aria-pressed={get('call') === '1'}
+          onClick={() => update('call', get('call') === '1' ? '' : '1')}
+          className={cn(
+            'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-start',
+            get('call') === '1'
+              ? 'bg-amber-300/15 border-amber-300/50 text-amber-100'
+              : 'bg-white/5 border-white/10 text-white/60 hover:border-white/30 hover:text-white/85'
+          )}
+        >
+          <Megaphone className="w-3.5 h-3.5 flex-none" aria-hidden="true" />
+          {t('songs.filter_open_call')}
+        </button>
+      )}
 
       {/* Genre */}
       <div>

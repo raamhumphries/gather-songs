@@ -6,6 +6,7 @@ import { SongFilters } from '@/c/sng/SongFilters'
 import { SongsPageClient } from '@/c/sng/SongsPageClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
+import { openCallSupported } from '@/lib/openCall'
 import type { SongWithProfile } from '@/t/database'
 
 interface PageProps {
@@ -31,8 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-async function getSongs(params: Record<string, string>): Promise<SongWithProfile[]> {
+async function getSongs(params: Record<string, string>): Promise<{ songs: SongWithProfile[]; callSupported: boolean }> {
   const supabase = await createClient()
+  // v0.11.118 (#7) — the open-call columns exist only after m025.
+  const callSupported = await openCallSupported(supabase)
   let query = supabase
     .from('songs')
     .select(`
@@ -50,9 +53,10 @@ async function getSongs(params: Record<string, string>): Promise<SongWithProfile
   if (params.type) query = query.eq('song_type', params.type)
   if (params.readiness) query = query.eq('readiness', params.readiness)
   if (params.contract) query = query.eq('contract_type', params.contract)
+  if (params.call === '1' && callSupported) query = query.not('open_call_roles', 'is', null)
 
   const { data } = await query
-  return (data as SongWithProfile[]) ?? []
+  return { songs: (data as SongWithProfile[]) ?? [], callSupported }
 }
 
 async function getUser() {
@@ -63,7 +67,7 @@ async function getUser() {
 
 export default async function SongsPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t }, songs, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  const [{ t }, { songs, callSupported }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -79,7 +83,7 @@ export default async function SongsPage({ searchParams }: PageProps) {
         initialListenOpen={params.listen === '1'}
         filtersComponent={
           <Suspense fallback={null}>
-            <SongFilters />
+            <SongFilters openCallSupported={callSupported} />
           </Suspense>
         }
       />

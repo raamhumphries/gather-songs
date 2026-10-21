@@ -13,6 +13,8 @@ import { DashMatches } from '@/c/dash/DashMatches'
 import { getDashMatches } from '@/lib/matchingData'
 import { TaglinePrompt } from '@/c/dash/TaglinePrompt'
 import { getProfileExtras } from '@/lib/profileExtras'
+import { DashOpenCalls } from '@/c/dash/DashOpenCalls'
+import { getOpenCallsFor } from '@/lib/openCall'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
@@ -115,6 +117,9 @@ export default async function DashboardPage() {
     getProfileExtras(supabase, [user.id]),
   ])
 
+  // v0.11.118 (#7) — open calls asking for one of my roles (m025; null before it).
+  const openCalls = await getOpenCallsFor(supabase, user.id, matches.myExpertise)
+
   const profile = profileRes.data as ProfileForDash | null
   const notifications = (notificationsRes.data ?? []) as unknown as DashboardNotification[]
   const recentMessages = (recentMessagesRes.data ?? []) as unknown as RecentMessage[]
@@ -180,6 +185,9 @@ export default async function DashboardPage() {
       )}
 
       {/* v0.11.114 — people looking for what I do, and people I'm looking for. */}
+      {/* v0.11.118 (#7) — songs whose open call asks for what I do. */}
+      {openCalls && <DashOpenCalls calls={openCalls} locale={locale} t={t} />}
+
       <DashMatches data={matches} username={profile?.username ?? null} locale={locale} t={t} />
 
       {/* ── Main grid: notifications + recent messages ───────────────── */}
