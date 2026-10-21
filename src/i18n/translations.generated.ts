@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T04:22:49.836Z
-// Source size:     166106 bytes
-// Source SHA-256:  019297843855fe18ec4f5829648a89b6405b3887ae6f74666445f59d33dd1d5c
+// Generated at:    2026-10-21T04:29:53.149Z
+// Source size:     167327 bytes
+// Source SHA-256:  33912b483359d321bba1845af691ad599287a59c136ec50739f7e1b4f18f02ba
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -437,6 +437,17 @@ net.btn_signin_to_contact,התחבר/י ליצירת קשר,Sign in to contact
 net.btn_signin_title,התחברות חינמית מאפשרת לשלוח הודעות ישירות,Free sign-in unlocks direct messaging
 dash.greeting,"שלום, {name} 👋","Hello, {name} 👋"
 dash.subtitle,הדשבורד האישי שלך,Your personal dashboard
+dash.matches_title,התאמות בשבילך,Matches for you
+dash.matches_looking_for_you,מחפשים בדיוק אותך,Looking for exactly you
+dash.matches_looking_for_you_sub,אנשים שמחפשים את מה שאת/ה עושה,People looking for what you do
+dash.matches_you_look_for,מי שאת/ה מחפש/ת,Who you are looking for
+dash.matches_you_look_for_sub,אנשים שעושים את מה שסימנת שאת/ה מחפש/ת,People who do what you said you are looking for
+dash.matches_no_expertise,עוד לא סימנת מה את/ה עושה — בלי זה אי אפשר למצוא מי מחפש אותך.,You haven't said what you do yet — without it we can't find who's looking for you.
+dash.matches_no_looking_for,עוד לא סימנת את מי את/ה מחפש/ת.,You haven't said who you're looking for yet.
+dash.matches_fill_profile,להשלמת הפרופיל,Complete your profile
+dash.matches_none_yet,עוד אין התאמות. נבדוק שוב כשיצטרפו עוד יוצרים.,No matches yet. More will show as creators join.
+dash.matches_tags_aria,מה משותף לכם,What you have in common
+dash.matches_message_aria,שליחת הודעה ל{name},Send a message to {name}
 dash.contract_names_notice,"לסוגי החוזים יש עכשיו שמות ברורים (למשל ""שותפות שווה"" או ""רישיון שימוש"") במקום אותיות. כדאי לבדוק שהסוג של כל שיר שלך עדיין נכון.","Contract types now have clear names (like ""Equal partnership"" or ""Usage license"") instead of letters. Check that each of your songs still has the right one."
 dash.contract_names_mine,לשירים שלי,My songs
 dash.contract_names_guide,מה כל סוג אומר,What each type means

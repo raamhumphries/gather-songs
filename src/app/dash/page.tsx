@@ -9,6 +9,8 @@ import { createClient } from '@/lib/sb/server'
 import { DashboardClient, type DashboardNotification } from '@/c/msg/DashboardClient'
 import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { ContractNamesNotice } from '@/c/sng/ContractNamesNotice'
+import { DashMatches } from '@/c/dash/DashMatches'
+import { getDashMatches } from '@/lib/matchingData'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
@@ -73,6 +75,7 @@ export default async function DashboardPage() {
     profileRes,
     notificationsRes,
     recentMessagesRes,
+    matches,
   ] = await Promise.all([
     supabase.from('songs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
     supabase.from('song_saves').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -103,6 +106,8 @@ export default async function DashboardPage() {
       .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
       .order('created_at', { ascending: false })
       .limit(8),
+    // v0.11.114 — "matches for you" (expertise ↔ looking-for, both ways).
+    getDashMatches(supabase, user.id),
   ])
 
   const profile = profileRes.data as ProfileForDash | null
@@ -163,6 +168,9 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* v0.11.114 — people looking for what I do, and people I'm looking for. */}
+      <DashMatches data={matches} username={profile?.username ?? null} locale={locale} t={t} />
 
       {/* ── Main grid: notifications + recent messages ───────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
