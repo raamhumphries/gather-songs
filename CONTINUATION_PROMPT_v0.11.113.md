@@ -1,12 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.112
+# CONTINUATION PROMPT — gather-songs v0.11.113
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.112.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.113.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.111 (K-1: the contract builder questionnaire
-> on /deals). Before it: v0.11.110 (K-0: clear contract type names from one
+> **Continuation from**: v0.11.112 (Next.js 16 — v15's support ended and
+> the Cloudflare build refused it, §0.11.112-B; English pages rendered in
+> Hebrew on Cloudflare, §0.11.112-A). Before it: v0.11.111 (K-1: the
+> contract builder questionnaire on /deals); v0.11.110 (K-0: clear contract type names from one
 > source, §0.11.110-A); v0.11.109 (the listening-mode player stops after
 > one lap when no song can play, §0.11.109-A); v0.11.108 (U-5 sweep of data pages with sample data;
 > "@username" direction §0.11.108-A; creator-only listening mode on the
@@ -18,7 +20,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.111 (2026-10-20).
+> Everything below is current as of v0.11.112 (2026-10-21).
 
 ---
 
@@ -73,7 +75,7 @@ gather-songs.com — Hebrew-first Israeli platform for music creators:
 upload songs, find collaborators (network + map), contracts guide, messages,
 song production checklist, ratings / reviews, listening mode.
 
-- **Stack**: Next.js 15 App Router + Supabase (Postgres + RLS + Storage +
+- **Stack**: Next.js 16 App Router (since v0.11.112; `src/middleware.ts` kept — Next 16 prefers `proxy.ts`, OpenNext runs middleware reliably) + Supabase (Postgres + RLS + Storage +
   Auth) + Cloudflare Workers via OpenNext. Hebrew UI un-prefixed, English at
   `/en/...` (middleware rewrite). i18n: `src/i18n/translations.csv` →
   `npm run build:i18n` → `translations.generated.ts` (commit both).
@@ -82,7 +84,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **921 pass / 16 skipped / 0 fail** at v0.11.111 (the 16 need a test Supabase
+  **927 pass / 16 skipped / 0 fail** at v0.11.112 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -168,7 +170,21 @@ Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/co
 `src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
 when two items have uploaded files.
 
-0a. **Contract builder** — K-0/K-1 done; K-2 needs the operator (item 4).
+0a. **The operator's picks (after v0.11.111, one release each):** _"3,4,5,6,7,8
+   נשמעים מצוין תעשה אותם בבקשה"_ — #3 "songs I worked on" (built as the next
+   release, v0.11.113: `src/lib/profileCredits.ts`, `ProfileCredits`, hero chip
+   `#credits`); then #4 "creators looking for exactly you" on /dash
+   (expertise ↔ looking_for, both ways); #5 "build an agreement for this
+   song" (/deals?type=X#builder, prefilled); #6 "open to collaborate" switch
+   (migration + OT); #7 open call on a song (migration + OT); #8 K-2/K-3 save
+   the agreement on the song + both sides approve (migration + OT).
+   Role-based profiles: examples sent as an artifact
+   (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
+   vs service providers); wait for the operator's answers before code.
+   **Check routing on a real Cloudflare build** (`npx opennextjs-cloudflare
+   build` with NEXT_PUBLIC_* set, then `npx wrangler dev`), not only `next
+   dev` — the middleware runs twice there (§0.11.112-A).
+0b. **Contract builder** — K-0/K-1 done; K-2 is #8 above.
 0. **Listening mode** (v0.11.108–109): a creator mode (`creatorName` prop;
    `ProfileListening` on `/pro/<username>`, `?listen=1`; `/songs?listen=1`
    opens it too), and `autoAdvance` stops after one lap of songs that never
@@ -274,7 +290,7 @@ S-4 compare options (v0.11.96): https://claude.ai/artifact/HzPooNEx8UqWsPJFPEaTo
 ## §7 — Hard constraints
 
 Hebrew RTL primary · no new file > 500 lines (tests excepted) ·
-behaviour-preserving refactors (≥ 921 pass) · no server-side Sentry ·
+behaviour-preserving refactors (≥ 927 pass) · no server-side Sentry ·
 `as never` on Supabase writes · hooks hygiene · storage invariants ·
 migration discipline · #25 · explicit columns on guest-reachable `profiles`
 queries · sanitise before `.or()` · user hrefs via `safeExternalUrl()` ·
@@ -290,12 +306,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.111.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.112.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create `CONTINUATION_PROMPT_v0.11.110.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.112.md.
+End of CONTINUATION_PROMPT_v0.11.113.md.
 ````

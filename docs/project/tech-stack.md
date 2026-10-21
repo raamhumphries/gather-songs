@@ -8,7 +8,7 @@
 
 | Layer | Technology |
 |-------|-----------|
-| **Frontend** | Next.js 15 (App Router), TypeScript, Tailwind CSS, Leaflet 1.9.4 |
+| **Frontend** | Next.js 16 (App Router; 15 until v0.11.112), TypeScript, Tailwind CSS, Leaflet 1.9.4 |
 | **Backend** | Supabase (PostgreSQL, Auth, Storage, Realtime) |
 | **Deployment** | Vercel |
 | **VCS** | GitHub |

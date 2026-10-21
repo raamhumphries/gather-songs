@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.111 (2026-10-20)
+> **Current version**: 0.11.112 (2026-10-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.111). Full detail preserved
+  per active release (0.11.60 → 0.11.112). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,20 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.112 — Next.js 16, and English pages that really are English](./docs/changelog/v0-11-112.md)** —
+Next.js 15 reached its end of support on 2026-10-21 and the Cloudflare build
+refused it, so nothing could be published; upgraded to Next.js 16 (with
+Sentry 11, privacy kept). A real Cloudflare build also showed English pages
+rendering in Hebrew (the middleware runs twice there) — fixed.
+Tests: 927 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.111 — The contract builder questionnaire (K-1)](./docs/changelog/v0-11-111.md)** —
 "בונים הסכם" on /deals: 16 questions, switches and visible choices only,
 a note on each question, a background note, your own terms, and a live
 summary with the agreement type, plain-language clauses, warnings, copy and
 print. Kept in the browser only. Tests: 921 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.110 — Clear names for the contract types (K-0)](./docs/changelog/v0-11-110.md)** —
-The contract letters A–E meant different things on song cards and in the
-/deals guide. Each type now has one clear name (שותפות שווה, שותפות לפי
-אחוזים, רישיון שימוש, העברת זכויות, יצירה חופשית) from one source, the forms
-explain the choice, and song owners get a one-time note (§0.11.110-A).
-Tests: 871 pass / 16 skipped / 0 fail.
 
 ---
 

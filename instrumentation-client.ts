@@ -20,9 +20,9 @@
  *
  * ── Privacy posture (per v0.11.80 brief) ────────────────────────────
  *
- *  - `sendDefaultPii: false`        — no cookies, no auth headers,
- *                                     no client IP in the default
- *                                     event shape.
+ *  - `dataCollection` all off        — no cookies, no auth headers,
+ *    (was `sendDefaultPii: false`     no client IP, no user info, no
+ *     before Sentry 11, v0.11.113)    query params / bodies / locals.
  *  - `tracesSampleRate: 0`           — no performance tracing. This
  *                                     keeps event volume + bundle
  *                                     size down. We can raise it
@@ -86,7 +86,19 @@ if (dsn && env === 'production') {
     release: process.env.NEXT_PUBLIC_SENTRY_RELEASE,
 
     // Privacy gates (see file-level docstring)
-    sendDefaultPii: false,
+    // v0.11.113 — Sentry 11 replaced `sendDefaultPii: false` with
+    // `dataCollection`, whose defaults now collect MORE (user info,
+    // cookies, headers, query params, bodies, local variables). Every
+    // category is switched off here, so nothing identifying is sent —
+    // the same as before. The beforeSend sanitizer below still runs.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+    },
     tracesSampleRate: 0,
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,

@@ -24,6 +24,8 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.112-B` | The Cloudflare build stopped because Next.js 15 reached its end of support (2026-10-21) — upgraded to Next.js 16 |
+| `§0.11.112-A` | English pages rendered in Hebrew on Cloudflare (the middleware runs twice there) — the locale now travels on the request with a marker |
 | `§0.11.110-A` | The same contract letter meant different agreements on the song card and in the /deals guide — one list of clear names now (K-0) |
 | `§0.11.109-A` | When no song could play (YouTube blocked / offline), the player skipped round the queue forever — now it stops after one lap with a message |
 | `§0.11.108-B` | Listening mode from a creator's profile played everyone's songs — creator-only listening mode on the profile; the song page's link goes there (reported) |

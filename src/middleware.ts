@@ -6,6 +6,7 @@ import {
   LOCALE_COOKIE_NAME,
   type LocaleCode,
 } from '@/i18n/config'
+import { REWRITE_MARK_HEADER, carriedLocale, splitLocalePrefix } from '@/lib/localeRewrite'
 
 /**
  * Edge middleware — runs on every request. Handles TWO concerns:
@@ -137,21 +138,20 @@ function extractLocalePrefix(
 ): { locale: LocaleCode; rest: string } | null {
   // Match `/<locale>` or `/<locale>/...`. Locale must be in the
   // supported list to count; otherwise it's just an oddly-named folder.
-  for (const locale of LOCALES) {
-    if (locale.code === DEFAULT_LOCALE) {
-      // Hebrew is the un-prefixed default; we never write `/he/...` URLs.
-      // Defensive: if a crawler ever requests `/he/about`, we still
-      // accept it and rewrite to `/about` so it doesn't 404.
-    }
-    const prefix = `/${locale.code}`
-    if (pathname === prefix) {
-      return { locale: locale.code, rest: '/' }
-    }
-    if (pathname.startsWith(`${prefix}/`)) {
-      return { locale: locale.code, rest: pathname.slice(prefix.length) }
-    }
-  }
-  return null
+  // `/he/...` is accepted too (redirected to the un-prefixed path below).
+  return splitLocalePrefix(pathname, LOCALES.map((l) => l.code)) as { locale: LocaleCode; rest: string } | null
+}
+
+/** Sets the locale cookie + the two headers server components read. */
+function applyLocale(response: NextResponse, locale: LocaleCode, visiblePath: string) {
+  response.cookies.set(LOCALE_COOKIE_NAME, locale, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365, // 1 year — matches setLocaleAction
+    sameSite: 'lax',
+    httpOnly: false,
+  })
+  response.headers.set('x-gather-locale', locale)
+  response.headers.set('x-gather-pathname', visiblePath)
 }
 
 export async function middleware(request: NextRequest) {
@@ -205,11 +205,21 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = prefixMatch.rest
 
+    // v0.11.113 (§0.11.113-A) — the locale also travels on the forwarded
+    // REQUEST: the two headers server components read, and a marker the
+    // second middleware run on Cloudflare recognises (see
+    // src/lib/localeRewrite.ts). Before, only the response carried it,
+    // and that second run overwrote it with Hebrew.
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-gather-locale', prefixMatch.locale)
+    requestHeaders.set('x-gather-pathname', pathname)
+    requestHeaders.set(REWRITE_MARK_HEADER, pathname)
+
     // We need to merge the Supabase auth cookies (already on
     // `supabaseResponse`) into the rewrite response. The simplest
     // way is to build the rewrite response and then copy the
     // already-set cookies + headers across.
-    const rewriteResponse = NextResponse.rewrite(url, { request })
+    const rewriteResponse = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
 
     // Carry over the Supabase auth cookies (set during the
     // auth.getUser() call above).
@@ -225,21 +235,10 @@ export async function middleware(request: NextRequest) {
       })
     })
 
-    // Set the locale cookie so server-side `getCurrentLocale()` and
-    // any client-side reads see the English locale. The cookie also
-    // persists the choice across subsequent navigations.
-    rewriteResponse.cookies.set(LOCALE_COOKIE_NAME, prefixMatch.locale, {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 365, // 1 year — matches setLocaleAction
-      sameSite: 'lax',
-      httpOnly: false,
-    })
-
-    // Custom headers for server components to read. These let the
-    // page compute the correct user-visible canonical URL even though
-    // Next.js's internal router sees the no-prefix path.
-    rewriteResponse.headers.set('x-gather-locale', prefixMatch.locale)
-    rewriteResponse.headers.set('x-gather-pathname', pathname)
+    // The locale cookie persists the choice across navigations; the
+    // headers let the page compute the user-visible canonical URL even
+    // though Next.js's internal router sees the no-prefix path.
+    applyLocale(rewriteResponse, prefixMatch.locale, pathname)
 
     return rewriteResponse
   }
@@ -252,6 +251,19 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = prefixMatch.rest
     return NextResponse.redirect(url, 308)
+  }
+
+  // v0.11.113 (§0.11.113-A) — the second run of an `/en/...` rewrite
+  // (Cloudflare): keep the English locale the first run decided.
+  const carried = carriedLocale(
+    request.headers.get(REWRITE_MARK_HEADER),
+    pathname,
+    LOCALES.map((l) => l.code),
+    DEFAULT_LOCALE,
+  )
+  if (carried) {
+    applyLocale(supabaseResponse, carried.locale as LocaleCode, carried.visiblePath)
+    return supabaseResponse
   }
 
   // Default branch: no prefix. Hebrew locale. Set the locale header
