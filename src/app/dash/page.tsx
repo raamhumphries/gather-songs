@@ -11,6 +11,8 @@ import { DirectionalIcon } from '@/c/ui/DirectionalIcon'
 import { ContractNamesNotice } from '@/c/sng/ContractNamesNotice'
 import { DashMatches } from '@/c/dash/DashMatches'
 import { getDashMatches } from '@/lib/matchingData'
+import { TaglinePrompt } from '@/c/dash/TaglinePrompt'
+import { getProfileExtras } from '@/lib/profileExtras'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
@@ -76,6 +78,7 @@ export default async function DashboardPage() {
     notificationsRes,
     recentMessagesRes,
     matches,
+    extras,
   ] = await Promise.all([
     supabase.from('songs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
     supabase.from('song_saves').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -108,6 +111,8 @@ export default async function DashboardPage() {
       .limit(8),
     // v0.11.114 — "matches for you" (expertise ↔ looking-for, both ways).
     getDashMatches(supabase, user.id),
+    // v0.11.116 — has this member written their "about me" line? (m024)
+    getProfileExtras(supabase, [user.id]),
   ])
 
   const profile = profileRes.data as ProfileForDash | null
@@ -168,6 +173,11 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* v0.11.116 (U-7) — ask for the short "about me" line until it's written. */}
+      {extras.supported && !extras.byId.get(user.id)?.tagline && (
+        <TaglinePrompt userId={user.id} username={profile?.username ?? null} />
+      )}
 
       {/* v0.11.114 — people looking for what I do, and people I'm looking for. */}
       <DashMatches data={matches} username={profile?.username ?? null} locale={locale} t={t} />

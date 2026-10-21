@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 
-export function PartnerFilters() {
+/** v0.11.116 — `openSupported`: m024 has run, so "only people open to
+ *  collaborate" can filter. */
+export function PartnerFilters({ openSupported = false }: { openSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, locale } = useTranslation()
@@ -27,7 +29,7 @@ export function PartnerFilters() {
     [router, searchParams, locale]
   )
 
-  const hasFilters = ['expertise', 'looking'].some((k) => searchParams.has(k))
+  const hasFilters = ['expertise', 'looking', 'open'].some((k) => searchParams.has(k))
 
   const Chip = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
     <button
@@ -45,6 +47,23 @@ export function PartnerFilters() {
 
   return (
     <div className="space-y-4">
+      {openSupported && (
+        <button
+          type="button"
+          aria-pressed={get('open') === '1'}
+          onClick={() => update('open', get('open') === '1' ? '' : '1')}
+          className={cn(
+            'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-start',
+            get('open') === '1'
+              ? 'bg-lime-400/15 border-lime-400/50 text-lime-200'
+              : 'bg-white/5 border-white/10 text-white/60 hover:border-white/30 hover:text-white/85'
+          )}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-lime-300 flex-none" aria-hidden="true" />
+          {t('net.only_open')}
+        </button>
+      )}
+
       <div>
         <p className="text-xs text-white/60 mb-2">{t('net.expertise')}</p>
         <div className="flex flex-col gap-1.5">

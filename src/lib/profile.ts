@@ -50,7 +50,7 @@ export function safeExternalUrl(raw: unknown): string | null {
 }
 
 /** One thing the owner could add to complete their profile. */
-export type CompletenessItem = 'avatar' | 'cover' | 'bio' | 'city' | 'expertise' | 'links'
+export type CompletenessItem = 'avatar' | 'cover' | 'tagline' | 'bio' | 'city' | 'expertise' | 'links'
 
 /** "About" text shorter than this counts as not written yet. */
 export const BIO_MIN_LENGTH = 40
@@ -65,6 +65,10 @@ export interface CompletenessInput {
   /** False until m019 adds `profiles.cover_url` — then the banner
    *  isn't counted (the owner can't add one yet). */
   coverSupported: boolean
+  /** v0.11.116 — the short "about me" line; counted only once m024 adds
+   *  the column (`taglineSupported`). */
+  tagline?: string | null
+  taglineSupported?: boolean
 }
 
 /** Percent (0–100, whole number) + missing items in suggested order. */
@@ -77,6 +81,7 @@ export function profileCompleteness(p: CompletenessInput): { percent: number; mi
     ['links', p.linkCount > 0],
   ]
   if (p.coverSupported) checks.splice(1, 0, ['cover', Boolean(p.cover_url)])
+  if (p.taglineSupported) checks.splice(checks.findIndex(([i]) => i === 'bio'), 0, ['tagline', Boolean(p.tagline?.trim())])
   const done = checks.filter(([, ok]) => ok).length
   return {
     percent: Math.round((done / checks.length) * 100),

@@ -72,8 +72,8 @@ describe('getDashMatches', () => {
       ],
     }), 'me')
     expect(data.myExpertise).toEqual(['מיקסר/ת'])
-    expect(data.lookingForMe).toEqual([{ profileId: 'noa', tags: ['מיקסר/ת'], username: 'noa', name: 'נועה', avatarUrl: null, city: 'חיפה' }])
-    expect(data.forMe).toEqual([{ profileId: 'ron', tags: ['זמר/זמרת'], username: 'ron', name: 'ron', avatarUrl: null, city: null }])
+    expect(data.lookingForMe).toEqual([{ profileId: 'noa', tags: ['מיקסר/ת'], username: 'noa', name: 'נועה', avatarUrl: null, city: 'חיפה', openToCollab: false, tagline: null }])
+    expect(data.forMe).toEqual([{ profileId: 'ron', tags: ['זמר/זמרת'], username: 'ron', name: 'ron', avatarUrl: null, city: null, openToCollab: false, tagline: null }])
   })
 
   it('no tags of my own → no search at all', async () => {

@@ -9,6 +9,7 @@ import { geocodeIsrael } from '@/lib/geo'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import { SOCIAL_LINKS, safeExternalUrl, coverStoragePath, type SocialLinkKey } from '@/lib/profile'
+import { TAGLINE_MAX } from '@/lib/profileExtras'
 import { reportSaveError } from '@/lib/saveError'
 import { ImageUploadField } from './ImageUploadField'
 
@@ -24,16 +25,20 @@ interface ProfileEditFormProps {
     city?: string
     avatar_url?: string
     cover_url?: string
+    tagline?: string
+    open_to_collab?: boolean
   } & Partial<Record<SocialLinkKey, string>>
   expertiseTags: string[]
   lookingForTags: string[]
   /** v0.11.89 — false until m019 adds `profiles.cover_url` (OT-6): the
    *  banner field is then shown as "available after the update". */
   coverSupported: boolean
+  /** v0.11.116 — false until m024 (OT-11) adds `tagline` / `open_to_collab`. */
+  extrasSupported?: boolean
 }
 
 export function ProfileEditForm({
-  profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported,
+  profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported, extrasSupported = false,
 }: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
@@ -61,6 +66,9 @@ export function ProfileEditForm({
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile.avatar_url || null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(profile.cover_url || null)
+  // v0.11.116 (m024) — the short "about me" line and the open switch.
+  const [tagline, setTagline] = useState(profile.tagline || '')
+  const [openToCollab, setOpenToCollab] = useState(profile.open_to_collab === true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -70,6 +78,9 @@ export function ProfileEditForm({
     displayName: `${baseId}-display-name`,
     bio: `${baseId}-bio`,
     bioCount: `${baseId}-bio-count`,
+    tagline: `${baseId}-tagline`,
+    taglineHelp: `${baseId}-tagline-help`,
+    open: `${baseId}-open`,
     city: `${baseId}-city`,
     cityHelp: `${baseId}-city-help`,
     linksHelp: `${baseId}-links-help`,
@@ -116,6 +127,10 @@ export function ProfileEditForm({
         let cover_url = coverPreview ? profile.cover_url ?? null : null
         if (coverFile) cover_url = await uploadImage(coverStoragePath(profile.id, coverFile.name), coverFile)
         update.cover_url = cover_url
+      }
+      if (extrasSupported) {
+        update.tagline = tagline.trim() || null
+        update.open_to_collab = openToCollab
       }
 
       const { error: profileErr } = await supabase
@@ -229,6 +244,50 @@ export function ProfileEditForm({
           className="input-glass w-full"
         />
       </div>
+
+      {/* v0.11.116 — "קצת עליי" (U-7) + "open to collaborate" (m024). */}
+      {extrasSupported ? (
+        <>
+          <div>
+            <label htmlFor={id.tagline} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_tagline')}</label>
+            <input
+              id={id.tagline}
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value.slice(0, TAGLINE_MAX))}
+              maxLength={TAGLINE_MAX}
+              dir="auto"
+              aria-describedby={id.taglineHelp}
+              className="input-glass w-full"
+              placeholder={t('profile_edit.field_tagline_placeholder')}
+            />
+            <p id={id.taglineHelp} className="text-xs text-white/55 mt-1 flex justify-between gap-2">
+              <span>{t('profile_edit.field_tagline_help')}</span>
+              <span dir="ltr">{tagline.length}/{TAGLINE_MAX}</span>
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] border border-white/10 p-3">
+            <span id={id.open} className="text-sm text-white/85">
+              {t('profile_edit.field_open_to_collab')}
+              <span className="block text-xs text-white/55">{t('profile_edit.field_open_to_collab_help')}</span>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={openToCollab}
+              aria-labelledby={id.open}
+              onClick={() => setOpenToCollab((v) => !v)}
+              className={`relative inline-flex h-7 w-12 flex-none items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${openToCollab ? 'bg-lime-400/30 border-lime-400/70' : 'bg-white/[0.06] border-white/15'}`}
+            >
+              <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full transition-transform ${openToCollab ? 'bg-lime-200 translate-x-[1.45rem] rtl:-translate-x-[1.45rem]' : 'bg-white/60 translate-x-1 rtl:-translate-x-1'}`} />
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
+          <p className="text-sm text-white mb-1">{t('profile_edit.field_tagline')}</p>
+          <p className="text-xs text-white/60">{t('profile_edit.extras_unavailable')}</p>
+        </div>
+      )}
 
       <div>
         <label htmlFor={id.bio} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_bio')}</label>

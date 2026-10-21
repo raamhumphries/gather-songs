@@ -112,3 +112,35 @@ describe('<ProfileEditForm> (v0.11.89)', () => {
     expect(screen.getByText('profile_edit.image_too_large')).toBeTruthy()
   })
 })
+
+// v0.11.116 (m024) — "קצת עליי" (U-7) and "open to collaborate".
+describe('<ProfileEditForm> about-me line + open switch', () => {
+  beforeEach(() => { mocks.update.mockReset() })
+
+  it('before m024: explains, and never sends the new fields', async () => {
+    renderForm(false)
+    expect(screen.getByText('profile_edit.extras_unavailable')).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('tagline')
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('open_to_collab')
+  })
+
+  it('after m024: saves the trimmed line and the switch', async () => {
+    render(<ProfileEditForm profile={{ ...PROFILE, tagline: '', open_to_collab: false } as never} expertiseTags={[]} lookingForTags={[]} coverSupported={false} extrasSupported />)
+    await userEvent.type(screen.getByLabelText('profile_edit.field_tagline'), '  זמרת מחיפה  ')
+    const sw = screen.getByRole('switch')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    await userEvent.click(sw)
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ tagline: 'זמרת מחיפה', open_to_collab: true })
+  })
+
+  it('an emptied line is saved as null', async () => {
+    render(<ProfileEditForm profile={{ ...PROFILE, tagline: 'ישן', open_to_collab: true } as never} expertiseTags={[]} lookingForTags={[]} coverSupported={false} extrasSupported />)
+    await userEvent.clear(screen.getByLabelText('profile_edit.field_tagline'))
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ tagline: null, open_to_collab: true })
+  })
+})

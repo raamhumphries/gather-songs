@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T04:39:14.866Z
-// Source size:     167880 bytes
-// Source SHA-256:  1e7256f50657736da7ab1801879b29599607dd9dda1c7e733328d5a8e3b5c022
+// Generated at:    2026-10-21T04:52:56.645Z
+// Source size:     169807 bytes
+// Source SHA-256:  83432017e6e9feea68f55c2a3f2910a24cf592aff7a3d869a64514996a97805c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1003,6 +1003,21 @@ profile.review_count_many,{n} ביקורות,{n} reviews
 profile.looking_for_label,מחפש:,Looking for:
 profile.songs_heading,שירים ({count}),Songs ({count})
 profile.songs_empty,אין שירים ציבוריים עדיין,No public songs yet
+profile.open_to_collab,פתוח/ה לשיתוף פעולה,Open to collaborate
+profile.completeness_item_tagline,קצת עליי,A line about me
+profile_edit.field_tagline,קצת עליי,About me (one line)
+profile_edit.field_tagline_placeholder,"למשל: זמרת ויוצרת מחיפה, אוהבת פולק ושירים בעברית","For example: singer-songwriter from Haifa, into folk and Hebrew songs"
+profile_edit.field_tagline_help,משפט אחד שמופיע מתחת לשם שלך בפרופיל ובכרטיסים.,One sentence shown under your name on your profile and on cards.
+profile_edit.field_open_to_collab,פתוח/ה לשיתוף פעולה,Open to collaborate
+profile_edit.field_open_to_collab_help,"תג בפרופיל ובכרטיסים, ואפשר יהיה לסנן אותך בחיפוש שותפים.",A badge on your profile and cards; partner search can filter for it.
+profile_edit.extras_unavailable,"""קצת עליי"" ו""פתוח/ה לשיתוף פעולה"" יהיו זמינים אחרי עדכון קטן במסד הנתונים.","""About me"" and ""open to collaborate"" will be available after a small database update."
+dash.tagline_title,קצת עליי,A line about you
+dash.tagline_help,משפט אחד שיופיע מתחת לשם שלך — כדי שמי שנכנס לפרופיל יבין מי את/ה במבט אחד.,"One sentence under your name, so visitors get who you are at a glance."
+dash.tagline_save,שמירה,Save
+dash.tagline_saved,נשמר! המשפט מופיע עכשיו בפרופיל שלך.,Saved! It now shows on your profile.
+dash.tagline_see_profile,לפרופיל,See your profile
+dash.tagline_error,"לא הצלחנו לשמור. אפשר לנסות שוב, או לכתוב בעריכת הפרופיל.","Could not save. Try again, or use the profile editor."
+net.only_open,רק מי שפתוח/ה לשיתוף פעולה,Only people open to collaborate
 profile.credits_heading,שירים שעבדתי עליהם ({count}),Songs I worked on ({count})
 profile.credits_sub,"שירים של אחרים שבהם קיבלתי קרדיט — מרשימת ההפקה או מהגרסאות.","Other people's songs I'm credited on — from the production list or the versions."
 profile.credits_by,של,by

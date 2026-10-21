@@ -9,6 +9,7 @@ import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import { canonicalTags, tagVariants } from '@/lib/constants'
+import { getOpenToCollabIds, getProfileExtras, type ProfileExtra } from '@/lib/profileExtras'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
@@ -53,8 +54,18 @@ async function getCreators(params: Record<string, string>) {
     query = query.in('id', profileIds)
   }
 
+  // v0.11.116 — "only people open to collaborate" (m024; ignored before
+  // the operator runs it).
+  if (params.open === '1') {
+    const openIds = await getOpenToCollabIds(supabase)
+    if (openIds) query = query.in('id', openIds)
+  }
+
   const { data } = await query
-  return data ?? []
+  const creators = (data ?? []) as Creator[]
+  // v0.11.116 — tagline + open badge, in their own query (src/lib/profileExtras.ts).
+  const extras = await getProfileExtras(supabase, creators.map((c) => c.id))
+  return { creators, extras }
 }
 
 async function getUser() {
@@ -78,11 +89,14 @@ type Creator = {
 // down via props so the i18n lookup happens once at the page level.
 function CreatorCard({
   creator,
+  extra,
   isLoggedIn,
   locale,
   labels,
 }: {
   creator: Creator
+  /** v0.11.116 — short "about me" line + open badge (m024). */
+  extra?: ProfileExtra
   isLoggedIn: boolean
   /** Active locale — threaded through so internal URLs get the right
    *  prefix. v0.11.75. */
@@ -93,6 +107,7 @@ function CreatorCard({
     sendMessage: string
     signinToContact: string
     signinTitle: string
+    openToCollab: string
   }
 }) {
   const expertiseTags = canonicalTags(creator.expertise?.map((e) => e.tag) ?? [])
@@ -126,7 +141,16 @@ function CreatorCard({
         </div>
       </div>
 
-      {creator.bio && (
+      {extra?.openToCollab && (
+        <p className="self-start inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-400/15 text-lime-200 border border-lime-400/30">
+          <span className="w-1.5 h-1.5 rounded-full bg-lime-300" aria-hidden="true" />
+          {labels.openToCollab}
+        </p>
+      )}
+
+      {extra?.tagline ? (
+        <p className="text-white/80 text-sm leading-relaxed line-clamp-2" dir="auto">{extra.tagline}</p>
+      ) : creator.bio && (
         <p className="text-white/60 text-sm leading-relaxed line-clamp-2">{creator.bio}</p>
       )}
 
@@ -176,7 +200,7 @@ function CreatorCard({
 
 export default async function NetworkPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t, locale }, creators, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  const [{ t, locale }, { creators, extras }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
 
   // Card-level labels resolved once and passed as a single prop bag —
   // avoids 60 cards × N keys of redundant dictionary access per request.
@@ -186,6 +210,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
     sendMessage:     t('net.btn_send_message'),
     signinToContact: t('net.btn_signin_to_contact'),
     signinTitle:     t('net.btn_signin_title'),
+    openToCollab:    t('profile.open_to_collab'),
   }
 
   return (
@@ -215,7 +240,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
       <div className="flex gap-8 items-start">
         <aside className="hidden lg:block w-56 flex-shrink-0 glass rounded-2xl p-4 sticky top-24">
           <Suspense fallback={null}>
-            <PartnerFilters />
+            <PartnerFilters openSupported={extras.supported} />
           </Suspense>
         </aside>
 
@@ -230,8 +255,8 @@ export default async function NetworkPage({ searchParams }: PageProps) {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {(creators as Creator[]).map((c) => (
-                <CreatorCard key={c.id} creator={c} isLoggedIn={!!user} locale={locale} labels={cardLabels} />
+              {creators.map((c) => (
+                <CreatorCard key={c.id} creator={c} extra={extras.byId.get(c.id)} isLoggedIn={!!user} locale={locale} labels={cardLabels} />
               ))}
             </div>
           )}
