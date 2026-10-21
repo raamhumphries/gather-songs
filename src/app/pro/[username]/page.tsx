@@ -13,6 +13,7 @@ import { ProfileAbout } from '@/c/pro/ProfileAbout'
 import { ProfileListening } from '@/c/pro/ProfileListening'
 import { ProfileCredits } from '@/c/pro/ProfileCredits'
 import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
+import { getProfileExtras } from '@/lib/profileExtras'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
@@ -212,7 +213,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // production checklist (m014) or a version's credits (m021; before OT-8
   // that table is missing and the query just errors → no rows).
   const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
-  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes] = await Promise.all([
+  // v0.11.116 — tagline + open-to-collaborate live in their own query
+  // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
+  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -252,7 +255,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       .select(`role, ${CREDIT_SONG}`)
       .eq('profile_id', profile.id)
       .limit(200),
+    getProfileExtras(supabase, [profile.id]),
   ])
+  const extra = extras.byId.get(profile.id)
   const coverSupported = !coverRes.error
   const coverUrl = coverSupported ? coverRes.data?.cover_url ?? null : null
 
@@ -335,6 +340,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         reviewCount={reviewCount}
         songCount={songs?.length ?? 0}
         creditCount={credits.length}
+        tagline={extra?.tagline ?? null}
+        openToCollab={extra?.openToCollab ?? false}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
         locale={locale}
@@ -350,6 +357,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
           expertiseCount: expertiseTags.length,
           linkCount: visibleSocialLinks(profile).length,
           coverSupported,
+          tagline: extra?.tagline ?? null,
+          taglineSupported: extras.supported,
         })
         return <ProfileCompleteness username={profile.username} percent={percent} missing={missing} locale={locale} t={t} />
       })()}

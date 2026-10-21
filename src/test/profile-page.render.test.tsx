@@ -24,6 +24,8 @@ const db = vi.hoisted(() => ({
   cover: { data: null as Row | null, error: null as unknown },
   listening: null as Record<string, unknown> | null,
   tables: {} as Record<string, unknown[]>,
+  // v0.11.116 — m024's columns: missing (error) unless a test sets rows.
+  extras: null as null | { id: string; tagline: string | null; open_to_collab: boolean }[],
 }))
 
 vi.mock('@/lib/sb/server', () => ({
@@ -32,12 +34,17 @@ vi.mock('@/lib/sb/server', () => ({
     from(table: string) {
       let columns = ''
       const builder: Record<string, unknown> = {}
-      for (const m of ['eq', 'order', 'limit']) builder[m] = () => builder
+      for (const m of ['eq', 'order', 'limit', 'in']) builder[m] = () => builder
       builder.select = (cols: string) => { columns = cols; return builder }
       builder.single = async () => ({ data: db.profile, error: null })
       builder.maybeSingle = async () =>
         table === 'profiles' && columns === 'cover_url' ? db.cover : { data: null, error: null }
-      builder.then = (resolve: (v: unknown) => void) => resolve({ data: db.tables[table] ?? [], error: null })
+      builder.then = (resolve: (v: unknown) => void) => {
+        if (table === 'profiles' && columns.includes('tagline')) {
+          return resolve(db.extras ? { data: db.extras, error: null } : { data: null, error: { code: '42703' } })
+        }
+        return resolve({ data: db.tables[table] ?? [], error: null })
+      }
       return builder
     },
   }),
@@ -75,6 +82,7 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     db.profile = { ...BASE }
     db.cover = { data: { cover_url: null }, error: null }
     db.tables = {}
+    db.extras = null
   })
 
   it('signed-in visitor gets a "send message" link to the inbox', async () => {
@@ -195,5 +203,27 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     await renderProfile()
     expect(screen.queryByRole('region', { name: /profile\.credits_heading/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /profile\.stat_credits/ })).toBeNull()
+  })
+
+  // v0.11.116 (m024) — the short "about me" line and the open badge.
+  it('after m024: the line under the name and the open badge', async () => {
+    db.extras = [{ id: 'p1', tagline: 'זמרת ויוצרת מחיפה', open_to_collab: true }]
+    await renderProfile()
+    expect(screen.getByText('זמרת ויוצרת מחיפה')).toBeTruthy()
+    expect(screen.getByText('profile.open_to_collab')).toBeTruthy()
+  })
+
+  it('before m024: neither shows, and the meter does not count the line', async () => {
+    db.user = { id: 'p1' }
+    await renderProfile()
+    expect(screen.queryByText('profile.open_to_collab')).toBeNull()
+    expect(screen.queryByRole('link', { name: '+ profile.completeness_item_tagline' })).toBeNull()
+  })
+
+  it('after m024 with no line: the owner is asked for it', async () => {
+    db.user = { id: 'p1' }
+    db.extras = [{ id: 'p1', tagline: null, open_to_collab: false }]
+    await renderProfile()
+    expect(screen.getByRole('link', { name: '+ profile.completeness_item_tagline' })).toBeTruthy()
   })
 })

@@ -35,6 +35,9 @@ interface ProfileHeroProps {
   songCount: number
   /** v0.11.112 — songs of others this person is credited on (0 → no chip). */
   creditCount?: number
+  /** v0.11.116 (m024) — the short "about me" line and the open badge. */
+  tagline?: string | null
+  openToCollab?: boolean
   isOwnProfile: boolean
   isAuthenticated: boolean
   locale: LocaleCode
@@ -53,7 +56,7 @@ function readonlyStars(value: number) {
 
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
-  avgReview, reviewCount, songCount, creditCount = 0, isOwnProfile, isAuthenticated, locale, t,
+  avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false, isOwnProfile, isAuthenticated, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -112,6 +115,13 @@ export function ProfileHero({
         <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3">{displayName}</h1>
         {/* v0.11.108 — the @handle lines up under the name (same side); only the handle itself runs LTR. */}
         <p className="text-white/60 text-sm"><span dir="ltr">@{username}</span></p>
+        {tagline && <p className="text-white/85 mt-1.5 max-w-2xl" dir="auto">{tagline}</p>}
+        {openToCollab && (
+          <p className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-lime-400/15 text-lime-200 border border-lime-400/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-lime-300" aria-hidden="true" />
+            {t('profile.open_to_collab')}
+          </p>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a

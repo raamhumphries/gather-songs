@@ -1,6 +1,7 @@
 import type { createClient } from '@/lib/sb/server'
 import { canonicalTags } from '@/lib/constants'
 import { queryTags, rankMatches, type TagMatch, type TagRow } from '@/lib/matching'
+import { getProfileExtras } from '@/lib/profileExtras'
 
 /**
  * src/lib/matchingData.ts  (v0.11.114)
@@ -16,6 +17,9 @@ export interface MatchedPerson extends TagMatch {
   name: string
   avatarUrl: string | null
   city: string | null
+  /** v0.11.116 (m024) — false / null before the operator runs it. */
+  openToCollab: boolean
+  tagline: string | null
 }
 
 export interface DashMatches {
@@ -51,8 +55,13 @@ export async function getDashMatches(supabase: ServerClient, userId: string): Pr
 
   const ids = [...new Set([...lookingForMe, ...forMe].map((m) => m.profileId))]
   const people = new Map<string, { username: string; display_name: string | null; avatar_url: string | null; city: string | null }>()
+  let extras = new Map<string, { tagline: string | null; openToCollab: boolean }>()
   if (ids.length) {
-    const { data } = await supabase.from('profiles').select('id, username, display_name, avatar_url, city').in('id', ids)
+    const [{ data }, ex] = await Promise.all([
+      supabase.from('profiles').select('id, username, display_name, avatar_url, city').in('id', ids),
+      getProfileExtras(supabase, ids),
+    ])
+    extras = ex.byId
     for (const p of (data ?? []) as { id: string; username: string; display_name: string | null; avatar_url: string | null; city: string | null }[]) {
       people.set(p.id, p)
     }
@@ -61,7 +70,11 @@ export async function getDashMatches(supabase: ServerClient, userId: string): Pr
     list.flatMap((m) => {
       const p = people.get(m.profileId)
       if (!p) return []
-      return [{ ...m, username: p.username, name: p.display_name?.trim() || p.username, avatarUrl: p.avatar_url, city: p.city }]
+      const ex = extras.get(m.profileId)
+      return [{
+        ...m, username: p.username, name: p.display_name?.trim() || p.username, avatarUrl: p.avatar_url, city: p.city,
+        openToCollab: ex?.openToCollab ?? false, tagline: ex?.tagline ?? null,
+      }]
     })
 
   return { myExpertise, myLookingFor, lookingForMe: withPeople(lookingForMe), forMe: withPeople(forMe) }

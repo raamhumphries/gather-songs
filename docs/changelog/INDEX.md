@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.115)
+## Active release entries (0.11.60 → 0.11.116)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.115** | 2026-10-21 | "Build an agreement for this song": song page → /deals builder preset to the song's type and title; a saved draft is never replaced silently; new task U-7 ("קצת עליי") on the status board | [→](./v0-11-115.md) |
+| **0.11.116** | 2026-10-21 | "קצת עליי" (U-7: short line under the name, asked on the dashboard and in the editor) + "open to collaborate" (badge, /net filter); one migration m024 (OT-11), works before it runs | [→](./v0-11-116.md) |
+| 0.11.115 | 2026-10-21 | "Build an agreement for this song": song page → /deals builder preset to the song's type and title; a saved draft is never replaced silently; new task U-7 ("קצת עליי") on the status board | [→](./v0-11-115.md) |
 | 0.11.114 | 2026-10-21 | "Matches for you" on the dashboard: people looking for what I do, and people who do what I'm looking for (expertise ↔ looking-for tags) | [→](./v0-11-114.md) |
 | 0.11.113 | 2026-10-21 | "Songs I worked on" on the profile: other people's public songs crediting the person (production list + version credits), with roles; header chip | [→](./v0-11-113.md) |
 | 0.11.112 | 2026-10-21 | Next.js 16 (Next.js 15's support ended and the Cloudflare build refused it, §0.11.112-B) + English pages rendered in Hebrew on Cloudflare (§0.11.112-A) | [→](./v0-11-112.md) |

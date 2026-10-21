@@ -40,7 +40,14 @@ function PersonCard({ p, locale, t }: { p: MatchedPerson; locale: LocaleCode; t:
         <Link href={localePath(`/pro/${p.username}`, locale)} className="block font-semibold text-white truncate hover:text-cyan-200">
           {p.name}
         </Link>
+        {p.tagline && <p className="text-xs text-white/75 line-clamp-2" dir="auto">{p.tagline}</p>}
         {p.city && <p className="text-xs text-white/55 truncate">{p.city}</p>}
+        {p.openToCollab && (
+          <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-lime-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-lime-300" aria-hidden="true" />
+            {t('profile.open_to_collab')}
+          </p>
+        )}
         <ul className="mt-1.5 flex flex-wrap gap-1" aria-label={t('dash.matches_tags_aria')}>
           {p.tags.map((tag) => (
             <li key={tag} className="text-[11px] px-2 py-0.5 rounded-full bg-cyan-400/15 text-cyan-100">{localizeRole(tag, locale)}</li>

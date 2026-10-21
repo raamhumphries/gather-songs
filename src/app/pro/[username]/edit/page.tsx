@@ -53,6 +53,8 @@ type ProfileEditData = {
   soundcloud_url: string | null
   /** v0.11.89 — present only once m019 has added the column (OT-6). */
   cover_url?: string | null
+  tagline?: string | null
+  open_to_collab?: boolean | null
   show_on_map: boolean
   profile_expertise_tags: { tag: string }[]
   profile_looking_for_tags: { tag: string }[]
@@ -98,11 +100,15 @@ export default async function ProfileEditPage({ params }: PageProps) {
     instagram_url: profile.instagram_url ?? undefined,
     soundcloud_url: profile.soundcloud_url ?? undefined,
     cover_url: profile.cover_url ?? undefined,
+    tagline: profile.tagline ?? undefined,
+    open_to_collab: profile.open_to_collab === true,
   }
   // v0.11.89 — `select('*')` returns `cover_url` only after m019 (OT-6)
   // has added the column; until then the banner field explains why it
   // isn't available yet instead of failing on save.
   const coverSupported = 'cover_url' in profile
+  // v0.11.116 — same for m024 (OT-11): "about me" line + open switch.
+  const extrasSupported = 'tagline' in profile && 'open_to_collab' in profile
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -114,6 +120,7 @@ export default async function ProfileEditPage({ params }: PageProps) {
         expertiseTags={canonicalTags(profile.profile_expertise_tags?.map((t: { tag: string }) => t.tag) ?? [])}
         lookingForTags={canonicalTags(profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? [])}
         coverSupported={coverSupported}
+        extrasSupported={extrasSupported}
       />
     </div>
   )
