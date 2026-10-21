@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.117-A — Partner search could not be filtered on a phone.
+
+  Found while building v0.11.116 (adding the "open to collaborate" filter), not reported.
+
+  **Cause.** `/net` put its filters only in a sidebar marked `hidden lg:block`, so below 1024px they were not rendered visibly at all, and nothing else offered them. `/songs` had a mobile sheet from the start, but `/net` was built from the desktop layout only. The 13-page phone sweep (v0.11.91) checked layout and overflow, not whether every control on the desktop page also exists on the phone, so it passed.
+
+  **Fix (v0.11.117).** A "סינון" button below `lg` opens the same `PartnerFilters` in a bottom sheet: `src/c/ui/MobileFiltersDrawer.tsx`, a real dialog (focus trap, Escape, focus back to the button, page scroll locked). `mobile-filters-drawer.render.test.tsx` covers it.
+
+  **Lesson.** A `hidden <breakpoint>:block` block needs a twin for the other widths, or a note on why not. In phone sweeps, also check that each control on the desktop page can be reached on the phone.
+
+
 ## §0.11.112-B — The Cloudflare build stopped: Next.js 15 reached its end of support.
 
   Found when PR #29's Cloudflare build failed after 40 seconds on 2026-10-21.
