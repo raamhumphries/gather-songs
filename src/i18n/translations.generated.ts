@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T04:52:56.645Z
-// Source size:     169807 bytes
-// Source SHA-256:  83432017e6e9feea68f55c2a3f2910a24cf592aff7a3d869a64514996a97805c
+// Generated at:    2026-10-21T05:09:53.572Z
+// Source size:     169849 bytes
+// Source SHA-256:  d135ca903124d80645ddea335ada751cfe476629550c66e585551c3ad5ae3db1
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1662,4 +1662,5 @@ songpage.lyrics_from,"מתוך","from"
 songpage.lyrics_writer_fallback,"כותב/ת באתר","a writer on the site"
 songpage.lyrics_versions_heading,"גרסאות למילים האלה","Versions of these lyrics"
 songpage.lyrics_versions_help,"מפיקים ומוזיקאים באתר יצרו גרסה משלהם למילים.","Producers and musicians on the site made their own version of these lyrics."
+common.filters_active,פעילים,active
 `

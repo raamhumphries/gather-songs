@@ -6,6 +6,7 @@ import { MapPin, Users, MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { PartnerFilters } from '@/c/net/PartnerFilters'
 import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
+import { MobileFiltersDrawer } from '@/c/ui/MobileFiltersDrawer'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import { canonicalTags, tagVariants } from '@/lib/constants'
@@ -201,6 +202,7 @@ function CreatorCard({
 export default async function NetworkPage({ searchParams }: PageProps) {
   const params = await searchParams
   const [{ t, locale }, { creators, extras }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  const activeFilters = (['expertise', 'looking', 'open'] as const).filter((k) => params[k]).length
 
   // Card-level labels resolved once and passed as a single prop bag —
   // avoids 60 cards × N keys of redundant dictionary access per request.
@@ -245,9 +247,18 @@ export default async function NetworkPage({ searchParams }: PageProps) {
         </aside>
 
         <main className="flex-1 min-w-0">
-          <p className="text-sm text-white/60 mb-4">
-            {t('net.results_count').replace('{count}', String(creators.length))}
-          </p>
+          {/* v0.11.117 — the sidebar is desktop-only; phones get the
+              same filters in a bottom sheet. */}
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <p className="text-sm text-white/60">
+              {t('net.results_count').replace('{count}', String(creators.length))}
+            </p>
+            <MobileFiltersDrawer count={creators.length} activeCount={activeFilters}>
+              <Suspense fallback={null}>
+                <PartnerFilters openSupported={extras.supported} />
+              </Suspense>
+            </MobileFiltersDrawer>
+          </div>
           {creators.length === 0 ? (
             <div className="text-center py-20 text-white/55">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
