@@ -144,3 +144,42 @@ describe('<ProfileEditForm> about-me line + open switch', () => {
     expect(mocks.update.mock.calls[0][0]).toMatchObject({ tagline: null, open_to_collab: true })
   })
 })
+
+// v0.11.124 (m028) — the main role + professional details.
+describe('<ProfileEditForm> main role + professional details', () => {
+  beforeEach(() => { mocks.update.mockReset() })
+
+  it('before m028: says they are coming, and never sends the new fields', async () => {
+    render(<ProfileEditForm profile={PROFILE as never} expertiseTags={['זמר/זמרת']} lookingForTags={[]} coverSupported={false} />)
+    expect(screen.getByText('details.unavailable')).toBeTruthy()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('primary_role')
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('role_details')
+  })
+
+  it('after m028: saves the main role and only the details asked for the ticked roles', async () => {
+    render(
+      <ProfileEditForm
+        profile={PROFILE as never}
+        expertiseTags={['זמר/זמרת', 'מפיק/ה מוזיקלי/ת']}
+        lookingForTags={[]}
+        coverSupported={false}
+        detailsSupported
+        roleDetails={{ voice: 'alto', turnaround: 'week' }}
+      />,
+    )
+    // The same role shows twice: in the expertise list, and as a main-role choice (inside the details section).
+    const inDetails = (name: string) => screen.getAllByRole('button', { name }).find((b) => b.closest('section'))!
+    const inExpertise = (name: string) => screen.getAllByRole('button', { name }).find((b) => !b.closest('section'))!
+    await userEvent.click(inDetails('זמר/זמרת'))
+    await userEvent.click(screen.getByRole('switch', { name: 'details.field.remote' }))
+    // Untick "producer" in the expertise list: its question (turnaround) is dropped on save.
+    await userEvent.click(inExpertise('מפיק/ה מוזיקלי/ת'))
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({
+      primary_role: 'זמר/זמרת',
+      role_details: { voice: 'alto', remote: true },
+    })
+    expect(mocks.update.mock.calls[0][0].role_details).not.toHaveProperty('turnaround')
+  })
+})

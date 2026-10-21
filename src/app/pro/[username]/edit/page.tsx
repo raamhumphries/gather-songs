@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
+import { cleanDetails } from '@/lib/roleDetails'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl, canonicalTags } from '@/lib/constants'
@@ -109,6 +110,9 @@ export default async function ProfileEditPage({ params }: PageProps) {
   const coverSupported = 'cover_url' in profile
   // v0.11.116 — same for m024 (OT-11): "about me" line + open switch.
   const extrasSupported = 'tagline' in profile && 'open_to_collab' in profile
+  // v0.11.124 — and for m028 (OT-15): the main role + professional details.
+  const detailsSupported = 'primary_role' in profile && 'role_details' in profile
+  const roleRow = profile as unknown as { primary_role?: string | null; role_details?: unknown }
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -121,6 +125,9 @@ export default async function ProfileEditPage({ params }: PageProps) {
         lookingForTags={canonicalTags(profile.profile_looking_for_tags?.map((t: { tag: string }) => t.tag) ?? [])}
         coverSupported={coverSupported}
         extrasSupported={extrasSupported}
+        detailsSupported={detailsSupported}
+        primaryRole={roleRow.primary_role ?? null}
+        roleDetails={cleanDetails(roleRow.role_details)}
       />
     </div>
   )

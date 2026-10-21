@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T15:46:27.943Z
-// Source size:     179934 bytes
-// Source SHA-256:  73b113a2efddf5192879bd26a597ba9dae5cf617e62fd6adc2403b9fed6f3fe7
+// Generated at:    2026-10-21T16:23:25.602Z
+// Source size:     186046 bytes
+// Source SHA-256:  76741e666b40bccacf2c408a0ee80fc9c9b25d53bc67068b9547fad37664b179
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1755,4 +1755,108 @@ role.cta_signin,{action} (צריך להתחבר),{action} (sign in first)
 profile.works_heading,עבודות שעשיתי ({count}),Work I did ({count})
 profile.works_sub,שירים של אחרים שעבדתי עליהם — מרשימת ההפקה או מהגרסאות.,Other people's songs I worked on — from the production list or the versions.
 profile.works_empty_own,"כאן יופיעו שירים של אחרים שעבדת עליהם. כשבעל/ת שיר מסמן/ת אותך ברשימת ההפקה או בקרדיטים של גרסה, השיר נוסף לכאן.","Songs of others you worked on show up here. When a song's owner names you in its production list or a version's credits, the song is added here."
+details.heading,התפקיד והפרטים המקצועיים,Your role and professional details
+details.help,מופיעים בראש הפרופיל שלך. רק לבחור — אין מה להקליד.,Shown at the top of your profile. Just pick — nothing to type.
+details.unavailable,"בחירת תפקיד ראשי ופרטים מקצועיים (סוג קול, כלים, זמן עבודה…) יהיו זמינים אחרי עדכון קטן במסד הנתונים.","Choosing a main role and professional details (voice type, instruments, turnaround…) will be available after a small database update."
+details.pick_roles_first,"סמנו קודם תחומי מומחיות (למעלה), והשאלות שמתאימות להם יופיעו כאן.",Tick your expertise first (above) and the matching questions show up here.
+details.primary_label,התפקיד הראשי,Main role
+details.primary_help,קובע את סדר הפרופיל ואת הכפתור. לא בחרת? נקבע לפי רוב התפקידים.,Sets the order of your profile and its button. Not chosen? It follows most of your roles.
+details.many_hint,עד {n},up to {n}
+details.facts_aria,פרטים מקצועיים,Professional details
+details.field.voice,סוג קול,Voice type
+details.fact.voice,{v},{v}
+details.opt.voice.soprano,סופרן,Soprano
+details.opt.voice.mezzo,מצו־סופרן,Mezzo-soprano
+details.opt.voice.alto,אלט,Alto
+details.opt.voice.tenor,טנור,Tenor
+details.opt.voice.baritone,בריטון,Baritone
+details.opt.voice.bass,בס,Bass
+details.field.languages,שפות,Languages
+details.fact.languages,שפות: {v},Languages: {v}
+details.opt.languages.he,עברית,Hebrew
+details.opt.languages.en,אנגלית,English
+details.opt.languages.ar,ערבית,Arabic
+details.opt.languages.ru,רוסית,Russian
+details.opt.languages.fr,צרפתית,French
+details.opt.languages.es,ספרדית,Spanish
+details.opt.languages.other,שפה אחרת,Another language
+details.field.venues,אולפן או הופעות,Studio or live
+details.fact.venues,{v},{v}
+details.opt.venues.studio,אולפן,Studio
+details.opt.venues.live,הופעות,Live
+details.field.instruments,כלים,Instruments
+details.fact.instruments,{v},{v}
+details.opt.instruments.guitar,גיטרה,Guitar
+details.opt.instruments.bass,בס,Bass
+details.opt.instruments.drums,תופים,Drums
+details.opt.instruments.keys,פסנתר וקלידים,Piano and keys
+details.opt.instruments.strings,כלי מיתר,Strings
+details.opt.instruments.winds,כלי נשיפה,Winds
+details.opt.instruments.percussion,כלי הקשה,Percussion
+details.opt.instruments.other,כלי אחר,Another instrument
+details.field.level,רמה,Level
+details.fact.level,רמה: {v},Level: {v}
+details.opt.level.basic,בסיסית,Basic
+details.opt.level.pro,מקצועית,Professional
+details.opt.level.session,סשן,Session
+details.field.styles,סגנונות,Styles
+details.fact.styles,{v},{v}
+details.field.lessonFormat,שיעורים,Lessons
+details.fact.lessonFormat,{v},{v}
+details.opt.lessonFormat.in_person,שיעורים פרונטליים,In-person lessons
+details.opt.lessonFormat.remote,שיעורים מרחוק,Remote lessons
+details.opt.lessonFormat.both,פרונטלי ומרחוק,In person and remote
+details.field.lessonLevels,לאילו רמות,For which levels
+details.fact.lessonLevels,רמות: {v},Levels: {v}
+details.opt.lessonLevels.beginner,מתחילים,Beginners
+details.opt.lessonLevels.advanced,מתקדמים,Advanced
+details.opt.lessonLevels.pro,מקצוענים,Professionals
+details.field.workTypes,סוגי עבודות,Kinds of work
+details.fact.workTypes,{v},{v}
+details.opt.workTypes.clip,קליפים,Music videos
+details.opt.workTypes.cover,עטיפות,Covers
+details.opt.workTypes.photo,צילום,Photography
+details.opt.workTypes.animation,אנימציה,Animation
+details.opt.workTypes.branding,מיתוג,Branding
+details.opt.workTypes.edit,עריכת וידאו,Video editing
+details.field.bizServices,שירותים,Services
+details.fact.bizServices,{v},{v}
+details.opt.bizServices.management,ניהול אמנים,Artist management
+details.opt.bizServices.pr,יח״צ,PR
+details.opt.bizServices.booking,הופעות,Booking
+details.opt.bizServices.distribution,הפצה,Distribution
+details.opt.bizServices.rights,זכויות,Rights
+details.opt.bizServices.marketing,שיווק,Marketing
+details.field.turnaround,זמן עבודה,Turnaround
+details.fact.turnaround,זמן עבודה: {v},Turnaround: {v}
+details.opt.turnaround.days,כמה ימים,a few days
+details.opt.turnaround.week,שבוע,a week
+details.opt.turnaround.two_weeks,שבועיים,two weeks
+details.opt.turnaround.month,חודש,a month
+details.field.revisions,סבבי תיקונים,Revision rounds
+details.fact.revisions,סבבי תיקונים: {v},Revision rounds: {v}
+details.opt.revisions.1,1,1
+details.opt.revisions.2,2,2
+details.opt.revisions.3,3,3
+details.opt.revisions.unlimited,ללא הגבלה,unlimited
+details.field.region,אזור,Area
+details.fact.region,אזור: {v},Area: {v}
+details.opt.region.north,צפון,North
+details.opt.region.haifa,חיפה והקריות,Haifa area
+details.opt.region.sharon,שרון,Sharon
+details.opt.region.center,מרכז,Center
+details.opt.region.jerusalem,ירושלים,Jerusalem
+details.opt.region.south,דרום,South
+details.field.remote,עבודה מרחוק,Works remotely
+details.fact.remote,עבודה מרחוק,Works remotely
+details.field.sessions,זמינות לסשנים,Available for sessions
+details.fact.sessions,זמינות לסשנים,Available for sessions
+details.field.cowrite,פתיחות לכתיבה משותפת,Open to co-writing
+details.fact.cowrite,פתיחות לכתיבה משותפת,Open to co-writing
+details.field.remix,רמיקס לפי הזמנה,Remixes to order
+details.fact.remix,רמיקס לפי הזמנה,Remixes to order
+details.field.gigs,הופעות חיות,Plays live
+details.fact.gigs,הופעות חיות,Plays live
+details.field.studio,יש לי אולפן,I have a studio
+details.fact.studio,אולפן משלי,Own studio
 `

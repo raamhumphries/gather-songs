@@ -12,6 +12,9 @@ import { SOCIAL_LINKS, safeExternalUrl, coverStoragePath, type SocialLinkKey } f
 import { TAGLINE_MAX } from '@/lib/profileExtras'
 import { reportSaveError } from '@/lib/saveError'
 import { ImageUploadField } from './ImageUploadField'
+import { RoleDetailsEditor } from './RoleDetailsEditor'
+import { profileLayout } from '@/lib/profileRoles'
+import { detailsToSave, type RoleDetails } from '@/lib/roleDetails'
 
 /** Soft cap for the "about" text (the column itself is unbounded TEXT). */
 export const BIO_MAX_LENGTH = 2000
@@ -35,10 +38,15 @@ interface ProfileEditFormProps {
   coverSupported: boolean
   /** v0.11.116 — false until m024 (OT-11) adds `tagline` / `open_to_collab`. */
   extrasSupported?: boolean
+  /** v0.11.124 — false until m028 (OT-15) adds `primary_role` / `role_details`. */
+  detailsSupported?: boolean
+  primaryRole?: string | null
+  roleDetails?: RoleDetails
 }
 
 export function ProfileEditForm({
   profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported, extrasSupported = false,
+  detailsSupported = false, primaryRole: initPrimary = null, roleDetails: initDetails = {},
 }: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
@@ -69,6 +77,8 @@ export function ProfileEditForm({
   // v0.11.116 (m024) — the short "about me" line and the open switch.
   const [tagline, setTagline] = useState(profile.tagline || '')
   const [openToCollab, setOpenToCollab] = useState(profile.open_to_collab === true)
+  const [primaryRole, setPrimaryRole] = useState<string | null>(initPrimary)
+  const [roleDetails, setRoleDetails] = useState<RoleDetails>(initDetails)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -131,6 +141,13 @@ export function ProfileEditForm({
       if (extrasSupported) {
         update.tagline = tagline.trim() || null
         update.open_to_collab = openToCollab
+      }
+      if (detailsSupported) {
+        // Only a main role that's still ticked, and only the details asked
+        // for the ticked roles (src/lib/roleDetails.ts).
+        const layout = profileLayout(expertiseTags, primaryRole)
+        update.primary_role = primaryRole && layout.roles.includes(primaryRole) ? primaryRole : null
+        update.role_details = detailsToSave(roleDetails, layout.kinds)
       }
 
       const { error: profileErr } = await supabase
@@ -347,6 +364,16 @@ export function ProfileEditForm({
         tags={EXPERTISE_TAGS}
         selected={expertiseTags}
         onToggle={(t) => toggleTag(t, expertiseTags, setExpertiseTags)}
+      />
+
+      {/* v0.11.124 — the main role + professional details (m028 / OT-15). */}
+      <RoleDetailsEditor
+        supported={detailsSupported}
+        expertiseTags={expertiseTags}
+        primaryRole={primaryRole}
+        onPrimaryRole={setPrimaryRole}
+        details={roleDetails}
+        onDetails={setRoleDetails}
       />
 
       <TagPicker

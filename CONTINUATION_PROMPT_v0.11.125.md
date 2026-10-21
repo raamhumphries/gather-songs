@@ -1,12 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.124
+# CONTINUATION PROMPT — gather-songs v0.11.125
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.124.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.125.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.123 (role-based profiles, stage 1 — the
-> page follows the role family, no migration). Before it: v0.11.122 (the map fixed for good — filters,
+> **Continuation from**: v0.11.124 (role-based profiles, stage 2a — main
+> role + professional details + facts strip, m028 / OT-15). Before it: v0.11.123 (role-based profiles, stage 1 — the
+> page follows the role family, no migration); v0.11.122 (the map fixed for good — filters,
 > legend under the map, no tile basemap — + see-through glass site-wide
 > since Next 16, §0.11.122-A/B);
 > v0.11.121 (K-3: the partner approves the agreement — m027 / OT-14); v0.11.120 (K-2: the
@@ -29,7 +30,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.123 (2026-10-21).
+> Everything below is current as of v0.11.124 (2026-10-21).
 
 ---
 
@@ -93,7 +94,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1059 pass / 16 skipped / 0 fail** at v0.11.123 (the 16 need a test Supabase
+  **1075 pass / 16 skipped / 0 fail** at v0.11.124 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -163,6 +164,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-15 | run `m028` | role-based profiles: main role + professional details + facts strip (also the services column for 2b and the indexes for stage 3) | `OT-15-run-m028.md` |
 | OT-14 | run `m027` (after OT-13) | the partner approves the agreement (picker, approval box, notifications) | `OT-14-run-m027.md` |
 | OT-13 | run `m026` | the agreement saved on the song (builder save box, "Agreement" tab) | `OT-13-run-m026.md` |
 | OT-12 | run `m025` | open call on a song (song page, card + /songs filter, "open calls for you" on /dash) | `OT-12-run-m025.md` |
@@ -172,7 +174,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
 | ~~OT-5~~ | not needed since v0.11.122 (no tile basemap) | only to bring tiles back: `NEXT_PUBLIC_MAP_TILES=on` + key | `.env.example` |
 
-OT-6/7/8/9/10/11/12/13/14 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
+OT-6/7/8/9/10/11/12/13/14/15 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
 
 ---
@@ -221,19 +223,26 @@ when two items have uploaded files.
      service: credits as "עבודות שעשיתי", reviews, songs — hidden from
      visitors when empty); `ProfileHero roles / ctaKey / creditsFirst`.
      Defaults taken from the design: arranger + vocal coach = service.
-   - **P-2 next, v0.11.124 — stage 2a, ONE migration m028 (OT-15):**
-     `profiles.primary_role` (one of EXPERTISE_TAGS, CHECK), `role_details`
-     JSONB (voice type, instruments + level, remote, turnaround, studio —
-     size CHECK) and `services` JSONB for 2b, in one file so the operator
-     runs one SQL. Read them in their own query (graceful before m028, like
-     `profileExtras.ts`); editor: main role as visible choices from the
-     person's marked roles, details as switches / visible chips only (no
-     dropdowns, no typed values; free text only in a note); the facts strip
-     in the hero per the design's "מה משתנה לפי תפקיד" table. When set,
-     `primary_role` overrides the stage-1 guess.
-   - P-3, v0.11.125 — stage 2b, no new SQL: the service page (services as
-     cards with turnaround; a tab for the other family; "בקשת הצעה" opens a
-     short questionnaire → a message).
+   - P-2 ✅ v0.11.124 — stage 2a, ONE migration m028 (OT-15):
+     `profiles.primary_role` (≤60), `role_details` JSONB object (≤4000 B),
+     `services` JSONB list (≤20000 B, for 2b) + indexes (primary_role,
+     GIN jsonb_path_ops on role_details) — no new grants/policies. Read in
+     its own query (`src/lib/roleProfile.ts`, `supported:false` before
+     m028). Rules in `src/lib/roleDetails.ts`: `DETAIL_FIELDS` (switch /
+     one / many with stable codes; labels `details.field|opt|fact.*` in the
+     CSV, styles = GENRES via `localizeGenre`), `FIELDS_BY_KIND`,
+     `cleanDetails` (drops junk), `detailsToSave` (only the ticked roles'
+     fields), `detailFacts` (facts strip, max 6). `profileLayout(tags,
+     primaryRole)` — a set, still-ticked main role decides; `kinds` = the
+     roles' kinds, main first. Editor: `src/c/pro/RoleDetailsEditor.tsx`
+     under expertise in `ProfileEditForm` (`detailsSupported` from
+     `select('*')` keys on the edit page).
+   - **P-3 next, v0.11.125 — stage 2b, no new SQL:** the service page —
+     `profiles.services` (array of {kind/title code, turnaround code,
+     note ≤ 200}? decide the shape with visible choices; validate like
+     `cleanDetails`), services as cards for the service family; a tab for
+     the other family (design: "תפקיד כפול? לשונית"); "בקשת הצעה" opens a
+     short questionnaire (visible choices + a note) that prefills a message.
    - P-4, v0.11.126 — stage 3: /net and /map filters by the details.
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
@@ -390,12 +399,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.123.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.124.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.124.md.
+End of CONTINUATION_PROMPT_v0.11.125.md.
 ````

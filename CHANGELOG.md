@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.123 (2026-10-21)
+> **Current version**: 0.11.124 (2026-10-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.123). Full detail preserved
+  per active release (0.11.60 → 0.11.124). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,20 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.124 — Role-based profiles, stage 2a: main role, professional details, facts strip](./docs/changelog/v0-11-124.md)** —
+In the profile editor a person picks their main role and fills in the details for their roles —
+switches and visible choices only (voice type, instruments and level, turnaround, studio, remote…);
+they show as a facts strip at the top of the profile, and the main role sets the order and the
+button. One migration (m028, operator task OT-15), works before it runs. Tests: 1075 pass /
+16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.123 — Role-based profiles, stage 1: the page follows the role](./docs/changelog/v0-11-123.md)** —
 The roles a person marked pick a family: artists lead with their own songs; service providers
 (studio, visual, business) lead with the work they did on other people's songs, then reviews,
 their own songs last. The roles show under the name and the contact button is worded by role
 ("בקשת הצעה", "הזמינו לסשן"…). No migration. Tests: 1059 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.122 — The map, fixed for good: filters, legend, no tile basemap (+ see-through glass across the site)](./docs/changelog/v0-11-122.md)** —
-Glass surfaces were see-through since Next 16 (the CSS pipeline dropped the unprefixed
-`backdrop-filter`, §0.11.122-A); the map's filters now own the map while open — a bottom sheet on
-phones, a panel inside the map on computers, other overlays hidden (§0.11.122-B); the legend
-sits under the map; no tile basemap — coastline + city names shipped with the site, distances
-from the coordinates as before. Tests: 1048 pass / 16 skipped / 0 fail.
 
 ---
 

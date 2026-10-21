@@ -26,6 +26,8 @@ const db = vi.hoisted(() => ({
   tables: {} as Record<string, unknown[]>,
   // v0.11.116 — m024's columns: missing (error) unless a test sets rows.
   extras: null as null | { id: string; tagline: string | null; open_to_collab: boolean }[],
+  // v0.11.124 — m028's columns: missing (error) unless a test sets a row.
+  role: null as null | { primary_role: string | null; role_details: unknown },
 }))
 
 vi.mock('@/lib/sb/server', () => ({
@@ -37,8 +39,13 @@ vi.mock('@/lib/sb/server', () => ({
       for (const m of ['eq', 'order', 'limit', 'in']) builder[m] = () => builder
       builder.select = (cols: string) => { columns = cols; return builder }
       builder.single = async () => ({ data: db.profile, error: null })
-      builder.maybeSingle = async () =>
-        table === 'profiles' && columns === 'cover_url' ? db.cover : { data: null, error: null }
+      builder.maybeSingle = async () => {
+        if (table === 'profiles' && columns === 'cover_url') return db.cover
+        if (table === 'profiles' && columns.includes('role_details')) {
+          return db.role ? { data: db.role, error: null } : { data: null, error: { code: '42703' } }
+        }
+        return { data: null, error: null }
+      }
       builder.then = (resolve: (v: unknown) => void) => {
         if (table === 'profiles' && columns.includes('tagline')) {
           return resolve(db.extras ? { data: db.extras, error: null } : { data: null, error: { code: '42703' } })
@@ -83,6 +90,7 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     db.cover = { data: { cover_url: null }, error: null }
     db.tables = {}
     db.extras = null
+    db.role = null
   })
 
   it('signed-in visitor gets a "send message" link to the inbox', async () => {
@@ -280,6 +288,36 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
       expect(container.querySelector('#songs')).toBeTruthy()
       const work = screen.getByRole('region', { name: /profile\.works_heading/ })
       expect(within(work).getByText('profile.works_empty_own')).toBeTruthy()
+    })
+  })
+
+  // v0.11.124 (m028) — the main role + the facts strip.
+  describe('main role + professional details', () => {
+    beforeEach(() => {
+      db.user = null
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'זמר/זמרת' }, { tag: 'מפיק/ה מוזיקלי/ת' }, { tag: 'מיקסר/ת' }] }
+      db.cover = { data: { cover_url: null }, error: null }
+      db.tables = {}
+      db.extras = null
+      db.role = null
+    })
+
+    it('before m028: the stage-1 guess (more service roles → a service page), no facts', async () => {
+      await renderProfile()
+      expect(screen.getByText('מפיק/ה מוזיקלי/ת · מיקסר/ת · זמר/זמרת')).toBeTruthy()
+      expect(screen.queryByRole('list', { name: 'details.facts_aria' })).toBeNull()
+    })
+
+    it('after m028: the main role decides, and the details show as facts', async () => {
+      db.role = { primary_role: 'זמר/זמרת', role_details: { voice: 'alto', remote: true, turnaround: 'week', junk: 'x' } }
+      await renderProfile()
+      expect(screen.getByText('זמר/זמרת · מפיק/ה מוזיקלי/ת · מיקסר/ת')).toBeTruthy()
+      const facts = screen.getByRole('list', { name: 'details.facts_aria' })
+      expect([...facts.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+        // (t is the identity here, so a choice shows as its option key.)
+        'details.opt.voice.alto', 'details.fact.remote', 'details.opt.turnaround.week',
+      ])
+      expect(screen.getByRole('link', { name: 'role.cta_signin' })).toBeTruthy()
     })
   })
 })
