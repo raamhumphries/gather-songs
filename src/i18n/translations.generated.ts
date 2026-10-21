@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T05:22:26.781Z
-// Source size:     172084 bytes
-// Source SHA-256:  cf273a738e1a97e8ca6192a2ea3028ea2e26b3966870d40408447a80d8c17cfd
+// Generated at:    2026-10-21T11:46:01.374Z
+// Source size:     172249 bytes
+// Source SHA-256:  a9ecbc103473b7d696ec692d30f2c57b207c0466e6ffdc6135f162751c48bdbd
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1688,4 +1688,6 @@ songs.filter_open_call,רק שירים עם קול קורא,Only songs with an o
 dash.open_calls_title,קולות קוראים בשבילך,Open calls for you
 dash.open_calls_sub,שירים שמחפשים בדיוק את מה שאת/ה עושה,Songs looking for exactly what you do
 dash.open_calls_by,של {name},by {name}
+map.popup_open_call,קול קורא על שירים,Open calls on songs
+map.filters_open_call,רק יוצרים עם קול קורא,Only creators with an open call
 `

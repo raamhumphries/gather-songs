@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { X } from 'lucide-react'
-import { EXPERTISE_TAGS } from '@/lib/constants'
+import { EXPERTISE_TAGS, localizeRole } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
@@ -71,7 +71,7 @@ export function PartnerFilters({ openSupported = false }: { openSupported?: bool
           {EXPERTISE_TAGS.map((tag) => (
             <Chip
               key={tag}
-              label={tag}
+              label={localizeRole(tag, locale)}
               active={get('expertise') === tag}
               onClick={() => update('expertise', get('expertise') === tag ? '' : tag)}
             />

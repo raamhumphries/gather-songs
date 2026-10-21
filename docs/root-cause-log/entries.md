@@ -9,6 +9,17 @@
 ---
 
 
+## §0.11.119-A — Role names stayed in Hebrew on English pages (map and partner search).
+
+  Found while adding the open call to the map's popup, not reported.
+
+  **Cause.** Role tags are stored in Hebrew (the canonical value), and `localizeRole()` turns them into English for display. The profile page and the map's filter panel called it. The map's creator list, the map popup (an HTML string built outside React), the partner-search cards and the partner-search filter chips printed the stored value as is. The English sweeps of `/map` and `/net` ran against an empty local database, so no creator, and no tag, ever rendered there.
+
+  **Fix (v0.11.119).** Those four places go through `localizeRole(tag, locale)`. The URL and the filter still carry the Hebrew value. `map-open-call.test.tsx` checks the popup and the partner-search chips in English; both fail on the old code.
+
+  **Lesson.** Display a stored canonical value through its `localize*` helper everywhere, not only where it was first noticed. English sweeps need sample data, or tag-rendering paths never run.
+
+
 ## §0.11.117-A — Partner search could not be filtered on a phone.
 
   Found while building v0.11.116 (adding the "open to collaborate" filter), not reported.

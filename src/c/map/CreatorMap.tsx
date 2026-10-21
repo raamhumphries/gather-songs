@@ -100,9 +100,11 @@ interface CreatorMapProps {
    * The handlers themselves originate in <MapPageClient />.
    */
   teamHandlers?: MapTeamHandlers | null
+  /** v0.11.119 — m025 has run: offer "only creators with an open call". */
+  openCallSupported?: boolean
 }
 
-export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers }: CreatorMapProps) {
+export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers, openCallSupported = false }: CreatorMapProps) {
   // ── i18n bootstrap (v0.11.57) ───────────────────────────────────────
   // `dir` flows into the popup HTML builder so the popup mirrors the
   // page direction; `popupLabels` are the popup's strings. Memoised on
@@ -116,12 +118,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
       sendMessage: t('map.popup_send_message'),
       signInToContact: t('map.popup_sign_in_to_contact'),
       signInToContactTooltip: t('map.popup_sign_in_to_contact_tooltip'),
+      openCall: t('map.popup_open_call'),
     }),
     [t],
   )
 
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
   const [selectedLookingFor, setSelectedLookingFor] = useState<string[]>([])
+  const [onlyOpenCall, setOnlyOpenCall] = useState(false)
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null)
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -223,8 +227,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   // ─── 3. Filtered creators (tag + distance) ───────────────────────
   const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
   const filteredCreators = useMemo(
-    () => filterCreators(creators, selectedExpertise, selectedLookingFor, distance),
-    [creators, selectedExpertise, selectedLookingFor, distance],
+    () => filterCreators(creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall),
+    [creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall],
   )
 
   // ─── 4. Markers + focusCreator ───────────────────────────────────
@@ -287,6 +291,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const handleClearFilters = useCallback(() => {
     setSelectedExpertise([])
     setSelectedLookingFor([])
+    setOnlyOpenCall(false)
     // 0.11.40 — "clear all filters" also resets the distance filter, so the
     // user gets a single button that turns off every active narrowing.
     resetDistance()
@@ -363,6 +368,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             selectedLookingFor={selectedLookingFor}
             onExpertiseChange={setSelectedExpertise}
             onLookingForChange={setSelectedLookingFor}
+            openCallSupported={openCallSupported}
+            onlyOpenCall={onlyOpenCall}
+            onOnlyOpenCallChange={setOnlyOpenCall}
             onClearFilters={handleClearFilters}
             filteredCount={filteredCreators.length}
             totalCount={creators.length}

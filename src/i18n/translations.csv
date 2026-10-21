@@ -1672,3 +1672,5 @@ songs.filter_open_call,רק שירים עם קול קורא,Only songs with an o
 dash.open_calls_title,קולות קוראים בשבילך,Open calls for you
 dash.open_calls_sub,שירים שמחפשים בדיוק את מה שאת/ה עושה,Songs looking for exactly what you do
 dash.open_calls_by,של {name},by {name}
+map.popup_open_call,קול קורא על שירים,Open calls on songs
+map.filters_open_call,רק יוצרים עם קול קורא,Only creators with an open call

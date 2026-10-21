@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.119-A` | Role names stayed in Hebrew on English pages — the map list and popup, partner-search cards and filter chips didn't localize the stored value |
 | `§0.11.117-A` | Partner search (`/net`) could not be filtered on a phone — the filters were desktop-only; now a "סינון" bottom sheet |
 | `§0.11.112-B` | The Cloudflare build stopped because Next.js 15 reached its end of support (2026-10-21) — upgraded to Next.js 16 |
 | `§0.11.112-A` | English pages rendered in Hebrew on Cloudflare (the middleware runs twice there) — the locale now travels on the request with a marker |

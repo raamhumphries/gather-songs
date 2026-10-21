@@ -14,6 +14,7 @@
  * its own query and reports `supported: false` instead of failing.
  */
 import type { createClient } from '@/lib/sb/server'
+import type { MapOpenCall } from '@/t/database'
 import { canonicalTag, canonicalTags } from '@/lib/constants'
 import { queryTags } from '@/lib/matching'
 
@@ -22,6 +23,7 @@ type Client = Pick<Awaited<ReturnType<typeof createClient>>, 'from'>
 export const OPEN_CALL_MAX_ROLES = 3
 export const OPEN_CALL_NOTE_MAX = 200
 export const OPEN_CALLS_FOR_ME_LIMIT = 6
+export const MAP_OPEN_CALLS_LIMIT = 300
 
 /**
  * The roles offered, grouped like the expertise list. Only roles that
@@ -164,6 +166,34 @@ export async function getOpenCallsFor(supabase: Client, userId: string, myExpert
         matched: matchedRoles(call, myExpertise),
       }]
     })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * v0.11.119 — the map: open calls on public songs, grouped by owner,
+ * newest first. null before m025.
+ */
+export async function getOpenCallsByOwner(supabase: Client): Promise<Map<string, MapOpenCall[]> | null> {
+  try {
+    const { data, error } = await supabase
+      .from('songs')
+      .select('id, title, owner_id, open_call_roles, open_call_note, open_call_at')
+      .eq('is_public', true)
+      .not('open_call_roles', 'is', null)
+      .order('open_call_at', { ascending: false })
+      .limit(MAP_OPEN_CALLS_LIMIT)
+    if (error) return null
+    const byOwner = new Map<string, MapOpenCall[]>()
+    for (const row of (data ?? []) as unknown as Array<OpenCallRow & { id: string; title: string; owner_id: string }>) {
+      const call = readOpenCall(row)
+      if (!call) continue
+      const list = byOwner.get(row.owner_id) ?? []
+      list.push({ songId: row.id, title: row.title, roles: call.roles })
+      byOwner.set(row.owner_id, list)
+    }
+    return byOwner
   } catch {
     return null
   }

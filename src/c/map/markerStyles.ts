@@ -36,6 +36,7 @@
 import type { MapCreator } from '@/t/database'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
+import { localizeRole } from '@/lib/constants'
 
 export type MarkerCategory = 'singer' | 'producer' | 'musician' | 'writer' | 'other'
 
@@ -284,6 +285,8 @@ export interface PopupLabels {
   sendMessage: string
   signInToContact: string
   signInToContactTooltip: string
+  /** v0.11.119 — heading of the creator's open calls (m025). */
+  openCall?: string
 }
 
 export function buildPopupHtml(
@@ -307,8 +310,11 @@ export function buildPopupHtml(
   const bio = creator.bio
     ? escapeHtml(creator.bio.length > 100 ? creator.bio.slice(0, 100) + '...' : creator.bio)
     : ''
-  const expertise = (creator.expertise_tags || []).slice(0, 6)
-  const lookingFor = (creator.looking_for_tags || []).slice(0, 6)
+  // v0.11.119 (§0.11.119-A) — role names follow the page language.
+  const expertise = (creator.expertise_tags || []).slice(0, 6).map((tag) => localizeRole(tag, locale))
+  const lookingFor = (creator.looking_for_tags || []).slice(0, 6).map((tag) => localizeRole(tag, locale))
+  // v0.11.119 — open calls on the creator's songs (m025): song + roles.
+  const openCalls = (creator.open_calls || []).slice(0, 3)
 
   // The guest CTA carries:
   //   - auth=login          (open the modal in "login" tab)
@@ -344,13 +350,18 @@ export function buildPopupHtml(
         </div>` : ''}
       ${lookingFor.length ? `
         <div style="margin-bottom:12px">
-          <div style="color:rgba(168,85,247,0.8);font-size:10px;font-weight:600;margin-bottom:4px">${escapeHtml(labels.lookingFor)}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:4px">${lookingFor.map((t) => `<span style="background:rgba(168,85,247,0.15);color:#A855F7;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500">${escapeHtml(t)}</span>`).join('')}</div>
+          <div style="color:#C4B5FD;font-size:10px;font-weight:600;margin-bottom:4px">${escapeHtml(labels.lookingFor)}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">${lookingFor.map((t) => `<span style="background:rgba(168,85,247,0.15);color:#D8B4FE;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500">${escapeHtml(t)}</span>`).join('')}</div>
+        </div>` : ''}
+      ${openCalls.length ? `
+        <div style="margin-bottom:12px;padding:8px;border-radius:10px;background:rgba(252,211,77,0.08);border:1px solid rgba(252,211,77,0.3)">
+          <div style="color:#FDE68A;font-size:10px;font-weight:700;margin-bottom:4px">📣 ${escapeHtml(labels.openCall ?? '')}</div>
+          ${openCalls.map((c) => `<div style="font-size:12px;line-height:1.4;margin-bottom:2px"><a href="${escapeHtml(localePath(`/songs/${encodeURIComponent(c.songId)}`, locale))}" style="color:#fff;font-weight:600;text-decoration:underline">${escapeHtml(c.title)}</a><span style="color:rgba(255,255,255,0.75)"> — ${escapeHtml(c.roles.map((r) => localizeRole(r, locale)).join(' · '))}</span></div>`).join('')}
         </div>` : ''}
       <div style="display:flex;gap:6px;margin-top:12px">
         <a href="${escapeHtml(profileHref)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.15);border:1px solid rgba(0,229,255,0.3);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.profile)}</a>
         ${isAuthenticated && currentUserId !== creator.id
-          ? `<a href="${escapeHtml(inboxHref)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#A855F7;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.sendMessage)}</a>`
+          ? `<a href="${escapeHtml(inboxHref)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);color:#D8B4FE;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:600">${escapeHtml(labels.sendMessage)}</a>`
           : !isAuthenticated
           ? `<a href="${escapeHtml(guestHref)}" title="${escapeHtml(labels.signInToContactTooltip)}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.25);color:#00E5FF;padding:8px 12px;border-radius:10px;text-decoration:none;font-size:11px;font-weight:600">${escapeHtml(labels.signInToContact)}</a>`
           : ''}

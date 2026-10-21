@@ -1,12 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.119
+# CONTINUATION PROMPT — gather-songs v0.11.120
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.119.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.120.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.118 (an open call on a song — #7, migration
-> m025 / OT-12). Before it: v0.11.117 (partner-search filters on phones —
+> **Continuation from**: v0.11.119 (the open call on the map + role names in
+> English on /en/map and /en/net, §0.11.119-A). Before it: v0.11.118 (an open
+> call on a song — #7, migration m025 / OT-12); v0.11.117 (partner-search filters on phones —
 > `MobileFiltersDrawer`, §0.11.117-A); v0.11.116 ("קצת עליי" + "open to collaborate",
 > migration m024 / OT-11); v0.11.115 ("build an agreement for this song"); v0.11.114 ("matches for you" on the dashboard); v0.11.113 ("songs I worked on" on the profile); v0.11.112 (Next.js 16 — v15's support ended and
 > the Cloudflare build refused it, §0.11.112-B; English pages rendered in
@@ -23,7 +24,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.118 (2026-10-21).
+> Everything below is current as of v0.11.119 (2026-10-21).
 
 ---
 
@@ -87,7 +88,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **991 pass / 16 skipped / 0 fail** at v0.11.118 (the 16 need a test Supabase
+  **1001 pass / 16 skipped / 0 fail** at v0.11.119 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -191,9 +192,11 @@ when two items have uploaded files.
    (m025 / OT-12; `src/lib/openCall.ts` — roles from EXPERTISE_TAGS, max 3,
    note ≤ 200, `pgArray` quotes values for `.overlaps`; `SongOpenCall` under
    the player, `SongCard` line, `SongFilters openCallSupported` `?call=1`,
-   `DashOpenCalls`). **Next: the open call on /map** (creators with an
-   open call — a marker hint + filter; no migration); then #8 K-2/K-3 save
-   the agreement on the song + both sides approve (migration + OT).
+   `DashOpenCalls`). The map ✅ v0.11.119 (`getOpenCallsByOwner` →
+   `MapCreator.open_calls`; popup box, list line, `MapFilters` toggle;
+   `/map` passes `openCallSupported`). **Next: #8** K-2/K-3 save the
+   agreement on the song + both sides approve (migration + OT). Display
+   stored role tags through `localizeRole` everywhere (§0.11.119-A).
    Role-based profiles: examples sent as an artifact
    (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
    vs service providers); wait for the operator's answers before code.
@@ -322,12 +325,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.118.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.119.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.119.md.
+End of CONTINUATION_PROMPT_v0.11.120.md.
 ````

@@ -1,6 +1,6 @@
 'use client'
 
-import { X, Filter, Crosshair, MapPin, RotateCcw } from 'lucide-react'
+import { X, Filter, Crosshair, MapPin, RotateCcw, Megaphone } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localizeRole } from '@/lib/constants'
@@ -39,6 +39,10 @@ interface MapFiltersProps {
   selectedLookingFor: string[]
   onExpertiseChange: (tags: string[]) => void
   onLookingForChange: (tags: string[]) => void
+  /** v0.11.119 — "only creators with an open call" (m025 has run). */
+  openCallSupported?: boolean
+  onlyOpenCall?: boolean
+  onOnlyOpenCallChange?: (on: boolean) => void
   onClearFilters: () => void
   filteredCount: number
   totalCount: number
@@ -70,6 +74,9 @@ export function MapFilters({
   selectedLookingFor,
   onExpertiseChange,
   onLookingForChange,
+  openCallSupported = false,
+  onlyOpenCall = false,
+  onOnlyOpenCallChange,
   onClearFilters,
   filteredCount,
   totalCount,
@@ -105,10 +112,10 @@ export function MapFilters({
 
   const distanceActive = distance.source !== 'none' && distance.center !== null
   const hasActiveFilters =
-    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive
+    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive || onlyOpenCall
 
   const activeFilterCount =
-    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0)
+    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0) + (onlyOpenCall ? 1 : 0)
 
   return (
     // Position note (0.11.40): The filter pill used to live at top-4 left-4
@@ -160,6 +167,23 @@ export function MapFilters({
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* v0.11.119 — creators with an open call on one of their songs */}
+          {openCallSupported && (
+            <button
+              type="button"
+              aria-pressed={onlyOpenCall}
+              onClick={() => onOnlyOpenCallChange?.(!onlyOpenCall)}
+              className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-start ${
+                onlyOpenCall
+                  ? 'bg-amber-300/15 border-amber-300/50 text-amber-100'
+                  : 'bg-white/5 border-white/10 text-white/70 hover:border-white/30 hover:text-white'
+              }`}
+            >
+              <Megaphone className="w-3.5 h-3.5 flex-none" aria-hidden="true" />
+              {t('map.filters_open_call')}
+            </button>
+          )}
 
           {/* Expertise tags */}
           <div>
