@@ -129,6 +129,26 @@ export function deriveContractType(a: ContractAnswers): ContractType {
   return a.split === 'p50' ? 'A' : 'B'
 }
 
+/**
+ * v0.11.115 — a starting point for each type, so "build an agreement for
+ * this song" opens the builder already on the song's type. Every preset
+ * derives back to its own type (tested).
+ */
+export function presetForType(type: ContractType): ContractAnswers {
+  switch (type) {
+    case 'A': return { ...DEFAULT_ANSWERS, ownership: 'shared', commercial: true, split: 'p50' }
+    case 'B': return { ...DEFAULT_ANSWERS, ownership: 'shared', commercial: true, split: 'p70' }
+    case 'C': return { ...DEFAULT_ANSWERS, ownership: 'mine', commercial: true, timeLimited: true }
+    case 'D': return { ...DEFAULT_ANSWERS, ownership: 'transfer', commercial: true, upfront: true }
+    case 'E': return { ...DEFAULT_ANSWERS, ownership: 'shared', commercial: false }
+  }
+}
+
+/** True when nothing in the draft was changed from the empty one. */
+export function isEmptyDraft(d: ContractDraft): boolean {
+  return JSON.stringify(d) === JSON.stringify(EMPTY_DRAFT)
+}
+
 export type WarningId = 'transfer_irreversible' | 'transfer_no_upfront' | 'exclusive_forever'
 
 /** Risky combinations the summary points out (§3.4). */

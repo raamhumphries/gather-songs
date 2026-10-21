@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { MessageCircle, User, Users, Tag, Handshake } from 'lucide-react'
+import { MessageCircle, User, Users, Tag, Handshake, FileSignature } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import type { SongListItem, TeamMember } from '@/lib/songPage'
@@ -33,6 +33,8 @@ interface SongSidePanelProps {
   contractLabel: string
   /** v0.11.110 — links "what does it mean?" to this type's card on /deals. */
   contractType?: ContractType
+  /** v0.11.115 — "build an agreement for this song" (needs contractType). */
+  songId?: string
   /** v0.11.110 — "similar" listening mode keeps the song's genre. */
   genre?: string | null
   readinessLabel: string
@@ -60,7 +62,7 @@ function Avatar({ name, url, size }: { name: string; url: string | null; size: n
 }
 
 export function SongSidePanel({
-  creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, genre, readinessLabel,
+  creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, songId, genre, readinessLabel,
   more, similar, isOwner, isAuthenticated, locale, t,
 }: SongSidePanelProps) {
   const messageHref = isAuthenticated
@@ -168,6 +170,15 @@ export function SongSidePanel({
             {t('songpage.collab_what_contract')}
           </Link>
         </p>
+        {contractType && songId && (
+          <Link
+            href={localePath(`/deals?type=${contractType.toLowerCase()}&song=${songId}#builder`, locale)}
+            className="inline-flex items-center gap-1.5 text-sm text-violet-200 hover:text-white underline underline-offset-2"
+          >
+            <FileSignature className="w-4 h-4" aria-hidden="true" />
+            {t('songpage.build_agreement')}
+          </Link>
+        )}
         {!isOwner && (
           <Link href={messageHref} className="flex items-center justify-center min-h-[44px] rounded-xl bg-violet-500/20 text-violet-50 font-semibold hover:bg-violet-500/30 transition-colors text-sm">
             {t('songpage.collab_cta')}

@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import {
-  EMPTY_DRAFT, QUESTIONS, isVisible, parseDraft,
+  EMPTY_DRAFT, QUESTIONS, isEmptyDraft, isVisible, parseDraft, presetForType,
   type ContractAnswers, type ContractDraft, type CustomTerm, type QuestionId,
 } from '@/lib/contractBuilder'
+import { localizeContractLabel } from '@/lib/constants'
+import type { ContractType } from '@/t/database'
 import { BuilderQuestion } from './BuilderQuestion'
 import { BuilderTerms } from './BuilderTerms'
 import { BuilderSummary } from './BuilderSummary'
@@ -22,21 +24,50 @@ import { BuilderSummary } from './BuilderSummary'
 
 export const DRAFT_KEY = 'gs_contract_builder_draft_v1'
 
-export function ContractBuilder() {
-  const { t } = useTranslation()
+/** v0.11.115 — "build an agreement for this song" (from the song page). */
+export interface BuilderPreset {
+  type: ContractType
+  songTitle: string | null
+}
+
+export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | null }) {
+  const { t, locale } = useTranslation()
   const [draft, setDraft] = useState<ContractDraft>(EMPTY_DRAFT)
   const [loaded, setLoaded] = useState(false)
   // Remounts the questions after a load or a reset, so each "+ note" box
   // opens exactly when its question has a note.
   const [round, setRound] = useState(0)
 
+  // v0.11.115 — a saved draft and a song preset: ask before replacing.
+  const [offerPreset, setOfferPreset] = useState(false)
+
+  const fromPreset = useCallback((p: BuilderPreset): ContractDraft => ({
+    ...EMPTY_DRAFT,
+    answers: presetForType(p.type),
+    generalNote: p.songTitle ? t('builder.for_song').replace('{title}', p.songTitle) : '',
+  }), [t])
+
   // Load once after mount (the server render has no access to storage).
+  // A song preset starts the draft only when nothing was saved yet.
   useEffect(() => {
     let raw: string | null = null
     try { raw = localStorage.getItem(DRAFT_KEY) } catch { /* blocked storage */ }
-    setDraft(parseDraft(raw))
+    const saved = parseDraft(raw)
+    if (preset && isEmptyDraft(saved)) setDraft(fromPreset(preset))
+    else {
+      setDraft(saved)
+      if (preset) setOfferPreset(true)
+    }
     setLoaded(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
+
+  const applyPreset = () => {
+    if (!preset) return
+    setDraft(fromPreset(preset))
+    setRound((r) => r + 1)
+    setOfferPreset(false)
+  }
 
   useEffect(() => {
     if (!loaded) return
@@ -68,6 +99,18 @@ export function ContractBuilder() {
     <section id="builder" aria-labelledby="builder-heading" className="scroll-mt-24">
       <h2 id="builder-heading" className="text-2xl font-bold text-white mb-1">{t('builder.title')}</h2>
       <p className="text-white/60 text-sm mb-5 max-w-2xl">{t('builder.intro')}</p>
+
+      {offerPreset && preset && (
+        <div role="status" className="mb-5 rounded-2xl border border-cyan-400/40 bg-cyan-400/10 p-4 text-sm text-white/85 flex flex-wrap items-center gap-3">
+          <p className="flex-1 min-w-[12rem]">
+            {t('builder.preset_offer')
+              .replace('{title}', preset.songTitle ?? t('builder.this_song'))
+              .replace('{type}', localizeContractLabel(preset.type, locale))}
+          </p>
+          <button type="button" onClick={applyPreset} className="btn-cyan text-sm min-h-[40px]">{t('builder.preset_start')}</button>
+          <button type="button" onClick={() => setOfferPreset(false)} className="btn-ghost text-sm min-h-[40px]">{t('builder.preset_keep')}</button>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] items-start">
         <div key={`${loaded}-${round}`} className="glass rounded-2xl px-4 sm:px-5 pb-4 print:hidden" role="group" aria-label={t('builder.questions_aria')}>

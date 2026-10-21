@@ -120,3 +120,28 @@ describe('the draft', () => {
     expect(screen.getByRole('status').textContent).toBe('builder.copied')
   })
 })
+
+// v0.11.115 — starting from a song (the song page's "build an agreement").
+describe('starting from a song', () => {
+  const preset = { type: 'C' as const, songTitle: 'הים' }
+
+  it('no saved draft → starts on the song\'s type, with the song in the background note', () => {
+    render(<ContractBuilder preset={preset} />)
+    expect(type()).toBe(CONTRACT_LABELS.C)
+    expect((screen.getByLabelText('builder.general_note') as HTMLTextAreaElement).value).toBe('builder.for_song')
+    expect(screen.queryByRole('button', { name: 'builder.preset_start' })).toBeNull()
+  })
+
+  it('a saved draft → asks first; "start new" switches, "keep" keeps it', () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers: { ownership: 'transfer' }, notes: {}, generalNote: '', terms: [] }))
+    const { unmount } = render(<ContractBuilder preset={preset} />)
+    expect(type()).toBe(CONTRACT_LABELS.D)
+    fireEvent.click(screen.getByRole('button', { name: 'builder.preset_keep' }))
+    expect(type()).toBe(CONTRACT_LABELS.D)
+    expect(screen.queryByRole('button', { name: 'builder.preset_start' })).toBeNull()
+    unmount()
+    render(<ContractBuilder preset={preset} />)
+    fireEvent.click(screen.getByRole('button', { name: 'builder.preset_start' }))
+    expect(type()).toBe(CONTRACT_LABELS.C)
+  })
+})

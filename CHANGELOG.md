@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.114 (2026-10-21)
+> **Current version**: 0.11.115 (2026-10-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.114). Full detail preserved
+  per active release (0.11.60 → 0.11.115). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,17 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.115 — Build an agreement for this song](./docs/changelog/v0-11-115.md)** —
+The song page links to the contract builder already set to the song's type
+and title; a saved draft is never replaced without asking. New planned task
+U-7: a short "קצת עליי" line on profiles. Tests: 948 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.114 — "Matches for you" on the dashboard](./docs/changelog/v0-11-114.md)** —
 The dashboard matches profile tags both ways: people looking for what you
 do, and people who do what you're looking for, with the shared tags and a
 message button. No database change. Tests: 940 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.113 — "Songs I worked on" on the profile](./docs/changelog/v0-11-113.md)** —
-Profiles now list other people's songs the person is credited on (from the
-production list and the version credits), with their roles and a header
-chip — the real portfolio for producers, mixers and players. No database
-change. Tests: 933 pass / 16 skipped / 0 fail.
 
 ---
 

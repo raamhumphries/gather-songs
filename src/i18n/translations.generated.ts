@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T04:29:53.149Z
-// Source size:     167327 bytes
-// Source SHA-256:  33912b483359d321bba1845af691ad599287a59c136ec50739f7e1b4f18f02ba
+// Generated at:    2026-10-21T04:39:14.866Z
+// Source size:     167880 bytes
+// Source SHA-256:  1e7256f50657736da7ab1801879b29599607dd9dda1c7e733328d5a8e3b5c022
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -347,6 +347,12 @@ builder.print,הדפסה / PDF,Print / PDF
 builder.reset,התחלה מחדש,Start over
 builder.reset_confirm,"למחוק את כל התשובות, ההערות והתנאים?","Delete all answers, notes and terms?"
 builder.disclaimer,"כלי עזר ולא ייעוץ משפטי. הנוסחים עוד לא נבדקו על ידי עורך דין, והכול פתוח לשינוי.","A helper, not legal advice. The wording has not been reviewed by a lawyer yet, and everything may change."
+builder.for_song,הסכם לשיר: {title},Agreement for the song: {title}
+builder.this_song,השיר הזה,this song
+builder.preset_offer,"יש לך טיוטה שמורה. להתחיל טיוטה חדשה לשיר ""{title}"" ({type})?","You have a saved draft. Start a new one for ""{title}"" ({type})?"
+builder.preset_start,להתחיל טיוטה חדשה,Start a new draft
+builder.preset_keep,להמשיך בטיוטה השמורה,Keep my saved draft
+songpage.build_agreement,בניית הסכם לשיר הזה,Build an agreement for this song
 builder.on,כן,Yes
 builder.off,לא,No
 deals.a_summary,הסכם שיתוף פשוט לפרויקטים בשלבים ראשוניים. כל שותף מקבל קרדיט מלא ונשמרת בעלות משותפת.,A simple sharing agreement for early-stage projects. Each partner gets full credit and joint ownership is preserved.
