@@ -41,8 +41,9 @@ import { getLyricsSource, getLyricsVersions } from '@/lib/lyricsSource'
 import { LyricsCredit, LyricsVersionsCard } from '@/c/sng/page/LyricsSource'
 import { SongOpenCall } from '@/c/sng/page/SongOpenCall'
 import { getSongOpenCall } from '@/lib/openCall'
-import { getSongAgreement } from '@/lib/songAgreement'
+import { getAgreementParty, getSongAgreement } from '@/lib/songAgreement'
 import { AgreementView } from '@/c/deals/AgreementView'
+import { AgreementApproval } from '@/c/deals/AgreementApproval'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -230,7 +231,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
   // lyrics + credit; a song with lyrics lists the versions made from them.
   const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
-  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement, party] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
@@ -243,6 +244,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     getSongOpenCall(supabase, song.id),
     // v0.11.120 (K-2, m026) — the agreement saved on the song.
     getSongAgreement(supabase, song.id),
+    // v0.11.121 (K-3, m027) — the partner and their answer (owner + partner only).
+    getAgreementParty(supabase, song.id),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -327,11 +330,27 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     })
   }
   // v0.11.120 (K-2) — the agreement saved on the song, read-only.
+  // v0.11.121 (K-3) — the two sides also see (and the partner gives) the approval.
   if (agreement.agreement) {
+    const side = isOwner ? 'owner' : user && party.partner?.id === user.id ? 'partner' : null
     tabs.push({
       id: 'agreement',
       label: t('songpage.tab_agreement'),
-      content: <AgreementView draft={agreement.agreement} updatedAt={agreement.updatedAt} songId={song.id} isOwner={isOwner} locale={locale} t={t} />,
+      content: (
+        <div className="space-y-4">
+          <AgreementView draft={agreement.agreement} updatedAt={agreement.updatedAt} songId={song.id} isOwner={isOwner} locale={locale} t={t} />
+          {party.supported && side && user && agreement.updatedAt && (
+            <AgreementApproval
+              songId={song.id}
+              agreementAt={agreement.updatedAt}
+              partner={party.partner}
+              response={party.response}
+              viewer={side}
+              viewerId={user.id}
+            />
+          )}
+        </div>
+      ),
     })
   }
   tabs.push({

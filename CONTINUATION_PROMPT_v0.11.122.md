@@ -1,12 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.121
+# CONTINUATION PROMPT — gather-songs v0.11.122
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.121.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.122.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.120 (K-2: the agreement saved on the song —
-> migration m026 / OT-13). Before it: v0.11.119 (the open call on the map +
+> **Continuation from**: v0.11.121 (K-3: the partner approves the agreement —
+> migration m027 / OT-14, after OT-13). Before it: v0.11.120 (K-2: the
+> agreement saved on the song — m026 / OT-13); v0.11.119 (the open call on the map +
 > role names in English on /en/map and /en/net, §0.11.119-A); v0.11.118 (an open
 > call on a song — #7, migration m025 / OT-12); v0.11.117 (partner-search filters on phones —
 > `MobileFiltersDrawer`, §0.11.117-A); v0.11.116 ("קצת עליי" + "open to collaborate",
@@ -25,7 +26,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.120 (2026-10-21).
+> Everything below is current as of v0.11.121 (2026-10-21).
 
 ---
 
@@ -89,7 +90,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1018 pass / 16 skipped / 0 fail** at v0.11.120 (the 16 need a test Supabase
+  **1035 pass / 16 skipped / 0 fail** at v0.11.121 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -159,6 +160,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-14 | run `m027` (after OT-13) | the partner approves the agreement (picker, approval box, notifications) | `OT-14-run-m027.md` |
 | OT-13 | run `m026` | the agreement saved on the song (builder save box, "Agreement" tab) | `OT-13-run-m026.md` |
 | OT-12 | run `m025` | open call on a song (song page, card + /songs filter, "open calls for you" on /dash) | `OT-12-run-m025.md` |
 | OT-2 | Google sign-in → Production | everyone can sign in with Google | `OT-2-google-oauth-publish.md` |
@@ -167,7 +169,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
 | OT-5 | map tiles key (optional) | dark map / resilience | `.env.example` |
 
-OT-6/7/8/9/10/11/12/13 can be done in one sitting (same steps: GitHub → copy raw SQL →
+OT-6/7/8/9/10/11/12/13/14 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
 
 ---
@@ -199,15 +201,15 @@ when two items have uploaded files.
    `/map` passes `openCallSupported`). #8 K-2 ✅ v0.11.120 (m026 / OT-13;
    `src/lib/songAgreement.ts`, `SaveToSong` in the builder when the owner
    opens `/deals?song=`, per-song draft key kept only while it differs from
-   the saved one, `AgreementView` tab + `?tab=agreement`). **Next: K-3**
-   (migration + OT): the owner names one partner (pick from the song's team
-   or @username); the partner approves or comments (≤ 500 chars) — a table
-   `song_agreement_responses (song_id, user_id, status, comment,
-   agreement_at)`; an approval counts only while `agreement_at =
-   songs.agreement_updated_at` (an owner edit cancels it); RLS: the partner
-   writes their own row, owner + partner read; notify via a SECURITY
-   DEFINER trigger like m023. Display stored role tags through
-   `localizeRole` everywhere (§0.11.119-A).
+   the saved one, `AgreementView` tab + `?tab=agreement`). K-3 ✅ v0.11.121
+   (m027 / OT-14: `songs.agreement_partner_id` + `song_agreement_responses`,
+   an answer counts while `agreement_at` = `agreement_updated_at`; RLS owner +
+   partner only; notification triggers `agreement_request` /
+   `agreement_response`; `PartnerPicker`, `AgreementApproval`). **All the
+   operator's picks 3–8 are done.** Next: role-based profiles — wait for the
+   operator's answers on the examples. `songs` now has two links to
+   `profiles`: always embed with the column (`profiles:owner_id (…)`).
+   Display stored role tags through `localizeRole` everywhere (§0.11.119-A).
    Role-based profiles: examples sent as an artifact
    (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
    vs service providers); wait for the operator's answers before code.
@@ -336,12 +338,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.120.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.121.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.121.md.
+End of CONTINUATION_PROMPT_v0.11.122.md.
 ````

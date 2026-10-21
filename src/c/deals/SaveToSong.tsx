@@ -8,8 +8,9 @@ import { localePath } from '@/lib/seo'
 import { formatAbsoluteDateTimeIL } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { ContractDraft } from '@/lib/contractBuilder'
-import { AGREEMENT_REMOVE, agreementUpdate, sameDraft } from '@/lib/songAgreement'
+import { AGREEMENT_REMOVE, agreementUpdate, sameDraft, type AgreementPartner } from '@/lib/songAgreement'
 import type { BuilderSong } from './ContractBuilder'
+import { PartnerPicker } from './PartnerPicker'
 
 /**
  * src/c/deals/SaveToSong.tsx  (v0.11.120 — contract builder K-2)
@@ -34,6 +35,7 @@ export function SaveToSong({ song, draft, saved, onSaved }: SaveToSongProps) {
   const id = useId()
   const [savedAt, setSavedAt] = useState<string | null>(song.savedAt)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'removed' | 'error'>('idle')
+  const [partner, setPartner] = useState<AgreementPartner | null>(song.partner ?? null)
   const dirty = !sameDraft(draft, saved)
 
   const write = async (payload: Record<string, unknown>, next: ContractDraft | null, at: string | null) => {
@@ -88,9 +90,22 @@ export function SaveToSong({ song, draft, saved, onSaved }: SaveToSongProps) {
         </Link>
       </div>
       <p role="status" className="text-xs text-lime-200 min-h-[1em]">
-        {state === 'saved' ? t('builder.song_saved') : state === 'removed' ? t('builder.song_removed') : ''}
+        {state === 'saved' ? t(partner ? 'builder.song_saved_partner' : 'builder.song_saved') : state === 'removed' ? t('builder.song_removed') : ''}
       </p>
       {state === 'error' && <p role="alert" className="text-xs text-red-300">{t('builder.song_error')}</p>}
+
+      {/* v0.11.121 (K-3) — the partner who approves it (m027). */}
+      {song.partySupported && (
+        <PartnerPicker
+          songId={song.id}
+          ownerId={song.ownerId}
+          isPublic={song.isPublic ?? true}
+          hasSavedAgreement={!!saved}
+          team={song.team ?? []}
+          partner={partner}
+          onChange={setPartner}
+        />
+      )}
     </section>
   )
 }

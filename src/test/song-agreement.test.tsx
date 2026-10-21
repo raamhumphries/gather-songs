@@ -29,7 +29,10 @@ vi.mock('@/lib/sb/server', () => ({
       const b: Record<string, unknown> = {}
       b.select = (c: string) => { cols = c; return b }
       b.eq = () => b
+      // v0.11.121 — the team lookup (/deals) ends with .order(); none here.
+      b.order = async () => ({ data: [], error: null })
       b.maybeSingle = async () => {
+        if (cols === 'agreement_partner_id') return { data: { agreement_partner_id: null }, error: null }
         if (cols.includes('agreement')) {
           return db.supported
             ? { data: { agreement: db.agreement, agreement_updated_at: db.updatedAt }, error: null }
