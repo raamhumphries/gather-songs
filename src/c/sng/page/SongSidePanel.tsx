@@ -35,6 +35,9 @@ interface SongSidePanelProps {
   contractType?: ContractType
   /** v0.11.115 — "build an agreement for this song" (needs contractType). */
   songId?: string
+  /** v0.11.120 (K-2) — m026 has run / an agreement is saved on the song. */
+  agreementSupported?: boolean
+  hasAgreement?: boolean
   /** v0.11.110 — "similar" listening mode keeps the song's genre. */
   genre?: string | null
   readinessLabel: string
@@ -62,7 +65,7 @@ function Avatar({ name, url, size }: { name: string; url: string | null; size: n
 }
 
 export function SongSidePanel({
-  creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, songId, genre, readinessLabel,
+  creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, songId, agreementSupported = false, hasAgreement = false, genre, readinessLabel,
   more, similar, isOwner, isAuthenticated, locale, t,
 }: SongSidePanelProps) {
   const messageHref = isAuthenticated
@@ -170,13 +173,23 @@ export function SongSidePanel({
             {t('songpage.collab_what_contract')}
           </Link>
         </p>
-        {contractType && songId && (
+        {/* v0.11.120 (K-2) — a saved agreement: everyone can read it (the
+            "agreement" tab); the owner edits it in the builder. */}
+        {songId && hasAgreement ? (
+          <Link
+            href={localePath(isOwner ? `/deals?song=${songId}#builder` : `/songs/${songId}?tab=agreement`, locale)}
+            className="inline-flex items-center gap-1.5 text-sm text-violet-200 hover:text-white underline underline-offset-2"
+          >
+            <FileSignature className="w-4 h-4" aria-hidden="true" />
+            {isOwner ? t('songpage.edit_agreement') : t('songpage.view_agreement')}
+          </Link>
+        ) : contractType && songId && (
           <Link
             href={localePath(`/deals?type=${contractType.toLowerCase()}&song=${songId}#builder`, locale)}
             className="inline-flex items-center gap-1.5 text-sm text-violet-200 hover:text-white underline underline-offset-2"
           >
             <FileSignature className="w-4 h-4" aria-hidden="true" />
-            {t('songpage.build_agreement')}
+            {isOwner && agreementSupported ? t('songpage.build_save_agreement') : t('songpage.build_agreement')}
           </Link>
         )}
         {!isOwner && (

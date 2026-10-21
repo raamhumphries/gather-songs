@@ -3,7 +3,7 @@
 import { useId } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
-import { TERM_DETAILS_MAX, TERM_TITLE_MAX, type CustomTerm } from '@/lib/contractBuilder'
+import { TERMS_MAX, TERM_DETAILS_MAX, TERM_TITLE_MAX, type CustomTerm } from '@/lib/contractBuilder'
 
 /**
  * src/c/deals/BuilderTerms.tsx  (v0.11.111 — K-1)
@@ -63,9 +63,13 @@ export function BuilderTerms({ terms, onAdd, onChange, onRemove }: BuilderTermsP
           ))}
         </ul>
       )}
-      <button type="button" onClick={onAdd} className="text-sm text-cyan-300 hover:text-cyan-100 min-h-[40px]">
-        {t('builder.term_add')}
-      </button>
+      {terms.length < TERMS_MAX ? (
+        <button type="button" onClick={onAdd} className="text-sm text-cyan-300 hover:text-cyan-100 min-h-[40px]">
+          {t('builder.term_add')}
+        </button>
+      ) : (
+        <p className="text-xs text-white/55">{t('builder.terms_max').replace('{count}', String(TERMS_MAX))}</p>
+      )}
     </section>
   )
 }

@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T11:46:01.374Z
-// Source size:     172249 bytes
-// Source SHA-256:  a9ecbc103473b7d696ec692d30f2c57b207c0466e6ffdc6135f162751c48bdbd
+// Generated at:    2026-10-21T12:01:57.852Z
+// Source size:     174819 bytes
+// Source SHA-256:  5a53c47e05bdc5d352eea1657d50537b1c666077cc8bf5e3f63b545eec787528
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1690,4 +1690,25 @@ dash.open_calls_sub,שירים שמחפשים בדיוק את מה שאת/ה ע�
 dash.open_calls_by,של {name},by {name}
 map.popup_open_call,קול קורא על שירים,Open calls on songs
 map.filters_open_call,רק יוצרים עם קול קורא,Only creators with an open call
+builder.terms_max,אפשר להוסיף עד {count} תנאים משלך.,You can add up to {count} terms of your own.
+builder.song_heading,"ההסכם על השיר ""{title}""","The agreement on ""{title}"""
+builder.song_help,רק את/ה יכול/ה לשמור ולשנות אותו. מי שרואה את השיר יראה אותו בלשונית ההסכם בעמוד השיר.,Only you can save and change it. Anyone who can see the song sees it in the song page's Agreement tab.
+builder.song_not_saved,עוד לא נשמר על השיר.,Not saved on the song yet.
+builder.song_unsaved,יש שינויים שעוד לא נשמרו על השיר.,There are changes not saved on the song yet.
+builder.song_saved_at,נשמר על השיר ({date}).,Saved on the song ({date}).
+builder.song_save,שמירה על השיר,Save on the song
+builder.song_remove,הסרה מהשיר,Remove from the song
+builder.song_remove_confirm,להסיר את ההסכם מהשיר? הטיוטה כאן נשארת.,Remove the agreement from the song? The draft here stays.
+builder.song_open,לעמוד השיר,To the song page
+builder.song_saved,ההסכם נשמר על השיר. סוג החוזה של השיר עודכן בהתאם.,The agreement is saved on the song. The song's contract type was updated to match.
+builder.song_removed,ההסכם הוסר מהשיר.,The agreement was removed from the song.
+builder.song_error,לא הצלחנו לשמור. נסה/י שוב בעוד רגע.,We couldn't save it. Please try again in a moment.
+agreement.heading,ההסכם על השיר,The agreement on this song
+agreement.edit,עריכת ההסכם,Edit the agreement
+agreement.saved_on,נשמר ב־{date}.,Saved on {date}.
+songpage.tab_agreement,הסכם,Agreement
+songpage.edit_agreement,עריכת ההסכם על השיר,Edit the agreement on this song
+songpage.view_agreement,ההסכם על השיר,The agreement on this song
+songpage.build_save_agreement,בניית הסכם ושמירה על השיר,Build an agreement and save it on the song
+builder.intro_song,"עונים על כמה שאלות — מתגים ובחירה בין אפשרויות — והסוג והתקציר מתעדכנים מיד. ההסכם נשמר על השיר רק כשלוחצים על ""שמירה על השיר""; עד אז הוא נשמר רק בדפדפן שלך.","Answer a few questions — switches and visible choices — and the type and summary update as you go. The agreement is saved on the song only when you press ""Save on the song""; until then it stays in your browser."
 `

@@ -11,6 +11,8 @@ import type { ContractType } from '@/t/database'
 import { BuilderQuestion } from './BuilderQuestion'
 import { BuilderTerms } from './BuilderTerms'
 import { BuilderSummary } from './BuilderSummary'
+import { SaveToSong } from './SaveToSong'
+import { sameDraft } from '@/lib/songAgreement'
 
 /**
  * src/c/deals/ContractBuilder.tsx  (v0.11.111 — K-1)
@@ -30,7 +32,21 @@ export interface BuilderPreset {
   songTitle: string | null
 }
 
-export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | null }) {
+/**
+ * v0.11.120 (K-2) — the visitor owns this song and m026 has run: the
+ * agreement can be saved on it. The draft for a song is kept under its
+ * own key, so it never mixes with the general draft.
+ */
+export interface BuilderSong {
+  id: string
+  ownerId: string
+  title: string
+  saved: ContractDraft | null
+  savedAt: string | null
+}
+
+export function ContractBuilder({ preset = null, song = null }: { preset?: BuilderPreset | null; song?: BuilderSong | null }) {
+  const storageKey = song ? `${DRAFT_KEY}:${song.id}` : DRAFT_KEY
   const { t, locale } = useTranslation()
   const [draft, setDraft] = useState<ContractDraft>(EMPTY_DRAFT)
   const [loaded, setLoaded] = useState(false)
@@ -40,6 +56,8 @@ export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | nu
 
   // v0.11.115 — a saved draft and a song preset: ask before replacing.
   const [offerPreset, setOfferPreset] = useState(false)
+  // v0.11.120 — what is saved on the owner's song (null: nothing yet).
+  const [savedOnSong, setSavedOnSong] = useState<ContractDraft | null>(song?.saved ?? null)
 
   const fromPreset = useCallback((p: BuilderPreset): ContractDraft => ({
     ...EMPTY_DRAFT,
@@ -49,11 +67,15 @@ export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | nu
 
   // Load once after mount (the server render has no access to storage).
   // A song preset starts the draft only when nothing was saved yet.
+  // v0.11.120 — for the owner's song: this browser's unsaved draft for it,
+  // else the agreement saved on the song, else the preset.
   useEffect(() => {
     let raw: string | null = null
-    try { raw = localStorage.getItem(DRAFT_KEY) } catch { /* blocked storage */ }
+    try { raw = localStorage.getItem(storageKey) } catch { /* blocked storage */ }
     const saved = parseDraft(raw)
-    if (preset && isEmptyDraft(saved)) setDraft(fromPreset(preset))
+    if (song) {
+      setDraft(!isEmptyDraft(saved) ? saved : song.saved ?? (preset ? fromPreset(preset) : EMPTY_DRAFT))
+    } else if (preset && isEmptyDraft(saved)) setDraft(fromPreset(preset))
     else {
       setDraft(saved)
       if (preset) setOfferPreset(true)
@@ -71,8 +93,13 @@ export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | nu
 
   useEffect(() => {
     if (!loaded) return
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch { /* */ }
-  }, [draft, loaded])
+    try {
+      // v0.11.120 — a song's draft is kept only while it differs from what
+      // is saved on the song, so a newer save (another device) wins.
+      if (song && sameDraft(draft, savedOnSong)) localStorage.removeItem(storageKey)
+      else localStorage.setItem(storageKey, JSON.stringify(draft))
+    } catch { /* */ }
+  }, [draft, loaded, storageKey, song, savedOnSong])
 
   const answer = useCallback((id: QuestionId, value: string | boolean) => {
     setDraft((d) => ({ ...d, answers: { ...d.answers, [id]: value } as ContractAnswers }))
@@ -98,7 +125,11 @@ export function ContractBuilder({ preset = null }: { preset?: BuilderPreset | nu
   return (
     <section id="builder" aria-labelledby="builder-heading" className="scroll-mt-24">
       <h2 id="builder-heading" className="text-2xl font-bold text-white mb-1">{t('builder.title')}</h2>
-      <p className="text-white/60 text-sm mb-5 max-w-2xl">{t('builder.intro')}</p>
+      <p className="text-white/60 text-sm mb-5 max-w-2xl">{t(song ? 'builder.intro_song' : 'builder.intro')}</p>
+
+      {song && loaded && (
+        <SaveToSong song={song} draft={draft} saved={savedOnSong} onSaved={setSavedOnSong} />
+      )}
 
       {offerPreset && preset && (
         <div role="status" className="mb-5 rounded-2xl border border-cyan-400/40 bg-cyan-400/10 p-4 text-sm text-white/85 flex flex-wrap items-center gap-3">

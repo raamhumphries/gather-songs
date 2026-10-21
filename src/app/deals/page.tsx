@@ -4,8 +4,9 @@ import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
 import { localizeContractLabel, localizeContractDescription } from '@/lib/constants'
 import type { ContractType } from '@/t/database'
-import { ContractBuilder, type BuilderPreset } from '@/c/deals/ContractBuilder'
+import { ContractBuilder, type BuilderPreset, type BuilderSong } from '@/c/deals/ContractBuilder'
 import { createClient } from '@/lib/sb/server'
+import { getSongAgreement } from '@/lib/songAgreement'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -55,23 +56,36 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * for this song") starts the builder on that type, with the song's title
  * in the background note. The title is read from the database, never
  * from the URL; a song the visitor can't see just gives no title.
+ *
+ * v0.11.120 (K-2) — when the visitor owns that song and m026 has run, the
+ * builder can save the agreement on it (`song`), starting from the saved
+ * one. `?song=` alone (the song page's "edit the agreement") is enough.
  */
-async function builderPreset(params: Record<string, string | string[] | undefined>): Promise<BuilderPreset | null> {
+async function builderContext(
+  params: Record<string, string | string[] | undefined>,
+): Promise<{ preset: BuilderPreset | null; song: BuilderSong | null }> {
   const type = typeof params.type === 'string' ? TYPE_PARAM[params.type.toLowerCase()] : undefined
-  if (!type) return null
   const songId = typeof params.song === 'string' && UUID.test(params.song) ? params.song : null
-  let songTitle: string | null = null
-  if (songId) {
-    const supabase = await createClient()
-    const { data } = await supabase.from('songs').select('title').eq('id', songId).maybeSingle()
-    songTitle = (data as { title: string } | null)?.title ?? null
-  }
-  return { type, songTitle }
+  if (!songId) return { preset: type ? { type, songTitle: null } : null, song: null }
+
+  const supabase = await createClient()
+  const [{ data }, { data: auth }] = await Promise.all([
+    supabase.from('songs').select('title, owner_id').eq('id', songId).maybeSingle(),
+    supabase.auth.getUser(),
+  ])
+  const row = data as { title: string; owner_id: string } | null
+  const songTitle = row?.title ?? null
+  const preset = type ? { type, songTitle } : null
+  if (!row || !auth?.user || auth.user.id !== row.owner_id) return { preset, song: null }
+
+  const saved = await getSongAgreement(supabase, songId)
+  if (!saved.supported) return { preset, song: null }
+  return { preset, song: { id: songId, ownerId: row.owner_id, title: row.title, saved: saved.agreement, savedAt: saved.updatedAt } }
 }
 
 export default async function ContractsPage({ searchParams }: PageProps = {}) {
   const { t, locale } = await getServerT()
-  const preset = await builderPreset((await searchParams) ?? {})
+  const { preset, song } = await builderContext((await searchParams) ?? {})
 
   // Helper — pull a warning if present, otherwise return null so the
   // warning row collapses. We treat missing-key fallbacks (which return
@@ -195,7 +209,7 @@ export default async function ContractsPage({ searchParams }: PageProps = {}) {
 
       {/* v0.11.111 (K-1) — build your own agreement (browser draft). */}
       <div className="mt-12">
-        <ContractBuilder preset={preset} />
+        <ContractBuilder preset={preset} song={song} />
       </div>
     </div>
   )

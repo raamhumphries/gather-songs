@@ -25,9 +25,11 @@ vi.mock('@/lib/sb/server', () => ({
       const b: Record<string, unknown> = {}
       b.select = () => b
       b.eq = (_c: string, v: string) => { db.asked.push(v); return b }
-      b.maybeSingle = async () => ({ data: db.title ? { title: db.title } : null })
+      b.maybeSingle = async () => ({ data: db.title ? { title: db.title, owner_id: 'someone' } : null })
       return b
     },
+    // v0.11.120 — /deals checks whether the visitor owns the song (a guest here).
+    auth: { getUser: async () => ({ data: { user: null } }) },
   }),
 }))
 

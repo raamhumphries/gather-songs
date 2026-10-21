@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.119)
+## Active release entries (0.11.60 → 0.11.120)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.119** | 2026-10-21 | The open call on the map (popup, list, filter; reads m025, no new migration) + role names in English on /en/map and /en/net (§0.11.119-A) + popup contrast | [→](./v0-11-119.md) |
+| **0.11.120** | 2026-10-21 | K-2: the agreement saved on the song (owner-only save / edit / remove in the builder; read-only "Agreement" tab on the song page; contract type follows it); one migration m026 (OT-13), works before it runs | [→](./v0-11-120.md) |
+| 0.11.119 | 2026-10-21 | The open call on the map (popup, list, filter; reads m025, no new migration) + role names in English on /en/map and /en/net (§0.11.119-A) + popup contrast | [→](./v0-11-119.md) |
 | 0.11.118 | 2026-10-21 | An open call on a song (#7): owner picks up to 3 roles + a note under the player; card line + /songs filter (`?call=1`); "open calls for you" on the dashboard; one migration m025 (OT-12), works before it runs | [→](./v0-11-118.md) |
 | 0.11.117 | 2026-10-21 | Partner-search (`/net`) filters on phones: a "סינון" button opens them in a bottom sheet (accessible dialog, `MobileFiltersDrawer`); before, phones could not filter (§0.11.117-A) | [→](./v0-11-117.md) |
 | 0.11.116 | 2026-10-21 | "קצת עליי" (U-7: short line under the name, asked on the dashboard and in the editor) + "open to collaborate" (badge, /net filter); one migration m024 (OT-11), works before it runs | [→](./v0-11-116.md) |

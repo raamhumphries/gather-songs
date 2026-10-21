@@ -6,8 +6,8 @@ import { localizeContractDescription, localizeContractLabel } from '@/lib/consta
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { LocaleCode } from '@/i18n/config'
 import {
-  GENERAL_NOTE_MAX, contractClauses, contractWarnings, deriveContractType, notesForClause,
-  type Clause, type ContractDraft,
+  GENERAL_NOTE_MAX, clauseText, contractClauses, contractWarnings, deriveContractType, notesForClause,
+  type ContractDraft,
 } from '@/lib/contractBuilder'
 
 /**
@@ -21,10 +21,9 @@ import {
 
 type T = (key: string) => string
 
-export function clauseText(c: Clause, t: T): string {
-  const text = t(c.key)
-  return c.option ? text.replace('{option}', t(c.option)) : text
-}
+// v0.11.120 — moved to src/lib/contractBuilder.ts (the song page's server
+// AgreementView uses it too); re-exported for existing callers.
+export { clauseText }
 
 /** The same summary as plain text, for "copy". */
 export function summaryText(draft: ContractDraft, t: T, locale: LocaleCode): string {
