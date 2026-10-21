@@ -1723,3 +1723,4 @@ approval.approve,אני מאשר/ת את ההסכם,I approve the agreement
 approval.send_comment,שליחת הערה בלי לאשר,Send a comment without approving
 approval.withdraw,ביטול התשובה שלי,Withdraw my answer
 approval.not_binding,אישור באתר — לא חתימה על חוזה מחייב.,An approval on the site — not a signed binding contract.
+map.filters_show_results,הצגת {count} יוצרים,Show {count} creators

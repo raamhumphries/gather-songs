@@ -39,7 +39,7 @@ export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, o
 
       {canPlace ? (
         <>
-          <div className="glass rounded-xl px-3 py-2 text-xs text-white/65 flex items-center gap-1.5">
+          <div className="map-overlay rounded-xl px-3 py-2 text-xs text-white/65 flex items-center gap-1.5">
             <MousePointerClick className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
             {isOnMap
               ? t('map.update_pin_tooltip')
@@ -48,7 +48,7 @@ export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, o
           <button
             type="button"
             onClick={onPlaceWithKeyboard}
-            className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20 flex items-center gap-1.5"
+            className="map-overlay rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20 flex items-center gap-1.5"
           >
             <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
             {isOnMap ? t('map.update_pin_keyboard_btn') : t('map.add_pin_keyboard_btn')}
@@ -57,7 +57,7 @@ export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, o
             <button
               onClick={onRemoveFromMap}
               disabled={removing}
-              className="glass rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
+              className="map-overlay rounded-xl px-3 py-2 text-xs text-red-300 hover:bg-red-500/10 transition-colors border border-red-500/20 flex items-center gap-1.5 disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               {removing ? t('map.removing_self') : t('map.remove_self_btn')}
@@ -67,7 +67,7 @@ export function MapSelfControls({ usedCategories, canPlace, isOnMap, removing, o
       ) : (
         <a
           href={localePath('/?auth=register&reason=map', locale)}
-          className="glass rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
+          className="map-overlay rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-white/10 transition-colors border border-cyan-400/20"
           title={t('map.guest_join_tooltip')}
         >
           {t('map.guest_join_btn')}

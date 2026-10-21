@@ -306,7 +306,7 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
 
       <div className="relative">
         {/* Search Input */}
-        <div className="relative glass rounded-xl overflow-hidden">
+        <div className="relative map-overlay rounded-xl overflow-hidden">
           {/* v0.11.57 — `right-3` → `start-3` (Tailwind logical property).
               The icon belongs at the leading edge of the input regardless
               of locale: in RTL that's the right side, in LTR the left. */}
@@ -357,7 +357,7 @@ export function MapSearch({ onLocationSelect }: MapSearchProps) {
           id={listboxId}
           hidden={!isExpanded}
           aria-label={t('map.search_listbox_label')}
-          className="glass-lg mt-2 rounded-xl overflow-hidden max-h-80 overflow-y-auto"
+          className="map-overlay mt-2 rounded-xl overflow-hidden max-h-80 overflow-y-auto"
         >
           {results.map((result, index) => {
             const isActive = index === activeIndex

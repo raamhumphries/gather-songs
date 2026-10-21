@@ -126,6 +126,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
   const [selectedLookingFor, setSelectedLookingFor] = useState<string[]>([])
   const [onlyOpenCall, setOnlyOpenCall] = useState(false)
+  // v0.11.122 (§0.11.122-B) — while the filters are open the map shows no
+  // other overlay (search, legend, my-pin buttons), so nothing covers them.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null)
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -220,9 +223,18 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   useEffect(() => {
     isPickingDistanceCenterRefStandalone.current = isPickingDistanceCenter
   }, [isPickingDistanceCenter, isPickingDistanceCenterRef])
+  // v0.11.122 — picking a point closes the filters (the map must be free
+  // to click, also on a phone) and brings them back once it's picked.
   useEffect(() => {
-    applyPickedCenterRef.current = applyPickedCenter
+    applyPickedCenterRef.current = (lat: number, lng: number) => {
+      applyPickedCenter(lat, lng)
+      setFiltersOpen(true)
+    }
   }, [applyPickedCenter])
+  const startPickingCenter = useCallback(() => {
+    setFiltersOpen(false)
+    handleStartPickingCenter()
+  }, [handleStartPickingCenter])
 
   // ─── 3. Filtered creators (tag + distance) ───────────────────────
   const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
@@ -378,13 +390,15 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             distance={distance}
             onDistanceSourceChange={handleDistanceSourceChange}
             onDistanceRadiusChange={handleDistanceRadiusChange}
-            onStartPickingCenter={handleStartPickingCenter}
+            onStartPickingCenter={startPickingCenter}
             isPickingCenter={isPickingDistanceCenter}
+            isOpen={filtersOpen}
+            onOpenChange={setFiltersOpen}
           />
 
-          <MapSearch onLocationSelect={handleLocationSelect} />
+          {!filtersOpen && <MapSearch onLocationSelect={handleLocationSelect} />}
 
-          <MapSelfControls
+          {!filtersOpen && <MapSelfControls
             usedCategories={usedCategories}
             canPlace={canPlace}
             isOnMap={isOnMap}
@@ -395,7 +409,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
               setIsSetLocationModalOpen(true)
             }}
             onRemoveFromMap={removeFromMap}
-          />
+          />}
         </div>
 
         {/* Creator list column */}

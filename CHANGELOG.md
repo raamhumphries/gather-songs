@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.121 (2026-10-21)
+> **Current version**: 0.11.122 (2026-10-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.121). Full detail preserved
+  per active release (0.11.60 → 0.11.122). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,19 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.122 — The map's filters, fixed for good (+ see-through glass across the site)](./docs/changelog/v0-11-122.md)** —
+Glass surfaces were see-through since Next 16 (the CSS pipeline dropped the unprefixed
+`backdrop-filter`, §0.11.122-A); the map's filters now own the map while open — a bottom sheet on
+phones, a panel inside the map on computers, other overlays hidden (§0.11.122-B). Tests: 1044
+pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.121 — The partner approves the agreement (K-3)](./docs/changelog/v0-11-121.md)** —
 The owner names one partner (from the song's team or by @username); the partner approves or
 comments in the song's "Agreement" tab; an owner edit cancels earlier approvals; both sides
 get notifications. One migration (m027, operator task OT-14, after OT-13). Tests: 1035 pass /
 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.120 — The agreement saved on the song (K-2)](./docs/changelog/v0-11-120.md)** —
-The song owner saves the agreement built in the contract builder on the song (and edits or
-removes it); the song page gets a read-only "Agreement" tab. One migration (m026, operator
-task OT-13); the site works before it runs. Tests: 1018 pass / 16 skipped / 0 fail.
 
 ---
 
