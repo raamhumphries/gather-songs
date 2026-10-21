@@ -41,6 +41,8 @@ interface ProfileHeroProps {
   openToCollab?: boolean
   /** v0.11.123 — the person's roles, main one first (shown under the name, up to 3). */
   roles?: string[]
+  /** v0.11.124 — the facts strip (from the professional details, m028). */
+  facts?: string[]
   /** v0.11.123 — the contact button's i18n key, by role (`profile.send_message` when none). */
   ctaKey?: string
   /** v0.11.123 — service providers: the credits chip comes first. */
@@ -64,7 +66,7 @@ function readonlyStars(value: number) {
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
   avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false,
-  roles = [], ctaKey = 'profile.send_message', creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
+  roles = [], facts = [], ctaKey = 'profile.send_message', creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -138,6 +140,13 @@ export function ProfileHero({
           <p className="text-cyan-200/90 text-sm font-medium mt-1">
             {roles.slice(0, 3).map((r) => localizeRole(r, locale)).join(' · ')}
           </p>
+        )}
+        {facts.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('details.facts_aria')}>
+            {facts.map((f) => (
+              <li key={f} className="text-xs px-2.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-100">{f}</li>
+            ))}
+          </ul>
         )}
         {tagline && <p className="text-white/85 mt-1.5 max-w-2xl" dir="auto">{tagline}</p>}
         {openToCollab && (

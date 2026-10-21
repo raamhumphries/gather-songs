@@ -14,10 +14,12 @@ import { canonicalTag, EXPERTISE_TAGS } from '@/lib/constants'
  * instead of "send message"). Only the ORDER and the button change — the
  * layout is the same for everyone.
  *
- * Stage 1 has no "main role" column yet (stage 2, a migration), and the
- * expertise tags are saved in one batch with no order, so the family is
- * the one with more of the person's tags (a tie → artist), and the kind
- * is that family's first tag in EXPERTISE_TAGS order. Pure — no I/O.
+ * The main role (`profiles.primary_role`, m028 — v0.11.124) decides when
+ * it's set and still one of the person's roles. Otherwise (before m028,
+ * or not chosen) the family is the one with more of the person's tags (a
+ * tie → artist), and the kind is that family's first tag in EXPERTISE_TAGS
+ * order — the expertise tags are saved in one batch, with no order of
+ * their own. Pure — no I/O.
  */
 
 export type RoleKind =
@@ -92,6 +94,8 @@ export interface ProfileLayout {
   kind: RoleKind | null
   /** The person's known roles, main family first, in EXPERTISE_TAGS order. */
   roles: string[]
+  /** The kinds of those roles, each once, main role's first (which details to ask / show). */
+  kinds: RoleKind[]
   /** Also has roles in the other family (e.g. a singer who coaches). */
   mixed: boolean
   sections: ProfileSection[]
@@ -104,19 +108,26 @@ const ORDER: Record<RoleFamily, ProfileSection[]> = {
 
 const TAG_INDEX = new Map<string, number>(EXPERTISE_TAGS.map((t, i) => [t, i]))
 
-export function profileLayout(tags: string[]): ProfileLayout {
+export function profileLayout(tags: string[], primaryRole: string | null = null): ProfileLayout {
   const known = [...new Set(tags.map(canonicalTag))]
     .filter((t) => roleKind(t) !== null)
     .sort((a, b) => (TAG_INDEX.get(a) ?? 0) - (TAG_INDEX.get(b) ?? 0))
+  const primary = primaryRole ? canonicalTag(primaryRole) : null
+  const chosen = primary && known.includes(primary) ? primary : null
   const artist = known.filter((t) => familyOf(roleKind(t)!) === 'artist')
   const service = known.filter((t) => familyOf(roleKind(t)!) === 'service')
-  const family: RoleFamily = service.length > artist.length ? 'service' : 'artist'
-  const main = family === 'artist' ? artist : service
+  const family: RoleFamily = chosen
+    ? familyOf(roleKind(chosen)!)
+    : service.length > artist.length ? 'service' : 'artist'
+  const inFamily = family === 'artist' ? artist : service
+  const main = chosen ? [chosen, ...inFamily.filter((t) => t !== chosen)] : inFamily
   const other = family === 'artist' ? service : artist
+  const roles = [...main, ...other]
   return {
     family,
     kind: main.length > 0 ? roleKind(main[0]) : null,
-    roles: [...main, ...other],
+    roles,
+    kinds: [...new Set(roles.map((t) => roleKind(t)!))],
     mixed: main.length > 0 && other.length > 0,
     sections: ORDER[family],
   }

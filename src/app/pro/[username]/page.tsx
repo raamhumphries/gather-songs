@@ -16,6 +16,8 @@ import { ProfileCredits } from '@/c/pro/ProfileCredits'
 import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
 import { getProfileExtras } from '@/lib/profileExtras'
 import { ctaKey, profileLayout, type ProfileSection } from '@/lib/profileRoles'
+import { getRoleProfile } from '@/lib/roleProfile'
+import { detailFacts } from '@/lib/roleDetails'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
@@ -217,7 +219,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
   // v0.11.116 — tagline + open-to-collaborate live in their own query
   // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
-  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras] = await Promise.all([
+  // v0.11.124 — the main role + professional details (m028 / OT-15), also
+  // in their own query (src/lib/roleProfile.ts).
+  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -258,6 +262,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       .eq('profile_id', profile.id)
       .limit(200),
     getProfileExtras(supabase, [profile.id]),
+    getRoleProfile(supabase, profile.id),
   ])
   const extra = extras.byId.get(profile.id)
   const coverSupported = !coverRes.error
@@ -289,9 +294,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const expertiseTags: string[] = canonicalTags(profile.profile_expertise_tags?.map((t) => t.tag) ?? [])
   const lookingForTags: string[] = canonicalTags(profile.profile_looking_for_tags?.map((t) => t.tag) ?? [])
   // v0.11.123 — role-based profiles (stage 1): the roles pick the family,
-  // which orders the sections and words the contact button.
-  const layout = profileLayout(expertiseTags)
+  // which orders the sections and words the contact button. v0.11.124 —
+  // the main role, when chosen, decides; the details become the facts strip.
+  const layout = profileLayout(expertiseTags, roleProfile.primaryRole)
   const isService = layout.family === 'service'
+  const facts = detailFacts(roleProfile.details, layout.kinds, t, locale)
 
   // Coerce DECIMAL → number (Supabase returns numeric as string).
   const avgReview =
@@ -404,6 +411,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         tagline={extra?.tagline ?? null}
         openToCollab={extra?.openToCollab ?? false}
         roles={layout.roles}
+        facts={facts}
         ctaKey={ctaKey(layout.kind)}
         creditsFirst={isService}
         isOwnProfile={isOwnProfile}
