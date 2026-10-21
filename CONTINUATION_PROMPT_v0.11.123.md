@@ -1,12 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.122
+# CONTINUATION PROMPT — gather-songs v0.11.123
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.122.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.123.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.121 (K-3: the partner approves the agreement —
-> migration m027 / OT-14, after OT-13). Before it: v0.11.120 (K-2: the
+> **Continuation from**: v0.11.122 (the map fixed for good — filters,
+> legend under the map, no tile basemap — + see-through glass site-wide
+> since Next 16, §0.11.122-A/B). Before it:
+> v0.11.121 (K-3: the partner approves the agreement — m027 / OT-14); v0.11.120 (K-2: the
 > agreement saved on the song — m026 / OT-13); v0.11.119 (the open call on the map +
 > role names in English on /en/map and /en/net, §0.11.119-A); v0.11.118 (an open
 > call on a song — #7, migration m025 / OT-12); v0.11.117 (partner-search filters on phones —
@@ -26,7 +28,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.121 (2026-10-21).
+> Everything below is current as of v0.11.122 (2026-10-21).
 
 ---
 
@@ -90,7 +92,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1035 pass / 16 skipped / 0 fail** at v0.11.121 (the 16 need a test Supabase
+  **1048 pass / 16 skipped / 0 fail** at v0.11.122 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -167,7 +169,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-1 | email delivery (Resend + DNS + SMTP) | sign-up / password emails | `OT-1-email-delivery-resend.md` |
 | OT-4 | domain reputation warm-up (after OT-1) | mail not in spam | deferred-work |
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
-| OT-5 | map tiles key (optional) | dark map / resilience | `.env.example` |
+| ~~OT-5~~ | not needed since v0.11.122 (no tile basemap) | only to bring tiles back: `NEXT_PUBLIC_MAP_TILES=on` + key | `.env.example` |
 
 OT-6/7/8/9/10/11/12/13/14 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
@@ -207,9 +209,32 @@ when two items have uploaded files.
    partner only; notification triggers `agreement_request` /
    `agreement_response`; `PartnerPicker`, `AgreementApproval`). **All the
    operator's picks 3–8 are done.** Next: role-based profiles — wait for the
-   operator's answers on the examples. `songs` now has two links to
+   operator's answers on the examples. **Map overlays (§0.11.122-B):** while
+   the filters are open they own the map (`CreatorMap` hides search / legend
+   / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
+   anything new floating on the map uses `.map-overlay` and must hide while
+   the filters are open; the legend lives under the map. **No tile basemap**
+   by default (operator's call): `mapOutline.ts` + generated
+   `landOutline.ts` (Natural Earth land, no borders) and city names drawn in
+   `useLeafletMap`; tiles only with `NEXT_PUBLIC_MAP_TILES=on`; OT-5 is
+   obsolete; Leaflet CSS is imported in `layout.tsx` (no unpkg).
+   **CSS (§0.11.122-A):** write `-webkit-` prefixed
+   declarations BEFORE the unprefixed one — Lightning CSS keeps only the last
+   (`css-backdrop-order.test.ts`). `songs` now has two links to
    `profiles`: always embed with the column (`profiles:owner_id (…)`).
    Display stored role tags through `localizeRole` everywhere (§0.11.119-A).
+   **M-1 (operator, after v0.11.122):** _"תוסיף לגרסאות ההמשך להוסיף למפה
+   גבולות של מדינות וערים ולהתחשב בהם בסינון"_. Operator's answers: _"הכי
+   טוב יהיה גבולות של אזורים סטטיסטים אך גם גבולות רשויות מקומיות וערים זה
+   מספיק"_ — local-authority (municipal) boundaries are enough, CBS
+   statistical areas are the nicer option if the generated file stays small
+   (simplify; self-hosted like `landOutline.ts`, no tiles). Country borders:
+   not needed while there is only Israel; add a country filter when more
+   countries join. Draw thin boundary lines on the outline map and add a
+   city / authority choice in `MapFilters` (`filterCreators.ts`:
+   point-in-polygon on the creator's map location; `profiles.city` is free
+   text, don't trust it for this). Distance stays haversine. Order: after
+   role-based profiles unless the operator says otherwise.
    Role-based profiles: examples sent as an artifact
    (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
    vs service providers); wait for the operator's answers before code.
@@ -338,12 +363,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.121.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.122.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.122.md.
+End of CONTINUATION_PROMPT_v0.11.123.md.
 ````

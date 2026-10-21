@@ -169,12 +169,17 @@ body {
    ============================================================ */
 @layer components {
 
-  /* Glass Card — frosted container */
+  /* Glass Card — frosted container
+     v0.11.122 (§0.11.122-A) — the prefixed line MUST come first. The CSS
+     pipeline (Next 16 / Lightning CSS) treats both as one property and
+     keeps only the LAST: with the prefixed one last, Chrome got no blur at
+     all and every glass surface turned see-through. Guarded by
+     src/test/css-backdrop-order.test.ts. */
   .glass {
     background: var(--surface);
     border: 1px solid var(--border);
-    backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     border-radius: 16px;
   }
@@ -188,10 +193,39 @@ body {
   .glass-lg {
     background: var(--surface);
     border: 1px solid var(--border);
-    backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
     box-shadow: 0 16px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     border-radius: 20px;
+  }
+
+  /* v0.11.122 — anything floating over the map (filters, legend, search,
+     buttons, hints). Near-opaque, so it stays readable over any base map
+     whether or not the blur applies. */
+  .map-overlay {
+    background: rgba(14, 14, 22, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  }
+
+  /* v0.11.122 — the map without tiles: a dark "sea", the land outline
+     (Leaflet polygon) and city names (./src/c/map/mapOutline.ts). */
+  .map-outline.leaflet-container {
+    background:
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.10) 1px, transparent 0) 0 0 / 22px 22px,
+      #0b0f1a;
+  }
+  .map-place-label span {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.72);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
   }
 
   /* Neon Button Variants */

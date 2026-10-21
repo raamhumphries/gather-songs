@@ -46,13 +46,13 @@ describe('§0.11.106-A — raw links follow the language', () => {
 
   it('map: the guest "join" button opens the English sign-up', () => {
     mocks.locale = 'en'
-    render(<MapSelfControls usedCategories={[]} canPlace={false} isOnMap={false} removing={false} onPlaceWithKeyboard={() => {}} onRemoveFromMap={() => {}} />)
+    render(<MapSelfControls canPlace={false} isOnMap={false} removing={false} onPlaceWithKeyboard={() => {}} onRemoveFromMap={() => {}} />)
     expect(screen.getByRole('link', { name: 'map.guest_join_btn' }).getAttribute('href')).toBe('/en?auth=register&reason=map')
   })
 
   it('Hebrew stays un-prefixed', () => {
     mocks.locale = 'he'
-    render(<MapSelfControls usedCategories={[]} canPlace={false} isOnMap={false} removing={false} onPlaceWithKeyboard={() => {}} onRemoveFromMap={() => {}} />)
+    render(<MapSelfControls canPlace={false} isOnMap={false} removing={false} onPlaceWithKeyboard={() => {}} onRemoveFromMap={() => {}} />)
     expect(screen.getByRole('link', { name: 'map.guest_join_btn' }).getAttribute('href')).toBe('/?auth=register&reason=map')
   })
 })

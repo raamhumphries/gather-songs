@@ -135,7 +135,7 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
       isPickingCenter: false,
       onDistanceSourceChange: mocks.distance.handleDistanceSourceChange,
       onDistanceRadiusChange: mocks.distance.handleDistanceRadiusChange,
-      onStartPickingCenter: mocks.distance.handleStartPickingCenter,
+      isOpen: false,
     })
     expect(mocks.distanceInput).toMatchObject({ mapReady: true, currentUserMapLocation: { lat: 1, lng: 2, label: 'x' } })
     expect(screen.getByTestId('announcer').textContent).toBe('3')
@@ -217,6 +217,31 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
     expect(ref.current).toBe(true)
     act(() => { (mocks.leaflet!.onPickDistanceCenter as (a: number, b: number) => void)(31, 35) })
     expect(mocks.distance.applyPickedCenter).toHaveBeenCalledWith(31, 35)
+  })
+
+  // v0.11.122 (§0.11.122-B) — the filters own the map while open.
+  it('open filters: no search or my-pin overlays on the map; the legend (under the map) stays', () => {
+    renderMap()
+    mocks.search = null
+    mocks.legend = null
+    act(() => { (mocks.filters!.onOpenChange as (o: boolean) => void)(true) })
+    expect(mocks.filters!.isOpen).toBe(true)
+    expect(mocks.search).toBeNull()
+    expect(screen.queryByText('map.add_pin_keyboard_btn')).toBeNull()
+    expect(mocks.legend).not.toBeNull()
+    act(() => { (mocks.filters!.onOpenChange as (o: boolean) => void)(false) })
+    expect(mocks.search).not.toBeNull()
+  })
+
+  it('picking a point closes the filters; the pick brings them back', () => {
+    renderMap()
+    act(() => { (mocks.filters!.onOpenChange as (o: boolean) => void)(true) })
+    act(() => { (mocks.filters!.onStartPickingCenter as () => void)() })
+    expect(mocks.distance.handleStartPickingCenter).toHaveBeenCalled()
+    expect(mocks.filters!.isOpen).toBe(false)
+    act(() => { (mocks.leaflet!.onPickDistanceCenter as (a: number, b: number) => void)(31, 35) })
+    expect(mocks.distance.applyPickedCenter).toHaveBeenCalledWith(31, 35)
+    expect(mocks.filters!.isOpen).toBe(true)
   })
 
   it('hover hint follows the mode; pick banner can cancel', () => {

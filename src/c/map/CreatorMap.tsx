@@ -19,7 +19,7 @@
  *   • useDistanceFilter.ts  — distance state + pick-mode flag +
  *                             radius/source/center handlers +
  *                             the overlay (circle + crosshair) effect.
- *   • CreatorMapLegend.tsx  — bottom-right legend overlay.
+ *   • CreatorMapLegend.tsx  — the legend (under the map since v0.11.122).
  *   • CreatorList.tsx       — right-side scrollable creator list +
  *                             per-row team button.
  *
@@ -82,6 +82,7 @@ import { collectTags, filterCreators, usedCategoriesOf } from './filterCreators'
 import { useTeamMenu } from './useTeamMenu'
 import { MapModeHints } from './MapModeHints'
 import { MapSelfControls } from './MapSelfControls'
+import { CreatorMapLegend } from './CreatorMapLegend'
 import { MapHelp } from './MapHelp'
 
 interface CreatorMapProps {
@@ -126,6 +127,9 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
   const [selectedLookingFor, setSelectedLookingFor] = useState<string[]>([])
   const [onlyOpenCall, setOnlyOpenCall] = useState(false)
+  // v0.11.122 (§0.11.122-B) — while the filters are open the map shows no
+  // other overlay (search, legend, my-pin buttons), so nothing covers them.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null)
   const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number } | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -191,6 +195,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     onPickDistanceCenter,
     onDropMyPin,
     onHover: setHoverPoint,
+    locale,
   })
 
   // ─── 2. Distance filter (needs the map refs for the overlay) ─────
@@ -220,9 +225,18 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   useEffect(() => {
     isPickingDistanceCenterRefStandalone.current = isPickingDistanceCenter
   }, [isPickingDistanceCenter, isPickingDistanceCenterRef])
+  // v0.11.122 — picking a point closes the filters (the map must be free
+  // to click, also on a phone) and brings them back once it's picked.
   useEffect(() => {
-    applyPickedCenterRef.current = applyPickedCenter
+    applyPickedCenterRef.current = (lat: number, lng: number) => {
+      applyPickedCenter(lat, lng)
+      setFiltersOpen(true)
+    }
   }, [applyPickedCenter])
+  const startPickingCenter = useCallback(() => {
+    setFiltersOpen(false)
+    handleStartPickingCenter()
+  }, [handleStartPickingCenter])
 
   // ─── 3. Filtered creators (tag + distance) ───────────────────────
   const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
@@ -336,7 +350,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Map column */}
-        <div className="lg:col-span-2 relative">
+        <div className="lg:col-span-2 space-y-2">
+        <div className="relative">
           {/* Cursor state (0.11.40): crosshair while ANY clickable mode
               is active — "drop my pin" (auth user) OR the distance "pick
               reference point" mode (any user).
@@ -378,14 +393,15 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             distance={distance}
             onDistanceSourceChange={handleDistanceSourceChange}
             onDistanceRadiusChange={handleDistanceRadiusChange}
-            onStartPickingCenter={handleStartPickingCenter}
+            onStartPickingCenter={startPickingCenter}
             isPickingCenter={isPickingDistanceCenter}
+            isOpen={filtersOpen}
+            onOpenChange={setFiltersOpen}
           />
 
-          <MapSearch onLocationSelect={handleLocationSelect} />
+          {!filtersOpen && <MapSearch onLocationSelect={handleLocationSelect} />}
 
-          <MapSelfControls
-            usedCategories={usedCategories}
+          {!filtersOpen && !isPickingDistanceCenter && <MapSelfControls
             canPlace={canPlace}
             isOnMap={isOnMap}
             removing={removing}
@@ -395,7 +411,12 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
               setIsSetLocationModalOpen(true)
             }}
             onRemoveFromMap={removeFromMap}
-          />
+          />}
+        </div>
+
+          {/* v0.11.122 — the legend sits under the map, outside it: always
+              visible (also while filtering) and never on top of anything. */}
+          <CreatorMapLegend usedCategories={usedCategories} isOnMap={isOnMap} />
         </div>
 
         {/* Creator list column */}

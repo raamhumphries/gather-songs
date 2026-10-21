@@ -9,6 +9,26 @@
 ---
 
 
+## §0.11.122-B — The map's filter panel was covered by the map's other overlays (again and again).
+
+  Reported by the operator on 2026-10-21 ("כל מה שקשור למפה בעת סינון תמיד היה בעיה"). It had been patched before: its position in v0.11.40, its z-index in v0.11.90.
+
+  **Cause.** Five things float over the map in the same few hundred pixels: the filter button and panel, the search box, the legend, the "my location" buttons and the hints. Each fix moved one of them or raised a z-index. The panel's height was 70% of the window, not the map's, so it hung below the map. Nothing decided who owns the space while you filter. On a phone the panel is almost as wide as the map, so it always collided with something. And once the glass went see-through (§0.11.122-A) every collision showed.
+
+  **Fix (v0.11.122).** A rule instead of positions. While the filters are open, the map shows no other overlay. On phones the filters open as a bottom sheet outside the map (a portal to `<body>`). On computers the panel lives inside the map and scrolls within its height. Picking a point closes the filters and the pick reopens them. Everything over the map uses the near-opaque `.map-overlay`. Tests: `map-filters.render.test.tsx`, `creator-map.render.test.tsx`.
+
+  **Lesson.** When several overlays share a small surface, give one of them ownership of the surface while it's open, and stop tuning z-indexes and corners.
+
+## §0.11.122-A — Every "glass" surface turned see-through: the CSS pipeline dropped the unprefixed `backdrop-filter`.
+
+  Reported through its most visible symptom: the map's filter panel "became transparent in the recent versions".
+
+  **Cause.** `.glass` and `.glass-lg` in `globals.css` wrote `backdrop-filter: blur(…)` and then `-webkit-backdrop-filter: blur(…)`. Since Next.js 16 (v0.11.112) the CSS pipeline is Lightning CSS. It treats the two as one property and keeps only the last, so the built CSS had only `-webkit-backdrop-filter`, which Chrome ignores. Reproduced with the bundled `lightningcss`: the old order keeps only the prefixed line, the new order keeps the unprefixed one. Every glass surface became 4% white with no blur. Most pages sit on a dark background, so it went unnoticed; over the map's tiles and markers it was obvious. Tailwind's own `backdrop-blur-*` utilities were fine, because Tailwind writes the prefixed line first.
+
+  **Fix (v0.11.122).** The prefixed line comes first in both rules (checked in the production build's CSS). `css-backdrop-order.test.ts` scans every stylesheet under `src/` and fails on the reversed order; it fails on the old file.
+
+  **Lesson.** A framework upgrade can change the CSS pipeline, and with it the meaning of "duplicate" declarations. After a major upgrade, compare the computed styles of a few key surfaces, not only the layout.
+
 ## §0.11.119-A — Role names stayed in Hebrew on English pages (map and partner search).
 
   Found while adding the open call to the map's popup, not reported.

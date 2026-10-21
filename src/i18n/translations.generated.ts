@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T12:40:33.033Z
-// Source size:     178424 bytes
-// Source SHA-256:  91ce3faced1b963be5e29a2c9631469d018a6419af8ccfbe857be7a7a24afa27
+// Generated at:    2026-10-21T13:51:09.279Z
+// Source size:     178501 bytes
+// Source SHA-256:  1e66f7140c4b3ea4be30a61a78f4f3ed1bb81f57af86c5e53d2ec457f2d5899b
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -1739,4 +1739,5 @@ approval.approve,אני מאשר/ת את ההסכם,I approve the agreement
 approval.send_comment,שליחת הערה בלי לאשר,Send a comment without approving
 approval.withdraw,ביטול התשובה שלי,Withdraw my answer
 approval.not_binding,אישור באתר — לא חתימה על חוזה מחייב.,An approval on the site — not a signed binding contract.
+map.filters_show_results,הצגת {count} יוצרים,Show {count} creators
 `

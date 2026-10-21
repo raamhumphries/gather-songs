@@ -30,7 +30,7 @@ export function MapModeHints({ hoverPoint, isPickingDistanceCenter, canPlace, on
     <>
       {hoverPoint && (isPickingDistanceCenter || canPlace) && (
         <div
-          className={`pointer-events-none absolute z-[1100] glass rounded-lg px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 whitespace-nowrap ${
+          className={`pointer-events-none absolute z-[1100] map-overlay rounded-lg px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 whitespace-nowrap ${
             isPickingDistanceCenter ? 'text-violet-200' : 'text-cyan-200'
           }`}
           style={{
@@ -56,7 +56,7 @@ export function MapModeHints({ hoverPoint, isPickingDistanceCenter, canPlace, on
       {/* Bottom-centre: clear of the four overlay corners (search top-right,
           filter + zoom top-left, legend + self controls bottom-right). */}
       {isPickingDistanceCenter && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1050] glass-lg rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-violet-200 shadow-lg pointer-events-auto whitespace-nowrap">
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1050] map-overlay rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-violet-200 shadow-lg pointer-events-auto whitespace-nowrap">
           <Crosshair className="w-3.5 h-3.5" />
           <span>{t('map.pickref_banner')}</span>
           <button
