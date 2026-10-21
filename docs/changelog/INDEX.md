@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.112)
+## Active release entries (0.11.60 → 0.11.113)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.112** | 2026-10-21 | Next.js 16 (Next.js 15's support ended and the Cloudflare build refused it, §0.11.112-B) + English pages rendered in Hebrew on Cloudflare (§0.11.112-A) | [→](./v0-11-112.md) |
+| **0.11.113** | 2026-10-21 | "Songs I worked on" on the profile: other people's public songs crediting the person (production list + version credits), with roles; header chip | [→](./v0-11-113.md) |
+| 0.11.112 | 2026-10-21 | Next.js 16 (Next.js 15's support ended and the Cloudflare build refused it, §0.11.112-B) + English pages rendered in Hebrew on Cloudflare (§0.11.112-A) | [→](./v0-11-112.md) |
 | 0.11.111 | 2026-10-20 | K-1: the contract builder questionnaire on /deals — switches and visible choices only, notes, own terms, live summary with the type, warnings, copy / print; a browser draft | [→](./v0-11-111.md) |
 | 0.11.110 | 2026-10-20 | K-0: clear names for the contract types everywhere (cards, forms, /deals), one source, hint under the form select, one-time note for song owners (§0.11.110-A); "similar" listening keeps the genre | [→](./v0-11-110.md) |
 | 0.11.109 | 2026-10-20 | The player stops after one lap when no song in the queue can play (YouTube blocked / offline), instead of skipping forever (§0.11.109-A) | [→](./v0-11-109.md) |

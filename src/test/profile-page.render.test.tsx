@@ -23,6 +23,7 @@ const db = vi.hoisted(() => ({
   profile: null as Row | null,
   cover: { data: null as Row | null, error: null as unknown },
   listening: null as Record<string, unknown> | null,
+  tables: {} as Record<string, unknown[]>,
 }))
 
 vi.mock('@/lib/sb/server', () => ({
@@ -36,7 +37,7 @@ vi.mock('@/lib/sb/server', () => ({
       builder.single = async () => ({ data: db.profile, error: null })
       builder.maybeSingle = async () =>
         table === 'profiles' && columns === 'cover_url' ? db.cover : { data: null, error: null }
-      builder.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null })
+      builder.then = (resolve: (v: unknown) => void) => resolve({ data: db.tables[table] ?? [], error: null })
       return builder
     },
   }),
@@ -73,6 +74,7 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     db.user = null
     db.profile = { ...BASE }
     db.cover = { data: { cover_url: null }, error: null }
+    db.tables = {}
   })
 
   it('signed-in visitor gets a "send message" link to the inbox', async () => {
@@ -172,5 +174,26 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     expect(db.listening).toMatchObject({ songs: [], creatorName: 'נועה', currentUserId: undefined, initialOpen: false })
     await renderProfile({ listen: '1' })
     expect(db.listening).toMatchObject({ initialOpen: true })
+  })
+
+  // v0.11.112 — "songs I worked on": other people's public songs.
+  it('lists the songs this person is credited on, with roles and owner', async () => {
+    const otherSong = { id: 's9', title: 'שיר של דנה', cover_url: null, is_public: true, owner_id: 'dana', created_at: '2026-10-01T00:00:00Z', profiles: { username: 'dana', display_name: 'דנה' } }
+    db.tables = {
+      song_production_checklist: [{ role: 'מיקסר/ת', song: otherSong }],
+      song_version_credits: [{ role: 'גיטריסט/ית', song: otherSong }],
+    }
+    await renderProfile()
+    const section = screen.getByRole('region', { name: /profile\.credits_heading/ })
+    expect(within(section).getByRole('link', { name: 'שיר של דנה' }).getAttribute('href')).toBe('/songs/s9')
+    expect(within(section).getByRole('link', { name: 'דנה' }).getAttribute('href')).toBe('/pro/dana')
+    expect(within(section).getAllByRole('listitem').map((li) => li.textContent).slice(1)).toEqual(['מיקסר/ת', 'גיטריסט/ית'])
+    expect(screen.getByRole('link', { name: /profile\.stat_credits_one/ }).getAttribute('href')).toBe('#credits')
+  })
+
+  it('no credits → no section', async () => {
+    await renderProfile()
+    expect(screen.queryByRole('region', { name: /profile\.credits_heading/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /profile\.stat_credits/ })).toBeNull()
   })
 })

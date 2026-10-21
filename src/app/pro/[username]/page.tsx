@@ -11,6 +11,8 @@ import { buildProfileSchema } from '@/lib/seoSchema'
 import { ProfileHero } from '@/c/pro/ProfileHero'
 import { ProfileAbout } from '@/c/pro/ProfileAbout'
 import { ProfileListening } from '@/c/pro/ProfileListening'
+import { ProfileCredits } from '@/c/pro/ProfileCredits'
+import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
@@ -206,7 +208,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // database without the column just yields no banner instead of failing
   // the whole profile SELECT above. `coverSupported` also tells the
   // completeness meter whether to count the banner.
-  const [songsRes, reviewsRes, ownReviewRes, coverRes] = await Promise.all([
+  // v0.11.112 — credits: other people's songs naming this person in the
+  // production checklist (m014) or a version's credits (m021; before OT-8
+  // that table is missing and the query just errors → no rows).
+  const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
+  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -236,6 +242,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       .select('cover_url')
       .eq('id', profile.id)
       .maybeSingle() as unknown as Promise<{ data: { cover_url: string | null } | null; error: unknown }>,
+    supabase
+      .from('song_production_checklist')
+      .select(`role, ${CREDIT_SONG}`)
+      .eq('assignee_profile_id', profile.id)
+      .limit(200),
+    supabase
+      .from('song_version_credits')
+      .select(`role, ${CREDIT_SONG}`)
+      .eq('profile_id', profile.id)
+      .limit(200),
   ])
   const coverSupported = !coverRes.error
   const coverUrl = coverSupported ? coverRes.data?.cover_url ?? null : null
@@ -254,6 +270,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       updated_at: r.updated_at,
       reviewer: r.reviewer!,
     }))
+  const credits = profileCredits(
+    profile.id,
+    (checklistCreditsRes.error ? [] : checklistCreditsRes.data ?? []) as unknown as CreditSourceRow[],
+    (versionCreditsRes.error ? [] : versionCreditsRes.data ?? []) as unknown as CreditSourceRow[],
+  )
   const ownReview = (ownReviewRes.data as { id: string; rating: number; review_text: string | null } | null) ?? null
 
   const isOwnProfile = user?.id === profile.id
@@ -313,6 +334,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         avgReview={avgReview}
         reviewCount={reviewCount}
         songCount={songs?.length ?? 0}
+        creditCount={credits.length}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
         locale={locale}
@@ -363,6 +385,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
           emptyMessage={t('profile.songs_empty')}
         />
       </div>
+
+      {/* v0.11.112 — songs of others this person is credited on. */}
+      <ProfileCredits credits={credits} locale={locale} t={t} />
 
       {/* Reviews section (0.11.42) */}
       <div className="space-y-4">

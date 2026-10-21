@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { MapPin, Edit, MessageCircle, Music2, Star } from 'lucide-react'
+import { MapPin, Edit, MessageCircle, Music2, Star, Award } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 
@@ -33,6 +33,8 @@ interface ProfileHeroProps {
   avgReview: number | null
   reviewCount: number
   songCount: number
+  /** v0.11.112 — songs of others this person is credited on (0 → no chip). */
+  creditCount?: number
   isOwnProfile: boolean
   isAuthenticated: boolean
   locale: LocaleCode
@@ -51,7 +53,7 @@ function readonlyStars(value: number) {
 
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
-  avgReview, reviewCount, songCount, isOwnProfile, isAuthenticated, locale, t,
+  avgReview, reviewCount, songCount, creditCount = 0, isOwnProfile, isAuthenticated, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -132,6 +134,15 @@ export function ProfileHero({
             <Music2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
             {songsLabel}
           </a>
+          {creditCount > 0 && (
+            <a
+              href="#credits"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80 hover:text-white transition-colors"
+            >
+              <Award className="w-4 h-4 text-violet-300" aria-hidden="true" />
+              {(creditCount === 1 ? t('profile.stat_credits_one') : t('profile.stat_credits_many')).replace('{n}', String(creditCount))}
+            </a>
+          )}
           {city && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/70">
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
