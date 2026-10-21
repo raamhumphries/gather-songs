@@ -98,6 +98,8 @@ export const NOTE_MAX = 300
 export const GENERAL_NOTE_MAX = 1000
 export const TERM_TITLE_MAX = 80
 export const TERM_DETAILS_MAX = 1000
+/** v0.11.120 — keeps a saved agreement well under m026's size check. */
+export const TERMS_MAX = 20
 
 export interface CustomTerm { id: string; title: string; details: string }
 
@@ -191,6 +193,12 @@ export function contractClauses(a: ContractAnswers): Clause[] {
   return out
 }
 
+/** A clause as a sentence, with its option filled in. */
+export function clauseText(c: Clause, t: (key: string) => string): string {
+  const text = t(c.key)
+  return c.option ? text.replace('{option}', t(c.option)) : text
+}
+
 /** Which question's note belongs under a clause (a folded sub-question's note goes with its parent). */
 export function notesForClause(c: Clause, notes: ContractDraft['notes']): string[] {
   const ids: QuestionId[] = [c.id]
@@ -232,6 +240,7 @@ export function parseDraft(raw: string | null): ContractDraft {
           title: typeof x.title === 'string' ? x.title.slice(0, TERM_TITLE_MAX) : '',
           details: typeof x.details === 'string' ? x.details.slice(0, TERM_DETAILS_MAX) : '',
         }))
+        .slice(0, TERMS_MAX)
     : []
   return { answers: answers as unknown as ContractAnswers, notes, generalNote, terms }
 }

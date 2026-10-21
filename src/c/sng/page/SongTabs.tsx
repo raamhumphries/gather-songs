@@ -24,8 +24,9 @@ export interface SongTab {
   content: ReactNode
 }
 
-export function SongTabs({ tabs, ariaLabel }: { tabs: SongTab[]; ariaLabel: string }) {
-  const [active, setActive] = useState(tabs[0]?.id ?? '')
+export function SongTabs({ tabs, ariaLabel, initialTab = null }: { tabs: SongTab[]; ariaLabel: string; initialTab?: string | null }) {
+  // v0.11.120 — `?tab=<id>` (e.g. a link to the saved agreement) opens that tab.
+  const [active, setActive] = useState(tabs.find((x) => x.id === initialTab)?.id ?? tabs[0]?.id ?? '')
   const baseId = useId()
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([])
 

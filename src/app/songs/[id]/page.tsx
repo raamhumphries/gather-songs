@@ -41,10 +41,12 @@ import { getLyricsSource, getLyricsVersions } from '@/lib/lyricsSource'
 import { LyricsCredit, LyricsVersionsCard } from '@/c/sng/page/LyricsSource'
 import { SongOpenCall } from '@/c/sng/page/SongOpenCall'
 import { getSongOpenCall } from '@/lib/openCall'
+import { getSongAgreement } from '@/lib/songAgreement'
+import { AgreementView } from '@/c/deals/AgreementView'
 
 interface PageProps {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ v?: string | string[]; s?: string | string[]; view?: string | string[] }>
+  searchParams: Promise<{ v?: string | string[]; s?: string | string[]; view?: string | string[]; tab?: string | string[] }>
 }
 
 /**
@@ -194,7 +196,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  */
 export default async function SongDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const { v, s, view } = await searchParams
+  const { v, s, view, tab } = await searchParams
   const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : null)
 
   const supabase = await createClient()
@@ -228,7 +230,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
   // lyrics + credit; a song with lyrics lists the versions made from them.
   const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
-  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
@@ -239,6 +241,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     song.lyrics?.trim() ? getLyricsVersions(supabase, song.id) : Promise.resolve([]),
     // v0.11.118 (#7, m025) — the open call; supported=false before m025.
     getSongOpenCall(supabase, song.id),
+    // v0.11.120 (K-2, m026) — the agreement saved on the song.
+    getSongAgreement(supabase, song.id),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -320,6 +324,14 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
       id: 'production',
       label: t('songpage.tab_production'),
       content: <SongProductionChecklist songId={song.id} ownerId={song.owner_id} currentUserId={user?.id} />,
+    })
+  }
+  // v0.11.120 (K-2) — the agreement saved on the song, read-only.
+  if (agreement.agreement) {
+    tabs.push({
+      id: 'agreement',
+      label: t('songpage.tab_agreement'),
+      content: <AgreementView draft={agreement.agreement} updatedAt={agreement.updatedAt} songId={song.id} isOwner={isOwner} locale={locale} t={t} />,
     })
   }
   tabs.push({
@@ -432,7 +444,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
 
         {/* Tabs — under the player in the centre column. */}
         <div className="min-w-0 lg:col-start-2 lg:row-start-2 space-y-6">
-          <SongTabs tabs={tabs} ariaLabel={t('songpage.tabs_aria')} />
+          <SongTabs tabs={tabs} ariaLabel={t('songpage.tabs_aria')} initialTab={one(tab)} />
           <LyricsVersionsCard items={lyricsVersions} locale={locale} t={t} />
         </div>
 
@@ -453,6 +465,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             contractLabel={contractLabel}
             contractType={song.contract_type}
             songId={song.id}
+            agreementSupported={agreement.supported}
+            hasAgreement={!!agreement.agreement}
             genre={song.genre}
             readinessLabel={readinessLabel}
             more={more}
