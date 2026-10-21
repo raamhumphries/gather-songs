@@ -223,6 +223,15 @@ when two items have uploaded files.
    (`css-backdrop-order.test.ts`). `songs` now has two links to
    `profiles`: always embed with the column (`profiles:owner_id (…)`).
    Display stored role tags through `localizeRole` everywhere (§0.11.119-A).
+   **M-1 (operator, after v0.11.122):** _"תוסיף לגרסאות ההמשך להוסיף למפה
+   גבולות של מדינות וערים ולהתחשב בהם בסינון"_ — country borders, then city
+   (municipal) boundaries, drawn on the outline map (generated, self-hosted
+   like `landOutline.ts`, no tiles), and a country / city choice in
+   `MapFilters` (`filterCreators.ts`: point-in-polygon on the creator's map
+   location; `profiles.city` is free text, don't trust it for this). Distance
+   stays haversine. Before code, ask the operator which lines to draw in
+   disputed areas and which cities (big ones only, or every municipality).
+   Order: after role-based profiles unless the operator says otherwise.
    Role-based profiles: examples sent as an artifact
    (https://claude.ai/artifact/FhF34MAP52MLHUPduBi4qR — two families, artists
    vs service providers); wait for the operator's answers before code.
