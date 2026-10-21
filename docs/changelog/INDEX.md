@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.117)
+## Active release entries (0.11.60 → 0.11.118)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.117** | 2026-10-21 | Partner-search (`/net`) filters on phones: a "סינון" button opens them in a bottom sheet (accessible dialog, `MobileFiltersDrawer`); before, phones could not filter (§0.11.117-A) | [→](./v0-11-117.md) |
+| **0.11.118** | 2026-10-21 | An open call on a song (#7): owner picks up to 3 roles + a note under the player; card line + /songs filter (`?call=1`); "open calls for you" on the dashboard; one migration m025 (OT-12), works before it runs | [→](./v0-11-118.md) |
+| 0.11.117 | 2026-10-21 | Partner-search (`/net`) filters on phones: a "סינון" button opens them in a bottom sheet (accessible dialog, `MobileFiltersDrawer`); before, phones could not filter (§0.11.117-A) | [→](./v0-11-117.md) |
 | 0.11.116 | 2026-10-21 | "קצת עליי" (U-7: short line under the name, asked on the dashboard and in the editor) + "open to collaborate" (badge, /net filter); one migration m024 (OT-11), works before it runs | [→](./v0-11-116.md) |
 | 0.11.115 | 2026-10-21 | "Build an agreement for this song": song page → /deals builder preset to the song's type and title; a saved draft is never replaced silently; new task U-7 ("קצת עליי") on the status board | [→](./v0-11-115.md) |
 | 0.11.114 | 2026-10-21 | "Matches for you" on the dashboard: people looking for what I do, and people who do what I'm looking for (expertise ↔ looking-for tags) | [→](./v0-11-114.md) |

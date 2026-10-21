@@ -131,6 +131,11 @@ export interface Song {
   // 0.11.95 — the song whose lyrics this song uses (m023); absent
   // until the operator runs it (OT-10).
   lyrics_source_song_id?: string | null
+  // 0.11.118 — the open call on the song (m025); absent until the
+  // operator runs it (OT-12). See src/lib/openCall.ts.
+  open_call_roles?: string[] | null
+  open_call_note?: string | null
+  open_call_at?: string | null
   cover_url: string | null
   is_public: boolean
   play_count: number
