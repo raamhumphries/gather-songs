@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-20T21:10:07.485Z
-// Source size:     165526 bytes
-// Source SHA-256:  447fa1740534a1f03edbf0deac4b70baae5e5949e3846263649f193a1fe5029b
+// Generated at:    2026-10-21T04:22:49.836Z
+// Source size:     166106 bytes
+// Source SHA-256:  019297843855fe18ec4f5829648a89b6405b3887ae6f74666445f59d33dd1d5c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -986,6 +986,10 @@ profile.review_count_many,{n} ביקורות,{n} reviews
 profile.looking_for_label,מחפש:,Looking for:
 profile.songs_heading,שירים ({count}),Songs ({count})
 profile.songs_empty,אין שירים ציבוריים עדיין,No public songs yet
+profile.credits_heading,שירים שעבדתי עליהם ({count}),Songs I worked on ({count})
+profile.credits_sub,"שירים של אחרים שבהם קיבלתי קרדיט — מרשימת ההפקה או מהגרסאות.","Other people's songs I'm credited on — from the production list or the versions."
+profile.credits_by,של,by
+profile.credits_roles_aria,התפקידים שלי בשיר,My roles on the song
 profile.listen_btn,האזנה לשירים,Listen to the songs
 player.open_suno_title,פתח את עמוד השיר באתר Suno,Open the song page on Suno
 player.audio_aria,נגן אודיו — {title},Audio player — {title}
@@ -1353,6 +1357,8 @@ profile.link_instagram,Instagram,Instagram
 profile.link_soundcloud,SoundCloud,SoundCloud
 profile.stat_songs_one,שיר אחד,1 song
 profile.stat_songs_many,{n} שירים,{n} songs
+profile.stat_credits_one,קרדיט על שיר אחד,Credited on 1 song
+profile.stat_credits_many,קרדיטים על {n} שירים,Credited on {n} songs
 profile.completeness_title,הפרופיל שלכם מלא ב־{percent}%,Your profile is {percent}% complete
 profile.completeness_hint,פרופיל מלא עוזר ליוצרים אחרים להכיר אתכם ולפנות אליכם.,A complete profile helps other creators get to know you and reach out.
 profile.completeness_item_avatar,הוסיפו תמונת פרופיל,Add a profile picture
