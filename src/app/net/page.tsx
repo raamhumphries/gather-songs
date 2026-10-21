@@ -9,7 +9,7 @@ import { ResultsAnnouncer } from '@/c/ui/ResultsAnnouncer'
 import { MobileFiltersDrawer } from '@/c/ui/MobileFiltersDrawer'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
-import { canonicalTags, tagVariants } from '@/lib/constants'
+import { canonicalTags, localizeRole, tagVariants } from '@/lib/constants'
 import { getOpenToCollabIds, getProfileExtras, type ProfileExtra } from '@/lib/profileExtras'
 
 interface PageProps {
@@ -158,7 +158,7 @@ function CreatorCard({
       {expertiseTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {expertiseTags.slice(0, 4).map((t) => (
-            <span key={t} className="badge text-xs bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{t}</span>
+            <span key={t} className="badge text-xs bg-cyan-400/10 text-cyan-300 border-cyan-400/20">{localizeRole(t, locale)}</span>
           ))}
           {expertiseTags.length > 4 && (
             <span className="badge text-xs text-white/55">+{expertiseTags.length - 4}</span>
@@ -170,7 +170,7 @@ function CreatorCard({
         <div className="flex flex-wrap gap-1.5 items-center">
           <span className="text-xs text-white/55">{labels.lookingFor}</span>
           {lookingTags.slice(0, 3).map((t) => (
-            <span key={t} className="badge text-xs bg-violet-400/10 text-violet-300 border-violet-400/20">{t}</span>
+            <span key={t} className="badge text-xs bg-violet-400/10 text-violet-300 border-violet-400/20">{localizeRole(t, locale)}</span>
           ))}
         </div>
       )}

@@ -36,12 +36,15 @@ export function collectTags(creators: MapCreator[]) {
  * Any-of within each tag group, both groups must match; the distance
  * filter applies only when a source is selected AND a finite center
  * exists. With no active filter the input array itself is returned.
+ * v0.11.119 — `onlyOpenCall` keeps creators with an open call on one of
+ * their songs (m025).
  */
 export function filterCreators(
   creators: MapCreator[],
   selectedExpertise: string[],
   selectedLookingFor: string[],
   distance: DistanceState,
+  onlyOpenCall = false,
 ): MapCreator[] {
   const distanceActive =
     distance.source !== 'none' &&
@@ -51,9 +54,10 @@ export function filterCreators(
 
   const noTagFilters =
     selectedExpertise.length === 0 && selectedLookingFor.length === 0
-  if (noTagFilters && !distanceActive) return creators
+  if (noTagFilters && !distanceActive && !onlyOpenCall) return creators
 
   return creators.filter((creator) => {
+    if (onlyOpenCall && !creator.open_calls?.length) return false
     const matchesExpertise =
       selectedExpertise.length === 0 ||
       selectedExpertise.some((tag) => creator.expertise_tags?.includes(tag))

@@ -252,6 +252,16 @@ export interface MapCreator {
   map_location_label: string | null
   expertise_tags: string[]
   looking_for_tags: string[]
+  /** v0.11.119 — open calls on this creator's public songs (m025);
+   *  absent before the migration or when there are none. */
+  open_calls?: MapOpenCall[]
+}
+
+/** v0.11.119 — one open call, as the map shows it. */
+export interface MapOpenCall {
+  songId: string
+  title: string
+  roles: string[]
 }
 
 // ─── Creator Teams (0.11.41) ───────────────────────────────

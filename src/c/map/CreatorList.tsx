@@ -25,7 +25,8 @@
 
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
-import { MapPin, User, Search, UserPlus, Lock } from 'lucide-react'
+import { MapPin, User, Search, UserPlus, Lock, Megaphone } from 'lucide-react'
+import { localizeRole } from '@/lib/constants'
 import type { MapCreator } from '@/t/database'
 import type { MapTeamHandlers } from './MapPageClient'
 import { categoryOf, CATEGORY_GRADIENT } from './markerStyles'
@@ -156,7 +157,7 @@ export function CreatorList({
                             key={tag}
                             className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300"
                           >
-                            {tag}
+                            {localizeRole(tag, locale)}
                           </span>
                         ))}
                       </div>
@@ -168,10 +169,22 @@ export function CreatorList({
                             key={tag}
                             className="text-[10px] px-2 py-0.5 rounded-full bg-violet-400/10 text-violet-300"
                           >
-                            {t('map.list_looking_for')} {tag}
+                            {t('map.list_looking_for')} {localizeRole(tag, locale)}
                           </span>
                         ))}
                       </div>
+                    )}
+                    {/* v0.11.119 — open calls on this creator's songs (m025). */}
+                    {creator.open_calls && creator.open_calls.length > 0 && (
+                      <p className="mt-1.5 flex items-start gap-1 text-[11px] text-amber-100">
+                        <Megaphone className="w-3 h-3 flex-none mt-0.5 text-amber-200" aria-hidden="true" />
+                        <span className="line-clamp-2">
+                          {t('open_call.card_looking').replace(
+                            '{roles}',
+                            [...new Set(creator.open_calls.flatMap((c) => c.roles))].slice(0, 3).map((r) => localizeRole(r, locale)).join(' · '),
+                          )}
+                        </span>
+                      </p>
                     )}
                   </button>
 

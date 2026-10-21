@@ -4,6 +4,7 @@ import { MapPageClient } from '@/c/map/MapPageClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
 import { canonicalTags } from '@/lib/constants'
+import { getOpenCallsByOwner } from '@/lib/openCall'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor, PublicMapCreator } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -85,7 +86,7 @@ export default async function MapPage() {
   // The self lat/lng/label now lives in `profile_private`
   // (owner-only RLS); the city stays on `profiles`. We fetch both
   // for the signed-in user and compose them below.
-  const [creatorsRes, selfPrivateRes, selfPublicRes, teamsRes] = await Promise.all([
+  const [creatorsRes, selfPrivateRes, selfPublicRes, teamsRes, openCalls] = await Promise.all([
     supabase
       .from('public_map_creators')
       .select(`
@@ -123,11 +124,14 @@ export default async function MapPage() {
           .order('position', { ascending: true })
           .order('created_at', { ascending: true })
       : Promise.resolve({ data: null }),
+    // v0.11.119 — open calls on public songs, by owner (m025; null before it).
+    getOpenCallsByOwner(supabase),
   ]) as [
     { data: PublicMapCreator[] | null },
     { data: SelfPrivateMap | null },
     { data: SelfPublicCity | null },
     { data: RawTeamRow[] | null },
+    Awaited<ReturnType<typeof getOpenCallsByOwner>>,
   ]
 
   // NOTE: Postgres `numeric`/`decimal` columns (map_lat, map_lng) are
@@ -146,6 +150,7 @@ export default async function MapPage() {
       map_location_label: p.map_location_label,
       expertise_tags: canonicalTags(p.expertise_tags ?? []),
       looking_for_tags: canonicalTags(p.looking_for_tags ?? []),
+      ...(openCalls?.has(p.id) ? { open_calls: openCalls.get(p.id) } : {}),
     }))
     // Drop any rows whose coordinates didn't parse to finite numbers.
     .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
@@ -214,6 +219,7 @@ export default async function MapPage() {
         isAuthenticated={!!user}
         currentUserMapLocation={currentUserMapLocation}
         initialTeams={initialTeams}
+        openCallSupported={openCalls !== null}
       />
     </div>
   )
