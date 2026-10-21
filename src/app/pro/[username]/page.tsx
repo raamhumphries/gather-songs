@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Music2 } from 'lucide-react'
@@ -14,6 +15,7 @@ import { ProfileListening } from '@/c/pro/ProfileListening'
 import { ProfileCredits } from '@/c/pro/ProfileCredits'
 import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
 import { getProfileExtras } from '@/lib/profileExtras'
+import { ctaKey, profileLayout, type ProfileSection } from '@/lib/profileRoles'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
 import { profileCompleteness } from '@/lib/profile'
@@ -286,6 +288,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const isAuthenticated = !!user
   const expertiseTags: string[] = canonicalTags(profile.profile_expertise_tags?.map((t) => t.tag) ?? [])
   const lookingForTags: string[] = canonicalTags(profile.profile_looking_for_tags?.map((t) => t.tag) ?? [])
+  // v0.11.123 — role-based profiles (stage 1): the roles pick the family,
+  // which orders the sections and words the contact button.
+  const layout = profileLayout(expertiseTags)
+  const isService = layout.family === 'service'
 
   // Coerce DECIMAL → number (Supabase returns numeric as string).
   const avgReview =
@@ -321,6 +327,61 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
     review_count: reviewCount,
   }, locale)
 
+  // v0.11.123 — artists: songs, credits, reviews; service providers: the
+  // work they did, reviews, then their own songs (left out for visitors
+  // when there are none).
+  const sectionEls: Record<ProfileSection, ReactNode> = {
+    songs: isService && !isOwnProfile && (songs?.length ?? 0) === 0 ? null : (
+      <div className="mb-8 scroll-mt-24" id="songs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+            <Music2 className="w-5 h-5 text-cyan-400" />
+            {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}
+          </h2>
+          <ProfileListening
+            songs={songs ?? []}
+            currentUserId={user?.id}
+            creatorName={displayName}
+            initialOpen={listen}
+          />
+        </div>
+        <SongGrid
+          songs={songs ?? []}
+          currentUserId={user?.id}
+          emptyMessage={t('profile.songs_empty')}
+        />
+      </div>
+    ),
+    // v0.11.112 — songs of others this person is credited on.
+    credits: (
+      <ProfileCredits credits={credits} asWork={isService} isOwnProfile={isOwnProfile} locale={locale} t={t} />
+    ),
+    // Reviews (0.11.42)
+    reviews: (
+      <div className="space-y-4 mb-8">
+        {/* Write/edit-review card — hidden on own profile */}
+        {!isOwnProfile && (
+          <div className="glass rounded-2xl p-5">
+            <CreatorReviewControl
+              reviewee_id={profile.id}
+              reviewee_name={displayName}
+              isAuthenticated={isAuthenticated}
+              currentUserId={user?.id ?? null}
+              existingReview={ownReview}
+            />
+          </div>
+        )}
+
+        {/* Public reviews list — visible to everyone, including guests */}
+        <CreatorReviewsList
+          revieweeId={profile.id}
+          initialReviews={reviews}
+          currentUserId={user?.id ?? null}
+        />
+      </div>
+    ),
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
       {/* JSON-LD Person — emitted for every profile. v0.11.71. */}
@@ -342,6 +403,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         creditCount={credits.length}
         tagline={extra?.tagline ?? null}
         openToCollab={extra?.openToCollab ?? false}
+        roles={layout.roles}
+        ctaKey={ctaKey(layout.kind)}
+        creditsFirst={isService}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
         locale={locale}
@@ -374,52 +438,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         t={t}
       />
 
-      {/* Songs */}
-      <div className="mb-8" id="songs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-white flex items-center gap-2">
-            <Music2 className="w-5 h-5 text-cyan-400" />
-            {t('profile.songs_heading').replace('{count}', String(songs?.length ?? 0))}
-          </h2>
-          <ProfileListening
-            songs={songs ?? []}
-            currentUserId={user?.id}
-            creatorName={displayName}
-            initialOpen={listen}
-          />
-        </div>
-        <SongGrid
-          songs={songs ?? []}
-          currentUserId={user?.id}
-          emptyMessage={t('profile.songs_empty')}
-        />
-      </div>
-
-      {/* v0.11.112 — songs of others this person is credited on. */}
-      <ProfileCredits credits={credits} locale={locale} t={t} />
-
-      {/* Reviews section (0.11.42) */}
-      <div className="space-y-4">
-        {/* Write/edit-review card — hidden on own profile */}
-        {!isOwnProfile && (
-          <div className="glass rounded-2xl p-5">
-            <CreatorReviewControl
-              reviewee_id={profile.id}
-              reviewee_name={displayName}
-              isAuthenticated={isAuthenticated}
-              currentUserId={user?.id ?? null}
-              existingReview={ownReview}
-            />
-          </div>
-        )}
-
-        {/* Public reviews list — visible to everyone, including guests */}
-        <CreatorReviewsList
-          revieweeId={profile.id}
-          initialReviews={reviews}
-          currentUserId={user?.id ?? null}
-        />
-      </div>
+      {/* v0.11.123 — the order follows the family (src/lib/profileRoles.ts). */}
+      {layout.sections.map((section) => <Fragment key={section}>{sectionEls[section]}</Fragment>)}
     </div>
   )
 }

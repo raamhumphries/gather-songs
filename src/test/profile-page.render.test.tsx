@@ -226,4 +226,60 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     await renderProfile()
     expect(screen.getByRole('link', { name: '+ profile.completeness_item_tagline' })).toBeTruthy()
   })
+
+  // v0.11.123 — role-based profiles (stage 1): the family orders the page.
+  describe('by role', () => {
+    const otherSong = { id: 's9', title: 'שיר של דנה', cover_url: null, is_public: true, owner_id: 'dana', created_at: '2026-10-01T00:00:00Z', profiles: { username: 'dana', display_name: 'דנה' } }
+    const order = (container: HTMLElement) => {
+      const ids = ['songs', 'credits']
+      const nodes = [...ids.map((id) => container.querySelector(`#${id}`)), screen.getByTestId('reviews')]
+      return nodes
+        .map((n, i) => ({ n, name: [...ids, 'reviews'][i] }))
+        .filter((x) => x.n)
+        .sort((a, b) => (a.n!.compareDocumentPosition(b.n!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+        .map((x) => x.name)
+    }
+
+    it('a singer: songs, credits, reviews; the roles under the name; "book me to sing"', async () => {
+      db.user = { id: 'someone-else' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'כותב/ת מילים' }, { tag: 'זמר/זמרת' }] }
+      db.tables = { song_production_checklist: [{ role: 'זמר/זמרת', song: otherSong }] }
+      const { container } = await renderProfile()
+      expect(order(container)).toEqual(['songs', 'credits', 'reviews'])
+      expect(screen.getByText('זמר/זמרת · כותב/ת מילים')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'role.cta.singer' }).getAttribute('href')).toBe('/inbox?to=p1')
+      expect(screen.getByRole('region', { name: /profile\.credits_heading/ })).toBeTruthy()
+    })
+
+    it('a producer: the work first, then reviews, own songs last; "request a quote"', async () => {
+      db.user = { id: 'someone-else' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מפיק/ה מוזיקלי/ת' }] }
+      db.tables = { songs: [{ id: 'own' }], song_production_checklist: [{ role: 'מפיק/ה מוזיקלי/ת', song: otherSong }] }
+      const { container } = await renderProfile()
+      expect(order(container)).toEqual(['credits', 'reviews', 'songs'])
+      expect(screen.getByRole('region', { name: /profile\.works_heading/ })).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'role.cta.producer' }).getAttribute('href')).toBe('/inbox?to=p1')
+      // The credits chip comes before the rating.
+      const chips = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+      expect(chips.indexOf('#credits')).toBeLessThan(chips.indexOf('#reviews'))
+    })
+
+    it('a service provider with no songs of their own: no songs section or chip for visitors', async () => {
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מעצב/ת קאבר' }] }
+      const { container } = await renderProfile()
+      expect(container.querySelector('#songs')).toBeNull()
+      expect(screen.queryByRole('link', { name: /profile.stat_songs/ })).toBeNull()
+      // Guests get the role's wording, with "sign in" said.
+      expect(screen.getByRole('link', { name: 'role.cta_signin' }).getAttribute('href')).toBe('/?auth=login&reason=contact&to=p1')
+    })
+
+    it('the owner (a service provider) sees the songs section and how the work list fills up', async () => {
+      db.user = { id: 'p1' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מיקסר/ת' }] }
+      const { container } = await renderProfile()
+      expect(container.querySelector('#songs')).toBeTruthy()
+      const work = screen.getByRole('region', { name: /profile\.works_heading/ })
+      expect(within(work).getByText('profile.works_empty_own')).toBeTruthy()
+    })
+  })
 })
