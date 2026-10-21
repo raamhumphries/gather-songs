@@ -135,3 +135,19 @@ describe('reading a saved draft', () => {
     expect(d.terms).toEqual([{ id: 'a', title: 'תנאי', details: 'פירוט' }, { id: 't1', title: '', details: '' }])
   })
 })
+
+// v0.11.115 — "build an agreement for this song": a preset per type.
+import { presetForType, isEmptyDraft } from '@/lib/contractBuilder'
+
+describe('presets per type', () => {
+  it('each preset gives back its own type', () => {
+    for (const type of ['A', 'B', 'C', 'D', 'E'] as const) expect(deriveContractType(presetForType(type))).toBe(type)
+  })
+  it('a rights transfer preset comes with an upfront payment (no warning about it)', () => {
+    expect(contractWarnings(presetForType('D'))).toEqual(['transfer_irreversible'])
+  })
+  it('isEmptyDraft', () => {
+    expect(isEmptyDraft(EMPTY_DRAFT)).toBe(true)
+    expect(isEmptyDraft({ ...EMPTY_DRAFT, generalNote: 'x' })).toBe(false)
+  })
+})

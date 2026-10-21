@@ -331,6 +331,12 @@ builder.print,הדפסה / PDF,Print / PDF
 builder.reset,התחלה מחדש,Start over
 builder.reset_confirm,"למחוק את כל התשובות, ההערות והתנאים?","Delete all answers, notes and terms?"
 builder.disclaimer,"כלי עזר ולא ייעוץ משפטי. הנוסחים עוד לא נבדקו על ידי עורך דין, והכול פתוח לשינוי.","A helper, not legal advice. The wording has not been reviewed by a lawyer yet, and everything may change."
+builder.for_song,הסכם לשיר: {title},Agreement for the song: {title}
+builder.this_song,השיר הזה,this song
+builder.preset_offer,"יש לך טיוטה שמורה. להתחיל טיוטה חדשה לשיר ""{title}"" ({type})?","You have a saved draft. Start a new one for ""{title}"" ({type})?"
+builder.preset_start,להתחיל טיוטה חדשה,Start a new draft
+builder.preset_keep,להמשיך בטיוטה השמורה,Keep my saved draft
+songpage.build_agreement,בניית הסכם לשיר הזה,Build an agreement for this song
 builder.on,כן,Yes
 builder.off,לא,No
 deals.a_summary,הסכם שיתוף פשוט לפרויקטים בשלבים ראשוניים. כל שותף מקבל קרדיט מלא ונשמרת בעלות משותפת.,A simple sharing agreement for early-stage projects. Each partner gets full credit and joint ownership is preserved.

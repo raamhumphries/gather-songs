@@ -4,7 +4,8 @@ import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
 import { localizeContractLabel, localizeContractDescription } from '@/lib/constants'
 import type { ContractType } from '@/t/database'
-import { ContractBuilder } from '@/c/deals/ContractBuilder'
+import { ContractBuilder, type BuilderPreset } from '@/c/deals/ContractBuilder'
+import { createClient } from '@/lib/sb/server'
 
 /**
  * /deals — Collaboration contracts guide.
@@ -42,8 +43,35 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-export default async function ContractsPage() {
+interface PageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
+
+const TYPE_PARAM: Record<string, ContractType> = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * v0.11.115 — `?type=<a–e>&song=<id>` (the song page's "build an agreement
+ * for this song") starts the builder on that type, with the song's title
+ * in the background note. The title is read from the database, never
+ * from the URL; a song the visitor can't see just gives no title.
+ */
+async function builderPreset(params: Record<string, string | string[] | undefined>): Promise<BuilderPreset | null> {
+  const type = typeof params.type === 'string' ? TYPE_PARAM[params.type.toLowerCase()] : undefined
+  if (!type) return null
+  const songId = typeof params.song === 'string' && UUID.test(params.song) ? params.song : null
+  let songTitle: string | null = null
+  if (songId) {
+    const supabase = await createClient()
+    const { data } = await supabase.from('songs').select('title').eq('id', songId).maybeSingle()
+    songTitle = (data as { title: string } | null)?.title ?? null
+  }
+  return { type, songTitle }
+}
+
+export default async function ContractsPage({ searchParams }: PageProps = {}) {
   const { t, locale } = await getServerT()
+  const preset = await builderPreset((await searchParams) ?? {})
 
   // Helper — pull a warning if present, otherwise return null so the
   // warning row collapses. We treat missing-key fallbacks (which return
@@ -167,7 +195,7 @@ export default async function ContractsPage() {
 
       {/* v0.11.111 (K-1) — build your own agreement (browser draft). */}
       <div className="mt-12">
-        <ContractBuilder />
+        <ContractBuilder preset={preset} />
       </div>
     </div>
   )

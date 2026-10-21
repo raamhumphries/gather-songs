@@ -17,6 +17,19 @@ vi.mock('@/i18n/serverT', () => ({
   getServerT: async () => ({ t: (k: string) => k, locale: mocks.locale }),
 }))
 vi.mock('next/image', () => ({ default: () => null }))
+// v0.11.115 — /deals reads a song's title for "build an agreement for this song".
+const db = vi.hoisted(() => ({ title: 'הים' as string | null, asked: [] as string[] }))
+vi.mock('@/lib/sb/server', () => ({
+  createClient: async () => ({
+    from: () => {
+      const b: Record<string, unknown> = {}
+      b.select = () => b
+      b.eq = (_c: string, v: string) => { db.asked.push(v); return b }
+      b.maybeSingle = async () => ({ data: db.title ? { title: db.title } : null })
+      return b
+    },
+  }),
+}))
 
 import {
   CONTRACT_LABELS, CONTRACT_LABELS_EN, CONTRACT_SHORT_LABELS, CONTRACT_SHORT_LABELS_EN,
@@ -93,6 +106,12 @@ describe('song page links', () => {
     expect(screen.getByRole('link', { name: 'songpage.collab_what_contract' }).getAttribute('href')).toBe('/en/deals#contract-b')
   })
 
+  it('"build an agreement for this song" opens the builder on its type', () => {
+    render(<SongSidePanel {...base} contractType="C" songId="11111111-2222-3333-4444-555555555555" />)
+    expect(screen.getByRole('link', { name: 'songpage.build_agreement' }).getAttribute('href'))
+      .toBe('/en/deals?type=c&song=11111111-2222-3333-4444-555555555555#builder')
+  })
+
   it('"similar" listening keeps the genre', () => {
     const song = { id: 's', title: 'x', coverUrl: null, byline: null }
     render(<KeepListening more={[]} similar={[song]} creatorName="נועה" creatorUsername="noa" genre="רוק" />)
@@ -118,5 +137,24 @@ describe('the one-time notice for song owners', () => {
   it('not after the end of 2026', () => {
     render(<ContractNamesNotice now={Date.UTC(2027, 0, 2)} />)
     expect(screen.queryByRole('note')).toBeNull()
+  })
+})
+
+describe('/deals?type=…&song=… (v0.11.115)', () => {
+  it('passes the type and the song title (from the database) to the builder', async () => {
+    db.asked = []
+    const id = '11111111-2222-3333-4444-555555555555'
+    render(await ContractsPage({ searchParams: Promise.resolve({ type: 'c', song: id }) }))
+    expect(db.asked).toEqual([id])
+    expect(screen.getByRole('heading', { level: 2, name: 'builder.title' })).toBeTruthy()
+    // The builder starts on "usage license" with the song in the note.
+    expect((screen.getByLabelText('builder.general_note') as HTMLTextAreaElement).value).toBe('builder.for_song')
+  })
+
+  it('a bad song id is not looked up; a bad type means no preset', async () => {
+    db.asked = []
+    render(await ContractsPage({ searchParams: Promise.resolve({ type: 'z', song: 'drop table' }) }))
+    expect(db.asked).toEqual([])
+    expect((screen.getByLabelText('builder.general_note') as HTMLTextAreaElement).value).toBe('')
   })
 })
