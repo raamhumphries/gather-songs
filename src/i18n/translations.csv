@@ -1993,3 +1993,4 @@ net.details_for,פרטים ושירותים — {role},Details and services — 
 net.details_pick_role,"בחרו תחום (למטה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick a role (below) and its services and details show up here: voice type, studio, area, remote work and more."
 net.service,שירות,Service
 net.card_services,שירותים:,Services:
+map.details_pick_one_role,"בחרו תחום אחד (למעלה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick one role (above) and its services and details show up here: voice type, studio, area, remote work and more."

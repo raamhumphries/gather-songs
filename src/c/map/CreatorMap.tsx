@@ -66,6 +66,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MapCreator } from '@/t/database'
 import { MapFilters } from './MapFilters'
+import { MapDetailFilters } from './MapDetailFilters'
+import { useMapDetailFilter } from './useMapDetailFilter'
 import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
 import { AddToTeamMenu } from './AddToTeamMenu'
@@ -103,9 +105,11 @@ interface CreatorMapProps {
   teamHandlers?: MapTeamHandlers | null
   /** v0.11.119 — m025 has run: offer "only creators with an open call". */
   openCallSupported?: boolean
+  /** v0.11.128 — m028 has run: offer the details / services filter. */
+  detailsSupported?: boolean
 }
 
-export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers, openCallSupported = false }: CreatorMapProps) {
+export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUserMapLocation, teamHandlers, openCallSupported = false, detailsSupported = false }: CreatorMapProps) {
   // ── i18n bootstrap (v0.11.57) ───────────────────────────────────────
   // `dir` flows into the popup HTML builder so the popup mirrors the
   // page direction; `popupLabels` are the popup's strings. Memoised on
@@ -127,6 +131,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [selectedExpertise, setSelectedExpertise] = useState<string[]>([])
   const [selectedLookingFor, setSelectedLookingFor] = useState<string[]>([])
   const [onlyOpenCall, setOnlyOpenCall] = useState(false)
+  // v0.11.128 — details / services, added beside the filters above (useMapDetailFilter.ts).
+  const detailFilter = useMapDetailFilter(selectedExpertise)
   // v0.11.122 (§0.11.122-B) — while the filters are open the map shows no
   // other overlay (search, legend, my-pin buttons), so nothing covers them.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -241,8 +247,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   // ─── 3. Filtered creators (tag + distance) ───────────────────────
   const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
   const filteredCreators = useMemo(
-    () => filterCreators(creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall),
-    [creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall],
+    () => detailFilter.apply(filterCreators(creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall)),
+    [creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall, detailFilter.apply],
   )
 
   // ─── 4. Markers + focusCreator ───────────────────────────────────
@@ -306,13 +312,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     setSelectedExpertise([])
     setSelectedLookingFor([])
     setOnlyOpenCall(false)
+    detailFilter.clear()
     // 0.11.40 — "clear all filters" also resets the distance filter, so the
     // user gets a single button that turns off every active narrowing.
     resetDistance()
     // 0.11.42 — request a one-shot re-fit on the next markers-effect run,
     // in the same tick the markers rebuild (no flicker).
     requestRefitRef.current = true
-  }, [resetDistance])
+  }, [resetDistance, detailFilter.clear])
 
   const handleLocationSaved = () => window.location.reload()
 
@@ -386,6 +393,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             openCallSupported={openCallSupported}
             onlyOpenCall={onlyOpenCall}
             onOnlyOpenCallChange={setOnlyOpenCall}
+            detailSlot={detailsSupported ? <MapDetailFilters role={detailFilter.role} params={detailFilter.params} update={detailFilter.update} /> : null}
+            detailActiveCount={detailFilter.activeCount}
             onClearFilters={handleClearFilters}
             filteredCount={filteredCreators.length}
             totalCount={creators.length}

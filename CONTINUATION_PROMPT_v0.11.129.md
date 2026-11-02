@@ -1,11 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.128
+# CONTINUATION PROMPT — gather-songs v0.11.129
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.128.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.129.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.127 (role-based profiles stage 3 in
+> **Continuation from**: v0.11.128 (the map: filter by services and
+> details, built beside the map — new files, only added lines in the map;
+> Convention #27). Before it: v0.11.127 (role-based profiles stage 3 in
 > partner search — a chosen role opens its services and details as
 > filters, `src/lib/detailFilters.ts`, `DetailFilterPanel`; no new SQL).
 > Before it: v0.11.126 (role-based profiles stage 2b — the
@@ -38,7 +40,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.127 (2026-11-02).
+> Everything below is current as of v0.11.128 (2026-11-02).
 
 ---
 
@@ -70,6 +72,14 @@
   them is collected in `docs/operator-tasks/WORKDAY.md` (Hebrew, in order,
   checkboxes, a link to each OT guide). Keep it current every release, like
   the status board — a new OT or decision goes there too.
+- **THE MAP — Convention #27** (operator, 2026-11-02): _"המפה כרגע עובדת אז
+  גם אם אתה מפצל את הקוד שים לב לא לשנות אסטרטגיה או משהו מהותי בקוד ואל
+  תנסה ליעל אותו כדי לחסוך בשורות קוד. שיתפוס כמה קבצי קוד אם צריך"_.
+  Earlier redesigns to save lines caused many bugs. New map features go in
+  NEW files and reach the map through the smallest additions (a prop, a
+  call, a slot); never rewrite / "simplify" existing map code; keep array
+  and callback identities stable; run the map locks unchanged. Model:
+  v0.11.128 (`docs/conventions/core.md` #27).
 - **Summaries** (operator, v0.11.98): when a round of work is done, end with
   a FULL Hebrew summary in the chat (what changed, numbered; what they need
   to do; what's next) — not just a one-line status. Only in the chat — they
@@ -124,7 +134,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1145 pass / 16 skipped / 0 fail** at v0.11.127 (the 16 need a test Supabase
+  **1156 pass / 16 skipped / 0 fail** at v0.11.128 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -307,12 +317,17 @@ when two items have uploaded files.
      `.contains('role_details', {...})` / `.contains('services',
      JSON.stringify([{code}]))` (supabase-js sends a string as is), cards
      get a "Services:" line.
-   - **P-4b next, v0.11.128 — the same filters on the map.** The view
-     `public_map_creators` has no `role_details` / `services`: read them
-     for the map's ids in their own query (like `getOpenCallsByOwner`),
-     attach to `MapCreator`, filter client-side in `filterCreators.ts`
-     (reuse `parseDetailFilters` / the field defs). `MapFilters.tsx` is at
-     467 lines — split it first (behaviour lock `map-filters.render.test.tsx`).
+   - P-4b ✅ v0.11.128 — the same filters on the map, WITHOUT a split
+     (Convention #27): `src/lib/mapDetails.ts` (`getMapRoleBits`, own
+     query, null before m028), `src/c/map/useMapDetailFilter.ts` (one role
+     only; `apply` after `filterCreators`, same array when nothing chosen;
+     stable `apply` / `clear`), `src/c/map/MapDetailFilters.tsx` (reuses
+     `DetailFilterPanel`), `matchesDetails` in `detailFilters.ts`;
+     `CreatorMap` 486 lines / `MapFilters` 476 — the next map feature must
+     NOT be squeezed into them: new files + a slot / a prop.
+   - **Next: M-1** (below) — boundaries also go in new files (an overlay
+     hook beside `useLeafletMap`, a filter helper beside `filterCreators`),
+     or the rights record R-2 (D-3) — ask the operator which first.
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
    / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
@@ -468,12 +483,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.127.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.128.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.128.md.
+End of CONTINUATION_PROMPT_v0.11.129.md.
 ````

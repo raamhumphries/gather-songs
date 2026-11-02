@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 26 established patterns
+# 🧰 Conventions Index — the 27 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -42,6 +42,7 @@
 | 24 | Status board + ownership tags (Claude-only work first, operator work deferred) | [documentation.md](./documentation.md) | v0.11.86 |
 | 25 | Cross-user trigger functions are SECURITY DEFINER + pinned search_path | [deployment-domain.md](./deployment-domain.md) | v0.11.89 |
 | 26 | Every new table gets explicit Data API grants (Supabase change 2026-10-30) | [deployment-domain.md](./deployment-domain.md) | v0.11.100 |
+| 27 | The map works — add beside it in new files, never restructure or "optimise" it (operator's rule) | [core.md](./core.md#8-map-clustering--per-category-symbology) | v0.11.128 |
 
 ---
 

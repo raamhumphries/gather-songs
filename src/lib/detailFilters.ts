@@ -1,5 +1,5 @@
 import { roleKind, type RoleKind } from '@/lib/profileRoles'
-import { DETAIL_FIELDS, FIELDS_BY_KIND, type DetailField } from '@/lib/roleDetails'
+import { DETAIL_FIELDS, FIELDS_BY_KIND, type DetailField, type RoleDetails } from '@/lib/roleDetails'
 import { SERVICES_BY_KIND } from '@/lib/services'
 
 /**
@@ -68,4 +68,18 @@ export function detailContainment(f: DetailFilters): { roleDetails: Record<strin
     ? Object.fromEntries(entries.map(([field, v]) => [field, DETAIL_FIELDS[field].type === 'many' ? [v] : v]))
     : null
   return { roleDetails, services: f.service ? [{ code: f.service }] : null }
+}
+
+/**
+ * v0.11.128 (map) — does one person match, from their stored details and
+ * services (both cleaned first)? A "one" field matches its code, a "many"
+ * field holds it, a switch is on, and the service is listed.
+ */
+export function matchesDetails(roleDetails: RoleDetails | undefined, serviceCodes: string[] | undefined, f: DetailFilters): boolean {
+  const details = roleDetails ?? {}
+  for (const [field, want] of Object.entries(f.details) as [DetailField, string | true][]) {
+    const have = details[field]
+    if (want === true ? have !== true : Array.isArray(have) ? !have.includes(want) : have !== want) return false
+  }
+  return !f.service || (serviceCodes ?? []).includes(f.service)
 }

@@ -89,6 +89,30 @@ alone is not sufficient. `leaflet.markercluster` is imported dynamically
 **after** `leaflet`, AND `window.L` must be set first because the plugin's
 UMD wrapper reads `L` as a free variable (see root-cause log).
 
+**Convention #27 (v0.11.128) — the map works: add beside it, never restructure
+it.** The operator, 2026-11-02:
+
+> _"מספר פעמים ניסיתה לעצב את המפה מחדש כדי לחסוך כמות שורות קוד אך זה יצר_
+> _מלא באגים. המפה כרגע עובדת אז גם אם אתה מפצל את הקוד שים לב לא לשנות_
+> _אסטרטגיה או משהו מהותי בקוד ואל תנסה ליעל אותו כדי לחסוך בשורות קוד._
+> _שיתפוס כמה קבצי קוד אם צריך, לא אכפת לי העיקר שלא יהרס מה שקיים."_
+
+- **A new map feature goes in NEW files** (a hook, a component, a pure helper)
+  and reaches the existing files through the smallest possible additions: a
+  prop passed through, one call, one slot. v0.11.128's details filter is the
+  model: `useMapDetailFilter.ts` + `MapDetailFilters.tsx` + `mapDetails.ts`;
+  `CreatorMap` / `MapFilters` got only added lines (+41 in total).
+- **Never "simplify" or "optimise" existing map code to save lines**, and
+  never change its strategy (the overlay rule §0.11.122-B, the re-fit rules
+  §0.11.98-B, the markers rebuild, the clustering setup). More files are fine.
+- **A split, when one is unavoidable, moves code verbatim** behind a behaviour
+  lock written first (the C-8 / C-13 method) — no rewrites in the same change.
+- **Keep identities stable**: a new filter step must return the very same
+  array when it filters nothing, and hooks must expose stable callbacks — the
+  markers effect and the re-fit rules depend on it.
+- **Run the map's locks** (`creator-map.render`, `map-filters.render`,
+  `map-page-client.render`, `map-open-call`) unchanged before and after.
+
 
 ## 9. Notifications surface
 

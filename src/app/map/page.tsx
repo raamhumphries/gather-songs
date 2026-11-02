@@ -5,6 +5,7 @@ import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata } from '@/lib/seo'
 import { canonicalTags } from '@/lib/constants'
 import { getOpenCallsByOwner } from '@/lib/openCall'
+import { getMapRoleBits } from '@/lib/mapDetails'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor, PublicMapCreator } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -155,6 +156,16 @@ export default async function MapPage() {
     // Drop any rows whose coordinates didn't parse to finite numbers.
     .filter((c) => Number.isFinite(c.map_lat) && Number.isFinite(c.map_lng))
 
+  // v0.11.128 — professional details + services for the details filter
+  // (m028; null before it → the map offers no details filter).
+  const roleBits = await getMapRoleBits(supabase, creators.map((c) => c.id))
+  if (roleBits) {
+    for (const c of creators) {
+      const bits = roleBits.get(c.id)
+      if (bits) { c.role_details = bits.role_details; c.services = bits.services }
+    }
+  }
+
   // Build the current user's own location object — same numeric coercion
   // as above; null when the user is anonymous or hasn't placed a pin.
   // We combine the private (lat/lng/label) and public (city) reads.
@@ -220,6 +231,7 @@ export default async function MapPage() {
         currentUserMapLocation={currentUserMapLocation}
         initialTeams={initialTeams}
         openCallSupported={openCalls !== null}
+        detailsSupported={roleBits !== null}
       />
     </div>
   )
