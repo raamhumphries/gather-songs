@@ -17,6 +17,9 @@
 | `song_suggestions` | Reactions/feedback | id, song_id, author_id, suggestion_type, content, file_path |
 | `messages` | Direct messages | id, sender_id, recipient_id, content, is_read |
 | `notifications` | In-app notifications | id, user_id, type, title, body, reference_id |
+| `rights_log` | v0.11.125 (m029) — the rights record: every change to a default / song contract type; append-only, SHA-256 chained, no FKs | id, created_at, kind, actor_id, profile_id, song_id, from_type, to_type, source, reason, note, prev_hash, row_hash, tsa_* |
+
+`profiles.default_contract_type` (v0.11.125, m029) — the person's default contract type; new songs start from it.
 
 ### Enums
 

@@ -6,6 +6,7 @@ import { UploadSongForm } from '@/c/sng/UploadSongForm'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata } from '@/lib/seo'
+import { getContractDefault } from '@/lib/rightsRecord'
 
 // Per-route browser title — v0.11.59.
 // v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
@@ -32,6 +33,10 @@ export default async function UploadSongPage() {
   // English user lands back on `/en/songs/new` after sign-in.
   if (!user) redirect(buildAuthRedirectUrl('upload-song', '/songs/new', locale))
 
+  // v0.11.125 — a new song starts with the person's default contract type
+  // (m029 / OT-16; before it runs: not supported, the form works as before).
+  const contractDefault = await getContractDefault(supabase, user.id)
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <div className="mb-8 text-center">
@@ -41,7 +46,7 @@ export default async function UploadSongPage() {
         <h1 className="text-3xl font-bold text-white">{t('songs_new.title_short')}</h1>
         <p className="text-white/50 mt-2">{t('songs_new.subtitle')}</p>
       </div>
-      <UploadSongForm userId={user.id} />
+      <UploadSongForm userId={user.id} contractDefault={contractDefault} />
     </div>
   )
 }

@@ -28,6 +28,10 @@ const db = vi.hoisted(() => ({
   extras: null as null | { id: string; tagline: string | null; open_to_collab: boolean }[],
   // v0.11.124 — m028's columns: missing (error) unless a test sets a row.
   role: null as null | { primary_role: string | null; role_details: unknown },
+  // v0.11.125 — m029: the default contract type (undefined = column missing)
+  // and its history (public via the RPC; own rows via the table).
+  contract: undefined as undefined | string | null,
+  history: [] as Row[],
 }))
 
 vi.mock('@/lib/sb/server', () => ({
@@ -44,15 +48,30 @@ vi.mock('@/lib/sb/server', () => ({
         if (table === 'profiles' && columns.includes('role_details')) {
           return db.role ? { data: db.role, error: null } : { data: null, error: { code: '42703' } }
         }
+        if (table === 'profiles' && columns === 'default_contract_type') {
+          return db.contract === undefined
+            ? { data: null, error: { code: '42703' } }
+            : { data: { default_contract_type: db.contract }, error: null }
+        }
         return { data: null, error: null }
       }
       builder.then = (resolve: (v: unknown) => void) => {
         if (table === 'profiles' && columns.includes('tagline')) {
           return resolve(db.extras ? { data: db.extras, error: null } : { data: null, error: { code: '42703' } })
         }
+        if (table === 'rights_log') {
+          return resolve(db.contract === undefined ? { data: null, error: { code: '42P01' } } : { data: db.history, error: null })
+        }
         return resolve({ data: db.tables[table] ?? [], error: null })
       }
       return builder
+    },
+    async rpc(fn: string) {
+      if (fn === 'contract_default_history' && db.contract !== undefined) {
+        // The public read never carries notes.
+        return { data: db.history.map(({ note: _note, ...rest }) => rest), error: null }
+      }
+      return { data: null, error: { code: 'PGRST202' } }
     },
   }),
 }))
@@ -91,6 +110,8 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
     db.tables = {}
     db.extras = null
     db.role = null
+    db.contract = undefined
+    db.history = []
   })
 
   it('signed-in visitor gets a "send message" link to the inbox', async () => {
@@ -318,6 +339,51 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
         'details.opt.voice.alto', 'details.fact.remote', 'details.opt.turnaround.week',
       ])
       expect(screen.getByRole('link', { name: 'role.cta_signin' })).toBeTruthy()
+    })
+  })
+
+  describe('partnership direction — the default contract type (m029, v0.11.125)', () => {
+    const HISTORY: Row[] = [
+      { id: 12, kind: 'default_set', created_at: '2026-11-02T10:00:00.000000+00:00', from_type: 'A', to_type: 'B', reason: 'direction', note: 'private words', row_hash: 'b'.repeat(64) },
+      { id: 7, kind: 'default_set', created_at: '2026-10-01T10:00:00+00:00', from_type: null, to_type: 'A', reason: null, note: null, row_hash: 'a'.repeat(64) },
+    ]
+
+    it('before m029: no card', async () => {
+      await renderProfile()
+      expect(screen.queryByRole('heading', { name: 'rights.profile_heading' })).toBeNull()
+    })
+
+    it('a visitor sees the default and every change with its reason — never the note', async () => {
+      db.contract = 'B'
+      db.history = HISTORY
+      await renderProfile()
+      const card = screen.getByRole('heading', { name: 'rights.profile_heading' }).closest('section') as HTMLElement
+      expect(within(card).getByText('שותפות לפי אחוזים')).toBeTruthy()
+      expect(within(card).getByText('rights.profile_history')).toBeTruthy()
+      const items = [...card.querySelectorAll('li')].map((li) => li.textContent ?? '')
+      expect(items).toHaveLength(2)
+      expect(items[0]).toContain('rights.ev.changed')
+      expect(items[0]).toContain('rights.reason.direction')
+      expect(items[1]).toContain('rights.ev.default_first')
+      expect(card.textContent).not.toContain('private words')
+      expect(within(card).getByRole('link', { name: 'songpage.collab_what_contract' }).getAttribute('href')).toBe('/deals#intent')
+    })
+
+    it('the owner sees their own notes, and is asked to choose when there is no default', async () => {
+      db.user = { id: 'p1' }
+      db.contract = null
+      db.history = [{ ...HISTORY[0], from_type: 'B', to_type: null }]
+      await renderProfile()
+      const card = screen.getByRole('heading', { name: 'rights.profile_heading' }).closest('section') as HTMLElement
+      expect(within(card).getByRole('link', { name: 'rights.profile_choose' }).getAttribute('href')).toBe('/pro/noa/edit#contract-default')
+      expect(card.textContent).toContain('rights.ev.default_cleared')
+      expect(card.textContent).toContain('private words')
+    })
+
+    it('a visitor sees no card when there is no default and no history', async () => {
+      db.contract = null
+      await renderProfile()
+      expect(screen.queryByRole('heading', { name: 'rights.profile_heading' })).toBeNull()
     })
   })
 })

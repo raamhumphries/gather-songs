@@ -17,6 +17,8 @@ import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
 import { getProfileExtras } from '@/lib/profileExtras'
 import { ctaKey, profileLayout, type ProfileSection } from '@/lib/profileRoles'
 import { getRoleProfile } from '@/lib/roleProfile'
+import { getContractDefault, getDefaultHistory } from '@/lib/rightsRecord'
+import { ProfileContractDefault } from '@/c/pro/ProfileContractDefault'
 import { detailFacts } from '@/lib/roleDetails'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
@@ -221,7 +223,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
   // v0.11.124 — the main role + professional details (m028 / OT-15), also
   // in their own query (src/lib/roleProfile.ts).
-  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile] = await Promise.all([
+  // v0.11.125 — the default contract type + its history (m029 / OT-16),
+  // own queries again; before m029 the card is simply not shown.
+  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile, contractDefault, contractHistory] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -263,6 +267,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       .limit(200),
     getProfileExtras(supabase, [profile.id]),
     getRoleProfile(supabase, profile.id),
+    getContractDefault(supabase, profile.id),
+    getDefaultHistory(supabase, profile.id, user?.id === profile.id),
   ])
   const extra = extras.byId.get(profile.id)
   const coverSupported = !coverRes.error
@@ -445,6 +451,17 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         locale={locale}
         t={t}
       />
+
+      {contractDefault.supported && (
+        <ProfileContractDefault
+          username={profile.username}
+          value={contractDefault.value}
+          history={contractHistory}
+          isOwnProfile={isOwnProfile}
+          locale={locale}
+          t={t}
+        />
+      )}
 
       {/* v0.11.123 — the order follows the family (src/lib/profileRoles.ts). */}
       {layout.sections.map((section) => <Fragment key={section}>{sectionEls[section]}</Fragment>)}

@@ -191,6 +191,11 @@ const btn = (name: string | RegExp) => screen.getByRole('button', { name }) as H
 const type = (label: string | RegExp, value: string) => fireEvent.change(field(label), { target: { value } })
 const pick = (label: string | RegExp, file: File) => fireEvent.change(field(label), { target: { files: [file] } })
 const click = (name: string | RegExp) => fireEvent.click(btn(name))
+/** v0.11.125 — the contract type is radios too now; "what are you uploading?" is the other group. */
+const KINDS = ['song', 'lyrics', 'lyrics_version']
+const kindRadios = () => (screen.getAllByRole('radio') as HTMLInputElement[]).filter((r) => KINDS.includes(r.value))
+const contractGroup = () => screen.getByRole('group', { name: /upload\.field_contract_short/ })
+const contractRadios = () => within(contractGroup()).getAllByRole('radio') as HTMLInputElement[]
 
 function renderForm() {
   return render(<UploadSongForm userId={USER} />)
@@ -283,7 +288,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       Object.keys(SONG_TYPE_LABELS).filter((k) => k !== 'lyrics_only'),
     )
     // "What are you uploading?" — song is the default; no m023 → two choices.
-    const kinds = screen.getAllByRole('radio') as HTMLInputElement[]
+    const kinds = kindRadios()
     expect(kinds.map((r) => r.value)).toEqual(['song', 'lyrics'])
     expect(kinds[0].checked).toBe(true)
     const genre = field('upload.field_genre_short') as unknown as HTMLSelectElement
@@ -292,9 +297,10 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     const readiness = field('upload.field_readiness_short') as unknown as HTMLSelectElement
     expect(readiness.value).toBe('draft')
     expect(Array.from(readiness.options).map((o) => o.value)).toEqual(Object.keys(READINESS_LABELS))
-    const contract = field('upload.field_contract_short') as unknown as HTMLSelectElement
-    expect(contract.value).toBe('A')
-    expect(Array.from(contract.options).map((o) => o.value)).toEqual(Object.keys(CONTRACT_LABELS))
+    // v0.11.125 (R-1) — visible choices, not a drop-down; no default yet → A.
+    expect(contractRadios().map((r) => r.value)).toEqual(Object.keys(CONTRACT_LABELS))
+    expect(contractRadios().find((r) => r.checked)?.value).toBe('A')
+    expect(within(contractGroup()).getByRole('button', { name: 'rights.help_open' })).toBeTruthy()
 
     expect(field('upload.field_tags_short').placeholder).toBe('upload.tag_add_ph')
     const toggle = field('upload.toggle_public')
@@ -464,7 +470,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     fireEvent.change(field('upload.field_song_type_short'), { target: { value: 'melody_only' } })
     fireEvent.change(field('upload.field_genre_short'), { target: { value: GENRES[1] } })
     fireEvent.change(field('upload.field_readiness_short'), { target: { value: 'ready' } })
-    fireEvent.change(field('upload.field_contract_short'), { target: { value: 'B' } })
+    fireEvent.click(contractRadios().find((r) => r.value === 'B')!)
     fireEvent.click(field('upload.toggle_public'))
     click('upload.next_btn')
     pick('audio input 20', fileOf('demo.wav', 'audio/wav', 100))
@@ -497,6 +503,26 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
     expect(row('upload.review_genre')).toBe(localizeGenre(GENRES[1], 'en'))
     expect(row('upload.review_genre')).not.toBe(GENRES[1])
+  })
+
+  // v0.11.125 (R-1, m029) — a new song starts with the person's default.
+  it('the default contract type is filled in, marked, and saved with the song', async () => {
+    render(<UploadSongForm userId={USER} contractDefault={{ supported: true, value: 'C' }} />)
+    expect(contractRadios().find((r) => r.checked)?.value).toBe('C')
+    expect(within(contractGroup()).getByText('rights.your_default')).toBeTruthy()
+    expect(screen.getByText('rights.upload_hint_default')).toBeTruthy()
+    fireEvent.click(contractRadios().find((r) => r.value === 'D')!)
+    expect(screen.getByText('rights.upload_hint_own')).toBeTruthy()
+    fireEvent.click(contractRadios().find((r) => r.value === 'C')!)
+    toReview()
+    await submitAndSettle()
+    expect(callOf('songs', 'insert')!.payload).toEqual({ ...DEFAULT_SONG, contract_type: 'C' })
+  })
+
+  it('after m029 without a default: a tip points to the profile editor', () => {
+    render(<UploadSongForm userId={USER} contractDefault={{ supported: true, value: null }} />)
+    expect(contractRadios().find((r) => r.checked)?.value).toBe('A')
+    expect(screen.getByText('rights.upload_hint_no_default')).toBeTruthy()
   })
 
   it('minimal submit: profile check, exact songs payload, no uploads/tags, redirect', async () => {
@@ -800,7 +826,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
   // ─── v0.11.95 — kinds of upload + playable links ──────────────
 
   const pickKind = (value: string) =>
-    fireEvent.click(screen.getAllByRole('radio').find((r) => (r as HTMLInputElement).value === value)!)
+    fireEvent.click(kindRadios().find((r) => r.value === value)!)
 
   it('lyrics only: lyrics required, no audio asked, links ignored, type fixed', async () => {
     renderForm()
@@ -909,14 +935,14 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     it('is hidden until m023 has run', async () => {
       renderForm()
       await waitFor(() => expect(callOf('songs', 'select')?.select).toBe('lyrics_source_song_id'))
-      expect(screen.getAllByRole('radio')).toHaveLength(2)
+      expect(kindRadios()).toHaveLength(2)
     })
 
     it('pick the lyrics, upload a version: lyrics come from the source, writer credited', async () => {
       mocks.lyricsColumn = true
       mocks.lyricsSearch = [SOURCE]
       renderForm()
-      await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(3))
+      await waitFor(() => expect(kindRadios()).toHaveLength(3))
       pickKind('lyrics_version')
       expect(screen.queryByLabelText(/upload.field_lyrics_short/)).toBeNull()
       type(/upload.field_title_short/, 'הגרסה שלי')
@@ -954,7 +980,7 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       mocks.lyricsColumn = true
       mocks.lyricsSearch = [SOURCE]
       renderForm()
-      await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(3))
+      await waitFor(() => expect(kindRadios()).toHaveLength(3))
       pickKind('lyrics_version')
       fireEvent.change(screen.getByLabelText(/upload.lyrics_source_label/), {
         target: { value: `https://gather-songs.com/songs/${UUID}` },

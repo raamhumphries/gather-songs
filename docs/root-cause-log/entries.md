@@ -9,6 +9,16 @@
 ---
 
 
+## §0.11.125-A — The "?" dialog for contract types opened inside its card, not over the page.
+
+  Found in the browser check of v0.11.125, before release; not reported.
+
+  **Cause.** The dialog was a `position: fixed; inset: 0` overlay rendered where its "?" button sits — inside the upload / edit / profile forms, which are `.glass` cards. Since §0.11.122-A fixed `.glass`, those cards really do have a `backdrop-filter`. Any element with a `backdrop-filter` (like `transform` or `filter`) becomes the containing block for `fixed` descendants. So the overlay was sized and centred on the card: on a phone it sat at the card's bottom edge, on a computer it ran off the bottom of the card. The jsdom tests can't see this, because they don't do layout.
+
+  **Fix (v0.11.125).** `ContractTypesHelp` renders the overlay with `createPortal(…, document.body)`, as the map's phone filter sheet already did (§0.11.122-B). Checked in Chromium at 390 px: the dialog's parent is `<body>` and it covers the viewport.
+
+  **Lesson.** Any `fixed` overlay that can render inside a card must be a portal to `<body>`. With real glass back on the site, "fixed" inside a `.glass` card means "fixed to the card".
+
 ## §0.11.122-B — The map's filter panel was covered by the map's other overlays (again and again).
 
   Reported by the operator on 2026-10-21 ("כל מה שקשור למפה בעת סינון תמיד היה בעיה"). It had been patched before: its position in v0.11.40, its z-index in v0.11.90.
