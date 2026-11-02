@@ -257,6 +257,10 @@ export interface MapCreator {
   /** v0.11.119 — open calls on this creator's public songs (m025);
    *  absent before the migration or when there are none. */
   open_calls?: MapOpenCall[]
+  /** v0.11.128 — professional details + service codes (m028), for the
+   *  map's details filter; absent before the migration. */
+  role_details?: import('@/lib/roleDetails').RoleDetails
+  services?: string[]
 }
 
 /** v0.11.119 — one open call, as the map shows it. */

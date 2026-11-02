@@ -50,6 +50,8 @@ interface MapPageClientProps {
   initialTeams: CreatorTeamWithMembers[]
   /** v0.11.119 — m025 has run: offer "only creators with an open call". */
   openCallSupported?: boolean
+  /** v0.11.128 — m028 has run: offer the details / services filter. */
+  detailsSupported?: boolean
 }
 
 /**
@@ -74,6 +76,7 @@ export function MapPageClient({
   currentUserMapLocation,
   initialTeams,
   openCallSupported = false,
+  detailsSupported = false,
 }: MapPageClientProps) {
   const {
     teams, creatingTeam, error, mapTeamHandlers,
@@ -89,6 +92,7 @@ export function MapPageClient({
         currentUserMapLocation={currentUserMapLocation}
         teamHandlers={isAuthenticated ? mapTeamHandlers : null}
         openCallSupported={openCallSupported}
+        detailsSupported={detailsSupported}
       />
 
       <TeamsPanel

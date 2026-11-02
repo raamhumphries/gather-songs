@@ -1,7 +1,7 @@
 'use client'
 
 import { X, Filter, Crosshair, MapPin, RotateCcw, Megaphone } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import FocusTrap from 'focus-trap-react'
 import { useTranslation } from '@/i18n/I18nProvider'
@@ -45,6 +45,10 @@ interface MapFiltersProps {
   openCallSupported?: boolean
   onlyOpenCall?: boolean
   onOnlyOpenCallChange?: (on: boolean) => void
+  /** v0.11.128 — the details / services filter (MapDetailFilters) and how
+   *  many of its choices are on; rendered under the roles. */
+  detailSlot?: ReactNode
+  detailActiveCount?: number
   onClearFilters: () => void
   filteredCount: number
   totalCount: number
@@ -99,6 +103,8 @@ export function MapFilters({
   openCallSupported = false,
   onlyOpenCall = false,
   onOnlyOpenCallChange,
+  detailSlot = null,
+  detailActiveCount = 0,
   onClearFilters,
   filteredCount,
   totalCount,
@@ -148,10 +154,10 @@ export function MapFilters({
 
   const distanceActive = distance.source !== 'none' && distance.center !== null
   const hasActiveFilters =
-    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive || onlyOpenCall
+    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive || onlyOpenCall || detailActiveCount > 0
 
   const activeFilterCount =
-    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0) + (onlyOpenCall ? 1 : 0)
+    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0) + (onlyOpenCall ? 1 : 0) + detailActiveCount
 
   const subtitle = t('map.filters_subtitle')
     .replace('{filtered}', String(filteredCount))
@@ -202,6 +208,9 @@ export function MapFilters({
           )}
         </div>
       </div>
+
+      {/* v0.11.128 — details / services of the one chosen role */}
+      {detailSlot}
 
       {/* "Looking for" tags */}
       <div>

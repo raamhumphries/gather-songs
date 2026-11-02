@@ -362,4 +362,32 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
     // The crosshair cursor class sits on the wrapper instead.
     expect(el.parentElement!.className).toContain('cursor-crosshair')
   })
+
+  // v0.11.128 (P-4b) — the details / services filter, added beside the
+  // existing filters. The panel is a slot handed to MapFilters.
+  describe('details / services filter', () => {
+    const SINGERS = [
+      c('a', ['זמר/זמרת'], null), c('b', ['זמר/זמרת'], null), c('d', ['DJ'], null),
+    ].map((x, i) => ({ ...x, role_details: i === 0 ? { voice: 'alto', remote: true } : { voice: 'tenor' } }))
+    type Slot = { props: { role: string | null; update: (k: string, v: string) => void } }
+
+    it('before m028: no slot, and the map filters exactly as before', () => {
+      render(<CreatorMap creators={SINGERS as never} currentUserId="1" isAuthenticated />)
+      expect(mocks.filters!.detailSlot).toBeNull()
+      expect(mocks.markers!.filteredCreators).toBe(SINGERS)
+    })
+
+    it('one role: a choice filters the markers and counts; clear-all resets it', () => {
+      render(<CreatorMap creators={SINGERS as never} currentUserId="1" isAuthenticated detailsSupported />)
+      expect((mocks.filters!.detailSlot as Slot).props.role).toBeNull()
+      act(() => { (mocks.filters!.onExpertiseChange as (v: string[]) => void)(['זמר/זמרת']) })
+      expect(filtered()).toEqual(['a', 'b'])
+      act(() => { (mocks.filters!.detailSlot as Slot).props.update('d_voice', 'alto') })
+      expect(filtered()).toEqual(['a'])
+      expect(mocks.filters!.detailActiveCount).toBe(1)
+      act(() => { (mocks.list!.onClearFilters as () => void)() })
+      expect(mocks.filters!.detailActiveCount).toBe(0)
+      expect(mocks.markers!.filteredCreators).toBe(SINGERS)
+    })
+  })
 })

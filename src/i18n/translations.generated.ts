@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-02T11:11:48.326Z
-// Source size:     203376 bytes
-// Source SHA-256:  188508308c267a1ef804f4ecedf998a1931069202659f19fbec970ce661bb9e7
+// Generated at:    2026-11-02T12:01:19.473Z
+// Source size:     203689 bytes
+// Source SHA-256:  e6623757bf86c28b803759d4ad0d0143d4e7d583984405c635dba218620ab3cb
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2009,4 +2009,5 @@ net.details_for,פרטים ושירותים — {role},Details and services — 
 net.details_pick_role,"בחרו תחום (למטה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick a role (below) and its services and details show up here: voice type, studio, area, remote work and more."
 net.service,שירות,Service
 net.card_services,שירותים:,Services:
+map.details_pick_one_role,"בחרו תחום אחד (למעלה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick one role (above) and its services and details show up here: voice type, studio, area, remote work and more."
 `
