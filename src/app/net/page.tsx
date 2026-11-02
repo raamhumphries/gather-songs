@@ -11,6 +11,8 @@ import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import { canonicalTags, localizeRole, tagVariants } from '@/lib/constants'
 import { getOpenToCollabIds, getProfileExtras, type ProfileExtra } from '@/lib/profileExtras'
+import { activeDetailCount, detailContainment, parseDetailFilters } from '@/lib/detailFilters'
+import { cleanServices } from '@/lib/services'
 
 interface PageProps {
   searchParams: Promise<Record<string, string>>
@@ -62,11 +64,30 @@ async function getCreators(params: Record<string, string>) {
     if (openIds) query = query.in('id', openIds)
   }
 
+  // v0.11.127 (P-4) — by the services and professional details (m028):
+  // JSON containment, only when the columns exist (probed once).
+  const { error: noDetails } = await supabase.from('profiles').select('role_details, services').limit(1)
+  const detailsSupported = !noDetails
+  if (detailsSupported) {
+    const { roleDetails, services } = detailContainment(parseDetailFilters(params))
+    if (roleDetails) query = query.contains('role_details', roleDetails as never)
+    if (services) query = query.contains('services', JSON.stringify(services) as never)
+  }
+
   const { data } = await query
   const creators = (data ?? []) as Creator[]
   // v0.11.116 — tagline + open badge, in their own query (src/lib/profileExtras.ts).
   const extras = await getProfileExtras(supabase, creators.map((c) => c.id))
-  return { creators, extras }
+  const servicesById = detailsSupported ? await getServiceCodes(supabase, creators.map((c) => c.id)) : new Map<string, string[]>()
+  return { creators, extras, detailsSupported, servicesById }
+}
+
+/** v0.11.127 — each creator's service codes, for the card line. */
+async function getServiceCodes(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]): Promise<Map<string, string[]>> {
+  if (!ids.length) return new Map()
+  const { data, error } = await supabase.from('profiles').select('id, services').in('id', ids) as unknown as { data: { id: string; services: unknown }[] | null; error: unknown }
+  if (error) return new Map()
+  return new Map((data ?? []).map((r) => [r.id, cleanServices(r.services).map((s) => s.code)]))
 }
 
 async function getUser() {
@@ -91,6 +112,7 @@ type Creator = {
 function CreatorCard({
   creator,
   extra,
+  services,
   isLoggedIn,
   locale,
   labels,
@@ -98,6 +120,8 @@ function CreatorCard({
   creator: Creator
   /** v0.11.116 — short "about me" line + open badge (m024). */
   extra?: ProfileExtra
+  /** v0.11.127 — the service names (m028), shown under the roles. */
+  services: string[]
   isLoggedIn: boolean
   /** Active locale — threaded through so internal URLs get the right
    *  prefix. v0.11.75. */
@@ -109,6 +133,7 @@ function CreatorCard({
     signinToContact: string
     signinTitle: string
     openToCollab: string
+    services: string
   }
 }) {
   const expertiseTags = canonicalTags(creator.expertise?.map((e) => e.tag) ?? [])
@@ -166,6 +191,13 @@ function CreatorCard({
         </div>
       )}
 
+      {services.length > 0 && (
+        <p className="text-xs text-white/70">
+          <span className="text-white/55">{labels.services} </span>
+          {services.slice(0, 3).join(' · ')}{services.length > 3 ? ` +${services.length - 3}` : ''}
+        </p>
+      )}
+
       {lookingTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 items-center">
           <span className="text-xs text-white/55">{labels.lookingFor}</span>
@@ -201,8 +233,9 @@ function CreatorCard({
 
 export default async function NetworkPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t, locale }, { creators, extras }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  const [{ t, locale }, { creators, extras, detailsSupported, servicesById }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
   const activeFilters = (['expertise', 'looking', 'open'] as const).filter((k) => params[k]).length
+    + (detailsSupported ? activeDetailCount(parseDetailFilters(params)) : 0)
 
   // Card-level labels resolved once and passed as a single prop bag —
   // avoids 60 cards × N keys of redundant dictionary access per request.
@@ -213,6 +246,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
     signinToContact: t('net.btn_signin_to_contact'),
     signinTitle:     t('net.btn_signin_title'),
     openToCollab:    t('profile.open_to_collab'),
+    services:        t('net.card_services'),
   }
 
   return (
@@ -242,7 +276,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
       <div className="flex gap-8 items-start">
         <aside className="hidden lg:block w-56 flex-shrink-0 glass rounded-2xl p-4 sticky top-24">
           <Suspense fallback={null}>
-            <PartnerFilters openSupported={extras.supported} />
+            <PartnerFilters openSupported={extras.supported} detailsSupported={detailsSupported} />
           </Suspense>
         </aside>
 
@@ -255,7 +289,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
             </p>
             <MobileFiltersDrawer count={creators.length} activeCount={activeFilters}>
               <Suspense fallback={null}>
-                <PartnerFilters openSupported={extras.supported} />
+                <PartnerFilters openSupported={extras.supported} detailsSupported={detailsSupported} />
               </Suspense>
             </MobileFiltersDrawer>
           </div>
@@ -267,7 +301,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {creators.map((c) => (
-                <CreatorCard key={c.id} creator={c} extra={extras.byId.get(c.id)} isLoggedIn={!!user} locale={locale} labels={cardLabels} />
+                <CreatorCard key={c.id} creator={c} extra={extras.byId.get(c.id)} services={(servicesById.get(c.id) ?? []).map((code) => t(`services.kind.${code}`))} isLoggedIn={!!user} locale={locale} labels={cardLabels} />
               ))}
             </div>
           )}
