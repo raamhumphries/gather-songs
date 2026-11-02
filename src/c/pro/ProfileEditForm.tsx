@@ -13,6 +13,8 @@ import { TAGLINE_MAX } from '@/lib/profileExtras'
 import { reportSaveError } from '@/lib/saveError'
 import { ImageUploadField } from './ImageUploadField'
 import { RoleDetailsEditor } from './RoleDetailsEditor'
+import { ServicesEditor } from './ServicesEditor'
+import { servicesToSave, type Service } from '@/lib/services'
 import { ContractTypePicker } from '@/c/deals/ContractTypePicker'
 import { ChangeReasonPicker } from '@/c/deals/ChangeReasonPicker'
 import { PROFILE_REASONS, needsReason, saveDefaultContract, type RightsReason } from '@/lib/rightsRecord'
@@ -46,6 +48,9 @@ interface ProfileEditFormProps {
   detailsSupported?: boolean
   primaryRole?: string | null
   roleDetails?: RoleDetails
+  /** v0.11.126 — the services (m028's `services` column; P-3). */
+  servicesSupported?: boolean
+  services?: Service[]
   /** v0.11.125 — false until m029 (OT-16) adds `default_contract_type`. */
   contractSupported?: boolean
   defaultContract?: ContractType | null
@@ -55,6 +60,7 @@ export function ProfileEditForm({
   profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported, extrasSupported = false,
   detailsSupported = false, primaryRole: initPrimary = null, roleDetails: initDetails = {},
   contractSupported = false, defaultContract: savedDefault = null,
+  servicesSupported = false, services: initServices = [],
 }: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
@@ -87,6 +93,7 @@ export function ProfileEditForm({
   const [openToCollab, setOpenToCollab] = useState(profile.open_to_collab === true)
   const [primaryRole, setPrimaryRole] = useState<string | null>(initPrimary)
   const [roleDetails, setRoleDetails] = useState<RoleDetails>(initDetails)
+  const [services, setServices] = useState<Service[]>(initServices)
   // v0.11.125 (m029) — the default contract type; a change asks why.
   const [defaultContract, setDefaultContract] = useState<ContractType | null>(savedDefault)
   const [reason, setReason] = useState<RightsReason | null>(null)
@@ -169,6 +176,7 @@ export function ProfileEditForm({
         const layout = profileLayout(expertiseTags, primaryRole)
         update.primary_role = primaryRole && layout.roles.includes(primaryRole) ? primaryRole : null
         update.role_details = detailsToSave(roleDetails, layout.kinds)
+        if (servicesSupported) update.services = servicesToSave(services, layout.kinds)
       }
 
       const { error: profileErr } = await supabase
@@ -400,6 +408,15 @@ export function ProfileEditForm({
         onPrimaryRole={setPrimaryRole}
         details={roleDetails}
         onDetails={setRoleDetails}
+      />
+
+      {/* v0.11.126 — the services (P-3). */}
+      <ServicesEditor
+        supported={detailsSupported && servicesSupported}
+        expertiseTags={expertiseTags}
+        primaryRole={primaryRole}
+        services={services}
+        onServices={setServices}
       />
 
       <TagPicker

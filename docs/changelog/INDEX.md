@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.125)
+## Active release entries (0.11.60 → 0.11.126)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.125** | 2026-11-02 | The rights record, R-0 + R-1: honest wording (no "clear ownership" / "copyright protection"; `/deals#intent` — the type is a declared intent, not legal protection); a default contract type on the profile (public, with its change history) that fills in new songs; visible choices + "?" for the type; a change asks why; everything recorded in an append-only, hash-chained `rights_log`; one migration m029 (OT-16), works before it runs; §0.11.125-A (dialog trapped by `.glass`) | [→](./v0-11-125.md) |
+| **0.11.126** | 2026-11-02 | Role-based profiles, stage 2b (P-3, no new SQL — m028's `services`): services as cards ("מה אני עושה", 26 codes by role; turnaround / remote / note) with an editor of switches; "request a quote" — visible choices → an inbox draft (`?text=`, multi-line composer); a bar of section links for two-family profiles; the operator's batch day (`docs/operator-tasks/WORKDAY.md`) + OT-4 guide | [→](./v0-11-126.md) |
+| 0.11.125 | 2026-11-02 | The rights record, R-0 + R-1: honest wording (no "clear ownership" / "copyright protection"; `/deals#intent` — the type is a declared intent, not legal protection); a default contract type on the profile (public, with its change history) that fills in new songs; visible choices + "?" for the type; a change asks why; everything recorded in an append-only, hash-chained `rights_log`; one migration m029 (OT-16), works before it runs; §0.11.125-A (dialog trapped by `.glass`) | [→](./v0-11-125.md) |
 | 0.11.124 | 2026-10-21 | Role-based profiles, stage 2a: the main role + professional details (switches and visible choices per role — voice type, instruments and level, turnaround, studio, remote…) in the profile editor, shown as a facts strip on the profile; one migration m028 (OT-15; also the services column for 2b), works before it runs | [→](./v0-11-124.md) |
 | 0.11.123 | 2026-10-21 | Role-based profiles, stage 1 (no migration): the roles pick a family — artists lead with their songs, service providers with the work they did on others' songs, then reviews; roles under the name; the contact button worded by role ("בקשת הצעה", "הזמינו לסשן"…) | [→](./v0-11-123.md) |
 | 0.11.122 | 2026-10-21 | The map fixed for good (no tile basemap — coastline + city names shipped with the site; legend under the map): glass was see-through site-wide since Next 16 (§0.11.122-A, CSS order); filters own the map while open — phone bottom sheet, desktop panel inside the map, other overlays hidden, pick closes/reopens (§0.11.122-B) | [→](./v0-11-122.md) |

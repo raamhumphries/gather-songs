@@ -1891,3 +1891,100 @@ rights.upload_hint_default,מולא לפי ברירת המחדל שלך — אפ
 rights.upload_hint_own,"בחרת לשיר הזה סוג שונה מברירת המחדל שלך — זה בסדר, וזה נרשם בתיעוד של השיר.","You picked a type for this song that differs from your default — that's fine, and it goes into the song's record."
 rights.edit_hint,"שינוי הסוג נרשם בתיעוד של השיר, עם תאריך, שעה וסיבה.","Changing the type is recorded in the song's record, with the date, time and reason."
 rights.song_history,התיעוד של סוג החוזה ({count}),Contract type record ({count})
+services.heading,מה אני עושה,What I do
+services.empty_own,"עוד לא הוספת שירותים. הם מופיעים כאן ככרטיסים, ומי שנכנס לפרופיל יכול לבקש מהם הצעה.","You haven't added services yet. They show here as cards, and visitors can request a quote from them."
+services.add,להוספת שירותים,Add services
+services.editor_heading,השירותים שלי,My services
+services.editor_help,"מדליקים את מה שאת/ה מציע/ה (עד {n}). לכל שירות אפשר לבחור זמן עבודה, עבודה מרחוק ומשפט קצר משלך. הם יופיעו בפרופיל ככרטיסים, עם ""בקשת הצעה"".","Switch on what you offer (up to {n}). Each service can have a turnaround, remote work and a short line of your own. They show on your profile as cards, with ""Request a quote""."
+services.note_label,משפט קצר משלך (לא חובה),A short line of your own (optional)
+services.kind.session_vocals,שירה באולפן,Session vocals
+services.desc.session_vocals,שירה לשיר שלכם — באולפן או מרחוק.,Vocals for your song — in the studio or remotely.
+services.kind.backing_vocals,קולות רקע,Backing vocals
+services.desc.backing_vocals,הרמוניות וקולות רקע לשיר.,Harmonies and backing vocals for the song.
+services.kind.topline,טופליין,Topline
+services.desc.topline,מנגינה ומילים על הביט שלכם.,A melody and lyrics over your beat.
+services.kind.lyrics_writing,כתיבת מילים,Lyric writing
+services.desc.lyrics_writing,"מילים לשיר — מרעיון, ממנגינה או מסיפור.","Lyrics for a song — from an idea, a melody or a story."
+services.kind.lyrics_editing,עריכת מילים,Lyric editing
+services.desc.lyrics_editing,"ליטוש מילים קיימות: חריזה, משקל וזרימה.","Polishing existing lyrics: rhyme, meter and flow."
+services.kind.composing,הלחנה,Composing
+services.desc.composing,לחן למילים שלכם.,A melody for your lyrics.
+services.kind.film_scoring,מוזיקה לסרטים ולמדיה,Music for film and media
+services.desc.film_scoring,"מוזיקה מקורית לסרט, לפרסומת או למשחק.","Original music for a film, an ad or a game."
+services.kind.session_playing,נגינה בהקלטה,Session playing
+services.desc.session_playing,"נגינה בהקלטה של השיר שלכם, באולפן או מרחוק.","Playing on your recording, in the studio or remotely."
+services.kind.live_backing,ליווי בהופעות,Live backing
+services.desc.live_backing,נגינה בהופעות ובאירועים.,Playing at shows and events.
+services.kind.remix,רמיקס,Remix
+services.desc.remix,"גרסה חדשה לשיר שלכם, לרחבה או לרדיו.","A new version of your song, for the dance floor or radio."
+services.kind.dj_set,סט DJ,DJ set
+services.desc.dj_set,"סט לאירוע, למסיבה או להופעה.","A set for an event, a party or a show."
+services.kind.production,הפקה מוזיקלית,Music production
+services.desc.production,"מהרעיון ועד שיר גמור: עיבוד, הקלטות, נגנים.","From the idea to a finished song: arrangement, recording, players."
+services.kind.arrangement,עיבוד,Arrangement
+services.desc.arrangement,"עיבוד לשיר: כלים, מבנה וסאונד.","An arrangement: instruments, structure and sound."
+services.kind.beats,ביטים,Beats
+services.desc.beats,"ביטים מקוריים, בהזמנה או מוכנים.","Original beats, made to order or ready-made."
+services.kind.mixing,מיקס,Mixing
+services.desc.mixing,שולחים ערוצים — מקבלים שיר מאוזן.,Send the tracks — get a balanced song back.
+services.kind.mastering,מאסטרינג,Mastering
+services.desc.mastering,"הכנה לספוטיפיי, ליוטיוב ולרדיו.","Ready for Spotify, YouTube and radio."
+services.kind.recording,הקלטה,Recording
+services.desc.recording,"הקלטת שירה וכלים, עם מהנדס/ת.","Recording vocals and instruments, with an engineer."
+services.kind.studio_rental,השכרת אולפן,Studio rental
+services.desc.studio_rental,חדר הקלטות לפי שעה.,A recording room by the hour.
+services.kind.vocal_lessons,שיעורי פיתוח קול,Vocal lessons
+services.desc.vocal_lessons,שיעורים קבועים לשיפור הקול והטכניקה.,Regular lessons to improve voice and technique.
+services.kind.recording_coaching,ליווי בהקלטה,Recording coaching
+services.desc.recording_coaching,הכנה וליווי לפני ההקלטה ובמהלכה.,Preparation and coaching before and during a recording.
+services.kind.music_video,קליפ,Music video
+services.desc.music_video,צילום ועריכה של קליפ לשיר.,Shooting and editing a video for the song.
+services.kind.cover_art,עטיפה לשיר,Cover art
+services.desc.cover_art,עיצוב עטיפה לסינגל או לאלבום.,Cover design for a single or an album.
+services.kind.photo_shoot,צילומי סטילס,Photo shoot
+services.desc.photo_shoot,"צילומים לאמן — לפרופיל, ליח״צ ולרשתות.","Artist photos — for the profile, press and social media."
+services.kind.animation,אנימציה,Animation
+services.desc.animation,קליפ אנימציה או ויז׳ואלייזר.,An animated video or a visualizer.
+services.kind.artist_branding,מיתוג אמן,Artist branding
+services.desc.artist_branding,"לוגו, צבעים וסגנון אחיד.","A logo, colors and one consistent look."
+services.kind.video_edit,עריכת וידאו,Video editing
+services.desc.video_edit,"עריכה לקליפים, לסרטונים קצרים ולרילס.","Editing for videos, shorts and reels."
+services.kind.management,ניהול אמנים,Artist management
+services.desc.management,"ליווי הקריירה: תכנון, קשרים והחלטות.","Career support: planning, contacts and decisions."
+services.kind.pr,יחסי ציבור,PR
+services.desc.pr,"חשיפה בתקשורת, בבלוגים וברדיו.","Coverage in the press, blogs and radio."
+services.kind.booking,השגת הופעות,Booking
+services.desc.booking,השגת הופעות ותיאום מול המקומות.,Finding shows and arranging them with venues.
+services.kind.distribution,הפצה דיגיטלית,Digital distribution
+services.desc.distribution,"העלאה לספוטיפיי, לאפל מיוזיק ולשאר החנויות.","Getting your music onto Spotify, Apple Music and the other stores."
+services.kind.rights,ליווי בזכויות ותמלוגים,Rights and royalties
+services.desc.rights,עזרה ברישום שירים ובתמלוגים.,Help with registering songs and with royalties.
+services.kind.marketing,שיווק דיגיטלי,Digital marketing
+services.desc.marketing,קמפיינים ברשתות ובסטרימינג.,Campaigns on social media and streaming.
+quote.help,"כמה בחירות קצרות, ומהן נבנית הודעה ראשונה. אפשר לערוך אותה לפני השליחה.",A few quick choices become a first message. You can edit it before sending.
+quote.q.service,איזה שירות?,Which service?
+quote.q.when,מתי?,When?
+quote.when.asap,כמה שיותר מהר,As soon as possible
+quote.when.month,בחודש הקרוב,Within a month
+quote.when.flexible,גמיש,Flexible
+quote.q.have,מה כבר יש לך?,What do you already have?
+quote.have.lyrics,מילים,Lyrics
+quote.have.melody,לחן,A melody
+quote.have.demo,הקלטת דמו,A demo recording
+quote.have.stems,ערוצים מוקלטים,Recorded tracks
+quote.have.references,שירים לדוגמה,Reference songs
+quote.q.note,עוד משהו? (לא חובה),Anything else? (optional)
+quote.continue,המשך להודעה,Continue to the message
+quote.continue_signin,התחברות והמשך להודעה,Sign in and continue to the message
+quote.after,"ההודעה נפתחת בתיבת ההודעות, ושום דבר לא נשלח עד שלוחצים ""שליחה"".","The message opens in your inbox, and nothing is sent until you press ""Send""."
+quote.msg.service,היי! אני מתעניין/ת ב{v}.,Hi! I'm interested in: {v}.
+quote.msg.hello,היי! אשמח לשמוע על השירותים שלך.,Hi! I'd like to hear about your services.
+quote.msg.when,מתי: {v},When: {v}
+quote.msg.have,מה כבר יש לי: {v},What I already have: {v}
+quote.msg.footer,"(נשלח דרך ""בקשת הצעה"" בפרופיל שלך ב־Gather Songs)","(Sent through ""Request a quote"" on your Gather Songs profile)"
+profile.nav.aria,חלקי הפרופיל,Profile sections
+profile.nav.songs,שירים,Songs
+profile.nav.work,עבודות,Work
+profile.nav.credits,קרדיטים,Credits
+services.unavailable,השירותים יופיעו כאן אחרי עדכון קטן במסד הנתונים (בקרוב).,Services will appear here after a small database update (soon).
+services.pick_roles_first,"סמנו קודם תחומי מומחיות (למעלה), והשירותים שאפשר להציע יופיעו כאן.",Tick your expertise first (above) and the services you can offer show up here.

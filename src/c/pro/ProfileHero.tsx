@@ -45,6 +45,8 @@ interface ProfileHeroProps {
   facts?: string[]
   /** v0.11.123 — the contact button's i18n key, by role (`profile.send_message` when none). */
   ctaKey?: string
+  /** v0.11.126 — where the button goes instead of the inbox ("#quote"). */
+  ctaHref?: string
   /** v0.11.123 — service providers: the credits chip comes first. */
   creditsFirst?: boolean
   isOwnProfile: boolean
@@ -66,7 +68,7 @@ function readonlyStars(value: number) {
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
   avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false,
-  roles = [], facts = [], ctaKey = 'profile.send_message', creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
+  roles = [], facts = [], ctaKey = 'profile.send_message', ctaHref, creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -116,6 +118,13 @@ export function ProfileHero({
               <Edit className="w-4 h-4" aria-hidden="true" />
               {t('profile.edit_short')}
             </Link>
+          ) : ctaHref ? (
+            // v0.11.126 — a service with a quote form: the button goes to it
+            // (guests too; the form signs them in when they continue).
+            <a href={ctaHref} className="btn-cyan flex items-center gap-2 text-sm px-4 py-2 rounded-xl">
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              {t(ctaKey)}
+            </a>
           ) : isAuthenticated ? (
             <Link href={localePath(`/inbox?to=${profileId}`, locale)} className="btn-cyan flex items-center gap-2 text-sm px-4 py-2 rounded-xl">
               <MessageCircle className="w-4 h-4" aria-hidden="true" />

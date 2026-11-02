@@ -54,14 +54,17 @@ interface MessagesClientProps {
   currentUserId: string
   /** Optional recipient to pre-select / start a draft conversation with. */
   initialRecipient?: ConversationProfile | null
+  /** v0.11.126 — a draft for the message box (`/inbox?to=…&text=…`). */
+  initialText?: string
 }
 
 export function MessagesClient({
   messages: initialMessages,
   currentUserId,
   initialRecipient = null,
+  initialText = '',
 }: MessagesClientProps) {
-  const inbox = useInbox({ initialMessages, currentUserId, initialRecipient })
+  const inbox = useInbox({ initialMessages, currentUserId, initialRecipient, initialText })
 
   return (
     <div className="glass rounded-2xl overflow-hidden" style={{ height: '70vh', minHeight: 480 }}>

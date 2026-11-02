@@ -27,7 +27,7 @@ const db = vi.hoisted(() => ({
   // v0.11.116 — m024's columns: missing (error) unless a test sets rows.
   extras: null as null | { id: string; tagline: string | null; open_to_collab: boolean }[],
   // v0.11.124 — m028's columns: missing (error) unless a test sets a row.
-  role: null as null | { primary_role: string | null; role_details: unknown },
+  role: null as null | { primary_role: string | null; role_details: unknown; services?: unknown },
   // v0.11.125 — m029: the default contract type (undefined = column missing)
   // and its history (public via the RPC; own rows via the table).
   contract: undefined as undefined | string | null,
@@ -79,6 +79,8 @@ vi.mock('@/i18n/serverT', () => ({
   getServerT: async () => ({ t: (key: string) => key, locale: 'he' }),
 }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('notFound') } }))
+// v0.11.126 — the quote form is a client component.
+vi.mock('@/i18n/I18nProvider', () => ({ useTranslation: () => ({ t: (key: string) => key, locale: 'he' }) }))
 vi.mock('@/c/sng/SongGrid', () => ({ SongGrid: () => <div data-testid="songs" /> }))
 vi.mock('@/c/pro/CreatorReviewControl', () => ({ CreatorReviewControl: () => <div data-testid="review-control" /> }))
 vi.mock('@/c/pro/CreatorReviewsList', () => ({ CreatorReviewsList: () => <div data-testid="reviews" /> }))
@@ -384,6 +386,50 @@ describe('/pro/[username] — rich profile (v0.11.89)', () => {
       db.contract = null
       await renderProfile()
       expect(screen.queryByRole('heading', { name: 'rights.profile_heading' })).toBeNull()
+    })
+  })
+
+  describe('the service page (P-3, v0.11.126)', () => {
+    const MIX = { primary_role: 'מיקסר/ת', role_details: {}, services: [{ code: 'mixing', turnaround: 'week' }, { code: 'hacking' }] }
+
+    it('a mixer with services: "what I do" first, the button goes to the quote form', async () => {
+      db.user = { id: 'someone-else' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מיקסר/ת' }] }
+      db.role = MIX
+      const { container } = await renderProfile()
+      const ids = ['services', 'credits', 'reviews', 'songs'].filter((id) => container.querySelector(`#${id}`))
+      const pos = (id: string) => [...container.querySelectorAll('[id]')].findIndex((n) => n.id === id)
+      expect(ids.map(pos)).toEqual([...ids.map(pos)].sort((a, b) => a - b))
+      const services = screen.getByRole('region', { name: 'services.heading' })
+      expect(within(services).getAllByRole('listitem').map((li) => li.textContent?.split('services.desc')[0])).toEqual(['services.kind.mixing'])
+      expect(screen.getByRole('link', { name: 'role.cta.mix' }).getAttribute('href')).toBe('#quote')
+      expect(container.querySelector('#quote')).toBeTruthy()
+    })
+
+    it('your own profile: the cards, no quote form, the button edits', async () => {
+      db.user = { id: 'p1' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מיקסר/ת' }] }
+      db.role = MIX
+      const { container } = await renderProfile()
+      expect(container.querySelector('#services')).toBeTruthy()
+      expect(container.querySelector('#quote')).toBeNull()
+    })
+
+    it('two families: a bar of links to each part, in the page\'s order', async () => {
+      db.user = { id: 'someone-else' }
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'זמר/זמרת' }, { tag: "ווקאל קואצ'" }] }
+      db.role = { primary_role: 'זמר/זמרת', role_details: {}, services: [{ code: 'vocal_lessons' }] }
+      db.tables = { songs: [{ id: 'own' }] }
+      await renderProfile()
+      const nav = screen.getByRole('navigation', { name: 'profile.nav.aria' })
+      expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#songs', '#services', '#reviews'])
+    })
+
+    it('one family: no bar', async () => {
+      db.profile = { ...BASE, profile_expertise_tags: [{ tag: 'מיקסר/ת' }] }
+      db.role = MIX
+      await renderProfile()
+      expect(screen.queryByRole('navigation', { name: 'profile.nav.aria' })).toBeNull()
     })
   })
 })

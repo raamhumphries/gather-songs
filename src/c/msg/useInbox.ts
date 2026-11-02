@@ -20,9 +20,11 @@ interface UseInboxArgs {
   initialMessages: ConversationMessage[]
   currentUserId: string
   initialRecipient: ConversationProfile | null
+  /** v0.11.126 — the message box starts with this (a quote request draft). */
+  initialText?: string
 }
 
-export function useInbox({ initialMessages, currentUserId, initialRecipient }: UseInboxArgs) {
+export function useInbox({ initialMessages, currentUserId, initialRecipient, initialText = '' }: UseInboxArgs) {
   // v0.11.58 — every visible string + composer placeholder + aria-label
   // routed through the dictionary. `locale` flows to `formatRelativeDate`
   // so message timestamps read in the user's language.
@@ -33,7 +35,7 @@ export function useInbox({ initialMessages, currentUserId, initialRecipient }: U
   // usable thread.
   const [draftRecipient, setDraftRecipient] = useState<ConversationProfile | null>(initialRecipient)
   const [selected, setSelected] = useState<string | null>(initialRecipient?.id ?? null)
-  const [content, setContent] = useState('')
+  const [content, setContent] = useState(initialRecipient ? initialText : '')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const supabase = useMemo(() => createClient(), [])

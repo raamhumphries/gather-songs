@@ -154,6 +154,17 @@ describe('sending', () => {
     expect(rows()[0].textContent).toBe('ששירהשלום')
   })
 
+  // v0.11.126 — "request a quote" opens the inbox with a draft (several lines).
+  it('a draft from the quote form fills the box, keeps its lines, and Shift+Enter adds one', async () => {
+    const shira: ConversationProfile = { id: 'shira', username: 'shira', display_name: 'שירה', avatar_url: null }
+    render(<MessagesClient messages={history} currentUserId="me" initialRecipient={shira} initialText={'היי!\nמתי: גמיש'} />)
+    const box = screen.getByLabelText('inbox.composer_aria') as HTMLTextAreaElement
+    expect(box.tagName).toBe('TEXTAREA')
+    expect(box.value).toBe('היי!\nמתי: גמיש')
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
+    expect(mocks.inserts).toEqual([])
+  })
+
   it('blank text sends nothing; a failure shows the error', async () => {
     mocks.insertResult = { data: null, error: { message: 'x' } }
     setup()
