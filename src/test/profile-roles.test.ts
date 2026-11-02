@@ -31,14 +31,14 @@ describe('profileRoles', () => {
   it('a singer is an artist: songs first, "book me to sing"', () => {
     const l = profileLayout(['זמר/זמרת'])
     expect(l).toMatchObject({ family: 'artist', kind: 'singer', mixed: false })
-    expect(l.sections).toEqual(['songs', 'credits', 'reviews'])
+    expect(l.sections).toEqual(['songs', 'services', 'credits', 'reviews'])
     expect(ctaKey(l.kind)).toBe('role.cta.singer')
   })
 
   it('a producer is a service provider: work first, then reviews, own songs last', () => {
     const l = profileLayout(['מיקסר/ת', 'מפיק/ה מוזיקלי/ת'])
     expect(l).toMatchObject({ family: 'service', kind: 'producer' })
-    expect(l.sections).toEqual(['credits', 'reviews', 'songs'])
+    expect(l.sections).toEqual(['services', 'credits', 'reviews', 'songs'])
     // Main family's roles in EXPERTISE_TAGS order.
     expect(l.roles).toEqual(['מפיק/ה מוזיקלי/ת', 'מיקסר/ת'])
   })

@@ -183,3 +183,34 @@ describe('<ProfileEditForm> main role + professional details', () => {
     expect(mocks.update.mock.calls[0][0].role_details).not.toHaveProperty('turnaround')
   })
 })
+
+// v0.11.126 (P-3) — the services.
+describe('<ProfileEditForm> services', () => {
+  beforeEach(() => { mocks.update.mockReset() })
+
+  it('saves the services of the ticked roles only', async () => {
+    render(
+      <ProfileEditForm
+        profile={PROFILE as never}
+        expertiseTags={['מיקסר/ת']}
+        lookingForTags={[]}
+        coverSupported={false}
+        detailsSupported
+        servicesSupported
+        services={[{ code: 'mastering', note: 'יום עבודה' }, { code: 'cover_art' }]}
+      />,
+    )
+    await userEvent.click(screen.getByRole('switch', { name: 'services.kind.mixing' }))
+    await save()
+    expect(mocks.update.mock.calls[0][0].services).toEqual([{ code: 'mastering', note: 'יום עבודה' }, { code: 'mixing' }])
+  })
+
+  it('without the column, never sends services', async () => {
+    render(
+      <ProfileEditForm profile={PROFILE as never} expertiseTags={['מיקסר/ת']} lookingForTags={[]} coverSupported={false} detailsSupported />,
+    )
+    expect(screen.getByText('services.unavailable')).toBeTruthy()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('services')
+  })
+})

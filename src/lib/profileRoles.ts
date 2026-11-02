@@ -86,7 +86,7 @@ export function roleKind(tag: string): RoleKind | null {
   return (ROLE_KIND as Record<string, RoleKind>)[canonicalTag(tag)] ?? null
 }
 
-export type ProfileSection = 'songs' | 'credits' | 'reviews'
+export type ProfileSection = 'songs' | 'services' | 'credits' | 'reviews'
 
 export interface ProfileLayout {
   family: RoleFamily
@@ -101,9 +101,11 @@ export interface ProfileLayout {
   sections: ProfileSection[]
 }
 
+// v0.11.126 — the services ("מה אני עושה") lead a service provider's page;
+// an artist's services (session vocals, a remix…) come after their songs.
 const ORDER: Record<RoleFamily, ProfileSection[]> = {
-  artist: ['songs', 'credits', 'reviews'],
-  service: ['credits', 'reviews', 'songs'],
+  artist: ['songs', 'services', 'credits', 'reviews'],
+  service: ['services', 'credits', 'reviews', 'songs'],
 }
 
 const TAG_INDEX = new Map<string, number>(EXPERTISE_TAGS.map((t, i) => [t, i]))

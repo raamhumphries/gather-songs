@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { MessagesClient, type ConversationProfile, type ConversationMessage } from '@/c/msg/MessagesClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
+import { draftFromParam } from '@/lib/services'
 import { buildPageMetadata } from '@/lib/seo'
 
 interface InboxPageProps {
@@ -35,6 +36,9 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
   const sp = await searchParams
   const rawTo = sp.to
   const toParam = Array.isArray(rawTo) ? rawTo[0] : rawTo
+  // v0.11.126 — `?text=` fills in the message box (the profile's "request
+  // a quote"); the person still reads it and presses send.
+  const draft = draftFromParam(sp.text)
   if (!user) {
     // v0.11.67 — switched from `reason=contact` (legacy generic
     // sign-in copy) to the new `message-creator` reason from the
@@ -46,7 +50,9 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
     // exact conversation they were trying to open after sign-in.
     // v0.11.75 — `locale` threaded so returnTo is the locale-prefixed
     // path.
-    const returnTo = toParam ? `/inbox?to=${encodeURIComponent(toParam)}` : '/inbox'
+    const returnTo = toParam
+      ? `/inbox?to=${encodeURIComponent(toParam)}${draft ? `&text=${encodeURIComponent(draft)}` : ''}`
+      : '/inbox'
     redirect(buildAuthRedirectUrl('message-creator', returnTo, locale))
   }
 
@@ -93,6 +99,7 @@ export default async function MessagesPage({ searchParams }: InboxPageProps) {
         messages={(conversations ?? []) as ConversationMessage[]}
         currentUserId={user.id}
         initialRecipient={initialRecipient}
+        initialText={initialRecipient ? draft : ''}
       />
     </div>
   )

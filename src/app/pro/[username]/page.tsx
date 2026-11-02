@@ -19,6 +19,10 @@ import { ctaKey, profileLayout, type ProfileSection } from '@/lib/profileRoles'
 import { getRoleProfile } from '@/lib/roleProfile'
 import { getContractDefault, getDefaultHistory } from '@/lib/rightsRecord'
 import { ProfileContractDefault } from '@/c/pro/ProfileContractDefault'
+import { ProfileServices } from '@/c/pro/ProfileServices'
+import { QuoteRequest } from '@/c/pro/QuoteRequest'
+import { ProfileSectionNav, profileNavLinks } from '@/c/pro/ProfileSectionNav'
+import { servicesFor } from '@/lib/services'
 import { detailFacts } from '@/lib/roleDetails'
 import { ProfileCompleteness } from '@/c/pro/ProfileCompleteness'
 import { visibleSocialLinks } from '@/c/pro/SocialLinks'
@@ -223,8 +227,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
   // v0.11.124 — the main role + professional details (m028 / OT-15), also
   // in their own query (src/lib/roleProfile.ts).
-  // v0.11.125 — the default contract type + its history (m029 / OT-16),
-  // own queries again; before m029 the card is simply not shown.
+  // v0.11.125 — the default contract type + history (m029 / OT-16; own queries, no card before it).
   const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile, contractDefault, contractHistory] = await Promise.all([
     supabase
       .from('songs')
@@ -305,6 +308,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const layout = profileLayout(expertiseTags, roleProfile.primaryRole)
   const isService = layout.family === 'service'
   const facts = detailFacts(roleProfile.details, layout.kinds, t, locale)
+  // v0.11.126 (P-3) — the services and "request a quote" (m028's column).
+  const services = roleProfile.services
+  const canAddServices = roleProfile.supported && servicesFor(layout.kinds).length > 0
+  const showQuote = !isOwnProfile && services.length > 0
 
   // Coerce DECIMAL → number (Supabase returns numeric as string).
   const avgReview =
@@ -365,13 +372,25 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         />
       </div>
     ),
+    // v0.11.126 — "what I do" + "request a quote" (visitors only).
+    services: (
+      <ProfileServices
+        username={profile.username}
+        services={services}
+        isOwnProfile={isOwnProfile}
+        canAdd={canAddServices}
+        quote={showQuote ? <QuoteRequest profileId={profile.id} services={services} headingKey={ctaKey(layout.kind)} isAuthenticated={isAuthenticated} /> : null}
+        locale={locale}
+        t={t}
+      />
+    ),
     // v0.11.112 — songs of others this person is credited on.
     credits: (
       <ProfileCredits credits={credits} asWork={isService} isOwnProfile={isOwnProfile} locale={locale} t={t} />
     ),
     // Reviews (0.11.42)
     reviews: (
-      <div className="space-y-4 mb-8">
+      <div className="space-y-4 mb-8 scroll-mt-24" id="reviews">
         {/* Write/edit-review card — hidden on own profile */}
         {!isOwnProfile && (
           <div className="glass rounded-2xl p-5">
@@ -394,6 +413,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       </div>
     ),
   }
+
+  // v0.11.126 — the design's "תפקיד כפול? לשונית" (both families → links to each part).
+  const navLinks = profileNavLinks(layout, {
+    songs: sectionEls.songs !== null,
+    services: services.length > 0 || (isOwnProfile && canAddServices),
+    credits: credits.length > 0 || (isService && isOwnProfile),
+    reviews: true,
+  }, t)
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -419,6 +446,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         roles={layout.roles}
         facts={facts}
         ctaKey={ctaKey(layout.kind)}
+        ctaHref={showQuote ? '#quote' : undefined}
         creditsFirst={isService}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
@@ -462,6 +490,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
           t={t}
         />
       )}
+
+      <ProfileSectionNav links={navLinks} label={t('profile.nav.aria')} />
 
       {/* v0.11.123 — the order follows the family (src/lib/profileRoles.ts). */}
       {layout.sections.map((section) => <Fragment key={section}>{sectionEls[section]}</Fragment>)}

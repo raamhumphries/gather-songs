@@ -4,6 +4,7 @@ import { createClient } from '@/lib/sb/server'
 import { cleanDetails } from '@/lib/roleDetails'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
 import { isContractType } from '@/lib/rightsRecord'
+import { cleanServices } from '@/lib/services'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl, canonicalTags } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
@@ -113,7 +114,7 @@ export default async function ProfileEditPage({ params }: PageProps) {
   const extrasSupported = 'tagline' in profile && 'open_to_collab' in profile
   // v0.11.124 — and for m028 (OT-15): the main role + professional details.
   const detailsSupported = 'primary_role' in profile && 'role_details' in profile
-  const roleRow = profile as unknown as { primary_role?: string | null; role_details?: unknown }
+  const roleRow = profile as unknown as { primary_role?: string | null; role_details?: unknown; services?: unknown }
   // v0.11.125 — and for m029 (OT-16): the default contract type.
   const contractSupported = 'default_contract_type' in profile
   const savedDefault = (profile as unknown as { default_contract_type?: unknown }).default_contract_type
@@ -132,6 +133,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
         detailsSupported={detailsSupported}
         primaryRole={roleRow.primary_role ?? null}
         roleDetails={cleanDetails(roleRow.role_details)}
+        servicesSupported={'services' in profile}
+        services={cleanServices(roleRow.services)}
         contractSupported={contractSupported}
         defaultContract={isContractType(savedDefault) ? savedDefault : null}
       />

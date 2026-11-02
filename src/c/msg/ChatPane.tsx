@@ -120,8 +120,13 @@ export function ChatPane({ inbox, currentUserId }: { inbox: ReturnType<typeof us
                     {sendError}
                   </div>
                 )}
-                <div className="flex gap-2">
-                  <input
+                <div className="flex items-end gap-2">
+                  {/* v0.11.126 — several lines (a quote request arrives as a
+                      draft with line breaks); Enter sends, Shift+Enter adds a
+                      line. Grows up to 6 rows. */}
+                  <textarea
+                    rows={Math.min(6, Math.max(1, content.split('\n').length))}
+                    dir="auto"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     onKeyDown={(e) => {
@@ -131,7 +136,7 @@ export function ChatPane({ inbox, currentUserId }: { inbox: ReturnType<typeof us
                       }
                     }}
                     placeholder={t('inbox.composer_placeholder')}
-                    className="input-glass flex-1"
+                    className="input-glass flex-1 resize-none"
                     disabled={sending}
                     aria-label={t('inbox.composer_aria')}
                   />
