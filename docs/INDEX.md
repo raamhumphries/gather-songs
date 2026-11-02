@@ -61,6 +61,7 @@ Read these before writing any query or policy:
 
 - **[design/ui-improvements.md](./design/ui-improvements.md)** — verified findings + plan for the map, profile page, ratings, UI pass.
 - **[design/contract-builder.md](./design/contract-builder.md)** — the contract questionnaire design + open questions.
+- **[design/rights-record.md](./design/rights-record.md)** — declared intent (user default + per song), song collaborators, the append-only rights log, and the **free RFC 3161 timestamp decision** (R-0 … R-6).
 
 ### "What does the operator still need to do?"
 
