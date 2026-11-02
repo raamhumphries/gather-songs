@@ -23,6 +23,7 @@ import { localePath } from '@/lib/seo'
 import { ContractTypePicker } from '@/c/deals/ContractTypePicker'
 import { ChangeReasonPicker } from '@/c/deals/ChangeReasonPicker'
 import { ContractHistory } from '@/c/deals/ContractHistory'
+import { RecordDownload } from '@/c/deals/RecordDownload'
 import { SONG_REASONS, needsReason, saveSongContract, type ContractChange, type RightsReason } from '@/lib/rightsRecord'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
@@ -292,8 +293,9 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights }: E
           <summary className="cursor-pointer text-sm text-cyan-300 hover:text-cyan-100">
             {t('rights.song_history').replace('{count}', String(rights.history.length))}
           </summary>
-          <div className="mt-3">
+          <div className="mt-3 space-y-3">
             <ContractHistory entries={rights.history} locale={locale} t={t} showNotes />
+            <RecordDownload scope={{ songId: form.id }} />
           </div>
         </details>
       )}

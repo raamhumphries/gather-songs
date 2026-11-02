@@ -233,17 +233,18 @@ design stays open. Design: [`../design/contract-builder.md`](../design/contract-
 - **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
 - **K-4** lawyer review. **Who acts**: 👤.
 
-### 🧾 The rights record — R-2 … R-6 (surfaced by v0.11.125)
+### 🧾 The rights record — R-3 … R-6 (surfaced by v0.11.125)
 
-R-0 + R-1 shipped in v0.11.125 (m029 / OT-16). Still to do, in the
-operator's order (design: [`../design/rights-record.md`](../design/rights-record.md)):
+R-0 + R-1 shipped in v0.11.125 (m029 / OT-16); R-2 (free RFC 3161
+timestamps + "download the record") in v0.11.130 (m030 / OT-17). Still to
+do, in the operator's order (design: [`../design/rights-record.md`](../design/rights-record.md)):
 
-- **R-2 — free RFC 3161 timestamps** (decision §6: FreeTSA, DigiCert
-  fallback). A server route sends only the latest `row_hash` (the chain
-  makes one stamp cover every earlier row); a SECURITY DEFINER function
-  fills `tsa_provider` / `tsa_token` / `tsa_at` once (the guard trigger
-  already allows exactly that); "download the record" = the rows, their
-  tokens, and how to check them (`openssl ts -verify`, `rightsHash.ts`).
+- **R-2 follow-ups** (not urgent): when there are many rows, stamp the head
+  of the chain once an hour instead of after each change (§6); a stamp is
+  only asked by the person who made the change — rows written by a trigger
+  for someone else (R-3 onward) get covered by the next stamp in the chain.
+  The real TSAs were never reached from the sandbox: the first stamp in
+  production is the real end-to-end check (OT-17 step 3).
 - **R-3 — song collaborators + "let's settle it"** — waits for the
   operator's answer to §8 Q4 (collaborator vs. credit; recommendation in
   §8.1).

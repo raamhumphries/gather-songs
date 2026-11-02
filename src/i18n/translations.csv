@@ -2002,3 +2002,8 @@ map.area_fewer,הצג פחות,Show fewer
 map.area_help,יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה. מועצה אזורית נפתחת ליישובים שלה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts by their place on the map. A regional council opens into its settlements. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
 map.area_settlements,היישובים ב{council},Settlements in {council}
 map.area_settlements_none,עוד אין יוצרים בתוך גבולות של יישוב במועצה הזאת.,No creators inside a settlement of this council yet.
+rights.stamped,אישור זמן חיצוני: {time} ({by}),Outside timestamp: {time} ({by})
+rights.download,הורדת התיעוד (קובץ),Download the record (file)
+rights.download_busy,מכין את הקובץ…,Preparing the file…
+rights.download_help,"עותק של כל השורות, עם הסבר איך לבדוק אותן גם בלי האתר. עוזר להראות מה הוצהר ומתי — לא חוזה ולא הגנה משפטית.","A copy of every row, with how to check them without the site. It helps show what was declared and when — not legal protection, and not a contract."
+rights.download_empty,אין עדיין שורות להוריד.,No rows to download yet.

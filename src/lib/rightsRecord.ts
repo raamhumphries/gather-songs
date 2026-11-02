@@ -56,6 +56,9 @@ export interface ContractChange {
   /** Only on rows the viewer may read in full (their own). */
   note: string | null
   hash: string
+  /** v0.11.130 (R-2) — when an outside authority stamped the row, and which. */
+  stampedAt: string | null
+  stampedBy: string | null
 }
 
 interface ChangeRow {
@@ -68,6 +71,8 @@ interface ChangeRow {
   reason: string | null
   note?: string | null
   row_hash: string
+  tsa_at?: string | null
+  tsa_provider?: string | null
 }
 
 const REASONS = new Set<string>(['direction', 'song_changed', 'role_changed', 'agreed', 'mistake', 'other'])
@@ -84,6 +89,8 @@ export function toChange(row: ChangeRow, kind: RightsKind = 'default_set'): Cont
     reason: row.reason && REASONS.has(row.reason) ? (row.reason as RightsReason) : null,
     note: row.note?.trim() || null,
     hash: row.row_hash,
+    stampedAt: row.tsa_at ?? null,
+    stampedBy: row.tsa_provider ?? null,
   }
 }
 
@@ -122,7 +129,7 @@ async function readDefaultHistory(db: Db, profileId: string, own: boolean): Prom
   if (own) {
     const { data, error } = await db
       .from('rights_log')
-      .select('id, kind, created_at, from_type, to_type, reason, note, row_hash')
+      .select('id, kind, created_at, from_type, to_type, reason, note, row_hash, tsa_at, tsa_provider')
       .eq('kind', 'default_set')
       .eq('profile_id', profileId)
       .order('id', { ascending: false })
@@ -142,7 +149,7 @@ export async function getSongContractHistory(db: Db, songId: string, limit = 50)
   try {
     const { data, error } = await db
       .from('rights_log')
-      .select('id, kind, created_at, from_type, to_type, source, reason, note, row_hash')
+      .select('id, kind, created_at, from_type, to_type, source, reason, note, row_hash, tsa_at, tsa_provider')
       .eq('song_id', songId)
       .order('id', { ascending: false })
       .limit(limit)
@@ -160,12 +167,27 @@ export interface ChangeInput {
 
 const noteValue = (note: string) => note.trim().slice(0, RIGHTS_NOTE_MAX) || null
 
+/**
+ * v0.11.130 (R-2) — ask the server to stamp the newest record row with a
+ * free external timestamp (POST /api/rights/stamp). Fire and forget: the
+ * change is already saved; a missed stamp is covered by the next one
+ * (each row includes the one before it).
+ */
+export function requestStamp(): void {
+  try {
+    void fetch('/api/rights/stamp', { method: 'POST', keepalive: true }).catch(() => {})
+  } catch {
+    // no fetch here (tests, very old browsers) — nothing to do
+  }
+}
+
 /** Sets the signed-in person's default (null = none). Throws on failure. */
 export async function saveDefaultContract(db: Db, value: ContractType | null, change: ChangeInput): Promise<void> {
   const { error } = await db.rpc('set_my_default_contract', {
     p_type: value, p_reason: change.reason, p_note: noteValue(change.note),
   } as never)
   if (error) throw error
+  requestStamp()
 }
 
 /** Sets a song's type (owner only — the database checks). Throws on failure. */
@@ -174,4 +196,21 @@ export async function saveSongContract(db: Db, songId: string, value: ContractTy
     p_song: songId, p_type: value, p_reason: change.reason, p_note: noteValue(change.note),
   } as never)
   if (error) throw error
+  requestStamp()
+}
+
+/**
+ * v0.11.130 (R-2) — every field of the viewer's own record rows (oldest
+ * first), for "download the record": a person's rows, or one song's.
+ * RLS returns only rows the viewer may read. [] when it can't be read.
+ */
+export async function getRecordRows(db: Db, scope: { profileId: string } | { songId: string }): Promise<Record<string, unknown>[]> {
+  try {
+    let q = db.from('rights_log').select('*')
+    q = 'songId' in scope ? q.eq('song_id', scope.songId) : q.or(`profile_id.eq.${scope.profileId},actor_id.eq.${scope.profileId}`)
+    const { data, error } = await q.order('id', { ascending: true }).limit(2000)
+    return error ? [] : ((data ?? []) as Record<string, unknown>[])
+  } catch {
+    return []
+  }
 }

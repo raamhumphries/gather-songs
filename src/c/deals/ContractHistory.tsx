@@ -10,6 +10,9 @@ import type { ContractChange } from '@/lib/rightsRecord'
  * it, and the start of the row's hash (the full hash on hover / for
  * screen readers) — the code that ties the row to the chain.
  *
+ * v0.11.130 (R-2): when an outside authority stamped the row, when and
+ * which (the stamp itself is in the downloadable record).
+ *
  * No hooks: rendered by server pages (the profile) and client forms.
  */
 
@@ -75,6 +78,13 @@ export function ContractHistory({ entries, locale, t, showNotes = false }: Contr
           <p className="text-[11px] text-white/40 mt-1">
             {t('rights.code')}: <span dir="ltr" className="font-mono" title={e.hash}>{e.hash.slice(0, 12)}…</span>
           </p>
+          {e.stampedAt && (
+            <p className="text-[11px] text-emerald-300/80 mt-1">
+              {t('rights.stamped')
+                .replace('{time}', formatRecordTime(e.stampedAt, locale))
+                .replace('{by}', e.stampedBy ?? '')}
+            </p>
+          )}
         </li>
       ))}
     </ol>

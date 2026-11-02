@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-02T13:39:56.347Z
-// Source size:     204773 bytes
-// Source SHA-256:  50a4b9de58d6b4d78e37609d06423d6d807ab6482f08c2bdc56c5405584b4382
+// Generated at:    2026-11-02T14:09:28.412Z
+// Source size:     205471 bytes
+// Source SHA-256:  f31503de2842019cb00e1f2e1be14962a68b1122960f2186acafbfb08b480fbd
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2018,4 +2018,9 @@ map.area_fewer,הצג פחות,Show fewer
 map.area_help,יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה. מועצה אזורית נפתחת ליישובים שלה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts by their place on the map. A regional council opens into its settlements. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
 map.area_settlements,היישובים ב{council},Settlements in {council}
 map.area_settlements_none,עוד אין יוצרים בתוך גבולות של יישוב במועצה הזאת.,No creators inside a settlement of this council yet.
+rights.stamped,אישור זמן חיצוני: {time} ({by}),Outside timestamp: {time} ({by})
+rights.download,הורדת התיעוד (קובץ),Download the record (file)
+rights.download_busy,מכין את הקובץ…,Preparing the file…
+rights.download_help,"עותק של כל השורות, עם הסבר איך לבדוק אותן גם בלי האתר. עוזר להראות מה הוצהר ומתי — לא חוזה ולא הגנה משפטית.","A copy of every row, with how to check them without the site. It helps show what was declared and when — not legal protection, and not a contract."
+rights.download_empty,אין עדיין שורות להוריד.,No rows to download yet.
 `

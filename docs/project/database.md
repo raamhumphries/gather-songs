@@ -21,6 +21,8 @@
 
 `profiles.default_contract_type` (v0.11.125, m029) — the person's default contract type; new songs start from it.
 
+`rights_log.tsa_provider` / `tsa_token` / `tsa_at` are filled once by `attach_rights_timestamp()` (v0.11.130, m030 / OT-17) — a free RFC 3161 timestamp of the row's `row_hash` (FreeTSA, DigiCert fallback), asked by `POST /api/rights/stamp` after each change.
+
 ### Enums
 
 ```sql
