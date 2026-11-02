@@ -68,6 +68,9 @@ import type { MapCreator } from '@/t/database'
 import { MapFilters } from './MapFilters'
 import { MapDetailFilters } from './MapDetailFilters'
 import { useMapDetailFilter } from './useMapDetailFilter'
+import { useAreaFilter } from './useAreaFilter'
+import { useAuthorityOverlay } from './useAuthorityOverlay'
+import { MapAreaFilter } from './MapAreaFilter'
 import { MapSearch } from './MapSearch'
 import { SetLocationModal } from './SetLocationModal'
 import { AddToTeamMenu } from './AddToTeamMenu'
@@ -133,6 +136,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   const [onlyOpenCall, setOnlyOpenCall] = useState(false)
   // v0.11.128 — details / services, added beside the filters above (useMapDetailFilter.ts).
   const detailFilter = useMapDetailFilter(selectedExpertise)
+  const areaFilter = useAreaFilter(creators) // v0.11.129 — city / local authority (M-1)
   // v0.11.122 (§0.11.122-B) — while the filters are open the map shows no
   // other overlay (search, legend, my-pin buttons), so nothing covers them.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -247,9 +251,11 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
   // ─── 3. Filtered creators (tag + distance) ───────────────────────
   const { allExpertiseTags, allLookingForTags } = useMemo(() => collectTags(creators), [creators])
   const filteredCreators = useMemo(
-    () => detailFilter.apply(filterCreators(creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall)),
-    [creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall, detailFilter.apply],
+    () => areaFilter.apply(detailFilter.apply(filterCreators(creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall))),
+    [creators, selectedExpertise, selectedLookingFor, distance, onlyOpenCall, detailFilter.apply, areaFilter.apply],
   )
+
+  useAuthorityOverlay({ mapReady, mapInstanceRef, shapes: areaFilter.shapes, selected: areaFilter.selected })
 
   // ─── 4. Markers + focusCreator ───────────────────────────────────
   const { focusCreator: focusCreatorRaw } = useCreatorMarkers({
@@ -313,13 +319,14 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
     setSelectedLookingFor([])
     setOnlyOpenCall(false)
     detailFilter.clear()
+    areaFilter.clear()
     // 0.11.40 — "clear all filters" also resets the distance filter, so the
     // user gets a single button that turns off every active narrowing.
     resetDistance()
     // 0.11.42 — request a one-shot re-fit on the next markers-effect run,
     // in the same tick the markers rebuild (no flicker).
     requestRefitRef.current = true
-  }, [resetDistance, detailFilter.clear])
+  }, [resetDistance, detailFilter.clear, areaFilter.clear])
 
   const handleLocationSaved = () => window.location.reload()
 
@@ -395,6 +402,8 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             onOnlyOpenCallChange={setOnlyOpenCall}
             detailSlot={detailsSupported ? <MapDetailFilters role={detailFilter.role} params={detailFilter.params} update={detailFilter.update} /> : null}
             detailActiveCount={detailFilter.activeCount}
+            areaSlot={<MapAreaFilter area={areaFilter} />}
+            areaActiveCount={areaFilter.activeCount}
             onClearFilters={handleClearFilters}
             filteredCount={filteredCreators.length}
             totalCount={creators.length}

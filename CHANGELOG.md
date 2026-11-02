@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.128 (2026-11-02)
+> **Current version**: 0.11.129 (2026-11-02)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.128). Full detail preserved
+  per active release (0.11.60 → 0.11.129). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,19 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.129 — M-1: city, council and settlement boundaries on the map, with names, and a filter by them](./docs/changelog/v0-11-129.md)** —
+The outlines of 235 cities and councils at every zoom, and of 925 settlements (kibbutzim, moshavim,
+villages) when zoomed in, with every name and no overlaps (Ministry of Interior open data); the
+filters gain "City / local authority", where a regional council opens into its settlements.
+Built beside the map (Convention #27). Nothing for the operator to do. Tests: 1172 pass /
+16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.128 — The map: filter by services and professional details (without restructuring the map)](./docs/changelog/v0-11-128.md)** —
 Choosing one role in the map's filters opens its services and details, as in partner search.
 Built in new files; the existing map code got only added lines, per the operator's rule (now
 Convention #27). No new SQL (m028). Tests: 1156 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.127 — Role-based profiles, stage 3 (partner search): filter by services and professional details](./docs/changelog/v0-11-127.md)** —
-In "find partners", choosing a role opens its services and details as filters — "altos who record
-remotely", "producers with a studio in the north", "cover designers with a one-week turnaround".
-Cards show each person's services. No new SQL (m028); the map follows next. Tests: 1145 pass /
-16 skipped / 0 fail.
 
 ---
 

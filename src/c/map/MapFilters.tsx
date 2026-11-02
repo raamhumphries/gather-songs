@@ -49,6 +49,9 @@ interface MapFiltersProps {
    *  many of its choices are on; rendered under the roles. */
   detailSlot?: ReactNode
   detailActiveCount?: number
+  /** v0.11.129 — city / local authority (MapAreaFilter) + whether one is chosen. */
+  areaSlot?: ReactNode
+  areaActiveCount?: number
   onClearFilters: () => void
   filteredCount: number
   totalCount: number
@@ -105,6 +108,8 @@ export function MapFilters({
   onOnlyOpenCallChange,
   detailSlot = null,
   detailActiveCount = 0,
+  areaSlot = null,
+  areaActiveCount = 0,
   onClearFilters,
   filteredCount,
   totalCount,
@@ -154,10 +159,10 @@ export function MapFilters({
 
   const distanceActive = distance.source !== 'none' && distance.center !== null
   const hasActiveFilters =
-    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive || onlyOpenCall || detailActiveCount > 0
+    selectedExpertise.length > 0 || selectedLookingFor.length > 0 || distanceActive || onlyOpenCall || detailActiveCount > 0 || areaActiveCount > 0
 
   const activeFilterCount =
-    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0) + (onlyOpenCall ? 1 : 0) + detailActiveCount
+    selectedExpertise.length + selectedLookingFor.length + (distanceActive ? 1 : 0) + (onlyOpenCall ? 1 : 0) + detailActiveCount + areaActiveCount
 
   const subtitle = t('map.filters_subtitle')
     .replace('{filtered}', String(filteredCount))
@@ -235,6 +240,9 @@ export function MapFilters({
           )}
         </div>
       </div>
+
+      {/* v0.11.129 — city / local authority */}
+      {areaSlot}
 
       {/* ─── Distance filter (0.11.40) ─── */}
       <div className="border-t border-white/10 pt-4">

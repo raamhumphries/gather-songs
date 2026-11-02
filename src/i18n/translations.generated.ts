@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-02T12:01:19.473Z
-// Source size:     203689 bytes
-// Source SHA-256:  e6623757bf86c28b803759d4ad0d0143d4e7d583984405c635dba218620ab3cb
+// Generated at:    2026-11-02T13:39:56.347Z
+// Source size:     204773 bytes
+// Source SHA-256:  50a4b9de58d6b4d78e37609d06423d6d807ab6482f08c2bdc56c5405584b4382
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2010,4 +2010,12 @@ net.details_pick_role,"בחרו תחום (למטה), ויופיעו כאן הש�
 net.service,שירות,Service
 net.card_services,שירותים:,Services:
 map.details_pick_one_role,"בחרו תחום אחד (למעלה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick one role (above) and its services and details show up here: voice type, studio, area, remote work and more."
+map.area_heading,עיר / רשות מקומית,City / local authority
+map.area_loading,טוען גבולות של ערים ורשויות…,Loading city and authority boundaries…
+map.area_none,עוד אין יוצרים בתוך גבולות של עיר או רשות.,No creators inside a city or authority boundary yet.
+map.area_all,הצג את כל {n},Show all {n}
+map.area_fewer,הצג פחות,Show fewer
+map.area_help,יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה. מועצה אזורית נפתחת ליישובים שלה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts by their place on the map. A regional council opens into its settlements. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
+map.area_settlements,היישובים ב{council},Settlements in {council}
+map.area_settlements_none,עוד אין יוצרים בתוך גבולות של יישוב במועצה הזאת.,No creators inside a settlement of this council yet.
 `
