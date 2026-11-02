@@ -10,7 +10,7 @@ import { captureMonitoredError } from '@/lib/monitoring'
 import { mediaLinkValue } from '@/lib/mediaLinks'
 import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
 import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
-import type { ContractDefault } from '@/lib/rightsRecord'
+import { requestStamp, type ContractDefault } from '@/lib/rightsRecord'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -267,6 +267,8 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault)
 
       // The song exists now: the cover is no longer an orphan.
       coverPath = null
+      // v0.11.130 (R-2) — its record row gets an outside timestamp.
+      if (contractDefault?.supported) requestStamp()
       const warnings: UploadSaveWarning[] = []
 
       // Step 3: Upload audio file if provided (non-fatal if it fails).

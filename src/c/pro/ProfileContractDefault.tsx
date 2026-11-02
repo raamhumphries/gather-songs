@@ -6,6 +6,7 @@ import { localePath } from '@/lib/seo'
 import type { ContractChange } from '@/lib/rightsRecord'
 import type { ContractType } from '@/t/database'
 import { ContractHistory } from '@/c/deals/ContractHistory'
+import { RecordDownload } from '@/c/deals/RecordDownload'
 
 /**
  * src/c/pro/ProfileContractDefault.tsx  (v0.11.125 — rights record R-1)
@@ -23,6 +24,8 @@ import { ContractHistory } from '@/c/deals/ContractHistory'
 
 interface ProfileContractDefaultProps {
   username: string
+  /** v0.11.130 — the owner can download their whole record. */
+  profileId?: string
   value: ContractType | null
   history: ContractChange[]
   isOwnProfile: boolean
@@ -30,7 +33,7 @@ interface ProfileContractDefaultProps {
   t: (key: string) => string
 }
 
-export function ProfileContractDefault({ username, value, history, isOwnProfile, locale, t }: ProfileContractDefaultProps) {
+export function ProfileContractDefault({ username, profileId, value, history, isOwnProfile, locale, t }: ProfileContractDefaultProps) {
   if (!value && history.length === 0 && !isOwnProfile) return null
 
   return (
@@ -76,6 +79,8 @@ export function ProfileContractDefault({ username, value, history, isOwnProfile,
           </div>
         </details>
       )}
+
+      {isOwnProfile && profileId && history.length > 0 && <RecordDownload scope={{ profileId }} />}
     </section>
   )
 }

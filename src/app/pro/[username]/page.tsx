@@ -483,6 +483,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       {contractDefault.supported && (
         <ProfileContractDefault
           username={profile.username}
+          profileId={profile.id}
           value={contractDefault.value}
           history={contractHistory}
           isOwnProfile={isOwnProfile}

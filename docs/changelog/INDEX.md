@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.129)
+## Active release entries (0.11.60 → 0.11.130)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.129** | 2026-11-02 | M-1: boundaries on the map — 235 cities / councils at every zoom + 925 settlements of the regional councils from zoom 10 (Ministry of Interior statutory boundaries), every name without overlaps, and "City / local authority" in the map filters with a council's settlements (by map location, buttons with counts); built beside the map (Convention #27); generator `scripts/build-boundaries.mjs` | [→](./v0-11-129.md) |
+| **0.11.130** | 2026-11-02 | The rights record, R-2: free RFC 3161 timestamps (FreeTSA, DigiCert fallback; only the row hash leaves the site) asked after each change by `POST /api/rights/stamp` and kept by `attach_rights_timestamp()` (m030 / OT-17, once, own rows only); "outside timestamp" in the history; "download the record" JSON with how to check it (`src/lib/tsa.ts`, `rightsStamp.ts`, `recordExport.ts`, `RecordDownload`) | [→](./v0-11-130.md) |
+| 0.11.129 | 2026-11-02 | M-1: boundaries on the map — 235 cities / councils at every zoom + 925 settlements of the regional councils from zoom 10 (Ministry of Interior statutory boundaries), every name without overlaps, and "City / local authority" in the map filters with a council's settlements (by map location, buttons with counts); built beside the map (Convention #27); generator `scripts/build-boundaries.mjs` | [→](./v0-11-129.md) |
 | 0.11.128 | 2026-11-02 | The map: filter by services and professional details — beside the map, not inside it (new files: `mapDetails.ts`, `useMapDetailFilter.ts`, `MapDetailFilters.tsx`; the existing map files got only added lines); Convention #27: the map works, never restructure or "optimise" it | [→](./v0-11-128.md) |
 | 0.11.127 | 2026-11-02 | Role-based profiles, stage 3 in partner search (P-4, no new SQL): a chosen role opens its services and professional details as filters (`svc=` / `d_<field>=`, JSON containment on m028's columns, a list field as a list); cards show the services; works before m028; the map follows in 0.11.128 | [→](./v0-11-127.md) |
 | 0.11.126 | 2026-11-02 | Role-based profiles, stage 2b (P-3, no new SQL — m028's `services`): services as cards ("מה אני עושה", 26 codes by role; turnaround / remote / note) with an editor of switches; "request a quote" — visible choices → an inbox draft (`?text=`, multi-line composer); a bar of section links for two-family profiles; the operator's batch day (`docs/operator-tasks/WORKDAY.md`) + OT-4 guide | [→](./v0-11-126.md) |

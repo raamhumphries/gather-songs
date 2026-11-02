@@ -9,7 +9,8 @@
 > site already runs: Next.js on Cloudflare + Supabase (Postgres + RLS).
 >
 > **Status**: 🛠️ **R-0 + R-1 shipped in v0.11.125** (operator: _"תתחיל כבר
-> לעבוד ב־R-0 ו־R-1 לפני P-3"_); R-2 … R-6 wait for the operator's order,
+> לעבוד ב־R-0 ו־R-1 לפני P-3"_); **R-2 shipped in v0.11.130** (operator:
+> _"תמשיך ל־R-2"_; m030 / OT-17); R-3 … R-6 wait for the operator's order,
 > R-3 also for the answer to §8 Q4. Roadmap rows R-0 … R-6 on
 > [`../operational/status-board.md`](../operational/status-board.md).
 > Related: [`contract-builder.md`](./contract-builder.md) (K-0 … K-4 — the
@@ -220,6 +221,23 @@
 אם אחד הספקים ייסגר או ישנה תנאים, מחליפים את הכתובת. האסימונים הישנים
 נשארים תקפים לבדיקה.
 
+**איך זה נבנה (0.11.130, R-2):**
+- `src/lib/tsa.ts` — בונה את הבקשה (DER, SHA-256, nonce, `certReq`) וקורא
+  את התשובה, בלי ספריות. נבדק מול `openssl ts` (שרת חותמות מקומי — מתוך
+  סביבת העבודה אי אפשר להגיע ל־FreeTSA או ל־DigiCert; באתר החי, ב־Cloudflare,
+  אפשר).
+- `src/lib/rightsStamp.ts` + `POST /api/rights/stamp` — לוקח את השורה האחרונה
+  של המשתמש/ת המחובר/ת, שולח רק את `row_hash`, ושומר את האסימון **רק אם**
+  הוא אושר, חותם בדיוק על אותה טביעת אצבע, והזמן שלו סביר (עד יום מעכשיו).
+  אחרת — מנסה את DigiCert. אין קלט מהדפדפן.
+- `m030` — `attach_rights_timestamp()`: SECURITY DEFINER, שומר פעם אחת, רק
+  על שורה של מי שמבקש. הדפדפן לא יכול לעדכן את הטבלה בכלל, ולכן הייתה
+  צריכה להיות פונקציה. מי שמכניס/ה בעצמו/ה אסימון מזויף לשורה שלו/ה רק מקלקל/ת
+  את הבדיקה של אותה שורה — האסימון חתום על ידי הספק.
+- **"הורד את התיעוד"** (`src/lib/recordExport.ts`, `RecordDownload`) — קובץ
+  JSON: השורות, נוסחת טביעת האצבע, האסימונים, קישורים לתעודות של הספקים,
+  והוראות בעברית ובאנגלית. כתוב בו במפורש: "לא הגנה משפטית, ולא חוזה".
+
 ---
 
 ## 7. ניסוח (§0.8) — "עזרה בשמירה על זכויות", לא הגנה משפטית
@@ -277,9 +295,9 @@
 |---|---|---|---|
 | **R-0** ✅ 0.11.125 | ניסוח: 5 המחרוזות מ־§7 (נמצאה עוד אחת: `meta.home.description`) + `/deals#intent` | — | 🤖 |
 | **R-1** ✅ 0.11.125 | **ברירת מחדל + יומן**: `profiles.default_contract_type`; טבלת `rights_log` (שרשרת, חסימת עריכה, עמודות לחותמת זמן); "מצב התחלתי" לשירים קיימים; בחירת ברירת המחדל בעריכת הפרופיל + "שינויים בברירת המחדל" בפרופיל; בטופס ההעלאה: כפתורים גלויים + חלון "?" + מילוי מברירת המחדל; כל שינוי סוג בשיר נרשם (בעלים, שיר בלי שותפים) | קובץ אחד (m029, OT-16) | 🤖 קוד · 👤 הרצה |
-| **R-2** | **חותמות זמן** (§6) + **"הורד את התיעוד"**: קובץ עם השורות, טביעות האצבע והאסימונים, והסבר איך לבדוק | — | 🤖 |
-| **R-3** | **שותפים לשיר + "בואו נסדיר"** (§3): `song_members`, בקשה ואישור של שני הצדדים, צ'ט עם הודעת סיכום, לשונית "תיעוד" בעמוד השיר (רק לשותפים) | קובץ אחד (m030) | 🤖 קוד · 👤 הרצה |
-| **R-4** | **הצעות שינוי, פה אחד + וטו + ביטול** (§4); ההסכם המפורט (K-2 / K-3) נרשם גם הוא ביומן | קובץ אחד (m031) | 🤖 קוד · 👤 הרצה |
+| **R-2** ✅ 0.11.130 | **חותמות זמן** (§6) + **"הורד את התיעוד"**: אחרי כל שינוי האתר מבקש חותמת על השורה האחרונה (`/api/rights/stamp`, `src/lib/tsa.ts`, `src/lib/rightsStamp.ts`); בהיסטוריה מופיע "אישור זמן חיצוני"; כפתור הורדה בפרופיל ובעריכת שיר — קובץ JSON עם השורות, האסימונים והסבר איך לבדוק עם `openssl ts -verify`. התברר שצריך פונקציה קטנה אחת כדי לשמור את האסימון (אף אחד לא יכול לעדכן את הטבלה) | קובץ אחד (m030, OT-17) | 🤖 קוד · 👤 הרצה |
+| **R-3** | **שותפים לשיר + "בואו נסדיר"** (§3): `song_members`, בקשה ואישור של שני הצדדים, צ'ט עם הודעת סיכום, לשונית "תיעוד" בעמוד השיר (רק לשותפים) | קובץ אחד (m031) | 🤖 קוד · 👤 הרצה |
+| **R-4** | **הצעות שינוי, פה אחד + וטו + ביטול** (§4); ההסכם המפורט (K-2 / K-3) נרשם גם הוא ביומן | קובץ אחד (m032) | 🤖 קוד · 👤 הרצה |
 | **R-5** | **טביעת אצבע לתוכן**: כל שמירה של מילים או העלאת קובץ נרשמת ביומן עם SHA-256 של התוכן (בלי התוכן עצמו), וכך גם התוכן מקבל חותמת זמן | קובץ אחד | 🤖 קוד · 👤 הרצה |
 | **R-6** | **עותק במייל** של התיעוד | — | 🔗 אחרי OT-1 |
 | אחר כך | צ'ט קבוצתי לשיר עם 3+ שותפים; עורך דין (K-4) — לא עכשיו | | |
@@ -305,7 +323,8 @@ the collaboration (reason + notification + log). Everything goes to an
 append-only `rights_log` written only by SECURITY DEFINER functions, with
 no cascade on delete, a SHA-256 hash chain, and **free RFC 3161 timestamps
 (decision: FreeTSA primary, DigiCert fallback; only the row hash leaves the
-site; no account or secret needed)**. Song-level history is visible to the
+site; no account or secret needed — shipped in v0.11.130 with m030 /
+OT-17 and a "download the record" JSON file)**. Song-level history is visible to the
 owner and members only. No IP / user-agent capture for now. Copy must say
 "record that helps keep rights clear", never "legal protection" — no
 lawyer yet (K-4 later). Stages R-0 … R-6.

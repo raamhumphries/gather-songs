@@ -62,6 +62,7 @@ Append-only by design (docs/design/rights-record.md §5):
 - **Read (RLS):** `profile_id = auth.uid() OR actor_id = auth.uid()` — your default's rows, your songs' rows, what you did. Guests and others read a person's DEFAULT history only through `contract_default_history(profile)` (SECURITY DEFINER, no `note` column). From R-3, a song's collaborators will read its rows too.
 - **Change with a reason:** `set_my_default_contract()` and `set_song_contract_type()` are SECURITY INVOKER (the existing `profiles` / `songs` update policies still gate the row) and pass the reason / note to the trigger through transaction-local settings.
 - **No foreign keys:** rows outlive the song and the account (names are kept as they were).
+- **Timestamps (v0.11.130, m030 / OT-17):** `attach_rights_timestamp(id, provider, token, at)` is SECURITY DEFINER, EXECUTE for `authenticated` only (revoked from PUBLIC / anon). It fills `tsa_*` only when `tsa_token IS NULL` and the row is the caller's (`profile_id` or `actor_id`). Called by `POST /api/rights/stamp` (server; no input — always the caller's newest row) after it checked the TSA's answer. A hand-written bogus token only fails its own check (the token is signed by the TSA); `contract_default_history()` now also returns `tsa_at`, `tsa_provider`.
 
 ### When You Need to Gate a New Action
 
