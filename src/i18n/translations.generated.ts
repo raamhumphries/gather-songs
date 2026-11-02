@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-02T11:03:16.369Z
-// Source size:     202819 bytes
-// Source SHA-256:  e1f9a4fc5f763468ef449d3e8d6c7f52eea5d9828c4f264a4a264ce0910feca1
+// Generated at:    2026-11-02T11:11:48.326Z
+// Source size:     203376 bytes
+// Source SHA-256:  188508308c267a1ef804f4ecedf998a1931069202659f19fbec970ce661bb9e7
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2004,4 +2004,9 @@ profile.nav.work,עבודות,Work
 profile.nav.credits,קרדיטים,Credits
 services.unavailable,השירותים יופיעו כאן אחרי עדכון קטן במסד הנתונים (בקרוב).,Services will appear here after a small database update (soon).
 services.pick_roles_first,"סמנו קודם תחומי מומחיות (למעלה), והשירותים שאפשר להציע יופיעו כאן.",Tick your expertise first (above) and the services you can offer show up here.
+net.details_heading,סינון לפי פרטים ושירותים,Filter by details and services
+net.details_for,פרטים ושירותים — {role},Details and services — {role}
+net.details_pick_role,"בחרו תחום (למטה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick a role (below) and its services and details show up here: voice type, studio, area, remote work and more."
+net.service,שירות,Service
+net.card_services,שירותים:,Services:
 `

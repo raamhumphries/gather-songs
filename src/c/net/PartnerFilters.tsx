@@ -1,19 +1,23 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
+import { useCallback, useId } from 'react'
 import { X } from 'lucide-react'
 import { EXPERTISE_TAGS, localizeRole } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { detailParamKeys } from '@/lib/detailFilters'
+import { DetailFilterPanel } from './DetailFilterPanel'
 
 /** v0.11.116 — `openSupported`: m024 has run, so "only people open to
- *  collaborate" can filter. */
-export function PartnerFilters({ openSupported = false }: { openSupported?: boolean }) {
+ *  collaborate" can filter. v0.11.127 — `detailsSupported`: m028 has run,
+ *  so a chosen role opens its services and professional details. */
+export function PartnerFilters({ openSupported = false, detailsSupported = false }: { openSupported?: boolean; detailsSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, locale } = useTranslation()
+  const detailsId = useId()
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
@@ -22,6 +26,8 @@ export function PartnerFilters({ openSupported = false }: { openSupported?: bool
       const params = new URLSearchParams(searchParams.toString())
       if (value) params.set(key, value)
       else params.delete(key)
+      // v0.11.127 — the details belong to the role: a new role clears them.
+      if (key === 'expertise') for (const k of detailParamKeys(params)) params.delete(k)
       // v0.11.75 — router.push targets must carry the locale prefix
       // when the user is on /en/... so the soft-nav stays in English.
       router.push(localePath(`/net?${params.toString()}`, locale), { scroll: false })
@@ -29,7 +35,7 @@ export function PartnerFilters({ openSupported = false }: { openSupported?: bool
     [router, searchParams, locale]
   )
 
-  const hasFilters = ['expertise', 'looking', 'open'].some((k) => searchParams.has(k))
+  const hasFilters = ['expertise', 'looking', 'open'].some((k) => searchParams.has(k)) || detailParamKeys(searchParams).length > 0
 
   const Chip = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
     <button
@@ -62,6 +68,15 @@ export function PartnerFilters({ openSupported = false }: { openSupported?: bool
           <span className="w-1.5 h-1.5 rounded-full bg-lime-300 flex-none" aria-hidden="true" />
           {t('net.only_open')}
         </button>
+      )}
+
+      {detailsSupported && (
+        <section aria-labelledby={detailsId} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+          <h2 id={detailsId} className="text-xs font-semibold text-white/85">
+            {get('expertise') ? t('net.details_for').replace('{role}', localizeRole(get('expertise'), locale)) : t('net.details_heading')}
+          </h2>
+          <DetailFilterPanel params={Object.fromEntries(searchParams.entries())} update={update} />
+        </section>
       )}
 
       <div>

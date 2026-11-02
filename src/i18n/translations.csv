@@ -1988,3 +1988,8 @@ profile.nav.work,עבודות,Work
 profile.nav.credits,קרדיטים,Credits
 services.unavailable,השירותים יופיעו כאן אחרי עדכון קטן במסד הנתונים (בקרוב).,Services will appear here after a small database update (soon).
 services.pick_roles_first,"סמנו קודם תחומי מומחיות (למעלה), והשירותים שאפשר להציע יופיעו כאן.",Tick your expertise first (above) and the services you can offer show up here.
+net.details_heading,סינון לפי פרטים ושירותים,Filter by details and services
+net.details_for,פרטים ושירותים — {role},Details and services — {role}
+net.details_pick_role,"בחרו תחום (למטה), ויופיעו כאן השירותים והפרטים שלו: סוג קול, אולפן, אזור, עבודה מרחוק ועוד.","Pick a role (below) and its services and details show up here: voice type, studio, area, remote work and more."
+net.service,שירות,Service
+net.card_services,שירותים:,Services:

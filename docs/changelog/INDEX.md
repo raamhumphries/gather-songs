@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.126)
+## Active release entries (0.11.60 → 0.11.127)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.126** | 2026-11-02 | Role-based profiles, stage 2b (P-3, no new SQL — m028's `services`): services as cards ("מה אני עושה", 26 codes by role; turnaround / remote / note) with an editor of switches; "request a quote" — visible choices → an inbox draft (`?text=`, multi-line composer); a bar of section links for two-family profiles; the operator's batch day (`docs/operator-tasks/WORKDAY.md`) + OT-4 guide | [→](./v0-11-126.md) |
+| **0.11.127** | 2026-11-02 | Role-based profiles, stage 3 in partner search (P-4, no new SQL): a chosen role opens its services and professional details as filters (`svc=` / `d_<field>=`, JSON containment on m028's columns, a list field as a list); cards show the services; works before m028; the map follows in 0.11.128 | [→](./v0-11-127.md) |
+| 0.11.126 | 2026-11-02 | Role-based profiles, stage 2b (P-3, no new SQL — m028's `services`): services as cards ("מה אני עושה", 26 codes by role; turnaround / remote / note) with an editor of switches; "request a quote" — visible choices → an inbox draft (`?text=`, multi-line composer); a bar of section links for two-family profiles; the operator's batch day (`docs/operator-tasks/WORKDAY.md`) + OT-4 guide | [→](./v0-11-126.md) |
 | 0.11.125 | 2026-11-02 | The rights record, R-0 + R-1: honest wording (no "clear ownership" / "copyright protection"; `/deals#intent` — the type is a declared intent, not legal protection); a default contract type on the profile (public, with its change history) that fills in new songs; visible choices + "?" for the type; a change asks why; everything recorded in an append-only, hash-chained `rights_log`; one migration m029 (OT-16), works before it runs; §0.11.125-A (dialog trapped by `.glass`) | [→](./v0-11-125.md) |
 | 0.11.124 | 2026-10-21 | Role-based profiles, stage 2a: the main role + professional details (switches and visible choices per role — voice type, instruments and level, turnaround, studio, remote…) in the profile editor, shown as a facts strip on the profile; one migration m028 (OT-15; also the services column for 2b), works before it runs | [→](./v0-11-124.md) |
 | 0.11.123 | 2026-10-21 | Role-based profiles, stage 1 (no migration): the roles pick a family — artists lead with their songs, service providers with the work they did on others' songs, then reviews; roles under the name; the contact button worded by role ("בקשת הצעה", "הזמינו לסשן"…) | [→](./v0-11-123.md) |
