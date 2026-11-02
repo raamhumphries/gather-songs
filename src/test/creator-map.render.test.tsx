@@ -390,4 +390,25 @@ describe('<CreatorMap> behaviour lock (C-8)', () => {
       expect(mocks.markers!.filteredCreators).toBe(SINGERS)
     })
   })
+
+  // v0.11.129 (M-1) — city / local authority, added beside the filters.
+  describe('city / local authority filter', () => {
+    type AreaSlot = { props: { shapes: unknown; counts: { index: number; count: number }[]; onSelect: (i: number | null) => void } }
+    const slot = () => mocks.filters!.areaSlot as AreaSlot
+
+    it('nothing chosen: the same array; a city filters the markers and counts; clear-all resets it', async () => {
+      renderMap()
+      expect(mocks.markers!.filteredCreators).toBe(CREATORS)
+      await waitFor(() => expect(slot().props.shapes).not.toBeNull())
+      // Creators 1 (Tel Aviv), 2 (Jerusalem), 3 (Haifa) — one city each.
+      expect(slot().props.counts).toHaveLength(3)
+      expect(mocks.markers!.filteredCreators).toBe(CREATORS)
+      act(() => { slot().props.onSelect(slot().props.counts.find((c) => c.count === 1)!.index) })
+      expect(filtered()).toHaveLength(1)
+      expect(mocks.filters!.areaActiveCount).toBe(1)
+      act(() => { (mocks.list!.onClearFilters as () => void)() })
+      expect(mocks.filters!.areaActiveCount).toBe(0)
+      expect(mocks.markers!.filteredCreators).toBe(CREATORS)
+    })
+  })
 })
