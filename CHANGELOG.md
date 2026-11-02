@@ -30,11 +30,12 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.129 — M-1: city and local-authority boundaries on the map, and a filter by them](./docs/changelog/v0-11-129.md)** —
-Thin boundary lines of 235 cities and local / regional councils (Ministry of Interior open data)
-show on the map when zoomed in, and the filters gain "City / local authority" — counted by each
-creator's map location. Built beside the map (Convention #27). Nothing for the operator to do.
-Tests: 1166 pass / 16 skipped / 0 fail.
+**[0.11.129 — M-1: city, council and settlement boundaries on the map, with names, and a filter by them](./docs/changelog/v0-11-129.md)** —
+The outlines of 235 cities and councils at every zoom, and of 925 settlements (kibbutzim, moshavim,
+villages) when zoomed in, with every name and no overlaps (Ministry of Interior open data); the
+filters gain "City / local authority", where a regional council opens into its settlements.
+Built beside the map (Convention #27). Nothing for the operator to do. Tests: 1172 pass /
+16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

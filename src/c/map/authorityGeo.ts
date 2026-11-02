@@ -1,15 +1,15 @@
-import type { AuthorityShape } from './authorityBoundaries'
+import { SCALE, type Shape } from './boundaryData'
 
 /**
  * src/c/map/authorityGeo.ts  (v0.11.129 — M-1)
  *
- * Pure geometry over ./authorityBoundaries.ts (coordinates are integers in
- * thousandths of a degree, flat [lat, lng, …]; a polygon is [outer, …holes]).
- * Which authority a creator is in comes from their location on the map —
- * `profiles.city` is free text and isn't trusted for this.
+ * Pure geometry over the decoded boundaries (./boundaryData.ts: absolute
+ * flat [lat, lng, …] rings in SCALE units; a polygon is [outer, …holes]).
+ * Which authority / settlement a creator is in comes from their location on
+ * the map — `profiles.city` is free text and isn't trusted for this.
  */
 
-/** Ray casting on one flat ring (thousandths). */
+/** Ray casting on one flat ring (SCALE units). */
 function inRing(lat: number, lng: number, ring: ReadonlyArray<number>): boolean {
   let inside = false
   for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
@@ -19,31 +19,31 @@ function inRing(lat: number, lng: number, ring: ReadonlyArray<number>): boolean 
   return inside
 }
 
-/** Is the point (degrees) inside this authority (outer ring, not in a hole)? */
-export function inAuthority(latDeg: number, lngDeg: number, a: AuthorityShape): boolean {
-  const lat = latDeg * 1000, lng = lngDeg * 1000
+/** Is the point (degrees) inside this shape (an outer ring, not in a hole)? */
+export function inShape(latDeg: number, lngDeg: number, a: Shape): boolean {
+  const lat = latDeg * SCALE, lng = lngDeg * SCALE
   const [minLat, minLng, maxLat, maxLng] = a.bbox
   if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) return false
   return a.polygons.some((poly) => inRing(lat, lng, poly[0]) && !poly.slice(1).some((hole) => inRing(lat, lng, hole)))
 }
 
-/** The index of the authority containing the point, or null (outside every one). */
-export function authorityIndexAt(lat: number, lng: number, list: ReadonlyArray<AuthorityShape>): number | null {
+/** The index of the shape containing the point (optionally only shapes passing `only`), or null. */
+export function shapeIndexAt(lat: number, lng: number, list: ReadonlyArray<Shape>, only?: (s: Shape) => boolean): number | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
-  const i = list.findIndex((a) => inAuthority(lat, lng, a))
+  const i = list.findIndex((a) => (!only || only(a)) && inShape(lat, lng, a))
   return i === -1 ? null : i
 }
 
-/** Leaflet lat/lng arrays for one authority: [polygon][ring][point]. */
-export function authorityLatLngs(a: AuthorityShape): [number, number][][][] {
+/** Leaflet lat/lng arrays for one shape: [polygon][ring][point], in degrees. */
+export function shapeLatLngs(a: Shape): [number, number][][][] {
   return a.polygons.map((poly) => poly.map((ring) => {
     const pts: [number, number][] = []
-    for (let i = 0; i < ring.length; i += 2) pts.push([ring[i] / 1000, ring[i + 1] / 1000])
+    for (let i = 0; i < ring.length; i += 2) pts.push([ring[i] / SCALE, ring[i + 1] / SCALE])
     return pts
   }))
 }
 
-/** The authority's name in the viewer's language (Hebrew when no English). */
-export function authorityName(a: AuthorityShape, locale: string): string {
+/** The name in the viewer's language (Hebrew when there's no English). */
+export function shapeName(a: Pick<Shape, 'he' | 'en'>, locale: string): string {
   return locale === 'en' && a.en ? a.en : a.he
 }

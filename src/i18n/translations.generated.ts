@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-02T12:21:12.806Z
-// Source size:     204443 bytes
-// Source SHA-256:  1c551037acf80ae31bf0f0f67ba3b793b46caee1d9fb2fc8b116102be1193252
+// Generated at:    2026-11-02T13:39:56.347Z
+// Source size:     204773 bytes
+// Source SHA-256:  50a4b9de58d6b4d78e37609d06423d6d807ab6482f08c2bdc56c5405584b4382
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2015,5 +2015,7 @@ map.area_loading,טוען גבולות של ערים ורשויות…,Loading c
 map.area_none,עוד אין יוצרים בתוך גבולות של עיר או רשות.,No creators inside a city or authority boundary yet.
 map.area_all,הצג את כל {n},Show all {n}
 map.area_fewer,הצג פחות,Show fewer
-map.area_help,יוצר/ת נספר/ת בעיר לפי המיקום שלו/ה על המפה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts in a city by their place on the map. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
+map.area_help,יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה. מועצה אזורית נפתחת ליישובים שלה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts by their place on the map. A regional council opens into its settlements. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
+map.area_settlements,היישובים ב{council},Settlements in {council}
+map.area_settlements_none,עוד אין יוצרים בתוך גבולות של יישוב במועצה הזאת.,No creators inside a settlement of this council yet.
 `

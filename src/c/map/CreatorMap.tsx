@@ -402,7 +402,7 @@ export function CreatorMap({ creators, currentUserId, isAuthenticated, currentUs
             onOnlyOpenCallChange={setOnlyOpenCall}
             detailSlot={detailsSupported ? <MapDetailFilters role={detailFilter.role} params={detailFilter.params} update={detailFilter.update} /> : null}
             detailActiveCount={detailFilter.activeCount}
-            areaSlot={<MapAreaFilter shapes={areaFilter.shapes} counts={areaFilter.counts} selected={areaFilter.selected} onSelect={areaFilter.setSelected} />}
+            areaSlot={<MapAreaFilter area={areaFilter} />}
             areaActiveCount={areaFilter.activeCount}
             onClearFilters={handleClearFilters}
             filteredCount={filteredCreators.length}

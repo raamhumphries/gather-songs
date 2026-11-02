@@ -1999,4 +1999,6 @@ map.area_loading,טוען גבולות של ערים ורשויות…,Loading c
 map.area_none,עוד אין יוצרים בתוך גבולות של עיר או רשות.,No creators inside a city or authority boundary yet.
 map.area_all,הצג את כל {n},Show all {n}
 map.area_fewer,הצג פחות,Show fewer
-map.area_help,יוצר/ת נספר/ת בעיר לפי המיקום שלו/ה על המפה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts in a city by their place on the map. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
+map.area_help,יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה. מועצה אזורית נפתחת ליישובים שלה. גבולות השיפוט: משרד הפנים (מידע פתוח); ללא יהודה ושומרון.,A creator counts by their place on the map. A regional council opens into its settlements. Jurisdiction boundaries: Ministry of Interior (open data); Judea and Samaria not included.
+map.area_settlements,היישובים ב{council},Settlements in {council}
+map.area_settlements_none,עוד אין יוצרים בתוך גבולות של יישוב במועצה הזאת.,No creators inside a settlement of this council yet.

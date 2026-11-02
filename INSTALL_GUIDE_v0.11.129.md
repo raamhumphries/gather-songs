@@ -1,6 +1,6 @@
 # INSTALL_GUIDE — gather-songs v0.11.129
 
-**Version 0.11.129** | Focus: M-1 — city and local-authority boundaries on the map, and a filter by them. **Nothing to do.**
+**Version 0.11.129** | Focus: M-1 — city, council and settlement boundaries on the map, with names, and a filter by them. **Nothing to do.**
 
 ---
 
@@ -8,23 +8,28 @@
 
 ### 0. מה חדש בגרסה הזאת
 
-**🗺️ גבולות של ערים ורשויות במפה.**
+**🗺️ גבולות של ערים, מועצות ויישובים במפה — עם שמות.**
 
-- כשמתקרבים במפה (זום 9 ומעלה) מופיעים **קווים דקים של גבולות 235 ערים,
-  מועצות מקומיות ומועצות אזוריות**.
-  - **המקור:** גבולות השיפוט הרשמיים של משרד הפנים (מידע פתוח, מעודכנים
-    ל־2025). במפה כתוב "גבולות שיפוט: משרד הפנים".
-  - **ללא יהודה ושומרון:** המקור לא כולל אותם.
-- בחלון "סינון יוצרים" יש חלק חדש, **"עיר / רשות מקומית"**:
-  - כפתורים של הערים שיש בהן יוצרים, עם מספר היוצרים בכל אחת;
-  - בוחרים עיר, ונשארים רק היוצרים שבתוכה, והעיר מסומנת במפה בקו תכלת;
-  - יוצר/ת נספר/ת בעיר **לפי המיקום שלו/ה על המפה**, לא לפי מה שכתוב
-    בשדה "עיר" בפרופיל.
-- **אזורים סטטיסטיים** (האפשרות שהעדפת): לא מצאתי להם מקור נגיש מכאן,
-  ולכן יש רק רשויות — כמו שאישרת שמספיק. אם יימצא מקור, אפשר להוסיף.
+- **בכל זום** מופיעים קווי הגבול של 235 ערים, מועצות מקומיות ומועצות
+  אזוריות.
+- **כשמתקרבים** (זום 10 ומעלה) מופיעים גם **925 היישובים שבתוך המועצות
+  האזוריות** — קיבוצים, מושבים וכפרים — בקו מקווקו.
+- **השמות של כולם** מופיעים בכל זום, **בלי שיעלו זה על זה**:
+  - כשאין מקום, השם מחכה לזום הבא;
+  - ערים מודגשות, ומועצות אזוריות בתכלת נטוי;
+  - שם שהמפה כבר מציגה לא מופיע פעמיים.
+- **בחלון "סינון יוצרים"**, בחלק **"עיר / רשות מקומית"**:
+  - כפתורים של הערים והמועצות שיש בהן יוצרים, עם המספרים;
+  - בוחרים **מועצה אזורית**, ומתחת מופיעים **היישובים שלה** — ואפשר לבחור
+    יישוב אחד;
+  - יוצר/ת נספר/ת לפי המיקום שלו/ה על המפה.
+- **מקור הנתונים:** גבולות השיפוט הרשמיים של **משרד הפנים** (מידע פתוח,
+  2025). ללא יהודה ושומרון, שהמקור לא כולל.
+- **אזורים סטטיסטיים:** לא נמצא להם מקור נגיש מכאן.
 
-**איך זה נבנה:** כמו בגרסה הקודמת — בקבצים חדשים, ובמפה הקיימת רק נוספו
-שורות. כל הבדיקות של המפה עוברות בלי שינוי.
+**איך זה נבנה:** בקבצים חדשים; במפה הקיימת רק נוספו שורות, וכל בדיקות המפה
+עוברות בלי שינוי. הנתונים נטענים רק כשנכנסים למפה (היישובים — רק כשמתקרבים
+או כשבוחרים מועצה).
 
 ### 1. מה צריך לעשות? — **כלום**
 
@@ -41,10 +46,11 @@
 
 ### 0. What's new
 
-Thin boundary lines of 235 cities and local / regional councils (Ministry of
+Outlines of 235 cities and councils at every zoom, and of 925 settlements of
+the regional councils from zoom 10; every name without overlaps (Ministry of
 Interior statutory boundaries, open data, 2025; Judea and Samaria not in the
-source) from zoom 9, and "City / local authority" in the map filters — by
-each creator's map location, buttons with counts, the chosen one outlined.
+source). "City / local authority" in the map filters — by map location,
+buttons with counts; a regional council opens into its settlements.
 
 ### 1. What to do
 
@@ -55,10 +61,10 @@ Nothing.
 ## 📋 Verification checklist
 
 - [ ] `package.json` version = `0.11.129`
-- [ ] `npm test` = 1166 pass / 16 skipped / 0 fail
+- [ ] `npm test` = 1172 pass / 16 skipped / 0 fail
 - [ ] `npx tsc --noEmit` = 0 errors
-- [ ] /map → zoom in twice → thin boundary lines; "גבולות שיפוט: משרד הפנים" in the corner
-- [ ] Filters → "עיר / רשות מקומית" → pick a city → only its creators; "clear all" resets
+- [ ] /map → outlines and names at the country view; zoom in 3 times → settlement outlines + names; no overlapping names
+- [ ] Filters → "עיר / רשות מקומית" → a regional council → its settlements → pick one → only its creators; "clear all" resets
 
 ---
 
