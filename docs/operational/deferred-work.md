@@ -233,6 +233,29 @@ design stays open. Design: [`../design/contract-builder.md`](../design/contract-
 - **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
 - **K-4** lawyer review. **Who acts**: 👤.
 
+### 🧾 The rights record — R-2 … R-6 (surfaced by v0.11.125)
+
+R-0 + R-1 shipped in v0.11.125 (m029 / OT-16). Still to do, in the
+operator's order (design: [`../design/rights-record.md`](../design/rights-record.md)):
+
+- **R-2 — free RFC 3161 timestamps** (decision §6: FreeTSA, DigiCert
+  fallback). A server route sends only the latest `row_hash` (the chain
+  makes one stamp cover every earlier row); a SECURITY DEFINER function
+  fills `tsa_provider` / `tsa_token` / `tsa_at` once (the guard trigger
+  already allows exactly that); "download the record" = the rows, their
+  tokens, and how to check them (`openssl ts -verify`, `rightsHash.ts`).
+- **R-3 — song collaborators + "let's settle it"** — waits for the
+  operator's answer to §8 Q4 (collaborator vs. credit; recommendation in
+  §8.1).
+- **R-4 — changes by agreement**: everyone approves, the owner vetoes,
+  the owner alone may end the collaboration; one open proposal per song;
+  a stale proposal closes; no answer → closes after 14 days.
+- **R-5 — content hashes** (lyrics / files) in the record.
+- **R-6 — an email copy** — after OT-1.
+- **Note:** `ContractHint` (`src/c/sng/ContractHint.tsx`) is no longer used
+  by the forms, which now use `ContractTypePicker`. It stays for its test
+  and a possible song-page use; remove it when nothing needs it.
+
 ### ✂️ Source files over the 500-line limit (surfaced by v0.11.88)
 
 The 500-line rule applies to NEW files; these predate it or grew past

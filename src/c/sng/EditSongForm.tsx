@@ -8,12 +8,10 @@ import {
   GENRES,
   SONG_TYPE_LABELS,
   READINESS_LABELS,
-  CONTRACT_LABELS,
   LYRICS_LANG_OPTIONS,
   localizeGenre,
   localizeSongType,
   localizeReadiness,
-  localizeContractLabel,
   localizeLyricsLang,
 } from '@/lib/constants'
 import { mediaLinkValue } from '@/lib/mediaLinks'
@@ -22,7 +20,10 @@ import { MediaLinkProblem } from '@/c/sng/MediaLinkProblem'
 import { HelpTooltip } from '@/c/ui/HelpTooltip'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
-import { ContractHint } from './ContractHint'
+import { ContractTypePicker } from '@/c/deals/ContractTypePicker'
+import { ChangeReasonPicker } from '@/c/deals/ChangeReasonPicker'
+import { ContractHistory } from '@/c/deals/ContractHistory'
+import { SONG_REASONS, needsReason, saveSongContract, type ContractChange, type RightsReason } from '@/lib/rightsRecord'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface EditSongFormProps {
@@ -47,9 +48,15 @@ interface EditSongFormProps {
     is_public: boolean
   }
   tags: string[]
+  /**
+   * v0.11.125 (m029 / OT-16) — the rights record: once it exists, a type
+   * change goes through `set_song_contract_type` with a reason, and the
+   * owner sees the song's history. Absent → saved as before.
+   */
+  rights?: { defaultType: ContractType | null; history: ContractChange[] }
 }
 
-export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongFormProps) {
+export function EditSongForm({ song: initialSong, tags: initialTags, rights }: EditSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Hebrew error
   // fallbacks routed through the dictionary. `locale` flows into the
   // `localize*()` helpers so the select-option labels render in the
@@ -66,6 +73,10 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [reason, setReason] = useState<RightsReason | null>(null)
+  const [reasonNote, setReasonNote] = useState('')
+  const [reasonMissing, setReasonMissing] = useState(false)
+  const askReason = !!rights && needsReason(initialSong.contract_type, form.contract_type)
 
   const baseId = useId()
   const id = {
@@ -110,6 +121,11 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
   }
 
   async function save() {
+    if (askReason && !reason) {
+      setReasonMissing(true)
+      setError(t('rights.reason_missing'))
+      return
+    }
     setLoading(true); setError('')
     try {
       // v0.11.95 — links are saved in their checked, canonical form (the
@@ -123,12 +139,17 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
 
       const { error: err } = await supabase.from('songs').update({
         title: form.title, description: form.description, lyrics: form.lyrics, lyrics_lang: lyricsLangNormalized, song_type: form.song_type,
-        genre: form.genre, readiness: form.readiness, contract_type: form.contract_type,
+        genre: form.genre, readiness: form.readiness,
+        // v0.11.125 — with the rights record the type changes only through
+        // its RPC below (so the record gets the reason).
+        ...(rights ? {} : { contract_type: form.contract_type }),
         youtube_url: mediaLinkValue(r.youtube), spotify_url: mediaLinkValue(r.spotify),
         suno_url: mediaLinkValue(r.suno), suno_embed_url: mediaLinkValue(r.sunoEmbed),
         is_public: form.is_public,
       } as never).eq('id', form.id)
       if (err) throw err
+
+      if (askReason) await saveSongContract(supabase, form.id, form.contract_type, { reason, note: reasonNote })
 
       await supabase.from('song_tags').delete().eq('song_id', form.id)
       if (tags.length > 0) await supabase.from('song_tags').insert(tags.map((tag) => ({ song_id: form.id, tag })) as never)
@@ -241,22 +262,41 @@ export function EditSongForm({ song: initialSong, tags: initialTags }: EditSongF
           </select>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('edit.field_readiness')}</label>
-          <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
-            {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('edit.field_contract')}</label>
-          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} aria-describedby={`${id.contract}-hint`} className={inputClass}>
-            {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
-          </select>
-        </div>
+      <div>
+        <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('edit.field_readiness')}</label>
+        <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
+          {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
+        </select>
       </div>
-      {/* v0.11.110 (K-0) — what the chosen contract type means. */}
-      <ContractHint id={`${id.contract}-hint`} value={form.contract_type} />
+      {/* v0.11.125 (R-1) — visible choices + "?"; a change asks why. */}
+      <ContractTypePicker
+        legend={t('edit.field_contract')}
+        value={form.contract_type}
+        onChange={(v) => { if (v) set('contract_type', v); setReasonMissing(false) }}
+        defaultType={rights?.defaultType ?? null}
+        hint={rights ? t('rights.edit_hint') : null}
+      />
+      {askReason && (
+        <ChangeReasonPicker
+          reasons={SONG_REASONS}
+          value={reason}
+          onChange={(r) => { setReason(r); setReasonMissing(false) }}
+          note={reasonNote}
+          onNote={setReasonNote}
+          noteHelpKey="rights.note_help_song"
+          missing={reasonMissing}
+        />
+      )}
+      {rights && rights.history.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm text-cyan-300 hover:text-cyan-100">
+            {t('rights.song_history').replace('{count}', String(rights.history.length))}
+          </summary>
+          <div className="mt-3">
+            <ContractHistory entries={rights.history} locale={locale} t={t} showNotes />
+          </div>
+        </details>
+      )}
       <div>
         <label htmlFor={id.youtube} className="block text-sm text-white/65 mb-1">
           <span lang="en">YouTube</span> URL

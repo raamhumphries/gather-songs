@@ -53,6 +53,16 @@ Everything Tier 2 can do, **PLUS** ownership-only operations on their songs:
 
 `phone` / `email_public` / `phone_public` have no read or write path outside the owner-self direct table access today. When phone editing is later wired into the UI (the translation keys `profile_edit.field_phone` / `_public` exist but aren't rendered yet), the form's save handler can `.update()` `profile_private` directly because it's owner-only and single-table — no RPC needed.
 
+### The rights record — `rights_log` (v0.11.125, m029 / OT-16)
+
+Append-only by design (docs/design/rights-record.md §5):
+
+- **Nobody writes to it directly.** `anon`, `authenticated` and `service_role` have SELECT at most; no INSERT / UPDATE / DELETE. Rows come only from `rights_log_append()` (SECURITY DEFINER, `REVOKE ALL … FROM PUBLIC, anon, authenticated`), called by triggers on `profiles` (default changed) and `songs` (created / type changed / deleted), inside the same transaction as the change.
+- **A guard trigger** refuses UPDATE / DELETE / TRUNCATE for everyone, superuser included, except filling the three `tsa_*` columns once (R-2). A superuser can still disable the trigger; the SHA-256 chain (`prev_hash` → `row_hash`) makes that detectable (`rights_log_check()`), and R-2's external timestamps pin it in time.
+- **Read (RLS):** `profile_id = auth.uid() OR actor_id = auth.uid()` — your default's rows, your songs' rows, what you did. Guests and others read a person's DEFAULT history only through `contract_default_history(profile)` (SECURITY DEFINER, no `note` column). From R-3, a song's collaborators will read its rows too.
+- **Change with a reason:** `set_my_default_contract()` and `set_song_contract_type()` are SECURITY INVOKER (the existing `profiles` / `songs` update policies still gate the row) and pass the reason / note to the trigger through transaction-local settings.
+- **No foreign keys:** rows outlive the song and the account (names are kept as they were).
+
 ### When You Need to Gate a New Action
 
 **DO NOT** silently disable buttons or return 401. The product principle is:

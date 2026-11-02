@@ -1,11 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.125
+# CONTINUATION PROMPT — gather-songs v0.11.126
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.125.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.126.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.124 (role-based profiles, stage 2a — main
+> **Continuation from**: v0.11.125 (the rights record R-0 + R-1 — honest
+> wording, a default contract type, an append-only hash-chained `rights_log`,
+> m029 / OT-16). Before it: v0.11.124 (role-based profiles, stage 2a — main
 > role + professional details + facts strip, m028 / OT-15). Before it: v0.11.123 (role-based profiles, stage 1 — the
 > page follows the role family, no migration); v0.11.122 (the map fixed for good — filters,
 > legend under the map, no tile basemap — + see-through glass site-wide
@@ -30,7 +32,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.124 (2026-10-21).
+> Everything below is current as of v0.11.125 (2026-11-02).
 
 ---
 
@@ -74,6 +76,24 @@
   configuration → Build & deploy → Deploy Previews → Netlify Drawer).
 - They report bugs with screenshots; fix them in the current release and add
   a root-cause entry.
+- **The rights record** (operator, 2026-11-02 — full decisions in
+  `docs/design/rights-record.md` §0, §8): the contract type is a **declared
+  intent, not a contract**; a default per person (public, every change logged
+  publicly with what / when / why; the note only for its writer) and a type
+  per song (filled in from the default; search stays per song); with
+  collaborators a change needs **everyone**, the original owner has a **veto**
+  and alone may **end the collaboration** (reason + notification + log);
+  nothing is ever deleted. Timestamps: **free RFC 3161** (FreeTSA, DigiCert
+  fallback). **No lawyer for now — never write "legal protection",
+  "binding", "admissible", "clear ownership"** (a test guards the CSV); say
+  "a record that helps keep things clear". Agreed: reasons as visible
+  choices + optional note; owner may end but not change alone; a proposal
+  with no answer closes after 14 days. **Open**: who counts as a collaborator
+  vs. a credit (§8 Q4) — the operator asked for an explanation; the
+  recommendation given: a credit is a public acknowledgement the owner adds
+  alone (even free text); a collaborator is a member who went through "let's
+  settle it", gets a vote, the internal record and the chat; crediting a site
+  member offers them to become a collaborator. Wait for their answer before R-3.
 - Commit/PR attribution lines and model-name rules come from the session's
   system prompt — follow those, never put a model name in repo content.
 
@@ -94,7 +114,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1075 pass / 16 skipped / 0 fail** at v0.11.124 (the 16 need a test Supabase
+  **1112 pass / 16 skipped / 0 fail** at v0.11.125 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -112,7 +132,7 @@ song production checklist, ratings / reviews, listening mode.
 | Component map | `docs/operational/component-map.md` |
 | Permission / storage model | `docs/operational/permission-model.md`, `storage-buckets.md` |
 | Operator guides (Hebrew, step-by-step) | `docs/operator-tasks/OT-*.md` |
-| Design plans | `docs/design/song-page.md` (S-1…S-8), `ui-improvements.md` (U-*), `contract-builder.md` (K-*, parked) |
+| Design plans | `docs/design/song-page.md` (S-1…S-8), `ui-improvements.md` (U-*), `contract-builder.md` (K-*), `rights-record.md` (R-0…R-6 + the free-timestamp decision) |
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
@@ -164,6 +184,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-16 | run `m029` | the rights record: default contract type on the profile (public card + history), new songs start from it, a change asks why, append-only hash-chained log (check: `SELECT * FROM rights_log_check()`) | `OT-16-run-m029.md` |
 | OT-15 | run `m028` | role-based profiles: main role + professional details + facts strip (also the services column for 2b and the indexes for stage 3) | `OT-15-run-m028.md` |
 | OT-14 | run `m027` (after OT-13) | the partner approves the agreement (picker, approval box, notifications) | `OT-14-run-m027.md` |
 | OT-13 | run `m026` | the agreement saved on the song (builder save box, "Agreement" tab) | `OT-13-run-m026.md` |
@@ -174,7 +195,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-3 | test Supabase project | the 16 skipped tests run | `OT-3-test-supabase-project.md` |
 | ~~OT-5~~ | not needed since v0.11.122 (no tile basemap) | only to bring tiles back: `NEXT_PUBLIC_MAP_TILES=on` + key | `.env.example` |
 
-OT-6/7/8/9/10/11/12/13/14/15 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
+OT-6/7/8/9/10/11/12/13/14/15/16 can be done in one sitting (OT-14 after OT-13) (same steps: GitHub → copy raw SQL →
 Supabase SQL Editor → Run).
 
 ---
@@ -185,6 +206,24 @@ Done in v0.11.99: **S-4 compare two versions** (design ב׳) — `/songs/[id]/co
 `src/lib/songCompare.ts`, `src/c/sng/compare/VersionCompare.tsx`; entry shown only
 when two items have uploaded files.
 
+0. **The rights record** (design `docs/design/rights-record.md`; operator:
+   _"תתחיל כבר לעבוד ב־R-0 ו־R-1 לפני P-3"_). R-0 + R-1 ✅ v0.11.125:
+   `db/m029_rights_record.sql` (tested on a local Postgres 16 —
+   `apt` has `/usr/lib/postgresql/16`; init a cluster as user `postgres` in
+   a dir it owns, stub `auth.uid()` / roles / storage, apply `schema.sql` +
+   migrations; m001 errors there and is legacy), `src/lib/rightsHash.ts`
+   (mirror of `rights_log_hash`, locked by rows Postgres wrote),
+   `src/lib/rightsRecord.ts`, `src/c/deals/{ContractTypePicker,
+   ContractTypesHelp,ChangeReasonPicker,ContractHistory}.tsx`,
+   `src/c/pro/ProfileContractDefault.tsx`. Next stages, in the operator's
+   order (ask): **R-2** free timestamps — a route that proxies an RFC 3161
+   request for the latest `row_hash` (FreeTSA → DigiCert), a SECURITY
+   DEFINER function that fills `tsa_*` once (the guard already allows only
+   that), and "download the record" (rows + tokens + how to verify with
+   `openssl ts -verify`); no SQL beyond that function. **R-3** collaborators
+   + "let's settle it" (after the operator answers §8 Q4). **R-4** changes by
+   agreement + veto + owner ends. **R-5** content hashes. **R-6** email
+   (after OT-1).
 0a. **The operator's picks (after v0.11.111, one release each):** _"3,4,5,6,7,8
    נשמעים מצוין תעשה אותם בבקשה"_ — #3 "songs I worked on" ✅ v0.11.113
    (`src/lib/profileCredits.ts`, `ProfileCredits`, hero chip `#credits`);
@@ -237,13 +276,13 @@ when two items have uploaded files.
      roles' kinds, main first. Editor: `src/c/pro/RoleDetailsEditor.tsx`
      under expertise in `ProfileEditForm` (`detailsSupported` from
      `select('*')` keys on the edit page).
-   - **P-3 next, v0.11.125 — stage 2b, no new SQL:** the service page —
+   - **P-3 next, v0.11.126 — stage 2b, no new SQL:** the service page —
      `profiles.services` (array of {kind/title code, turnaround code,
      note ≤ 200}? decide the shape with visible choices; validate like
      `cleanDetails`), services as cards for the service family; a tab for
      the other family (design: "תפקיד כפול? לשונית"); "בקשת הצעה" opens a
      short questionnaire (visible choices + a note) that prefills a message.
-   - P-4, v0.11.126 — stage 3: /net and /map filters by the details.
+   - P-4, v0.11.127 — stage 3: /net and /map filters by the details.
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
    / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
@@ -399,12 +438,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.124.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.125.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.125.md.
+End of CONTINUATION_PROMPT_v0.11.126.md.
 ````

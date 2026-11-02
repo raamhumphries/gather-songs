@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { uploadFieldIds } from './upload/form'
 import { useUploadSong } from './upload/useUploadSong'
+import type { ContractDefault } from '@/lib/rightsRecord'
 import { StepIndicator } from './upload/StepIndicator'
 import { BasicInfoStep } from './upload/BasicInfoStep'
 import { MediaStep } from './upload/MediaStep'
@@ -26,9 +27,11 @@ import { ReviewStep } from './upload/ReviewStep'
 
 interface UploadSongFormProps {
   userId: string
+  /** v0.11.125 — the person's default contract type (m029 / OT-16). */
+  contractDefault?: ContractDefault
 }
 
-export function UploadSongForm({ userId }: UploadSongFormProps) {
+export function UploadSongForm({ userId, contractDefault }: UploadSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Suno help body
   // routed through the dictionary. The select options for song_type /
   // readiness / contract / genre render via `localize*()` helpers so
@@ -36,7 +39,7 @@ export function UploadSongForm({ userId }: UploadSongFormProps) {
   // VALUE that goes into Supabase (the option `value=` attribute stays
   // the canonical enum code or Hebrew genre string).
   const { t } = useTranslation()
-  const upload = useUploadSong(userId)
+  const upload = useUploadSong(userId, contractDefault)
   const { step, setStep, error } = upload
 
   // Stable ids for label↔input pairing across the multi-step form

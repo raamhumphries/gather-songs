@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-10-21T16:23:25.602Z
-// Source size:     186046 bytes
-// Source SHA-256:  76741e666b40bccacf2c408a0ee80fc9c9b25d53bc67068b9547fad37664b179
+// Generated at:    2026-11-02T09:18:31.860Z
+// Source size:     193505 bytes
+// Source SHA-256:  4a3d4537f2ca9bfb15a43de9bf8bfd356a2f849c93e72b5d4f66316efd158944
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -135,7 +135,7 @@ auth.reason.map,כדי להופיע על המפה וליצור קשר עם יו�
 auth.reason.rate,כדי לדרג שירים עליך להתחבר. ההרשמה חינמית — בלחיצה אחת תחזור/י לשיר ותוכל/י לדרג.,To rate songs you need to sign in. Registration is free — one click and you're back to rating.
 auth.reason.save,כדי לשמור שירים למועדפים עליך להתחבר. ההרשמה חינמית.,To save songs to favourites you need to sign in. Registration is free.
 auth.reason.suggest,כדי לכתוב הצעה או תגובה על שיר עליך להתחבר. ההרשמה חינמית.,To leave a suggestion or comment on a song you need to sign in. Registration is free.
-auth.reason.upload,כדי להעלות שיר עליך להתחבר. ההרשמה חינמית — והשיר יישמר עם חותמת זמן ובעלות ברורה.,To upload a song you need to sign in. Registration is free — and your song is saved with a timestamp and clear ownership.
+auth.reason.upload,כדי להעלות שיר עליך להתחבר. ההרשמה חינמית — ותאריך ההעלאה וסוג החוזה של השיר נרשמים באתר.,To upload a song you need to sign in. Registration is free — and the song's upload date and contract type are recorded on the site.
 auth.reason.download,הורדת קבצים פתוחה רק למשתמשים רשומים. ההרשמה חינמית.,File downloads are for registered users only. Registration is free.
 auth.reason.team,"בניית צוותים שמורה רק למשתמשים רשומים. אחרי הרשמה (חינמית, פחות מדקה) תוכל/י להוסיף יוצרים מהמפה לכרטיסי צוות פרטיים — שיישמרו רק אצלך.","Building teams is for registered users only. After registering (free, under a minute) you can add creators from the map to private team cards — saved only to you."
 auth.reason.listen_personal,"מצב האזנה כללי פתוח לכולם, אבל מקורות אישיים כמו ""השמורים שלי"" או ""מומלץ עבורי"" דורשים חשבון — אחרת אין לפלטפורמה דרך לדעת אילו שירים אהבת. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחר כך תוכל/י לשמור שירים ולבנות מצב האזנה אישי משלך.","General Listening Mode is open to everyone, but personal sources like ""My saved"" or ""Recommended for me"" require an account — otherwise the platform has no way to know which songs you liked. Registration is free, takes under a minute — and right after that you can save songs and build your own personal listening mode."
@@ -185,7 +185,7 @@ home.stat_songs,שירים בפלטפורמה,songs on the platform
 home.stat_creators,יוצרים רשומים,registered creators
 home.stat_options,אפשרויות שיתוף,collaboration options
 home.feature_upload_title,העלה כל פורמט,Any format
-home.feature_upload_desc,"שיר מלא, מנגינה בלבד, מילים בלבד — הכל נשמר עם חותמת זמן ובעלות ברורה.","Full song, melody only, lyrics only — everything is stored with a timestamp and clear ownership."
+home.feature_upload_desc,"שיר מלא, מנגינה בלבד, מילים בלבד — תאריך ההעלאה נשמר, וכל שינוי בסוג החוזה מתועד.","Full song, melody only, lyrics only — the upload date is kept, and every change to the contract type is recorded."
 home.feature_partners_title,מצא שותפים,Find collaborators
 home.feature_partners_desc,"מפת היוצרים מאפשרת לך לגלות זמרים, מפיקים וכותבי שירים בכל רחבי הארץ.","The creator map lets you discover singers, producers, and songwriters across the country."
 home.feature_contracts_title,חוזים ברורים,Clear contracts
@@ -695,7 +695,7 @@ upload.error_cover_too_big,תמונת הקאבר גדולה מדי. מקסימו
 upload.error_cover_wrong_type,סוג תמונה לא נתמך.,Unsupported image type.
 upload.error_upload,העלאת השיר נכשלה: {message},Uploading the song failed: {message}
 upload.title_page,העלאת שיר חדש,Upload a new song
-upload.subtitle_page,תהליך מהיר בשלושה שלבים. השיר נשמר עם חותמת זמן ובעלות ברורה.,A quick three-step flow. Your song is saved with a timestamp and clear ownership.
+upload.subtitle_page,"תהליך מהיר בשלושה שלבים. תאריך ההעלאה נשמר, וסוג החוזה של השיר נרשם בתיעוד שלו.","A quick three-step flow. The upload date is kept, and the song's contract type goes into its record."
 edit.title_page,עריכת שיר,Edit song
 edit.subtitle_page,ערוך/י את פרטי השיר. שדות מסוימים נעולים אחרי ההעלאה (בעלות וזמן יצירה).,Edit the song's details. Some fields are locked after upload (ownership and creation time).
 edit.field_locked_note,שדה זה נעול. תאריך היצירה והבעלות שמורים מההעלאה המקורית.,This field is locked. Creation date and ownership are preserved from the original upload.
@@ -1314,7 +1314,7 @@ meta.profile_view.fallback_title,פרופיל יוצר,Creator profile
 meta.profile_edit.title,עריכת פרופיל,Edit profile
 meta.notfound.title,דף לא נמצא,Page not found
 meta.root_default.title,Gather Songs — פלטפורמת יוצרי המוזיקה הישראלית,Gather Songs — The Israeli Music Creators Platform
-meta.home.description,"פלטפורמה ישראלית ליוצרי מוזיקה — העלאת שירים עם הגנה על זכויות יוצרים, חיפוש שותפי יצירה, מפת יוצרים בכל הארץ ושיתופי פעולה בין יוצרים, זמרים, מלחינים ומפיקים.","The Israeli platform for music creators — upload songs with copyright-protected metadata, find collaborators, browse the creator map, and connect with songwriters, singers, composers, and producers across the country."
+meta.home.description,"פלטפורמה ישראלית ליוצרי מוזיקה — העלאת שירים עם תאריך העלאה ותיעוד של סוג השותפות, חיפוש שותפי יצירה, מפת יוצרים בכל הארץ ושיתופי פעולה בין יוצרים, זמרים, מלחינים ומפיקים.","The Israeli platform for music creators — upload songs with a recorded upload date and partnership type, find collaborators, browse the creator map, and connect with songwriters, singers, composers, and producers across the country."
 meta.songs.description,"גלו שירים מקוריים של יוצרים ישראלים — מילים בלבד, מנגינות בלבד ושירים מוגמרים. סננו לפי סגנון, מצב מוכנות, סוג חוזה ותגיות והאזינו ישירות באתר.","Discover original songs by Israeli creators — lyrics-only, melody-only, and finished tracks. Filter by genre, readiness, contract type, and tags, and listen directly in the browser."
 meta.songs_new.description,"העלו שיר חדש לפלטפורמה — קישור YouTube, Spotify, Suno או קובץ אודיו, יחד עם תיאור, מילים, סגנון, מצב מוכנות וסוג חוזה לשיתוף הפעולה.","Upload a new song to the platform — share a YouTube, Spotify, or Suno link or upload an audio file, together with a description, lyrics, genre, readiness, and a collaboration contract type."
 meta.songs_edit.description,"ערכו את פרטי השיר שלכם — כותרת, תיאור, מילים, סגנון, סוג חוזה ותגיות. תאריך ההעלאה והבעלות נשמרים ואינם ניתנים לעריכה.","Edit your song's details — title, description, lyrics, genre, contract type, and tags. Upload date and ownership are locked and cannot be changed."
@@ -1345,7 +1345,7 @@ landing.tile.net.desc,לגלות מי עושה מה בסצנה,Discover who does
 landing.tile.net.detail,"סינון לפי תפקיד, סגנון וכלי; פרופיל מלא עם היסטוריית שיתופים.","Filter by role, style, and instrument; full profiles with a history of collaborations."
 landing.tile.upload.title,העלאת שיר,Upload a song
 landing.tile.upload.desc,"שיר, מנגינה או מילים — הכל מתועד","Song, melody or lyrics — everything is documented"
-landing.tile.upload.detail,"העלאה עם חותמת זמן, בעלות וסוג חוזה קבוע — תמיד ברור מי יצר מה.","Upload with a timestamp, ownership, and a fixed contract type — it's always clear who created what."
+landing.tile.upload.detail,"העלאה עם תאריך, בעלים וסוג חוזה — וכל שינוי בסוג נרשם, כך שתמיד ברור מה הוצהר ומתי.","Upload with a date, an owner and a contract type — and every change to the type is recorded, so it's always clear what was declared and when."
 landing.tile.write.title,כתיבת שירים,Songwriting
 landing.tile.write.desc,מרחב כתיבה עם טיוטות שמורות,A writing space with saved drafts
 landing.tile.write.detail,"לשמור טיוטות של מילים או מנגינות, לחזור אליהן ולהעלות כשמוכן.","Save drafts of lyrics or melodies, come back to them, and upload when ready."
@@ -1859,4 +1859,52 @@ details.field.gigs,הופעות חיות,Plays live
 details.fact.gigs,הופעות חיות,Plays live
 details.field.studio,יש לי אולפן,I have a studio
 details.fact.studio,אולפן משלי,Own studio
+deals.intent_title,סוג החוזה הוא הצהרת כוונות,The contract type is a declared intent
+deals.intent_body,"הסוג שמסמנים לשיר, או כברירת מחדל בפרופיל, הוא כיוון כללי: הוא עוזר ליוצרים אחרים להבין איזו שותפות מחפשים, והחיפוש מסנן לפיו. הוא לא חוזה. כל שינוי בו נרשם באתר עם תאריך, שעה וסיבה, ואי אפשר למחוק את הרישום — כדי שתמיד יהיה ברור מה הוצהר ומתי. זה תיעוד שעוזר לשמור על הבהירות ביניכם, לא הגנה משפטית.","The type you set for a song, or as the default on your profile, is a general direction: it tells other creators what kind of partnership you're looking for, and search filters by it. It is not a contract. Every change to it is recorded on the site with the date, time and reason, and the record can't be deleted — so it's always clear what was declared and when. It's a record that helps keep things clear between you, not legal protection."
+rights.help_open,מה אומר כל סוג?,What does each type mean?
+rights.help_title,סוגי החוזים — מה כל אחד אומר,Contract types — what each one means
+rights.help_intro,"סוג החוזה הוא הצהרת כוונות — כיוון כללי שעוזר ליוצרים אחרים להבין איזו שותפות את/ה מחפש/ת. הוא לא חוזה, וכל שינוי בו נרשם.","The contract type is a declared intent — a general direction that tells other creators what kind of partnership you're after. It isn't a contract, and every change to it is recorded."
+rights.help_more,עוד על הסוג הזה,More about this type
+rights.help_choose,עזרו לי לבחור — שאלון קצר,Help me choose — a short questionnaire
+rights.help_new_tab,"נפתח בלשונית חדשה, כך שמה שמילאת כאן נשמר.","Opens in a new tab, so what you've filled in here stays."
+rights.none,עוד לא בחרתי,Not chosen yet
+rights.none_desc,בוחרים את הסוג בכל שיר חדש.,You pick the type for each new song.
+rights.your_default,ברירת המחדל שלך,Your default
+rights.reason_legend,למה משנים?,Why the change?
+rights.reason_help,"השינוי והסיבה נרשמים בתיעוד עם תאריך ושעה, ואי אפשר למחוק אותם.","The change and the reason are recorded with the date and time, and can't be deleted."
+rights.reason.direction,הכיוון שלי השתנה,My direction changed
+rights.reason.song_changed,השיר השתנה,The song changed
+rights.reason.role_changed,התפקידים בשיר השתנו,The roles on the song changed
+rights.reason.agreed,סיכמנו אחרת עם שותפים,We agreed otherwise with collaborators
+rights.reason.mistake,טעות בבחירה הקודמת,The earlier choice was a mistake
+rights.reason.other,אחר,Other
+rights.reason_missing,צריך לבחור למה משנים את סוג החוזה — זה נרשם בתיעוד.,Choose why the contract type is changing — it goes into the record.
+rights.note_label,הערה (לא חובה),Note (optional)
+rights.note_help_profile,"ההערה נשמרת בתיעוד, ורק את/ה רואה אותה","The note is kept in the record, and only you can see it"
+rights.note_help_song,ההערה נשמרת בתיעוד של השיר. מבקרים לא רואים אותה,The note is kept in the song's record. Visitors don't see it
+rights.reason_label,סיבה,Reason
+rights.reason_none,לא צוינה סיבה,No reason given
+rights.note_shown,הערה,Note
+rights.code,קוד אימות,Check code
+rights.ev.default_first,נבחרה ברירת מחדל: {to},Default chosen: {to}
+rights.ev.default_cleared,ברירת המחדל הוסרה (הייתה: {from}),Default removed (was: {from})
+rights.ev.changed,שינוי מ־{from} ל־{to},Changed from {from} to {to}
+rights.ev.baseline,תחילת התיעוד — סוג השיר היה: {to},Record started — the song's type was: {to}
+rights.ev.created_default,השיר נוצר עם {to} (מברירת המחדל),Song created with {to} (from the default)
+rights.ev.created_chosen,השיר נוצר עם {to} (נבחר לשיר הזה),Song created with {to} (chosen for this song)
+rights.ev.deleted,השיר נמחק (הסוג האחרון: {from}),Song deleted (last type: {from})
+rights.profile_heading,כיוון השותפות,Partnership direction
+rights.profile_empty_own,"עוד לא בחרת סוג חוזה כברירת מחדל. הוא יופיע כאן, וכל שיר חדש שלך יתחיל איתו.","You haven't chosen a default contract type yet. It will show here, and each new song of yours will start with it."
+rights.profile_choose,לבחירת ברירת מחדל,Choose a default
+rights.profile_none,כרגע אין ברירת מחדל.,No default right now.
+rights.profile_note,"ברירת המחדל לשירים חדשים — הצהרת כוונות, לא חוזה. לכל שיר יכול להיות סוג משלו, וכל שינוי נרשם עם תאריך.","The default for new songs — a declared intent, not a contract. Each song can have its own type, and every change is recorded with its date."
+rights.profile_history,היסטוריית השינויים ({count}),Change history ({count})
+rights.default_legend,סוג החוזה שלי כברירת מחדל,My default contract type
+rights.default_hint,מוצג לכולם בפרופיל וממולא מראש בכל שיר חדש שלך (אפשר לבחור אחר לכל שיר). כל שינוי נרשם בפרופיל עם תאריך וסיבה.,Shown to everyone on your profile and filled in on each new song (you can pick another per song). Every change is recorded on your profile with its date and reason.
+rights.upload_hint_plain,אפשר לשנות את הסוג גם אחרי ההעלאה.,You can change the type after uploading too.
+rights.upload_hint_no_default,"טיפ: אפשר לקבוע סוג ברירת מחדל בעריכת הפרופיל, והוא ימולא כאן אוטומטית. הסוג שתבחר/י נרשם בתיעוד של השיר.",Tip: set a default type in your profile editor and it will be filled in here. The type you choose goes into the song's record.
+rights.upload_hint_default,מולא לפי ברירת המחדל שלך — אפשר לבחור סוג אחר לשיר הזה. הסוג נרשם בתיעוד של השיר.,Filled in from your default — you can pick another type for this song. The type goes into the song's record.
+rights.upload_hint_own,"בחרת לשיר הזה סוג שונה מברירת המחדל שלך — זה בסדר, וזה נרשם בתיעוד של השיר.","You picked a type for this song that differs from your default — that's fine, and it goes into the song's record."
+rights.edit_hint,"שינוי הסוג נרשם בתיעוד של השיר, עם תאריך, שעה וסיבה.","Changing the type is recorded in the song's record, with the date, time and reason."
+rights.song_history,התיעוד של סוג החוזה ({count}),Contract type record ({count})
 `

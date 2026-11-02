@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { cleanDetails } from '@/lib/roleDetails'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
+import { isContractType } from '@/lib/rightsRecord'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl, canonicalTags } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
@@ -113,6 +114,9 @@ export default async function ProfileEditPage({ params }: PageProps) {
   // v0.11.124 — and for m028 (OT-15): the main role + professional details.
   const detailsSupported = 'primary_role' in profile && 'role_details' in profile
   const roleRow = profile as unknown as { primary_role?: string | null; role_details?: unknown }
+  // v0.11.125 — and for m029 (OT-16): the default contract type.
+  const contractSupported = 'default_contract_type' in profile
+  const savedDefault = (profile as unknown as { default_contract_type?: unknown }).default_contract_type
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
@@ -128,6 +132,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
         detailsSupported={detailsSupported}
         primaryRole={roleRow.primary_role ?? null}
         roleDetails={cleanDetails(roleRow.role_details)}
+        contractSupported={contractSupported}
+        defaultContract={isContractType(savedDefault) ? savedDefault : null}
       />
     </div>
   )

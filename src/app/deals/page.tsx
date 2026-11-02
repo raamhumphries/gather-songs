@@ -171,6 +171,13 @@ export default async function ContractsPage({ searchParams }: PageProps = {}) {
         </a>
       </div>
 
+      {/* v0.11.125 (R-0) — the type is a declared intent, and its record
+          helps keep things clear; it is not legal protection. */}
+      <section id="intent" aria-labelledby="intent-title" className="scroll-mt-24 glass rounded-2xl p-4 mb-4 border border-cyan-400/20">
+        <h2 id="intent-title" className="text-sm font-semibold text-white mb-1">{t('deals.intent_title')}</h2>
+        <p className="text-sm text-white/65 leading-relaxed">{t('deals.intent_body')}</p>
+      </section>
+
       {/* Disclaimer */}
       <div className="glass rounded-2xl p-4 mb-8 flex gap-3 border border-amber-500/20">
         <Info className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />

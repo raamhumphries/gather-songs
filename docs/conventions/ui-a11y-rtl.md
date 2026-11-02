@@ -268,6 +268,15 @@ Run all three; results should be empty (or hand-justifiable) before shipping.
 
 ---
 
+## Fixed overlays are portals (v0.11.125 — §0.11.125-A)
+
+A dialog or sheet with `position: fixed` that can render inside a card goes
+through `createPortal(…, document.body)`. `.glass` has a real
+`backdrop-filter`, and that makes the card the containing block of every
+`fixed` descendant: the overlay is sized and placed on the card, not the
+window. Existing portals: the map's phone filter sheet, `MiniPlayerDock`,
+`ContractTypesHelp`.
+
 ## Hebrew copy (v0.11.94 — §0.11.94-A)
 
 - **Write Hebrew natively**, not as a translation of the English string.

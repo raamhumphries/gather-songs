@@ -13,4 +13,5 @@
 | **Deployment** | Vercel |
 | **VCS** | GitHub |
 | **Geocoding** | OpenStreetMap + Nominatim API |
+| **Timestamps** (planned, R-2) | Free RFC 3161 TSA — FreeTSA primary, DigiCert fallback; only a SHA-256 hash is sent. Operator's decision 2026-11-02 — see [design/rights-record.md §6](../design/rights-record.md#6--החלטה-אישורי-זמן-חינמיים-rfc-3161) |
 | **Design System** | Glassmorphic Dark Theme with Neon Accents |

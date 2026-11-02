@@ -10,6 +10,7 @@ import { captureMonitoredError } from '@/lib/monitoring'
 import { mediaLinkValue } from '@/lib/mediaLinks'
 import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
 import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
+import type { ContractDefault } from '@/lib/rightsRecord'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -59,7 +60,12 @@ import {
 /** A part of the upload that failed after the song row was created. */
 export type UploadSaveWarning = 'audio' | 'tags'
 
-export function useUploadSong(userId: string) {
+/**
+ * v0.11.125 — `contractDefault`: the person's default contract type
+ * (m029 / OT-16). A new song starts with it; the database records
+ * whether the song kept it or got a type of its own.
+ */
+export function useUploadSong(userId: string, contractDefault?: ContractDefault) {
   const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -68,7 +74,10 @@ export function useUploadSong(userId: string) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const [form, setForm] = useState<UploadForm>(INITIAL_UPLOAD_FORM)
+  const [form, setForm] = useState<UploadForm>({
+    ...INITIAL_UPLOAD_FORM,
+    contract_type: contractDefault?.value ?? INITIAL_UPLOAD_FORM.contract_type,
+  })
   const [tags, setTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
   const [audioFile, setAudioFile] = useState<File | null>(null)
@@ -344,6 +353,7 @@ export function useUploadSong(userId: string) {
     lyricsSource,
     setLyricsSource,
     lyricsSourceSupported,
+    contractDefault: contractDefault ?? { supported: false, value: null },
     linkErrors: links.errors,
     step1Block,
     step2Block,

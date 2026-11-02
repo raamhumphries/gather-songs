@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.124 (2026-10-21)
+> **Current version**: 0.11.125 (2026-11-02)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.124). Full detail preserved
+  per active release (0.11.60 → 0.11.125). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,20 +30,21 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.125 — The rights record, R-0 + R-1: honest wording, a default contract type, and a log nobody can delete](./docs/changelog/v0-11-125.md)** —
+The contract type is a declared intent, not a contract. Each person can set a default (public on
+the profile, with every change and its reason); a new song starts from it; changing a type asks
+why. Every change goes into an append-only, hash-chained record that nobody can edit or delete.
+The site no longer promises "clear ownership" or "copyright protection". One migration (m029,
+operator task OT-16), works before it runs. Tests: 1112 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.124 — Role-based profiles, stage 2a: main role, professional details, facts strip](./docs/changelog/v0-11-124.md)** —
 In the profile editor a person picks their main role and fills in the details for their roles —
 switches and visible choices only (voice type, instruments and level, turnaround, studio, remote…);
 they show as a facts strip at the top of the profile, and the main role sets the order and the
 button. One migration (m028, operator task OT-15), works before it runs. Tests: 1075 pass /
 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.123 — Role-based profiles, stage 1: the page follows the role](./docs/changelog/v0-11-123.md)** —
-The roles a person marked pick a family: artists lead with their own songs; service providers
-(studio, visual, business) lead with the work they did on other people's songs, then reviews,
-their own songs last. The roles show under the name and the contact button is worded by role
-("בקשת הצעה", "הזמינו לסשן"…). No migration. Tests: 1059 pass / 16 skipped / 0 fail.
 
 ---
 

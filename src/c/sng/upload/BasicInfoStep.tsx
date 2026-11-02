@@ -5,16 +5,14 @@ import {
   GENRES,
   SONG_TYPE_LABELS,
   READINESS_LABELS,
-  CONTRACT_LABELS,
   LYRICS_LANG_OPTIONS,
   localizeGenre,
   localizeSongType,
   localizeReadiness,
-  localizeContractLabel,
   localizeLyricsLang,
 } from '@/lib/constants'
-import { ContractHint } from '@/c/sng/ContractHint'
-import type { SongType, ReadinessType, ContractType } from '@/t/database'
+import { ContractTypePicker } from '@/c/deals/ContractTypePicker'
+import type { SongType, ReadinessType } from '@/t/database'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
 import type { UploadSongState } from './useUploadSong'
@@ -48,6 +46,14 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
   const { form, set, error, tags, tagInput, setTagInput, addTag, removeTag, setStep, kind, step1Block } = upload
   const ownLyrics = kind !== 'lyrics_version'
   const songTypes = (Object.keys(SONG_TYPE_LABELS) as SongType[]).filter((k) => k !== 'lyrics_only')
+  const { contractDefault } = upload
+  const contractHint = !contractDefault.supported
+    ? t('rights.upload_hint_plain')
+    : contractDefault.value === null
+      ? t('rights.upload_hint_no_default')
+      : form.contract_type === contractDefault.value
+        ? t('rights.upload_hint_default')
+        : t('rights.upload_hint_own')
 
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
@@ -165,22 +171,22 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('upload.field_readiness_short')}</label>
-          <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
-            {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={id.contract} className="block text-sm text-white/65 mb-1">{t('upload.field_contract_short')}</label>
-          <select id={id.contract} value={form.contract_type} onChange={(e) => set('contract_type', e.target.value)} aria-describedby={`${id.contract}-hint`} className={inputClass}>
-            {(Object.keys(CONTRACT_LABELS) as ContractType[]).map((k) => <option key={k} value={k}>{localizeContractLabel(k, locale)}</option>)}
-          </select>
-        </div>
+      <div>
+        <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('upload.field_readiness_short')}</label>
+        <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>
+          {(Object.keys(READINESS_LABELS) as ReadinessType[]).map((k) => <option key={k} value={k}>{localizeReadiness(k, locale)}</option>)}
+        </select>
       </div>
-      {/* v0.11.110 (K-0) — what the chosen contract type means. */}
-      <ContractHint id={`${id.contract}-hint`} value={form.contract_type} />
+
+      {/* v0.11.125 (R-1) — visible choices + "?" instead of a drop-down;
+          the person's default is filled in and marked. */}
+      <ContractTypePicker
+        legend={t('upload.field_contract_short')}
+        value={form.contract_type}
+        onChange={(v) => v && set('contract_type', v)}
+        defaultType={contractDefault.value}
+        hint={contractHint}
+      />
 
       {/* Tags */}
       <div>

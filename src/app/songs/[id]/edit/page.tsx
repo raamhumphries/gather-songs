@@ -6,6 +6,7 @@ import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { Song } from '@/t/database'
+import { getContractDefault, getSongContractHistory } from '@/lib/rightsRecord'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -57,6 +58,16 @@ export default async function EditSongPage({ params }: PageProps) {
   // v0.11.75 — locale-aware `/mine` redirect for non-owner case.
   if (song.owner_id !== user.id) redirect(localePath('/mine', locale))
 
+  // v0.11.125 — the rights record (m029 / OT-16): the song's history and
+  // the owner's default. Before m029 both are unavailable → saved as before.
+  const [contractDefault, history] = await Promise.all([
+    getContractDefault(supabase, user.id),
+    getSongContractHistory(supabase, song.id),
+  ])
+  const rights = contractDefault.supported && history !== null
+    ? { defaultType: contractDefault.value, history }
+    : undefined
+
   // Normalize null to undefined for component compatibility
   const normalizedSong = {
     id: song.id,
@@ -82,7 +93,7 @@ export default async function EditSongPage({ params }: PageProps) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <h1 className="text-3xl font-bold text-white mb-8">{t('songs_edit.title')}</h1>
-      <EditSongForm song={normalizedSong} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} />
+      <EditSongForm song={normalizedSong} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} rights={rights} />
     </div>
   )
 }

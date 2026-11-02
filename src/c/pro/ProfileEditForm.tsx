@@ -13,6 +13,10 @@ import { TAGLINE_MAX } from '@/lib/profileExtras'
 import { reportSaveError } from '@/lib/saveError'
 import { ImageUploadField } from './ImageUploadField'
 import { RoleDetailsEditor } from './RoleDetailsEditor'
+import { ContractTypePicker } from '@/c/deals/ContractTypePicker'
+import { ChangeReasonPicker } from '@/c/deals/ChangeReasonPicker'
+import { PROFILE_REASONS, needsReason, saveDefaultContract, type RightsReason } from '@/lib/rightsRecord'
+import type { ContractType } from '@/t/database'
 import { profileLayout } from '@/lib/profileRoles'
 import { detailsToSave, type RoleDetails } from '@/lib/roleDetails'
 
@@ -42,11 +46,15 @@ interface ProfileEditFormProps {
   detailsSupported?: boolean
   primaryRole?: string | null
   roleDetails?: RoleDetails
+  /** v0.11.125 — false until m029 (OT-16) adds `default_contract_type`. */
+  contractSupported?: boolean
+  defaultContract?: ContractType | null
 }
 
 export function ProfileEditForm({
   profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported, extrasSupported = false,
   detailsSupported = false, primaryRole: initPrimary = null, roleDetails: initDetails = {},
+  contractSupported = false, defaultContract: savedDefault = null,
 }: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
@@ -79,6 +87,13 @@ export function ProfileEditForm({
   const [openToCollab, setOpenToCollab] = useState(profile.open_to_collab === true)
   const [primaryRole, setPrimaryRole] = useState<string | null>(initPrimary)
   const [roleDetails, setRoleDetails] = useState<RoleDetails>(initDetails)
+  // v0.11.125 (m029) — the default contract type; a change asks why.
+  const [defaultContract, setDefaultContract] = useState<ContractType | null>(savedDefault)
+  const [reason, setReason] = useState<RightsReason | null>(null)
+  const [reasonNote, setReasonNote] = useState('')
+  const [reasonMissing, setReasonMissing] = useState(false)
+  const contractChanged = contractSupported && defaultContract !== savedDefault
+  const askReason = contractSupported && needsReason(savedDefault, defaultContract)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -127,6 +142,12 @@ export function ProfileEditForm({
       linkValues[key] = safe
     }
 
+    if (askReason && !reason) {
+      setReasonMissing(true)
+      setError(t('rights.reason_missing'))
+      return
+    }
+
     setLoading(true)
     try {
       let avatar_url = avatarPreview ? profile.avatar_url ?? null : null
@@ -155,6 +176,11 @@ export function ProfileEditForm({
         .update(update as never)
         .eq('id', profile.id)
       if (profileErr) throw profileErr
+
+      // The record row is written by the database, with the reason.
+      if (contractChanged) {
+        await saveDefaultContract(supabase, defaultContract, { reason: askReason ? reason : null, note: askReason ? reasonNote : '' })
+      }
 
       // Auto-place the creator on the map from their city. Geocoding the
       // city to coordinates + enabling show_on_map means "fill in your city
@@ -382,6 +408,30 @@ export function ProfileEditForm({
         selected={lookingForTags}
         onToggle={(t) => toggleTag(t, lookingForTags, setLookingForTags, 6)}
       />
+
+      {/* v0.11.125 — the default contract type (m029 / OT-16). */}
+      {contractSupported && (
+        <div id="contract-default" className="scroll-mt-24 space-y-3">
+          <ContractTypePicker
+            legend={t('rights.default_legend')}
+            value={defaultContract}
+            onChange={(v) => { setDefaultContract(v); setReasonMissing(false) }}
+            allowNone
+            hint={t('rights.default_hint')}
+          />
+          {askReason && (
+            <ChangeReasonPicker
+              reasons={PROFILE_REASONS}
+              value={reason}
+              onChange={(r) => { setReason(r); setReasonMissing(false) }}
+              note={reasonNote}
+              onNote={setReasonNote}
+              noteHelpKey="rights.note_help_profile"
+              missing={reasonMissing}
+            />
+          )}
+        </div>
+      )}
 
       {/* v0.11.89 — the error sits next to the buttons (it used to be at
           the very top of a long form, out of view after "Save"). */}
