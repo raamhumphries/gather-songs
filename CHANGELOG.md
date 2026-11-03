@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.130 (2026-11-02)
+> **Current version**: 0.11.131 (2026-11-03)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.130). Full detail preserved
+  per active release (0.11.60 → 0.11.131). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,13 +30,11 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.130 — The rights record, R-2: free external timestamps and "download the record"](./docs/changelog/v0-11-130.md)** —
-After each contract-type change the site asks a free RFC 3161 authority (FreeTSA, DigiCert fallback)
-to stamp the new record row's hash — only the hash leaves the site; the history shows the stamp; the
-owner can download the record as a JSON file with how to check it without the site (not legal
-protection, not a contract). One small SQL file (m030, OT-17, after OT-16). Tested against a local
-`openssl ts` authority — the real ones aren't reachable from the sandbox. Tests: 1204 pass /
-16 skipped / 0 fail.
+**[0.11.131 — SC-1: the map shows every creator, also past 1,000](./docs/changelog/v0-11-131.md)** —
+Supabase returns at most 1,000 rows per request and drops the rest silently; the map now reads every
+creator page by page, but only once there is a full page — below 1,000 it sends the same single query
+as before. The details filter reads in chunks of 200 ids. The map's client code (tiles, filters,
+markers, labels) is untouched. No SQL. Tests: 1214 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

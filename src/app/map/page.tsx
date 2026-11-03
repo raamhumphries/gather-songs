@@ -6,6 +6,7 @@ import { buildPageMetadata } from '@/lib/seo'
 import { canonicalTags } from '@/lib/constants'
 import { getOpenCallsByOwner } from '@/lib/openCall'
 import { getMapRoleBits } from '@/lib/mapDetails'
+import { fetchAllRows } from '@/lib/fetchAllRows'
 import type { MapCreator, CreatorTeamWithMembers, TeamColor, PublicMapCreator } from '@/t/database'
 
 // Per-route browser title — v0.11.59.
@@ -67,6 +68,13 @@ type RawTeamRow = {
   }> | null
 }
 
+// Columns read from the `public_map_creators` view.
+const MAP_CREATOR_COLUMNS = `
+        id, username, display_name, avatar_url, bio, city,
+        map_lat, map_lng, map_location_label,
+        expertise_tags, looking_for_tags
+      `
+
 export default async function MapPage() {
   const supabase = await createClient()
   // v0.11.58 — page-level h1/subtitle routed through the dictionary.
@@ -88,13 +96,16 @@ export default async function MapPage() {
   // (owner-only RLS); the city stays on `profiles`. We fetch both
   // for the signed-in user and compose them below.
   const [creatorsRes, selfPrivateRes, selfPublicRes, teamsRes, openCalls] = await Promise.all([
-    supabase
-      .from('public_map_creators')
-      .select(`
-        id, username, display_name, avatar_url, bio, city,
-        map_lat, map_lng, map_location_label,
-        expertise_tags, looking_for_tags
-      `),
+    // SC-1 — read every creator, not only the first 1,000 (Supabase's row
+    // cap). Under 1,000 this is the exact same single query as before.
+    fetchAllRows<PublicMapCreator>(
+      () => supabase.from('public_map_creators').select(MAP_CREATOR_COLUMNS),
+      (from, to) => supabase
+        .from('public_map_creators')
+        .select(MAP_CREATOR_COLUMNS)
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     user
       ? supabase
           .from('profile_private')

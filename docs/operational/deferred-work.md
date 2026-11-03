@@ -383,3 +383,61 @@ warming behaviour, not a bug. Actions when this happens:
 
 **Who acts** (v0.11.86): 👤 — operator task **OT-4**, starts after
 **OT-1**.
+
+### 📈 Scaling to tens of thousands of users — SC-1 … SC-11 (surfaced 2026-11-03, after v0.11.130)
+
+**Operator's decision (2026-11-03):** record only, change nothing now.
+In the operator's words: _"כל עוד זה עובד ואין הרבה משתמשים אין סיבה לעשות
+שינוי מהותי שיעלה כסף. כרגע אין משתמשים משלמים ולכן אין איך לממן את התשלום
+גם אם הוא קטן יחסית. כרגע עדיף שהכל יהיה חינם."_ So everything stays on the
+free tiers. **Revisit when the site reaches a few thousand active users**, or
+earlier if one of the "early warning" signs below shows up. Status-board
+item **SC**.
+
+Source: a capacity review for a target of 60–70K monthly active users
+(~1–3K at peak at the same time). Prices are approximate and must be checked
+on the providers' pages before acting.
+
+**Early warning signs (check these from time to time — free):**
+- Cloudflare dashboard → Workers → requests per day nearing **100K/day**
+  (the free-plan limit; requests over it fail).
+- Supabase dashboard → Usage: egress nearing the free quota, DB size, or
+  Realtime peak connections nearing the free limit.
+- ~~The map shows **~1,000 creators**~~ — fixed in 0.11.131 (SC-1).
+- Nominatim / OSM tiles start failing or returning 403/429 (see SC-6, SC-7).
+- Resend: daily/monthly send limit reached (see SC-10).
+
+**Code items (🤖 — no cost by themselves, but do them only when needed):**
+
+| ID | What | Where | Why |
+|---|---|---|---|
+| ~~SC-1~~ | ✅ **0.11.131** — done ([changelog](../changelog/v0-11-131.md)): reads every creator page by page past 1,000; same single query below that. _Original note:_ The map loads **all** map creators with no `limit` → load by visible area (bounding box) or cluster on the server | `src/app/map/page.tsx` (`public_map_creators` query) | Supabase returns at most 1,000 rows by default — beyond that creators vanish from the map silently; the payload also grows with every creator. **The first item likely to bite, even on the free tier.** |
+| SC-2 | Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
+| SC-3 | Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
+| SC-4 | Listening mode: narrower `select` instead of `*` + joins, and `createSignedUrls` (one call) instead of one signed URL per track | `src/c/sng/useListeningPool.ts` | Up to 200 songs × full rows + N signed-URL calls per queue |
+| SC-5 | DB: run Supabase **Performance Advisor**; make sure indexes exist on hot filters (`songs.owner_id`, `songs.is_public`, `songs.created_at`, `song_saves.user_id`) and RLS policies use `(select auth.uid())` | `db/` (a new migration) | Not checked in depth yet |
+| SC-6 | Location search: the public Nominatim server is queried while typing — its usage policy forbids autocomplete. Option that stays free: search locally in the authority / settlement data already in the project | `src/c/map/MapSearch.tsx` (~line 121), `src/lib/geo.ts` | Will be blocked at volume |
+| SC-7 | Map tiles come from `tile.openstreetmap.org`, which is not meant for heavy traffic → a tile provider, or self-hosted PMTiles on R2 | `src/c/map/basemaps.ts` (already accepts a URL from an env var) | OSM tile usage policy |
+| SC-8 | Load test (k6 or similar) before a big launch / campaign | — | To see what breaks first |
+
+**Paid / account items (👤 — they cost money, so only when there is income or real need):**
+
+| ID | What | Approx. cost / month |
+|---|---|---|
+| SC-9 | Cloudflare **Workers Paid** (free = 100K requests/day) | ~$5–15 |
+| SC-10 | Supabase **Pro** + compute upgrade (Small/Medium); Realtime connections over the included amount (the site opens up to 4 channels per signed-in user: Navbar, Inbox, Dashboard, reviews) | ~$50–115 |
+| SC-11 | **Audio to Cloudflare R2** (storage ~$0.015/GB, **free egress**) + a 128 kbps playback copy instead of streaming the original (up to 20 MB). This is the biggest cost lever: at ~15 plays per user per month × ~6 MB ≈ 5 TB/month, Supabase egress would cost ~$150–500/month vs. ~$5–10 on R2 | ~$5–10 (vs. $150–500 if left on Supabase) |
+| — | Email: Resend paid plan once signups exceed the free quota (depends on OT-1) | ~$20 |
+| — | Map tiles / geocoding provider (if SC-6 / SC-7 are not solved for free) | $0–50 |
+| — | Sentry Team (only if the free error quota runs out) | $0–26 |
+
+**Estimated total at 60–70K users:** ~$80–240/month with SC-11 (audio on R2);
+~$225–725/month without it. Optional: Supabase PITR backups (~$100/month).
+
+**Suggested order when the time comes:** ~~SC-1~~ (done in 0.11.131)
+→ SC-3, SC-2, SC-4, SC-5 (free, lower the load so the free tiers last longer)
+→ SC-6, SC-7 (free alternatives first) → SC-9 → SC-11 → SC-10.
+
+**Who acts**: 🤖 SC-1 … SC-8 (code) · 👤 SC-9 … SC-11 (accounts + payment).
+Status-board item **SC** — deferred by the operator until there are thousands
+of users.
