@@ -18,6 +18,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   isRtlScript,
+  bidiTokens,
+  visualWord,
   truncateForOg,
   pickTopExpertiseTags,
   avatarFallbackGlyph,
@@ -244,5 +246,28 @@ describe('avatarFallbackGlyph', () => {
     // untyped DB responses.
     expect(avatarFallbackGlyph(undefined as unknown as string)).toBe('·')
     expect(avatarFallbackGlyph(null as unknown as string)).toBe('·')
+  })
+})
+
+describe('bidiTokens / visualWord (Satori has no bidi)', () => {
+  it('reverses Hebrew letters within each word, keeps logical word order', () => {
+    expect(bidiTokens('כמו הוויפ שלך', true)).toEqual(['ומכ', 'פיווה', 'ךלש'])
+  })
+  it('keeps Latin runs intact and grouped inside an RTL paragraph', () => {
+    expect(bidiTokens('שיר feat Drake', true)).toEqual(['ריש', 'feat Drake'])
+  })
+  it('groups and reverses a Hebrew run inside an LTR paragraph', () => {
+    expect(bidiTokens('Love שיר אהבה', false)).toEqual(['Love', 'הבהא ריש'])
+  })
+  it('mirrors brackets and keeps digits LTR', () => {
+    expect(visualWord('(רמיקס)', true)).toBe('(סקימר)')
+    expect(visualWord('2שיר', true)).toBe('ריש2')
+  })
+  it('puts a trailing ellipsis on the visual left of an RTL word', () => {
+    expect(visualWord('שלום…', true)).toBe('…םולש')
+  })
+  it('leaves pure-Latin text untouched', () => {
+    expect(bidiTokens('Hello  world', false)).toEqual(['Hello', 'world'])
+    expect(bidiTokens('   ', true)).toEqual([])
   })
 })

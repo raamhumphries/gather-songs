@@ -177,3 +177,131 @@ export function avatarFallbackGlyph(displayName: string): string {
   }
   return '·'
 }
+
+/**
+ * Bidi shaping for Satori (v0.11.133).
+ *
+ * # Why this exists
+ *
+ * Satori — the engine behind `next/og`'s `ImageResponse` — has no
+ * Unicode Bidirectional Algorithm. It lays every text node out
+ * left-to-right in LOGICAL order, and `direction: 'rtl'` only affects
+ * alignment, not glyph order. A Hebrew title like "כמו הוויפ שלך"
+ * therefore rendered as "ךלש פיווה ומכ" on WhatsApp / Facebook link
+ * previews (letters mirrored, word order flipped).
+ *
+ * The fix: hand Satori text that is ALREADY in visual order. We split
+ * the string into word tokens, reverse the characters of every RTL
+ * run inside a word (mirroring brackets on the way), and let the
+ * caller lay the tokens out in a flex row — `row-reverse` for an RTL
+ * paragraph, `row` for an LTR one. Rendering per word (instead of
+ * reversing the whole string) keeps line-wrapping correct: the first
+ * logical words land on the first line.
+ *
+ * Consecutive words of the direction OPPOSITE to the paragraph (e.g.
+ * "feat Drake" inside a Hebrew title) are grouped into one token so
+ * they keep their internal reading order.
+ *
+ * This is a deliberately small subset of UAX #9 — enough for song
+ * titles, names and tags — not a full implementation.
+ */
+
+const MIRROR: Record<string, string> = {
+  '(': ')', ')': '(',
+  '[': ']', ']': '[',
+  '{': '}', '}': '{',
+  '<': '>', '>': '<',
+  '«': '»', '»': '«',
+}
+
+function isRtlChar(ch: string): boolean {
+  const code = ch.charCodeAt(0)
+  return (code >= 0x0590 && code <= 0x08ff) || (code >= 0xfb1d && code <= 0xfdff) || (code >= 0xfe70 && code <= 0xfeff)
+}
+
+/** Strong-LTR: Latin (and other non-RTL) letters plus digits. */
+function isStrongLtrChar(ch: string): boolean {
+  return !isRtlChar(ch) && /[\p{L}\p{N}]/u.test(ch)
+}
+
+function reverseRtlRun(run: string): string {
+  return Array.from(run)
+    .reverse()
+    .map((c) => MIRROR[c] ?? c)
+    .join('')
+}
+
+/**
+ * Reorder a single whitespace-free word into visual (left-to-right)
+ * order. `rtl` is the word's own direction.
+ */
+export function visualWord(word: string, rtl: boolean): string {
+  const chars = Array.from(word)
+  if (!chars.some(isRtlChar)) return word
+  // Split into runs. In an RTL word every non-strong-LTR char (Hebrew,
+  // punctuation, ellipsis) belongs to the RTL side; in an LTR word only
+  // actual RTL letters do.
+  const runs: { rtl: boolean; text: string }[] = []
+  for (const ch of chars) {
+    const chRtl = rtl ? !isStrongLtrChar(ch) : isRtlChar(ch)
+    const last = runs[runs.length - 1]
+    if (last && last.rtl === chRtl) last.text += ch
+    else runs.push({ rtl: chRtl, text: ch })
+  }
+  const shaped = runs.map((r) => (r.rtl ? reverseRtlRun(r.text) : r.text))
+  return (rtl ? shaped.reverse() : shaped).join('')
+}
+
+type WordDir = 'rtl' | 'ltr' | 'neutral'
+
+function wordDir(word: string): WordDir {
+  const chars = Array.from(word)
+  if (chars.some(isRtlChar)) return 'rtl'
+  if (chars.some(isStrongLtrChar)) return 'ltr'
+  return 'neutral'
+}
+
+/**
+ * Split `text` into visual-order tokens for a Satori flex row.
+ *
+ * Returned tokens are in LOGICAL order; the caller lays them out with
+ * `flexDirection: rtl ? 'row-reverse' : 'row'` and a gap between
+ * them. Each token's characters are already in visual order.
+ */
+export function bidiTokens(text: string, rtl: boolean): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  const base: WordDir = rtl ? 'rtl' : 'ltr'
+
+  // Resolve neutral words: they take the direction of their neighbours
+  // when both sides agree, otherwise the paragraph direction.
+  const raw = words.map(wordDir)
+  const dirs: ('rtl' | 'ltr')[] = raw.map((d, i) => {
+    if (d !== 'neutral') return d
+    let prev: WordDir = base
+    for (let j = i - 1; j >= 0; j--) if (raw[j] !== 'neutral') { prev = raw[j]; break }
+    let next: WordDir = base
+    for (let j = i + 1; j < raw.length; j++) if (raw[j] !== 'neutral') { next = raw[j]; break }
+    return prev === next ? (prev as 'rtl' | 'ltr') : base
+  })
+
+  const tokens: string[] = []
+  let i = 0
+  while (i < words.length) {
+    const d = dirs[i]
+    if (d === base) {
+      tokens.push(visualWord(words[i], d === 'rtl'))
+      i++
+      continue
+    }
+    // Group a run of opposite-direction words into one token.
+    const group: string[] = []
+    while (i < words.length && dirs[i] === d) {
+      group.push(visualWord(words[i], d === 'rtl'))
+      i++
+    }
+    if (d === 'rtl') group.reverse()
+    tokens.push(group.join(' '))
+  }
+  return tokens
+}

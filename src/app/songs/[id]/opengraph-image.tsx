@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@supabase/supabase-js'
 import { getHeeboFontData } from '@/lib/og/fonts'
+import { BidiText } from '@/lib/og/BidiText'
 import { isRtlScript, truncateForOg } from '@/lib/og/text'
 import type { Database } from '@/t/database'
 
@@ -150,16 +151,15 @@ function brandDefaultElement(): React.ReactElement {
       >
         Gather Songs
       </div>
-      <div
+      <BidiText
+        text="פלטפורמת יוצרי המוזיקה הישראלית"
         style={{
           fontSize: 32,
           fontWeight: 400,
           marginTop: 24,
           color: COLOR_TEXT_SECONDARY,
         }}
-      >
-        פלטפורמת יוצרי המוזיקה הישראלית
-      </div>
+      />
     </div>
   )
 }
@@ -231,33 +231,33 @@ function songElement(args: {
 
         {/* Song title — the primary text. Font-weight 700 for legibility
             even when crawlers resize the preview to thumbnail size. */}
-        <div
+        <BidiText
+          text={displayTitle}
+          rtl={titleRtl}
           style={{
-            display: 'flex',
             fontSize: hasCover ? 76 : 92,
             fontWeight: 700,
             lineHeight: 1.05,
             letterSpacing: '-0.02em',
             color: COLOR_TEXT_PRIMARY,
             textAlign: titleRtl ? 'right' : 'left',
-            // Satori doesn't honour `dir` on the parent reliably for
-            // wrapping — use direction on the element itself so Hebrew
-            // titles wrap from the right and Latin titles from the left.
+            // Satori has no bidi support — BidiText feeds it words in
+            // visual order (row-reverse for Hebrew) so letters aren't
+            // mirrored and Hebrew titles wrap from the right.
             direction: titleRtl ? 'rtl' : 'ltr',
             // Defensive max-width — keep the title from eating the whole
             // canvas if the cover branch falls through unexpectedly.
             maxWidth: hasCover ? '640px' : '1040px',
           }}
-        >
-          {displayTitle}
-        </div>
+        />
 
         {/* Creator name — smaller, secondary colour. Same direction
             handling as the title; a Hebrew creator on a Latin title
             renders correctly because each element decides for itself. */}
-        <div
+        <BidiText
+          text={displayCreator}
+          rtl={creatorRtl}
           style={{
-            display: 'flex',
             fontSize: 36,
             fontWeight: 400,
             lineHeight: 1.2,
@@ -266,9 +266,7 @@ function songElement(args: {
             textAlign: creatorRtl ? 'right' : 'left',
             direction: creatorRtl ? 'rtl' : 'ltr',
           }}
-        >
-          {displayCreator}
-        </div>
+        />
       </div>
 
       {/* Cover column — only renders when a cover URL is present. The
