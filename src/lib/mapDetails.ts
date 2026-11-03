@@ -1,6 +1,7 @@
 import type { createClient } from '@/lib/sb/server'
 import { cleanDetails, type RoleDetails } from '@/lib/roleDetails'
 import { cleanServices } from '@/lib/services'
+import { inChunks } from '@/lib/fetchAllRows'
 
 /**
  * src/lib/mapDetails.ts  (v0.11.128 — the map's details / services filter, P-4b)
@@ -24,12 +25,15 @@ export async function getMapRoleBits(supabase: ServerClient, ids: string[]): Pro
   if (missing) return null
   const out = new Map<string, MapRoleBits>()
   if (!ids.length) return out
-  const { data, error } = await supabase
+  // SC-1 — in chunks: past ~200 people one `.in()` makes the URL too long
+  // and past 1,000 rows Supabase cuts the answer. A short list → one request.
+  type Row = { id: string; role_details: unknown; services: unknown }
+  const data = await inChunks<Row>(ids, (chunk) => supabase
     .from('profiles')
     .select('id, role_details, services')
-    .in('id', ids) as unknown as { data: { id: string; role_details: unknown; services: unknown }[] | null; error: unknown }
-  if (error) return null
-  for (const r of data ?? []) {
+    .in('id', chunk) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>)
+  if (!data) return null
+  for (const r of data) {
     out.set(r.id, { role_details: cleanDetails(r.role_details), services: cleanServices(r.services).map((s) => s.code) })
   }
   return out

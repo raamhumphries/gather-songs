@@ -403,8 +403,7 @@ on the providers' pages before acting.
   (the free-plan limit; requests over it fail).
 - Supabase dashboard → Usage: egress nearing the free quota, DB size, or
   Realtime peak connections nearing the free limit.
-- The map shows **~1,000 creators** — from then on some will silently
-  disappear (see SC-1).
+- ~~The map shows **~1,000 creators**~~ — fixed in 0.11.131 (SC-1).
 - Nominatim / OSM tiles start failing or returning 403/429 (see SC-6, SC-7).
 - Resend: daily/monthly send limit reached (see SC-10).
 
@@ -412,7 +411,7 @@ on the providers' pages before acting.
 
 | ID | What | Where | Why |
 |---|---|---|---|
-| SC-1 | The map loads **all** map creators with no `limit` → load by visible area (bounding box) or cluster on the server | `src/app/map/page.tsx` (`public_map_creators` query) | Supabase returns at most 1,000 rows by default — beyond that creators vanish from the map silently; the payload also grows with every creator. **The first item likely to bite, even on the free tier.** |
+| ~~SC-1~~ | ✅ **0.11.131** — done ([changelog](../changelog/v0-11-131.md)): reads every creator page by page past 1,000; same single query below that. _Original note:_ The map loads **all** map creators with no `limit` → load by visible area (bounding box) or cluster on the server | `src/app/map/page.tsx` (`public_map_creators` query) | Supabase returns at most 1,000 rows by default — beyond that creators vanish from the map silently; the payload also grows with every creator. **The first item likely to bite, even on the free tier.** |
 | SC-2 | Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
 | SC-3 | Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
 | SC-4 | Listening mode: narrower `select` instead of `*` + joins, and `createSignedUrls` (one call) instead of one signed URL per track | `src/c/sng/useListeningPool.ts` | Up to 200 songs × full rows + N signed-URL calls per queue |
@@ -435,7 +434,7 @@ on the providers' pages before acting.
 **Estimated total at 60–70K users:** ~$80–240/month with SC-11 (audio on R2);
 ~$225–725/month without it. Optional: Supabase PITR backups (~$100/month).
 
-**Suggested order when the time comes:** SC-1 (free, prevents a silent bug)
+**Suggested order when the time comes:** ~~SC-1~~ (done in 0.11.131)
 → SC-3, SC-2, SC-4, SC-5 (free, lower the load so the free tiers last longer)
 → SC-6, SC-7 (free alternatives first) → SC-9 → SC-11 → SC-10.
 
