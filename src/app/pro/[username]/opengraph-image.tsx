@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@supabase/supabase-js'
 import { getHeeboFontData } from '@/lib/og/fonts'
+import { BidiText } from '@/lib/og/BidiText'
 import {
   isRtlScript,
   truncateForOg,
@@ -147,16 +148,15 @@ function brandDefaultElement(): React.ReactElement {
       >
         Gather Songs
       </div>
-      <div
+      <BidiText
+        text="פלטפורמת יוצרי המוזיקה הישראלית"
         style={{
           fontSize: 32,
           fontWeight: 400,
           marginTop: 24,
           color: COLOR_TEXT_SECONDARY,
         }}
-      >
-        פלטפורמת יוצרי המוזיקה הישראלית
-      </div>
+      />
     </div>
   )
 }
@@ -231,9 +231,10 @@ function profileElement(args: {
             thumbnail sizes. Per-element direction so Hebrew names
             right-align and Latin names left-align independently of
             the container. */}
-        <div
+        <BidiText
+          text={displayDisplayName}
+          rtl={displayNameRtl}
           style={{
-            display: 'flex',
             fontSize: 76,
             fontWeight: 700,
             lineHeight: 1.05,
@@ -246,9 +247,7 @@ function profileElement(args: {
             // through unexpectedly.
             maxWidth: '640px',
           }}
-        >
-          {displayDisplayName}
-        </div>
+        />
 
         {/* @username — smaller, secondary colour. Always LTR
             because usernames are ASCII by schema (validated in
@@ -308,7 +307,7 @@ function profileElement(args: {
                     direction: tagRtl ? 'rtl' : 'ltr',
                   }}
                 >
-                  {displayTag}
+                  <BidiText text={displayTag} rtl={tagRtl} style={{ fontSize: 24 }} />
                 </div>
               )
             })}
