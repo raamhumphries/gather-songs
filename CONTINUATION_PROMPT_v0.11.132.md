@@ -1,11 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.131
+# CONTINUATION PROMPT — gather-songs v0.11.132
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.131.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.132.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.130 (the rights record R-2 — free RFC 3161
+> **Continuation from**: v0.11.131 (SC-1 — the map reads every creator, also
+> past Supabase's 1,000-row cap: `src/lib/fetchAllRows.ts` pages only when the
+> first, unchanged query returns a full page; `getMapRoleBits` reads in chunks
+> of 200 ids; the map's client code untouched; no SQL). Before it: v0.11.130 (the rights record R-2 — free RFC 3161
 > timestamps after each change, FreeTSA → DigiCert, `src/lib/tsa.ts`,
 > `POST /api/rights/stamp`, m030 / OT-17; "download the record" JSON).
 > Before it: v0.11.129 (M-1 — city / council boundaries at
@@ -47,7 +50,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.130 (2026-11-02).
+> Everything below is current as of v0.11.131 (2026-11-03).
 
 ---
 
@@ -87,6 +90,15 @@
   call, a slot); never rewrite / "simplify" existing map code; keep array
   and callback identities stable; run the map locks unchanged. Model:
   v0.11.128 (`docs/conventions/core.md` #27).
+- **Money — keep everything free** (operator, 2026-11-03): _"כל עוד זה עובד
+  ואין הרבה משתמשים אין סיבה לעשות שינוי מהותי שיעלה כסף. כרגע אין משתמשים
+  משלמים… כרגע עדיף שהכל יהיה חינם"_. Never propose a paid plan / service as
+  the next step. The scaling work for tens of thousands of users is recorded
+  as **SC-1 … SC-11** in `docs/operational/deferred-work.md` (early-warning
+  signs, order, approximate costs) and waits until there are thousands of
+  users; only SC-1 was done (v0.11.131, at the operator's request). Free
+  code items (SC-2 … SC-8) only when the operator asks or a warning sign
+  shows up.
 - **Summaries** (operator, v0.11.98): when a round of work is done, end with
   a FULL Hebrew summary in the chat (what changed, numbered; what they need
   to do; what's next) — not just a one-line status. Only in the chat — they
@@ -141,7 +153,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1204 pass / 16 skipped / 0 fail** at v0.11.130 (the 16 need a test Supabase
+  **1214 pass / 16 skipped / 0 fail** at v0.11.131 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -359,6 +371,16 @@ when two items have uploaded files.
      beside `CreatorMap`, or (only if it must share CreatorMap's state) ask
      the operator before moving anything — Convention #27.
    - The rights record R-2 ✅ v0.11.130 (see item 0).
+  - **SC-1 ✅ v0.11.131** (the map past 1,000 creators): `src/lib/fetchAllRows.ts`
+    — `fetchAllRows(firstTry, page)` runs the old query as is, and only on a
+    full page (1,000) re-reads in `id` order with `.range()`; `inChunks` for
+    `.in('id', …)` (200 ids, 4 at a time). Used in `src/app/map/page.tsx` and
+    `src/lib/mapDetails.ts`; tests `src/test/fetch-all-rows.test.ts`. The
+    operator's warning when asking: the map broke after almost every change
+    (tiles, location filter, symbology over the filters, vanishing labels) —
+    so it was fixed on the server only, Convention #27. Reuse these helpers
+    for any other list that can pass 1,000 rows. SC-2 … SC-11: deferred (see
+    §0 "Money").
    - **Next:** ask the operator (D-3): R-3 after D-2 (+ R-4), R-5 content
      hashes, or anything new. Migration numbers: R-3 = m031, R-4 = m032.
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
@@ -516,12 +538,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.130.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.131.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.131.md.
+End of CONTINUATION_PROMPT_v0.11.132.md.
 ````
