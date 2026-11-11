@@ -54,13 +54,13 @@ describe('<ConfirmationPendingRecovery> (v0.11.86)', () => {
   })
 
   it('surfaces a provider error as an alert linked to the button', async () => {
-    resend.mockResolvedValueOnce({ error: new Error('rate limited') })
+    resend.mockResolvedValueOnce({ error: new Error('Email address is invalid') })
     render(<ConfirmationPendingRecovery email="a@b.co" />)
     const button = screen.getByRole('button', { name: 'auth.resend_email_button' })
     await userEvent.click(button)
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('rate limited')
+    expect(alert.textContent).toBe('Email address is invalid')
     await waitFor(() => expect(button.getAttribute('aria-describedby')).toBe(alert.id))
     expect((button as HTMLButtonElement).disabled).toBe(false)
   })

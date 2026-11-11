@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { turnstileSiteKey } from './TurnstileWidget'
+import { protectionErrorKey } from './authErrors'
 
 /**
  * src/c/auth/useAuthForm.ts  (v0.11.104 — C-12)
@@ -45,6 +47,22 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
   // attached — that flow's recovery is "click forgot again".
   // v0.11.86 — the resend state itself lives in <ConfirmationPendingRecovery>.
   const [confirmationPending, setConfirmationPending] = useState(false)
+
+  // Anti-guessing human check (Cloudflare Turnstile, verified by Supabase).
+  // Empty site key = not configured = nothing changes. A token is
+  // single-use, so `takeCaptchaToken()` hands it out once and asks the
+  // widget for a new one (bumping `captchaReset`).
+  const captchaSiteKey = turnstileSiteKey()
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
+  function takeCaptchaToken(): string | undefined {
+    const token = captchaToken ?? undefined
+    if (captchaSiteKey) {
+      setCaptchaToken(null)
+      setCaptchaReset((n) => n + 1)
+    }
+    return token
+  }
 
   // Stable ids for label↔input pairing and aria-describedby targets.
   // Using useId so two AuthModals on the same page (rare, but possible
@@ -121,11 +139,18 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
     e.preventDefault()
     setError(null)
     setSuccess(null)
+    if (captchaSiteKey && !captchaToken) {
+      setError(t('auth.error_captcha_required'))
+      return
+    }
     setLoading(true)
 
+    const token = takeCaptchaToken()
     try {
       if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await supabase.auth.signInWithPassword(
+          token ? { email, password, options: { captchaToken: token } } : { email, password },
+        )
         if (error) throw error
         // v0.11.67 — `navigateAfterLogin` honours `returnTo` when set,
         // otherwise falls back to `router.refresh()` (the legacy
@@ -153,6 +178,7 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
           options: {
             data: { display_name: displayName },
             emailRedirectTo: `${window.location.origin}/auth/callback`,
+            ...(token ? { captchaToken: token } : {}),
           },
         })
         if (error) throw error
@@ -185,13 +211,16 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
           // excluded from middleware's locale rewrite), so the origin
           // stays bare — only the `next` path needs the locale prefix.
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(localePath('/dash', locale))}`,
+          ...(token ? { captchaToken: token } : {}),
         })
         if (error) throw error
         setSuccess(t('auth.success_password_reset'))
       }
     } catch (err: any) {
       const msg = err.message || t('auth.error_unexpected')
-      if (msg.includes('Invalid login credentials')) setError(t('auth.error_invalid_credentials'))
+      const protectionKey = protectionErrorKey(err)
+      if (protectionKey) setError(t(protectionKey))
+      else if (msg.includes('Invalid login credentials')) setError(t('auth.error_invalid_credentials'))
       else if (msg.includes('User already registered')) setError(t('auth.error_user_exists'))
       else if (msg.includes('Password should be at least')) setError(t('auth.error_password_short'))
       else setError(msg)
@@ -223,5 +252,6 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
     showPassword, setShowPassword, loading, error, info, success, confirmationPending,
     titleId, displayNameId, emailId, passwordId, errorId, infoId, successId,
     resetTransientState, handleSubmit, handleGoogleLogin,
+    captchaSiteKey, captchaToken, setCaptchaToken, captchaReset, takeCaptchaToken,
   }
 }

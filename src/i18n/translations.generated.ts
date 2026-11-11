@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-03T05:36:53.546Z
-// Source size:     205471 bytes
-// Source SHA-256:  f31503de2842019cb00e1f2e1be14962a68b1122960f2186acafbfb08b480fbd
+// Generated at:    2026-11-11T07:07:35.516Z
+// Source size:     206160 bytes
+// Source SHA-256:  730ac6d61cdb228b438365f907b9209b0cb83a42e24361f310c8e00e39599315
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -122,6 +122,9 @@ auth.error_user_exists,כתובת אימייל זו כבר רשומה במערכ
 auth.error_password_short,הסיסמה חייבת להכיל לפחות 6 תווים,Password must be at least 6 characters
 auth.error_unexpected,שגיאה לא צפויה. אנא נסה שוב.,Unexpected error. Please try again.
 auth.error_google,שגיאה בהתחברות עם Google,Google sign-in error
+auth.error_rate_limit,"יותר מדי ניסיונות בזמן קצר. מטעמי אבטחה יש להמתין כמה דקות ולנסות שוב.","Too many attempts in a short time. For security, please wait a few minutes and try again."
+auth.error_captcha_required,"רגע — יש להשלים את בדיקת האבטחה (""אני לא רובוט"") לפני השליחה.","One moment — please complete the security check (""I'm not a robot"") before sending."
+auth.error_captcha_failed,"בדיקת האבטחה נכשלה או פג תוקפה. אנא השלם/י אותה שוב ונסה/י שוב.","The security check failed or expired. Please complete it again and retry."
 auth.success_email_confirm,"שלחנו אימייל לאישור לכתובת שהזנת. פתח אותו ולחץ על הקישור כדי להשלים את ההרשמה.","We've sent a confirmation email to the address you entered. Open it and click the link to complete registration."
 auth.success_password_reset,שלחנו לך קישור לאיפוס סיסמה. בדוק את האימייל שלך.,We've sent you a password reset link. Check your email.
 auth.check_spam_hint,לא רואה את המייל? בדוק גם בתיקיית הספאם / דואר זבל.,Don't see the email? Check your spam / junk folder too.

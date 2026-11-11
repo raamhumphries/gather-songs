@@ -23,13 +23,22 @@ import { useState, useId } from 'react'
 import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { protectionErrorKey } from './authErrors'
 
 interface ConfirmationPendingRecoveryProps {
   /** The address the signup was made with — the resend goes to it. */
   email: string
+  /** The human check (Turnstile) is on — Supabase requires a token here too. */
+  captchaRequired?: boolean
+  /** A fresh token is waiting in the dialog's widget. */
+  captchaReady?: boolean
+  /** Hands out the token once and asks the widget for a new one. */
+  takeCaptchaToken?: () => string | undefined
 }
 
-export function ConfirmationPendingRecovery({ email }: ConfirmationPendingRecoveryProps) {
+export function ConfirmationPendingRecovery({
+  email, captchaRequired = false, captchaReady = false, takeCaptchaToken,
+}: ConfirmationPendingRecoveryProps) {
   const { t } = useTranslation()
   const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [resendError, setResendError] = useState<string | null>(null)
@@ -50,19 +59,27 @@ export function ConfirmationPendingRecovery({ email }: ConfirmationPendingRecove
   async function handleResendConfirmation() {
     if (resendStatus === 'sending' || resendStatus === 'sent') return
     setResendError(null)
+    if (captchaRequired && !captchaReady) {
+      setResendError(t('auth.error_captcha_required'))
+      setResendStatus('error')
+      return
+    }
     setResendStatus('sending')
+    const captchaToken = takeCaptchaToken?.()
     try {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
+          ...(captchaToken ? { captchaToken } : {}),
         },
       })
       if (error) throw error
       setResendStatus('sent')
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('auth.resend_email_error')
+      const protectionKey = protectionErrorKey(err)
+      const message = protectionKey ? t(protectionKey) : err instanceof Error ? err.message : t('auth.resend_email_error')
       setResendError(message)
       setResendStatus('error')
     }
