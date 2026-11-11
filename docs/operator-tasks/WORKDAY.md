@@ -7,7 +7,7 @@
 > release (Convention #24) together with the
 > [status board](../operational/status-board.md).
 >
-> **עודכן לאחרונה**: v0.11.130 (2026-11-02) — **נוספה OT-17** (`m030`, אישורי זמן לתיעוד הזכויות — מיד אחרי OT-16)
+> **עודכן לאחרונה**: 2026-11-11 — **נוספה OT-18** (הגנה מניחוש סיסמאות בהתחברות — Cloudflare Turnstile + Supabase, חלק 2א)
 
 **אין לחץ.** האתר עובד גם בלי אף אחד מהדברים כאן. כל משימה רק "פותחת"
 משהו שכבר כתוב ומחכה.
@@ -69,6 +69,43 @@ app**. ב־Supabase: **Authentication** ← **URL Configuration**, ולוודא 
 
 ---
 
+## חלק 2א — הגנה מניחוש סיסמאות בהתחברות (בערך 10 דקות)
+
+היום אפשר לנסות סיסמאות שוב ושוב בצורה אוטומטית (Supabase מגביל רק לפי
+כתובת IP). אחרי השלב הזה, בחלון ההתחברות מופיעה בדיקת "אני לא רובוט" של
+Cloudflare — לרוב עוברת לבד בלי לחיצה — ו־Supabase דוחה כל ניסיון בלעדיה.
+הקוד כבר באתר ומחכה; עד שתעשה את זה, הכול עובד כמו היום. עובד על כל אחסון,
+גם אחרי מעבר (בדומיין חדש — רק להוסיף אותו בשלב 1).
+
+> ⚠️ **הסדר חשוב**: שלב 2 **לפני** שלב 3. אם מפעילים ב־Supabase קודם — אף
+> אחד לא יוכל להתחבר עד שהמפתח מגיע לאתר. תקלה? מכבים את שלב 3 וזה חוזר מיד.
+
+☐ **OT-18 · שלב 1 — ווידג'ט ב־Cloudflare** (3 דק')
+1. [dash.cloudflare.com](https://dash.cloudflare.com) ← בתפריט הצד **Turnstile** ← **Add widget**.
+2. **Widget name**: `gather-songs`.
+3. **Hostnames** — כל כתובת שהאתר נפתח בה: `gather-songs.com`,
+   `www.gather-songs.com`, כתובת ה־`workers.dev` של האתר, ו־`localhost`.
+4. **Widget mode**: `Managed` ← **Create**.
+5. מעתיקים לפתק שני מפתחות: **Site Key** (ציבורי) ו־**Secret Key** (סודי — לא לשלוח לאף אחד, גם לא אליי).
+
+☐ **OT-18 · שלב 2 — המפתח הציבורי באתר** (4 דק')
+1. Cloudflare ← **Workers & Pages** ← `gather-songs` ← **Settings**.
+2. **Build** ← **Variables and secrets** ← **Add**: שם `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, ערך = ה־**Site Key**.
+3. **Variables and Secrets** (של ה־Worker, לא של ה־Build) ← אותו שם ואותו ערך.
+4. מפעילים deploy מחדש: **Deployments** ← הבנייה האחרונה ← **Retry build** (או ממזגים PR כלשהו).
+5. **בדיקה**: פותחים את האתר ← "התחברות" ← מתחת לשדות מופיעה בדיקת Cloudflare. מתחברים כרגיל — עובד.
+
+☐ **OT-18 · שלב 3 — הפעלה ב־Supabase** (3 דק') — **רק אחרי שהבדיקה בשלב 2 הצליחה**
+1. [supabase.com](https://supabase.com) ← הפרויקט ← **Authentication** ← **Attack Protection**
+   (בממשק ישן: **Settings** ← **Bot and Abuse Protection**).
+2. **Enable CAPTCHA protection** ← ספק **Turnstile by Cloudflare**.
+3. **Secret key** ← מדביקים את ה־**Secret Key** משלב 1 ← **Save**.
+4. **בדיקה**: מתנתקים ומתחברים שוב — עובד. סיסמה שגויה ← מופיעה הודעה "כתובת אימייל או סיסמה שגויים", ולניסיון הבא הבדיקה מתחדשת.
+
+→ [מדריך מלא + ביטול](./OT-18-turnstile-login-protection.md)
+
+---
+
 ## חלק 3 — שליחת מיילים (בערך 45 דקות)
 
 בלי זה, מי שנרשם עם מייל לא מקבל מייל אישור, ושחזור סיסמה לא עובד.
@@ -108,6 +145,9 @@ One batch day: (1) run the SQL files m019 → m030 in order (OT-6 … OT-17,
 OT-9 optional, OT-14 after OT-13, OT-17 after OT-16 — then check that a
 profile change shows "Outside timestamp"), each "copy raw → SQL Editor → Run →
 expected result" as in the table; (2) OT-2 Google sign-in to production;
+(2a) OT-18 login protection — Turnstile widget in Cloudflare, then the
+public site key as NEXT_PUBLIC_TURNSTILE_SITE_KEY (build + runtime) and a
+redeploy, and ONLY THEN CAPTCHA protection in Supabase with the secret key;
 (3) OT-1 email delivery; (4) OT-4 a week of reputation monitoring after
 OT-1; (5) OT-3 test project (not urgent); (6) two decisions: D-2
 collaborator vs. credit, D-3 the order of R-3 … R-5 (R-2 done in v0.11.130).

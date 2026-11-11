@@ -1,6 +1,6 @@
 # OT-18 — הגנה מניחוש סיסמאות (Cloudflare Turnstile + Supabase)
 
-> **Operator task OT-18**
+> **Operator task OT-18** — see [`../operational/status-board.md`](../operational/status-board.md) · [`WORKDAY.md`](./WORKDAY.md) (חלק 2א).
 >
 > **סטטוס**: ⏸️ ממתין לך — מתי שתרצה. עד שתבצע, האתר עובד בדיוק כמו קודם.
 > **זמן משוער**: כ־10 דקות.
