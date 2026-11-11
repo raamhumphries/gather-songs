@@ -111,6 +111,9 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # OT-18 — without it a manual deploy would ship a login with no human
+          # check, which fails once CAPTCHA protection is on in Supabase.
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
         run: npx opennextjs-cloudflare build
 
       - name: Deploy to Cloudflare

@@ -7,6 +7,7 @@ import { ConfirmationPendingRecovery } from './ConfirmationPendingRecovery'
 import { useAuthForm } from './useAuthForm'
 import { AuthFields } from './AuthFields'
 import { GoogleSignInButton } from './GoogleSignInButton'
+import { TurnstileWidget } from './TurnstileWidget'
 
 /**
  * src/c/auth/AuthModal.tsx — the sign-in / sign-up / forgot-password dialog.
@@ -55,7 +56,9 @@ export function AuthModal({
   const {
     t, locale, mode, setMode, email, loading, error, info, success, confirmationPending,
     titleId, errorId, infoId, successId, resetTransientState, handleSubmit, handleGoogleLogin,
+    captchaSiteKey, setCaptchaToken, captchaReset, takeCaptchaToken,
   } = form
+  const captchaReady = form.captchaToken !== null
 
   return (
     <>
@@ -233,7 +236,21 @@ export function AuthModal({
                 spam" hint + resend button). Only rendered on the signup path
                 where Supabase requires email confirmation. Extracted to its
                 own component in v0.11.86. */}
-            {confirmationPending && <ConfirmationPendingRecovery email={email} />}
+            {/* Human check against scripted password guessing — only when
+                NEXT_PUBLIC_TURNSTILE_SITE_KEY is set. Stays for the resend
+                button after sign-up (Supabase checks that request too). */}
+            {captchaSiteKey && (!success || confirmationPending) && (
+              <TurnstileWidget siteKey={captchaSiteKey} onToken={setCaptchaToken} resetSignal={captchaReset} locale={locale} />
+            )}
+
+            {confirmationPending && (
+              <ConfirmationPendingRecovery
+                email={email}
+                captchaRequired={!!captchaSiteKey}
+                captchaReady={captchaReady}
+                takeCaptchaToken={takeCaptchaToken}
+              />
+            )}
 
             {/* Submit */}
             {!success && (
