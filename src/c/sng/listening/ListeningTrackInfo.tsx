@@ -51,7 +51,7 @@ export function ListeningTrackInfo({ song: currentSong, sourceLabel, loadingSour
         ) : currentSong ? (
           // v0.11.132 — the song's generated cover; the radio icon stays
           // only for "nothing queued".
-          <SongCover songId={currentSong.id} genre={currentSong.genre} eager className="w-full h-full" />
+          <SongCover songId={currentSong.id} genre={currentSong.genre} style={currentSong.cover_style} variant={currentSong.cover_variant} eager className="w-full h-full" />
         ) : (
           <Radio className="w-5 h-5 text-cyan-300/80" aria-hidden="true" />
         )}

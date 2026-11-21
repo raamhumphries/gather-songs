@@ -49,7 +49,7 @@ export function ProfileCredits({ credits, asWork = false, isOwnProfile = false, 
             {c.coverUrl ? (
               <Image src={c.coverUrl} alt="" width={56} height={56} className="w-14 h-14 rounded-xl object-cover flex-none" />
             ) : (
-              <SongCover songId={c.songId} genre={c.genre} className="w-14 h-14 rounded-xl flex-none" />
+              <SongCover songId={c.songId} genre={c.genre} style={c.coverStyle} variant={c.coverVariant} className="w-14 h-14 rounded-xl flex-none" />
             )}
             <div className="min-w-0 flex-1">
               <Link href={localePath(`/songs/${c.songId}`, locale)} className="block font-semibold text-white truncate hover:text-cyan-200">

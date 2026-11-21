@@ -37,6 +37,7 @@
 // ============================================================
 
 import type { createClient } from '@/lib/sb/client'
+import { withCoverColumns } from '@/lib/covers/choice'
 
 /** The project's Supabase client type (browser and server factories in
  *  `src/lib/sb/` both build it via `@supabase/ssr` with `Database`). */
@@ -80,6 +81,9 @@ export interface SongHit {
   title: string
   genre: string | null
   cover_url: string | null
+  /** v0.11.133 — the owner's cover choice (m031); absent before it. */
+  cover_style?: string | null
+  cover_variant?: number | null
   owner: { username: string; display_name: string | null } | null
   /** v0.11.88 — the song tag that matched, when the hit came via a tag. */
   matched_tag?: string | null
@@ -158,13 +162,14 @@ export async function searchSite(
 
   // Round 2 — the hits themselves.
   const [songsRes, creatorsRes] = await Promise.all([
-    supabase
+    // v0.11.133 — with the cover choice when m031 is there (else retried without).
+    withCoverColumns((extra) => supabase
       .from('songs')
-      .select('id, title, genre, cover_url, owner:owner_id (username, display_name)')
+      .select(`id, title, genre, cover_url${extra}, owner:owner_id (username, display_name)`)
       .eq('is_public', true)
       .or(orFilter(['title'], pattern, songTags))
       .order('created_at', { ascending: false })
-      .limit(limit),
+      .limit(limit)),
     supabase
       .from('profiles')
       .select('id, username, display_name, avatar_url, city')

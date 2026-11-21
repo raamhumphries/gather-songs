@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-03T05:36:53.546Z
-// Source size:     205471 bytes
-// Source SHA-256:  f31503de2842019cb00e1f2e1be14962a68b1122960f2186acafbfb08b480fbd
+// Generated at:    2026-11-21T19:20:55.679Z
+// Source size:     207272 bytes
+// Source SHA-256:  de4d29e3d8044537c2a2dfca27f687be424faabb22dd71f0eee268a097c0bf8c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2023,4 +2023,25 @@ rights.download,הורדת התיעוד (קובץ),Download the record (file)
 rights.download_busy,מכין את הקובץ…,Preparing the file…
 rights.download_help,"עותק של כל השורות, עם הסבר איך לבדוק אותן גם בלי האתר. עוזר להראות מה הוצהר ומתי — לא חוזה ולא הגנה משפטית.","A copy of every row, with how to check them without the site. It helps show what was declared and when — not legal protection, and not a contract."
 rights.download_empty,אין עדיין שורות להוריד.,No rows to download yet.
+cover.picker_title,עטיפת השיר,Song cover
+cover.picker_hint,"כשאין לשיר תמונה, הוא מוצג עם העטיפה הזו. הצבע נקבע לפי הז'אנר; את הסגנון אפשר לבחור.","When the song has no image, it shows this cover. The colour follows the genre; the style is yours to pick."
+cover.picker_styles_aria,סגנון העטיפה,Cover style
+cover.auto_tag,אוטומטי,Automatic
+cover.shuffle,🎲 וריאציה אחרת,🎲 Another variation
+cover.shuffle_aria,"וריאציה אחרת של הסגנון שנבחר","Another variation of the chosen style"
+cover.reset,חזרה לבחירה אוטומטית,Back to automatic
+cover.status_auto,"נבחר אוטומטית: {style}","Picked automatically: {style}"
+cover.status_chosen,"נבחר: {style}","Chosen: {style}"
+cover.status_variant,"נבחר: {style} · וריאציה {n}","Chosen: {style} · variation {n}"
+cover.uploaded_note,"לשיר יש תמונה שהעלית, והיא מוצגת במקום העטיפה. העטיפה תופיע רק אם התמונה תוסר.","This song has an image you uploaded, which shows instead of the cover. The cover only appears if the image is removed."
+cover.upload_note,"אם מעלים תמונה למעלה, היא מוצגת במקום העטיפה.","If you upload an image above, it shows instead of the cover."
+cover.style.radial,מעגל קול,Sound circle
+cover.style.lissajous,אוסצילוסקופ,Oscilloscope
+cover.style.strings,מיתרים,Strings
+cover.style.piano,קלידים,Keys
+cover.style.staff,חמשה זורמת,Flowing staff
+cover.style.landscape,נוף של קול,Soundscape
+cover.style.ripples,אדוות,Ripples
+cover.style.vu,מד עוצמה,VU meter
+cover.style.bauhaus,פוסטר גאומטרי,Geometric poster
 `

@@ -444,6 +444,14 @@ of users.
 
 ### 🎨 Generated song covers — stage 2: the owner picks the style (CV-2, surfaced by v0.11.132)
 
+> ✅ **Code done in v0.11.133** — works live after **OT-18** (m031). The
+> operator approved CV-1 live (D-4) and asked that only the owner can edit
+> it and only in the song's own options: the picker lives in the upload
+> form's media step and the owner-only edit page; RLS `songs_update_own`
+> limits writes to the owner (checked on Postgres 16). See
+> [`../changelog/v0-11-133.md`](../changelog/v0-11-133.md). Original note
+> preserved below per Convention #22.
+
 Stage 1 (CV-1, v0.11.132) gives every song without an uploaded image its
 own generated cover:
 - the colour family comes from the genre;
@@ -461,7 +469,7 @@ approved live.
 **What to build** (full spec in the design doc, §2):
 
 1. **A migration** — the next free number; m031 / m032 are earmarked for
-   R-3 / R-4.
+   R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
@@ -491,12 +499,20 @@ approved live.
 
 **Estimated size**: medium — about one release.
 
-**Who acts**: 🔗 — Claude writes the code and the migration. The picker
-works live after the operator runs the migration; the site works without it.
-**Starts only after the operator approves CV-1** (decision D-4). Status-board
-item **CV-2**.
+**Who acts**: 🔗 — code done (v0.11.133); live after the operator runs
+**OT-18**. Status-board item **CV-2**.
 
 ### 🔒 Next.js security advisories (SEC-1, surfaced by v0.11.132)
+
+> ✅ **Done in v0.11.134** — Next.js 16.4.6 + OpenNext 1.20.18, tested first
+> in a separate worktree (the operator asked for a fork; GitHub does not fork
+> a repo into its own account), then applied. See
+> [`../changelog/v0-11-134.md`](../changelog/v0-11-134.md). **Still open,
+> low priority:** `npm audit --omit=dev` reports 12 findings in build /
+> local-dev tooling (glob / minimatch, browserslist, wrangler / miniflare /
+> undici, the Sentry bundler plugin) — bump them when fixed versions appear
+> within their current majors; never `npm audit fix --force`. Original note
+> preserved below per Convention #22.
 
 While building v0.11.132:
 - `next build` and `next dev` stopped once with "Your version of Next.js is
@@ -523,5 +539,32 @@ While building v0.11.132:
   (read `node_modules/next/dist/docs/` for anything that changed).
 - Ship it as a release on its own, so a problem points at one thing.
 
-**Who acts**: 🤖 — but only with the operator's "yes" (decision **D-5**),
-because a framework bump can break the deploy. Status-board item **SEC-1**.
+**Who acts**: 🤖 — the operator said yes (D-5, 2026-11-21) on one condition:
+_test it separately first_ (they suggested a GitHub fork), and only then
+change the project. Status-board item **SEC-1**.
+
+### 🗺️ The map's first load is slow (M-2, surfaced 2026-11-21)
+
+The operator, while checking the v0.11.134 preview: _"הטעינה הראשונה של
+המפה היא עדיין איטית"_. This is not new, and not from 0.11.132–134: measured
+the live version against the new one side by side, the map was the same or
+slightly better.
+
+**The map has no tiles** (none since v0.11.122). The likely costs on a first
+visit are:
+- `src/c/map/authorityBoundaries.ts`: about 250 KB, loaded and decoded at
+  every zoom by `boundaryData.ts`;
+- `settlementBoundaries.ts`: about 485 KB, loaded from zoom 10;
+- the `public_map_creators` read.
+
+**Ideas** — measure first, then pick:
+- a simplified, smaller authority file for low zooms;
+- load the boundaries after the map is painted, not before;
+- cache the decoded shapes between visits.
+
+**Rule:** Convention #27 applies. New files and the smallest hooks only, no
+restructuring, and the map locks run unchanged. **Start only after the
+operator's explicit OK.**
+
+**Who acts**: 🤖 — but only with the operator's OK (map rule #27). No SQL, no
+operator task. Status-board item **M-2**.

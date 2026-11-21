@@ -22,16 +22,19 @@ import { cn } from '@/lib/utils'
 interface SongCoverProps {
   songId: string
   genre?: string | null
+  /** v0.11.133 (CV-2) — the owner's choice (m031); null / 0 = automatic. */
+  style?: string | null
+  variant?: number | null
   className?: string
   /** Above-the-fold use (song page hero): load right away. */
   eager?: boolean
 }
 
-export function SongCover({ songId, genre, className, eager = false }: SongCoverProps) {
+export function SongCover({ songId, genre, style, variant, className, eager = false }: SongCoverProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={coverDataUri({ id: songId, genre })}
+      src={coverDataUri({ id: songId, genre, style, variant })}
       alt=""
       aria-hidden="true"
       draggable={false}

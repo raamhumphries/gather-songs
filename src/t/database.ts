@@ -139,6 +139,10 @@ export interface Song {
   open_call_note?: string | null
   open_call_at?: string | null
   cover_url: string | null
+  // 0.11.133 — the owner's choice of generated cover (m031); absent until
+  // the operator runs it (OT-18). NULL / 0 = automatic. See src/lib/covers.
+  cover_style?: string | null
+  cover_variant?: number | null
   is_public: boolean
   play_count: number
   average_rating: number | null

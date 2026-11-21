@@ -31,6 +31,7 @@ import { JsonLd } from '@/c/seo/JsonLd'
 import { truncateDescription } from '@/lib/utils'
 import { canonicalTags } from '@/lib/constants'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
+import { withCoverColumns } from '@/lib/covers/choice'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -222,7 +223,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // v0.11.112 — credits: other people's songs naming this person in the
   // production checklist (m014) or a version's credits (m021; before OT-8
   // that table is missing and the query just errors → no rows).
-  const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, genre, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
+  // v0.11.133 — `extra` = the owner's cover choice (m031) when it exists;
+  // both credit queries go through `withCoverColumns` (retried without it).
+  const creditSong = (extra: string) => `song:songs!song_id (id, title, cover_url, genre${extra}, is_public, owner_id, created_at, profiles:owner_id (username, display_name))`
   // v0.11.116 — tagline + open-to-collaborate live in their own query
   // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
   // v0.11.124 — the main role + professional details (m028 / OT-15), also
@@ -258,16 +261,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
       .select('cover_url')
       .eq('id', profile.id)
       .maybeSingle() as unknown as Promise<{ data: { cover_url: string | null } | null; error: unknown }>,
-    supabase
+    withCoverColumns((extra) => supabase
       .from('song_production_checklist')
-      .select(`role, ${CREDIT_SONG}`)
+      .select(`role, ${creditSong(extra)}`)
       .eq('assignee_profile_id', profile.id)
-      .limit(200),
-    supabase
+      .limit(200)),
+    withCoverColumns((extra) => supabase
       .from('song_version_credits')
-      .select(`role, ${CREDIT_SONG}`)
+      .select(`role, ${creditSong(extra)}`)
       .eq('profile_id', profile.id)
-      .limit(200),
+      .limit(200)),
     getProfileExtras(supabase, [profile.id]),
     getRoleProfile(supabase, profile.id),
     getContractDefault(supabase, profile.id),

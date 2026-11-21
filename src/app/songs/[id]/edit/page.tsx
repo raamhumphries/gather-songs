@@ -7,6 +7,7 @@ import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { Song } from '@/t/database'
 import { getContractDefault, getSongContractHistory } from '@/lib/rightsRecord'
+import { readCoverChoice } from '@/lib/covers'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -68,6 +69,12 @@ export default async function EditSongPage({ params }: PageProps) {
     ? { defaultType: contractDefault.value, history }
     : undefined
 
+  // v0.11.133 (CV-2) — the cover picker, only once m031 (OT-18) added the
+  // columns (`select('*')` returns them then). Owner-only: see the redirect above.
+  const cover = 'cover_style' in song
+    ? { choice: readCoverChoice(song), hasImage: !!song.cover_url }
+    : undefined
+
   // Normalize null to undefined for component compatibility
   const normalizedSong = {
     id: song.id,
@@ -93,7 +100,12 @@ export default async function EditSongPage({ params }: PageProps) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <h1 className="text-3xl font-bold text-white mb-8">{t('songs_edit.title')}</h1>
-      <EditSongForm song={normalizedSong} tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []} rights={rights} />
+      <EditSongForm
+        song={normalizedSong}
+        tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []}
+        rights={rights}
+        cover={cover}
+      />
     </div>
   )
 }

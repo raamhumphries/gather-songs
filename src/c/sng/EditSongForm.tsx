@@ -26,6 +26,8 @@ import { ContractHistory } from '@/c/deals/ContractHistory'
 import { RecordDownload } from '@/c/deals/RecordDownload'
 import { SONG_REASONS, needsReason, saveSongContract, type ContractChange, type RightsReason } from '@/lib/rightsRecord'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
+import { CoverPicker } from '@/c/sng/CoverPicker'
+import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
 
 interface EditSongFormProps {
   song: {
@@ -55,9 +57,11 @@ interface EditSongFormProps {
    * owner sees the song's history. Absent → saved as before.
    */
   rights?: { defaultType: ContractType | null; history: ContractChange[] }
+  /** v0.11.133 (CV-2, m031 / OT-18) — the generated-cover choice; absent before m031. */
+  cover?: { choice: CoverChoice; hasImage: boolean }
 }
 
-export function EditSongForm({ song: initialSong, tags: initialTags, rights }: EditSongFormProps) {
+export function EditSongForm({ song: initialSong, tags: initialTags, rights, cover }: EditSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Hebrew error
   // fallbacks routed through the dictionary. `locale` flows into the
   // `localize*()` helpers so the select-option labels render in the
@@ -69,6 +73,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights }: E
   const supabase = createClient()
 
   const [form, setForm] = useState(initialSong)
+  const [coverChoice, setCoverChoice] = useState<CoverChoice>(cover?.choice ?? AUTO_COVER)
   const [tags, setTags] = useState<string[]>(initialTags)
   const [tagInput, setTagInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -147,6 +152,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights }: E
         youtube_url: mediaLinkValue(r.youtube), spotify_url: mediaLinkValue(r.spotify),
         suno_url: mediaLinkValue(r.suno), suno_embed_url: mediaLinkValue(r.sunoEmbed),
         is_public: form.is_public,
+        ...(cover ? coverChoiceUpdate(coverChoice) : {}),
       } as never).eq('id', form.id)
       if (err) throw err
 
@@ -263,6 +269,9 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights }: E
           </select>
         </div>
       </div>
+      {cover && (
+        <CoverPicker songId={form.id} genre={form.genre || null} value={coverChoice} onChange={setCoverChoice} hasImage={cover.hasImage} />
+      )}
       <div>
         <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('edit.field_readiness')}</label>
         <select id={id.readiness} value={form.readiness} onChange={(e) => set('readiness', e.target.value)} className={inputClass}>

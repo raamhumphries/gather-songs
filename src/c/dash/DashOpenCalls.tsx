@@ -38,7 +38,7 @@ export function DashOpenCalls({ calls, locale, t }: DashOpenCallsProps) {
             {c.coverUrl ? (
               <Image src={c.coverUrl} alt="" width={48} height={48} className="w-12 h-12 rounded-lg object-cover flex-none" />
             ) : (
-              <SongCover songId={c.id} genre={c.genre} className="w-12 h-12 rounded-lg flex-none" />
+              <SongCover songId={c.id} genre={c.genre} style={c.coverStyle} variant={c.coverVariant} className="w-12 h-12 rounded-lg flex-none" />
             )}
             <div className="min-w-0 flex-1">
               <Link href={localePath(`/songs/${c.id}`, locale)} className="block font-semibold text-white truncate hover:text-amber-100">
