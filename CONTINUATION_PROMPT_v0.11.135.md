@@ -1,11 +1,14 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.134
+# CONTINUATION PROMPT — gather-songs v0.11.135
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.134.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.135.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.133 (CV-2 — the song owner picks the cover
+> **Continuation from**: v0.11.134 (SEC-1 — Next.js 16.4.2 → 16.4.6 +
+> `@opennextjs/cloudflare` 1.20.18, tested first in a separate worktree:
+> builds, the Worker under wrangler, 25 routes + clicks compared with the
+> old version; no code changes). Before it: v0.11.133 (CV-2 — the song owner picks the cover
 > style: `src/c/sng/CoverPicker.tsx` only in the upload media step and the
 > owner-only edit page; m031 / OT-18 adds `cover_style` / `cover_variant`;
 > `src/lib/covers/choice.ts` `withCoverColumns` keeps explicit selects
@@ -59,7 +62,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.133 (2026-11-21).
+> Everything below is current as of v0.11.134 (2026-11-21).
 
 ---
 
@@ -428,11 +431,15 @@ when two items have uploaded files.
     §0 "Money").
   - **CV-1 ✅ v0.11.132**, **CV-2 ✅ v0.11.133** (m031 / OT-18 — see §2 code
     map and `docs/design/song-covers.md`).
-  - **SEC-1** (Next.js 16.4.2 → ≥ 16.4.5, moderate advisories; OpenNext's
-    transitive deps flagged too — never `npm audit fix --force`, it
-    downgrades OpenNext) — the operator said yes (D-5) on condition it is
-    tested separately first; see the v0.11.134 changelog for how it went. Note: `next build` / `next dev` stop once with a "security
-    vulnerability" message and run normally on the second try.
+  - **SEC-1 ✅ v0.11.134** — Next.js 16.4.6, OpenNext 1.20.18. How it was
+    tested (reuse for any framework bump): a `git worktree` with its own
+    `npm ci`; tsc / tests / `npm run build` / `npm run build:cloudflare`;
+    `npx wrangler dev --port … --var NEXT_PUBLIC_SUPABASE_URL:http://127.0.0.1:9
+    --var NEXT_PUBLIC_SUPABASE_ANON_KEY:dummy` for both the old and the new
+    build; one Playwright script against both ports (set
+    `localStorage['gs.pageGuides.v1']={"seen":[],"off":true}` or the
+    first-visit guide covers the page). 12 audit findings remain in build /
+    local-dev tools — never `npm audit fix --force` (downgrades OpenNext).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), or anything new. Migration numbers: R-3 = m032, R-4 = m033
      (m031 went to CV-2).
@@ -591,12 +598,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.133.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.134.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.134.md.
+End of CONTINUATION_PROMPT_v0.11.135.md.
 ````
