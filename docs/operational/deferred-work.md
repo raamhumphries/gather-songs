@@ -434,6 +434,44 @@ on the providers' pages before acting.
 **Estimated total at 60–70K users:** ~$80–240/month with SC-11 (audio on R2);
 ~$225–725/month without it. Optional: Supabase PITR backups (~$100/month).
 
+**Capacity estimate on the free tiers (2026-11-21, asked by the operator):**
+_approximate — the limits are from memory and must be checked on the
+providers' pages; the real usage is in Supabase → Usage and Cloudflare →
+Workers._ The assumptions: 5 songs per user, about 15 pages per visit, about
+15 plays a month.
+
+- **If users upload audio files**, the first wall is Supabase:
+  - 1 GB of storage runs out at about 75 users;
+  - about 5 GB of egress a month is about 1,000 plays.
+  - So about **70–100 active users**.
+- **If songs are links** (Suno, YouTube or Spotify stream from their own
+  servers), the wall is Cloudflare's 100K requests a day. That is about
+  **1,000–1,500 users active per day**, a few thousand registered.
+- Realtime (about 200 concurrent), the DB (500 MB) and Auth (50K MAU) come
+  later.
+
+**The map at scale:**
+- Every visit loads every creator, so the page grows with the community.
+  - SC-1 removed the 1,000-row cutoff.
+  - At about 5,000 creators that is roughly 1–2 MB of data per visit.
+  - The browser clusters markers well up to about 10K.
+  - The fix then is SC-2 / loading by visible area (Convention #27 applies).
+- Location search uses the public Nominatim server (SC-6). Its policy
+  forbids search-as-you-type, so it will be blocked at volume. This is the
+  map's first real limit and has a free fix.
+- No tiles by default (v0.11.122), so the OSM tile limit (SC-7) applies only
+  if tiles are turned back on.
+- First-load speed: M-2.
+
+**SC-11 update — R2 is likely free at this scale:**
+- R2's free tier (as recalled: 10 GB storage, zero egress) would cover the
+  audio of about 800 such users.
+- It removes the egress limit on plays.
+- So SC-11 is the **first** item to do once uploads grow, and it probably
+  costs nothing.
+- Move audio uploads to R2 (or new uploads first) and keep a 128 kbps
+  playback copy.
+
 **Suggested order when the time comes:** ~~SC-1~~ (done in 0.11.131)
 → SC-3, SC-2, SC-4, SC-5 (free, lower the load so the free tiers last longer)
 → SC-6, SC-7 (free alternatives first) → SC-9 → SC-11 → SC-10.
