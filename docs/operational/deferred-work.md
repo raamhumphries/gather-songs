@@ -504,6 +504,16 @@ approved live.
 
 ### 🔒 Next.js security advisories (SEC-1, surfaced by v0.11.132)
 
+> ✅ **Done in v0.11.134** — Next.js 16.4.6 + OpenNext 1.20.18, tested first
+> in a separate worktree (the operator asked for a fork; GitHub does not fork
+> a repo into its own account), then applied. See
+> [`../changelog/v0-11-134.md`](../changelog/v0-11-134.md). **Still open,
+> low priority:** `npm audit --omit=dev` reports 12 findings in build /
+> local-dev tooling (glob / minimatch, browserslist, wrangler / miniflare /
+> undici, the Sentry bundler plugin) — bump them when fixed versions appear
+> within their current majors; never `npm audit fix --force`. Original note
+> preserved below per Convention #22.
+
 While building v0.11.132:
 - `next build` and `next dev` stopped once with "Your version of Next.js is
   affected by a known security vulnerability". Both run normally on the

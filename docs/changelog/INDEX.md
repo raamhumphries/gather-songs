@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.133)
+## Active release entries (0.11.60 → 0.11.134)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.133** | 2026-11-21 | CV-2: the song owner picks the cover style — nine styles in the genre's colour + "another variation" + "back to automatic", only in the upload form (media step; the new id is made in the browser so the saved cover is the previewed one) and the owner-only edit page; m031 (OT-18; owner-only by RLS, checked on Postgres 16), works before it via `withCoverColumns`; R-3 / R-4 move to m032 / m033 | [→](./v0-11-133.md) |
+| **0.11.134** | 2026-11-21 | SEC-1: Next.js 16.4.2 → 16.4.6 (moderate advisories) + OpenNext 1.20.18 — tested first in a separate worktree (tsc, tests, next + Cloudflare builds, the Worker under wrangler, 25 routes + clicks identical to the current version), then applied; no code changes | [→](./v0-11-134.md) |
+| 0.11.133 | 2026-11-21 | CV-2: the song owner picks the cover style — nine styles in the genre's colour + "another variation" + "back to automatic", only in the upload form (media step; the new id is made in the browser so the saved cover is the previewed one) and the owner-only edit page; m031 (OT-18; owner-only by RLS, checked on Postgres 16), works before it via `withCoverColumns`; R-3 / R-4 move to m032 / m033 | [→](./v0-11-133.md) |
 | 0.11.132 | 2026-11-21 | CV-1: every song without an image gets its own generated cover — colour family from the genre, one of nine music-inspired styles + shade + details from the song id (deterministic, ~4.5 KB SVG data URI, no title, an upload still wins); card, song page, search, profile credits, keep listening, dashboard open calls, listening strip and link previews (`src/lib/covers/`, `SongCover`); stage 2 (owner picks the style) spec'd in `docs/design/song-covers.md` | [→](./v0-11-132.md) |
 | 0.11.131 | 2026-11-03 | SC-1: the map reads every creator, not only the first 1,000 (Supabase row cap) — `fetchAllRows` pages only past a full page, same single query below it; details read in chunks of 200 ids (`src/lib/fetchAllRows.ts`); map client untouched | [→](./v0-11-131.md) |
 | 0.11.130 | 2026-11-02 | The rights record, R-2: free RFC 3161 timestamps (FreeTSA, DigiCert fallback; only the row hash leaves the site) asked after each change by `POST /api/rights/stamp` and kept by `attach_rights_timestamp()` (m030 / OT-17, once, own rows only); "outside timestamp" in the history; "download the record" JSON with how to check it (`src/lib/tsa.ts`, `rightsStamp.ts`, `recordExport.ts`, `RecordDownload`) | [→](./v0-11-130.md) |
