@@ -46,7 +46,7 @@ export const KEYLESS_BASEMAPS: readonly Basemap[] = [
   {
     id: 'osm',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     maxZoom: 19,
     tone: 'light',
   },
@@ -54,7 +54,7 @@ export const KEYLESS_BASEMAPS: readonly Basemap[] = [
     id: 'osm-fr-hot',
     url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
     attribution:
-      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, tiles: HOT / OSM France',
+      '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, tiles: HOT / OSM France',
     subdomains: 'abc',
     maxZoom: 19,
     tone: 'light',

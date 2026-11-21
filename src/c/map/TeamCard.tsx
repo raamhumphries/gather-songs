@@ -375,6 +375,8 @@ export function TeamCard({
                 {profile ? (
                   <Link
                     href={`/pro/${encodeURIComponent(profile.username)}`}
+                    target="_blank"
+                    rel="noopener"
                     className="flex items-center gap-2 min-w-0"
                     title={t('team.profile_link_title').replace('{name}', name)}
                   >

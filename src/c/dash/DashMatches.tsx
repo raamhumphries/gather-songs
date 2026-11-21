@@ -37,7 +37,7 @@ function PersonCard({ p, locale, t }: { p: MatchedPerson; locale: LocaleCode; t:
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <Link href={localePath(`/pro/${p.username}`, locale)} className="block font-semibold text-white truncate hover:text-cyan-200">
+        <Link href={localePath(`/pro/${p.username}`, locale)} target="_blank" rel="noopener" className="block font-semibold text-white truncate hover:text-cyan-200">
           {p.name}
         </Link>
         {p.tagline && <p className="text-xs text-white/75 line-clamp-2" dir="auto">{p.tagline}</p>}
@@ -56,6 +56,8 @@ function PersonCard({ p, locale, t }: { p: MatchedPerson; locale: LocaleCode; t:
       </div>
       <Link
         href={localePath(`/inbox?to=${p.profileId}`, locale)}
+        target="_blank"
+        rel="noopener"
         className="flex-none p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10"
         aria-label={t('dash.matches_message_aria').replace('{name}', p.name)}
       >

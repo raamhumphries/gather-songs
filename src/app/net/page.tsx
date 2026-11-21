@@ -208,11 +208,11 @@ function CreatorCard({
       )}
 
       <div className="flex gap-2 mt-auto pt-2 border-t border-white/5">
-        <Link href={localePath(`/pro/${creator.username}`, locale)} className="btn-ghost flex-1 text-sm py-1.5 text-center">
+        <Link href={localePath(`/pro/${creator.username}`, locale)} target="_blank" rel="noopener" className="btn-ghost flex-1 text-sm py-1.5 text-center">
           {labels.profile}
         </Link>
         {isLoggedIn ? (
-          <Link href={localePath(`/inbox?to=${creator.id}`, locale)} className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
+          <Link href={localePath(`/inbox?to=${creator.id}`, locale)} target="_blank" rel="noopener" className="btn-cyan flex-1 text-sm py-1.5 flex items-center justify-center gap-1.5">
             <MessageCircle className="w-3.5 h-3.5" />
             {labels.sendMessage}
           </Link>
