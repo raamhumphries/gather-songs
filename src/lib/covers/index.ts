@@ -104,3 +104,8 @@ export function coverDataUri(input: CoverInput): string {
   cache.set(key, uri)
   return uri
 }
+
+export {
+  AUTO_COVER, COVER_CHOICE_COLUMNS, coverChoiceSupported, coverChoiceUpdate, isMissingCoverColumn, readCoverChoice, withCoverColumns,
+  type CoverChoice,
+} from './choice'

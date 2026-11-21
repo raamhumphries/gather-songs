@@ -11,6 +11,7 @@ import { mediaLinkValue } from '@/lib/mediaLinks'
 import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
 import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
 import { requestStamp, type ContractDefault } from '@/lib/rightsRecord'
+import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -65,7 +66,13 @@ export type UploadSaveWarning = 'audio' | 'tags'
  * (m029 / OT-16). A new song starts with it; the database records
  * whether the song kept it or got a type of its own.
  */
-export function useUploadSong(userId: string, contractDefault?: ContractDefault) {
+/**
+ * v0.11.133 (CV-2) — `coverPicker`: m031 is there (the page probed it).
+ * The new song's id is made in the browser after mount, so the cover the
+ * owner picks in the preview is exactly the one saved; the insert carries
+ * that id + the choice only when the picker is on.
+ */
+export function useUploadSong(userId: string, contractDefault?: ContractDefault, coverPicker = false) {
   const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -83,6 +90,11 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault)
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const [coverChoice, setCoverChoice] = useState<CoverChoice>(AUTO_COVER)
+  useEffect(() => {
+    if (coverPicker && typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') setDraftId(crypto.randomUUID())
+  }, [coverPicker])
   // Set when the song row exists but audio / tags failed (see submit()).
   const [savedSongId, setSavedSongId] = useState<string | null>(null)
   const [saveWarnings, setSaveWarnings] = useState<UploadSaveWarning[]>([])
@@ -252,9 +264,10 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault)
         links: linkValues,
         lyricsSourceId: kind === 'lyrics_version' ? lyricsSource?.id ?? null : null,
       })
+      const withCover = coverPicker && draftId ? { ...songData, id: draftId, ...coverChoiceUpdate(coverChoice) } : songData
       const { data: song, error: songError } = (await supabase
         .from('songs')
-        .insert(songData as never)
+        .insert(withCover as never)
         .select()
         .single()) as { data: { id: string } | null; error: { message: string } | null }
 
@@ -346,6 +359,7 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault)
     audioFile,
     coverPreview,
     handleCover,
+    coverPicker: coverPicker && !!draftId ? { songId: draftId as string, value: coverChoice, onChange: setCoverChoice } : null,
     handleAudio,
     submit,
     savedSongId,

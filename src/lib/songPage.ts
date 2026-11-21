@@ -133,6 +133,9 @@ export interface SongListItem {
   byline: string | null
   /** v0.11.132 — for the generated cover when there is no `coverUrl`. */
   genre?: string | null
+  /** v0.11.133 — the owner's cover choice (m031); absent / null = automatic. */
+  coverStyle?: string | null
+  coverVariant?: number | null
 }
 
 /** Merge candidate lists, dropping the current song and duplicates; keep `limit`. */

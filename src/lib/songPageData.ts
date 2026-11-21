@@ -22,6 +22,7 @@ import {
   type TeamMember,
   type VersionRow,
 } from '@/lib/songPage'
+import { withCoverColumns } from '@/lib/covers/choice'
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
@@ -102,10 +103,14 @@ interface SongRow {
   title: string
   cover_url: string | null
   genre: string | null
+  cover_style?: string | null
+  cover_variant?: number | null
   profiles: { username: string; display_name: string | null } | null
 }
 
-const LIST_COLUMNS = 'id, title, cover_url, genre, profiles:owner_id (username, display_name)'
+// v0.11.133 — `extra` adds the owner's cover choice (m031) when it exists;
+// the queries run through `withCoverColumns`, which retries without it.
+const listColumns = (extra: string) => `id, title, cover_url, genre${extra}, profiles:owner_id (username, display_name)`
 
 function toItems(rows: unknown, withByline: boolean): SongListItem[] {
   return ((rows as SongRow[] | null) ?? []).map((r) => ({
@@ -113,20 +118,22 @@ function toItems(rows: unknown, withByline: boolean): SongListItem[] {
     title: r.title,
     coverUrl: r.cover_url,
     genre: r.genre,
+    coverStyle: r.cover_style ?? null,
+    coverVariant: r.cover_variant ?? 0,
     byline: withByline ? r.profiles?.display_name?.trim() || r.profiles?.username || null : null,
   }))
 }
 
 /** Other public songs by the same creator, newest first. */
 export async function getMoreFromCreator(supabase: ServerClient, songId: string, ownerId: string): Promise<SongListItem[]> {
-  const { data, error } = await supabase
+  const { data, error } = await withCoverColumns((extra) => supabase
     .from('songs')
-    .select(LIST_COLUMNS)
+    .select(listColumns(extra))
     .eq('owner_id', ownerId)
     .eq('is_public', true)
     .neq('id', songId)
     .order('created_at', { ascending: false })
-    .limit(LIST_LIMIT)
+    .limit(LIST_LIMIT))
   if (error) return []
   return toItems(data, false)
 }
@@ -139,14 +146,14 @@ export async function getSimilarSongs(
   const lists: SongListItem[][] = []
 
   if (song.genre) {
-    const { data } = await supabase
+    const { data } = await withCoverColumns((extra) => supabase
       .from('songs')
-      .select(LIST_COLUMNS)
-      .eq('genre', song.genre)
+      .select(listColumns(extra))
+      .eq('genre', song.genre as string)
       .eq('is_public', true)
       .neq('owner_id', song.owner_id)
       .order('average_rating', { ascending: false, nullsFirst: false })
-      .limit(LIST_LIMIT + 1)
+      .limit(LIST_LIMIT + 1))
     lists.push(toItems(data, true))
   }
 
@@ -160,13 +167,13 @@ export async function getSimilarSongs(
       .limit(40)
     const ids = [...new Set(((tagRows as { song_id: string }[] | null) ?? []).map((r) => r.song_id))]
     if (ids.length > 0) {
-      const { data } = await supabase
+      const { data } = await withCoverColumns((extra) => supabase
         .from('songs')
-        .select(LIST_COLUMNS)
+        .select(listColumns(extra))
         .in('id', ids)
         .eq('is_public', true)
         .neq('owner_id', song.owner_id)
-        .limit(LIST_LIMIT + 1)
+        .limit(LIST_LIMIT + 1))
       lists.push(toItems(data, true))
     }
   }

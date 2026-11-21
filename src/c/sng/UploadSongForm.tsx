@@ -29,9 +29,11 @@ interface UploadSongFormProps {
   userId: string
   /** v0.11.125 — the person's default contract type (m029 / OT-16). */
   contractDefault?: ContractDefault
+  /** v0.11.133 — m031 is there: offer the cover picker (CV-2). */
+  coverPicker?: boolean
 }
 
-export function UploadSongForm({ userId, contractDefault }: UploadSongFormProps) {
+export function UploadSongForm({ userId, contractDefault, coverPicker = false }: UploadSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Suno help body
   // routed through the dictionary. The select options for song_type /
   // readiness / contract / genre render via `localize*()` helpers so
@@ -39,7 +41,7 @@ export function UploadSongForm({ userId, contractDefault }: UploadSongFormProps)
   // VALUE that goes into Supabase (the option `value=` attribute stays
   // the canonical enum code or Hebrew genre string).
   const { t } = useTranslation()
-  const upload = useUploadSong(userId, contractDefault)
+  const upload = useUploadSong(userId, contractDefault, coverPicker)
   const { step, setStep, error } = upload
 
   // Stable ids for label↔input pairing across the multi-step form

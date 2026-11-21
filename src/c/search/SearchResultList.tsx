@@ -82,7 +82,7 @@ export function SearchResultList({
                     {song.cover_url ? (
                       <img src={song.cover_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                     ) : (
-                      <SongCover songId={song.id} genre={song.genre} className="w-10 h-10 rounded-lg flex-shrink-0" />
+                      <SongCover songId={song.id} genre={song.genre} style={song.cover_style} variant={song.cover_variant} className="w-10 h-10 rounded-lg flex-shrink-0" />
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>

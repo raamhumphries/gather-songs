@@ -990,4 +990,43 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       expect(byId.eqs).toEqual([['id', UUID]])
     })
   })
+
+  // v0.11.133 (CV-2) — the owner picks the generated cover (m031 / OT-18).
+  describe('the cover picker', () => {
+    const DRAFT = '5f0c3a1e-9b2d-4c7e-8a6f-1d2e3f4a5b6c'
+    afterEach(() => { vi.restoreAllMocks() })
+
+    it('is not there before m031: the payload has no id and no cover columns', async () => {
+      renderForm()
+      type(/upload.field_title_short/, 'שיר חדש')
+      click('upload.next_btn')
+      expect(screen.queryByText('cover.picker_title')).toBeNull()
+      type('Spotify', SPOTIFY)
+      click('upload.next_btn')
+      await submitAndSettle()
+      expect(callOf('songs', 'insert')!.payload).toEqual(DEFAULT_SONG)
+    })
+
+    it('after m031: the chosen style is saved with the id the preview used', async () => {
+      vi.spyOn(crypto, 'randomUUID').mockReturnValue(DRAFT as `${string}-${string}-${string}-${string}-${string}`)
+      render(<UploadSongForm userId={USER} coverPicker />)
+      type(/upload.field_title_short/, 'שיר חדש')
+      click('upload.next_btn')
+      expect(screen.getByText('cover.picker_title')).toBeTruthy()
+      fireEvent.click(screen.getByRole('radio', { name: /cover\.style\.vu/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'cover.shuffle_aria' }))
+      type('Spotify', SPOTIFY)
+      click('upload.next_btn')
+      await submitAndSettle()
+      expect(callOf('songs', 'insert')!.payload).toEqual({ ...DEFAULT_SONG, id: DRAFT, cover_style: 'vu', cover_variant: 1 })
+    })
+
+    it('after m031 without a choice: saved as automatic', async () => {
+      vi.spyOn(crypto, 'randomUUID').mockReturnValue(DRAFT as `${string}-${string}-${string}-${string}-${string}`)
+      render(<UploadSongForm userId={USER} coverPicker />)
+      toReview()
+      await submitAndSettle()
+      expect(callOf('songs', 'insert')!.payload).toEqual({ ...DEFAULT_SONG, id: DRAFT, cover_style: null, cover_variant: 0 })
+    })
+  })
 })

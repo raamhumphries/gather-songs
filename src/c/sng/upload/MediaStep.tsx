@@ -8,6 +8,7 @@ import { useTranslation } from '@/i18n/I18nProvider'
 import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
 import type { UploadSongState } from './useUploadSong'
 import { MediaLinkProblem } from '../MediaLinkProblem'
+import { CoverPicker } from '@/c/sng/CoverPicker'
 
 /**
  * src/c/sng/upload/MediaStep.tsx  (v0.11.93)
@@ -31,7 +32,7 @@ interface MediaStepProps {
 
 export function MediaStep({ id, upload }: MediaStepProps) {
   const { t } = useTranslation()
-  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep, kind, linkErrors, step2Block } = upload
+  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep, kind, linkErrors, step2Block, coverPicker } = upload
   const err = (key: keyof typeof linkErrors) => ({
     'aria-invalid': linkErrors[key] ? true : undefined,
     'aria-describedby': linkErrors[key] ? `${id[key]}-problem` : undefined,
@@ -73,6 +74,18 @@ export function MediaStep({ id, upload }: MediaStepProps) {
           />
         </label>
       </div>
+
+      {/* v0.11.133 (CV-2) — the owner picks the generated cover (after m031). */}
+      {coverPicker && (
+        <CoverPicker
+          songId={coverPicker.songId}
+          genre={form.genre || null}
+          value={coverPicker.value}
+          onChange={coverPicker.onChange}
+          hasImage={!!coverPreview}
+          uploadContext
+        />
+      )}
 
       {kind === 'lyrics' ? (
         <p className="text-sm text-white/65">{t('upload.lyrics_kind_media_note')}</p>

@@ -17,6 +17,9 @@ export interface CreditSongRow {
   cover_url: string | null
   /** v0.11.132 — for the generated cover when there is no `cover_url`. */
   genre?: string | null
+  /** v0.11.133 — the owner's cover choice (m031); absent before it. */
+  cover_style?: string | null
+  cover_variant?: number | null
   is_public: boolean
   owner_id: string
   created_at: string
@@ -34,6 +37,8 @@ export interface ProfileCredit {
   title: string
   coverUrl: string | null
   genre?: string | null
+  coverStyle?: string | null
+  coverVariant?: number | null
   ownerName: string | null
   ownerUsername: string | null
   roles: string[]
@@ -59,6 +64,7 @@ export function profileCredits(profileId: string, ...sources: CreditSourceRow[][
           title: s.title,
           coverUrl: s.cover_url,
           genre: s.genre,
+          ...(s.cover_style !== undefined ? { coverStyle: s.cover_style, coverVariant: s.cover_variant ?? 0 } : {}),
           ownerName: s.profiles ? s.profiles.display_name?.trim() || s.profiles.username : null,
           ownerUsername: s.profiles?.username ?? null,
           roles: [],

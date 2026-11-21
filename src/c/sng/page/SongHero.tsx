@@ -26,6 +26,9 @@ interface SongHeroProps {
     cover_url: string | null
     /** v0.11.132 — picks the generated cover's colour family. */
     genre?: string | null
+    /** v0.11.133 — the owner's cover choice (m031); absent before it. */
+    cover_style?: string | null
+    cover_variant?: number | null
     created_at: string
     play_count: number
     average_rating: number | null
@@ -61,7 +64,7 @@ export function SongHero({ song, creator, eyebrow, badges, isOwner, userId, user
         ) : (
           // v0.11.132 — the song's generated cover (the whole square).
           <div className="w-36 h-36 sm:w-48 sm:h-48 flex-none rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50">
-            <SongCover songId={song.id} genre={song.genre} eager className="w-full h-full" />
+            <SongCover songId={song.id} genre={song.genre} style={song.cover_style} variant={song.cover_variant} eager className="w-full h-full" />
           </div>
         )}
 

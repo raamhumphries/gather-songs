@@ -128,6 +128,8 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             <SongCover
               songId={song.id}
               genre={song.genre}
+              style={song.cover_style}
+              variant={song.cover_variant}
               className="w-full h-full transition-transform duration-500 group-hover:scale-105"
             />
           )}

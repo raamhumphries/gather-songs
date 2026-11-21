@@ -81,7 +81,7 @@ export function KeepListening({ more, similar, creatorName, creatorUsername, gen
               {song.coverUrl ? (
                 <Image src={song.coverUrl} alt="" width={44} height={44} className="w-11 h-11 rounded-lg object-cover flex-none" />
               ) : (
-                <SongCover songId={song.id} genre={song.genre} className="w-11 h-11 rounded-lg flex-none" />
+                <SongCover songId={song.id} genre={song.genre} style={song.coverStyle} variant={song.coverVariant} className="w-11 h-11 rounded-lg flex-none" />
               )}
               <span className="flex flex-col min-w-0 flex-1">
                 <span className="text-sm text-white truncate">{song.title}</span>
