@@ -222,7 +222,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // v0.11.112 — credits: other people's songs naming this person in the
   // production checklist (m014) or a version's credits (m021; before OT-8
   // that table is missing and the query just errors → no rows).
-  const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
+  const CREDIT_SONG = 'song:songs!song_id (id, title, cover_url, genre, is_public, owner_id, created_at, profiles:owner_id (username, display_name))'
   // v0.11.116 — tagline + open-to-collaborate live in their own query
   // (src/lib/profileExtras.ts): absent until m024 (OT-11) runs.
   // v0.11.124 — the main role + professional details (m028 / OT-15), also

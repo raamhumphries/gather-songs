@@ -63,6 +63,7 @@ Read these before writing any query or policy:
 - **[design/contract-builder.md](./design/contract-builder.md)** — the contract questionnaire design + open questions.
 - **[operator-tasks/WORKDAY.md](./operator-tasks/WORKDAY.md)** — the operator's batch day: every pending task and decision in order, Hebrew, with checkboxes.
 - **[design/rights-record.md](./design/rights-record.md)** — declared intent (user default + per song), song collaborators, the append-only rights log, and the **free RFC 3161 timestamp decision** (R-0 … R-6).
+- **[design/song-covers.md](./design/song-covers.md)** — generated covers for songs without an image: colour family by genre, one of nine music-inspired styles by song id (CV-1, v0.11.132), and the spec for stage 2 where the owner picks the style (CV-2).
 
 ### "What does the operator still need to do?"
 
@@ -119,7 +120,8 @@ docs/
 │
 ├── design/                             ← v0.11.88: plans waiting on decisions
 │   ├── ui-improvements.md              Map, profile 2.0, ratings, UI pass (U-1…U-5)
-│   └── contract-builder.md             Toggle questionnaire for contracts (K-0…K-4)
+│   ├── contract-builder.md             Toggle questionnaire for contracts (K-0…K-4)
+│   └── song-covers.md                  Generated covers for songs without an image (CV-1, CV-2)
 │
 ├── operator-tasks/                     ← v0.11.86: permanent guides for 👤 tasks
 │   ├── OT-1-email-delivery-resend.md   Resend + DNS + Supabase SMTP

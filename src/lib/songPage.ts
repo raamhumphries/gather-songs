@@ -131,6 +131,8 @@ export interface SongListItem {
   title: string
   coverUrl: string | null
   byline: string | null
+  /** v0.11.132 — for the generated cover when there is no `coverUrl`. */
+  genre?: string | null
 }
 
 /** Merge candidate lists, dropping the current song and duplicates; keep `limit`. */

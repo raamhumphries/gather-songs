@@ -112,6 +112,7 @@ function toItems(rows: unknown, withByline: boolean): SongListItem[] {
     id: r.id,
     title: r.title,
     coverUrl: r.cover_url,
+    genre: r.genre,
     byline: withByline ? r.profiles?.display_name?.trim() || r.profiles?.username || null : null,
   }))
 }

@@ -1,11 +1,16 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.132
+# CONTINUATION PROMPT — gather-songs v0.11.133
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.132.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.133.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.131 (SC-1 — the map reads every creator, also
+> **Continuation from**: v0.11.132 (CV-1 — every song without an uploaded
+> image gets its own generated cover: genre → colour family, song id → one of
+> nine music-inspired styles + shade + details; deterministic SVG via
+> `src/lib/covers/`, shown by `src/c/ui/SongCover.tsx` as an `<img>` data URI
+> wherever a song thumbnail appears and in the song link preview; no SQL;
+> design `docs/design/song-covers.md`). Before it: v0.11.131 (SC-1 — the map reads every creator, also
 > past Supabase's 1,000-row cap: `src/lib/fetchAllRows.ts` pages only when the
 > first, unchanged query returns a full page; `getMapRoleBits` reads in chunks
 > of 200 ids; the map's client code untouched; no SQL). Before it: v0.11.130 (the rights record R-2 — free RFC 3161
@@ -50,7 +55,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.131 (2026-11-03).
+> Everything below is current as of v0.11.132 (2026-11-21).
 
 ---
 
@@ -133,6 +138,16 @@
   alone (even free text); a collaborator is a member who went through "let's
   settle it", gets a vote, the internal record and the chat; crediting a site
   member offers them to become a collaborator. Wait for their answer before R-3.
+- **Song covers** (operator, 2026-11-21 — full decisions in
+  `docs/design/song-covers.md` §0): songs without an image get a generated
+  cover — **colour family from the genre, style / shade / details from the
+  song id, no title on the cover, an uploaded image always wins**, in every
+  place a song thumbnail appears. Nine styles (sound circle, oscilloscope,
+  strings, keys, flowing staff, soundscape, ripples, VU meter, geometric
+  poster); the operator removed the vinyl record. They went through five
+  mockups first and liked seeing them. **Stage 2 (CV-2)** — the owner picks
+  the style + "shuffle", **never the colour** — only after they approve
+  CV-1 live (D-4).
 - Commit/PR attribution lines and model-name rules come from the session's
   system prompt — follow those, never put a model name in repo content.
 
@@ -153,7 +168,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1214 pass / 16 skipped / 0 fail** at v0.11.131 (the 16 need a test Supabase
+  **1238 pass / 16 skipped / 0 fail** at v0.11.132 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -175,6 +190,20 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **Song covers** (v0.11.132, CV-1): `src/lib/covers/` — `palette.ts`
+  (`COVER_GENRES` genre → [hue, sat], FNV-1a `coverHash`, xorshift32
+  `coverRng`, `coverPalette` — always 3 draws, so a genre change never
+  changes the style), `styles.ts` (the nine styles on a 400×400 canvas,
+  key content in x 50..350 / y 100..300; `<use>` / `<pattern>` keep a cover
+  ~4.5 KB), `index.ts` (`generateCoverSvg`, `coverDataUri` (memoised),
+  `coverBase64Uri` for `next/og`, `coverAutoStyle`; `style` / `variant`
+  inputs ready for CV-2). `src/c/ui/SongCover.tsx` — hook-free `<img>`
+  (no `dangerouslySetInnerHTML`). Callers keep `cover_url ? <img> :
+  <SongCover>`: SongCard, SongHero, SearchResultList, ProfileCredits,
+  KeepListening, DashOpenCalls, ListeningTrackInfo; song OG image. Test
+  `src/test/song-covers.test.tsx` pins seeds + automatic styles — changing
+  the hash / RNG / draw order / style order would give every song a new
+  cover.
 - Player: `src/c/sng/SongPlayer.tsx` (native audio + iframes; v0.11.96
   waveform `PlayerWaveform` + `src/lib/waveform.ts`, decoded after the
   first play; `dock` prop → phone mini player).
@@ -381,8 +410,21 @@ when two items have uploaded files.
     so it was fixed on the server only, Convention #27. Reuse these helpers
     for any other list that can pass 1,000 rows. SC-2 … SC-11: deferred (see
     §0 "Money").
-   - **Next:** ask the operator (D-3): R-3 after D-2 (+ R-4), R-5 content
-     hashes, or anything new. Migration numbers: R-3 = m031, R-4 = m032.
+  - **CV-1 ✅ v0.11.132** (generated song covers — see §2 code map and
+    `docs/design/song-covers.md`). **CV-2** (the owner picks the style +
+    "shuffle"; colour stays with the genre) is fully spec'd in the design
+    doc §2 and in deferred-work — **only after the operator approves CV-1
+    (D-4)**. It needs a migration (the next free number after R-3 / R-4's
+    m031 / m032 — or whichever is free when it's built) + an OT guide; the
+    picker must stay hidden until the columns exist.
+  - **SEC-1** (Next.js 16.4.2 → ≥ 16.4.5, moderate advisories; OpenNext's
+    transitive deps flagged too — never `npm audit fix --force`, it
+    downgrades OpenNext) — only with the operator's "yes" (D-5), as its own
+    release. Note: `next build` / `next dev` stop once with a "security
+    vulnerability" message and run normally on the second try.
+   - **Next:** ask the operator: D-4 (covers → CV-2), D-5 (SEC-1), D-3
+     (R-3 after D-2 (+ R-4), R-5 content hashes), or anything new.
+     Migration numbers: R-3 = m031, R-4 = m032.
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
    / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
@@ -538,12 +580,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.131.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.132.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.132.md.
+End of CONTINUATION_PROMPT_v0.11.133.md.
 ````

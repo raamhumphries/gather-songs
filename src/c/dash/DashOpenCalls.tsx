@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Megaphone, Music2 } from 'lucide-react'
+import { Megaphone } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import { localizeRole } from '@/lib/constants'
 import type { OpenCallSong } from '@/lib/openCall'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/dash/DashOpenCalls.tsx  (v0.11.118 — the operator's pick #7)
@@ -37,9 +38,7 @@ export function DashOpenCalls({ calls, locale, t }: DashOpenCallsProps) {
             {c.coverUrl ? (
               <Image src={c.coverUrl} alt="" width={48} height={48} className="w-12 h-12 rounded-lg object-cover flex-none" />
             ) : (
-              <span className="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-300/40 to-violet-500/40 flex items-center justify-center flex-none" aria-hidden="true">
-                <Music2 className="w-5 h-5 text-white/80" />
-              </span>
+              <SongCover songId={c.id} genre={c.genre} className="w-12 h-12 rounded-lg flex-none" />
             )}
             <div className="min-w-0 flex-1">
               <Link href={localePath(`/songs/${c.id}`, locale)} className="block font-semibold text-white truncate hover:text-amber-100">

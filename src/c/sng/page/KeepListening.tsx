@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Music2, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import type { SongListItem } from '@/lib/songPage'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/sng/page/KeepListening.tsx  (v0.11.92 — song page redesign)
@@ -80,9 +81,7 @@ export function KeepListening({ more, similar, creatorName, creatorUsername, gen
               {song.coverUrl ? (
                 <Image src={song.coverUrl} alt="" width={44} height={44} className="w-11 h-11 rounded-lg object-cover flex-none" />
               ) : (
-                <span className="w-11 h-11 rounded-lg bg-white/[0.06] flex items-center justify-center flex-none" aria-hidden="true">
-                  <Music2 className="w-4 h-4 text-white/50" />
-                </span>
+                <SongCover songId={song.id} genre={song.genre} className="w-11 h-11 rounded-lg flex-none" />
               )}
               <span className="flex flex-col min-w-0 flex-1">
                 <span className="text-sm text-white truncate">{song.title}</span>

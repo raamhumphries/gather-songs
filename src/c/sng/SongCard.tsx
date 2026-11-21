@@ -13,6 +13,7 @@ import {
   localizeSongType, localizeReadiness, localizeContractShortLabel, localizeGenre, localizeRole,
 } from '@/lib/constants'
 import { readOpenCall } from '@/lib/openCall'
+import { SongCover } from '@/c/ui/SongCover'
 import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
@@ -121,30 +122,14 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
-            <div
-              className="w-full h-full flex items-center justify-center"
-              style={{
-                background: `linear-gradient(135deg, 
-                  rgba(0,229,255,0.08) 0%, 
-                  rgba(168,85,247,0.08) 50%, 
-                  rgba(170,255,0,0.05) 100%)`,
-              }}
-            >
-              {/* Decorative waveform visual */}
-              <div className="flex items-end gap-1 opacity-30">
-                {[3,5,4,7,6,8,5,6,4,3].map((h, i) => (
-                  <div
-                    key={i}
-                    className="w-1 rounded-full"
-                    style={{
-                      height: `${h * 4}px`,
-                      background: 'var(--cyan)',
-                      opacity: 0.4 + (i / 10) * 0.6,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
+            // v0.11.132 — no uploaded cover: the song's generated cover
+            // (colour by genre, style by song id) instead of the one
+            // gradient every such card used to share.
+            <SongCover
+              songId={song.id}
+              genre={song.genre}
+              className="w-full h-full transition-transform duration-500 group-hover:scale-105"
+            />
           )}
 
           {/* Top badges
