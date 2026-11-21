@@ -1,7 +1,7 @@
 # 🎨 עטיפות לשירים — עטיפה שנוצרת לכל שיר בלי תמונה
 
 > **Design doc — generated song covers (CV-1 shipped in v0.11.132; CV-2,
-> the owner picks the style, waits for the operator).** Opened 2026-11-21
+> the owner picks the style, shipped in v0.11.133 — live after OT-18).** Opened 2026-11-21
 > after the operator looked at `/songs`: most members don't upload a cover,
 > every such card showed the same gradient, and the page looked flat.
 > The design went through five mockups with the operator (options for
@@ -120,10 +120,21 @@ fails if a genre is added to `GENRES` without a colour.
 
 ## 2. Stage 2 — the owner picks the style (CV-2, not built)
 
-**Waits for**: the operator approving CV-1 after seeing it live.
+> ✅ **Built in v0.11.133** (m031 / OT-18) as specified below. The operator's
+> extra rule when approving it (2026-11-21): _"שים לב למקום שבו אתה שם את
+> הדברים, שלא יהיה אופציה לאנשים שאינם בבעלים לערוך את זה, וככלל זה צריך
+> להיות באפשרויות שקשורות לשיר ולא בשום מקום אחר"_ — so the picker lives
+> only in the upload form's media step and on the owner-only edit page;
+> the song page, cards and profile only display. Code:
+> `src/c/sng/CoverPicker.tsx`, `src/lib/covers/choice.ts`
+> (`withCoverColumns`, `readCoverChoice`, `coverChoiceUpdate`,
+> `coverChoiceSupported`). The heading keeps its original wording so links
+> to it still work.
+
+**Waits for**: the operator approving CV-1 after seeing it live. _(Approved 2026-11-21.)_
 
 1. **Migration** (the next free number — m031 / m032 are earmarked for R-3 /
-   R-4): `songs.cover_style TEXT NULL` with a CHECK limiting it to the nine
+   R-4; _built as m031, R-3 / R-4 move to m032 / m033_): `songs.cover_style TEXT NULL` with a CHECK limiting it to the nine
    keys above (NULL = automatic) and `songs.cover_variant INTEGER NOT NULL
    DEFAULT 0` with `CHECK (cover_variant >= 0)`. Idempotent (`DO $$`, `IF NOT
    EXISTS`); check that `m009_lock_song_immutable_fields` and the songs RLS

@@ -444,6 +444,14 @@ of users.
 
 ### 🎨 Generated song covers — stage 2: the owner picks the style (CV-2, surfaced by v0.11.132)
 
+> ✅ **Code done in v0.11.133** — works live after **OT-18** (m031). The
+> operator approved CV-1 live (D-4) and asked that only the owner can edit
+> it and only in the song's own options: the picker lives in the upload
+> form's media step and the owner-only edit page; RLS `songs_update_own`
+> limits writes to the owner (checked on Postgres 16). See
+> [`../changelog/v0-11-133.md`](../changelog/v0-11-133.md). Original note
+> preserved below per Convention #22.
+
 Stage 1 (CV-1, v0.11.132) gives every song without an uploaded image its
 own generated cover:
 - the colour family comes from the genre;
@@ -461,7 +469,7 @@ approved live.
 **What to build** (full spec in the design doc, §2):
 
 1. **A migration** — the next free number; m031 / m032 are earmarked for
-   R-3 / R-4.
+   R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
@@ -491,10 +499,8 @@ approved live.
 
 **Estimated size**: medium — about one release.
 
-**Who acts**: 🔗 — Claude writes the code and the migration. The picker
-works live after the operator runs the migration; the site works without it.
-**Starts only after the operator approves CV-1** (decision D-4). Status-board
-item **CV-2**.
+**Who acts**: 🔗 — code done (v0.11.133); live after the operator runs
+**OT-18**. Status-board item **CV-2**.
 
 ### 🔒 Next.js security advisories (SEC-1, surfaced by v0.11.132)
 
@@ -523,5 +529,6 @@ While building v0.11.132:
   (read `node_modules/next/dist/docs/` for anything that changed).
 - Ship it as a release on its own, so a problem points at one thing.
 
-**Who acts**: 🤖 — but only with the operator's "yes" (decision **D-5**),
-because a framework bump can break the deploy. Status-board item **SEC-1**.
+**Who acts**: 🤖 — the operator said yes (D-5, 2026-11-21) on one condition:
+_test it separately first_ (they suggested a GitHub fork), and only then
+change the project. Status-board item **SEC-1**.
