@@ -128,7 +128,12 @@ describe('<ListeningMode> behaviour lock (C-7)', () => {
     expect(screen.getByText('פופ')).toBeTruthy()
     expect(screen.getByText(localizeReadiness('demo' as never, 'he'))).toBeTruthy()
     expect(screen.getByText('MP3').getAttribute('title')).toBeTruthy()
-    expect(container.querySelector('img')).toBeNull()
+    // v0.11.132 — no uploaded cover → the song's generated cover (an SVG
+    // data URI), not an empty placeholder.
+    const imgs = container.querySelectorAll('img')
+    expect(imgs.length).toBe(1)
+    expect(imgs[0].hasAttribute('data-song-cover')).toBe(true)
+    expect(imgs[0].getAttribute('src')?.startsWith('data:image/svg+xml,')).toBe(true)
     expect(screen.getByTestId('announcer').textContent).toBe('3')
   })
 

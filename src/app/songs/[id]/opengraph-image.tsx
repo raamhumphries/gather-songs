@@ -4,6 +4,7 @@ import { getHeeboFontData } from '@/lib/og/fonts'
 import { BidiText } from '@/lib/og/BidiText'
 import { isRtlScript, truncateForOg } from '@/lib/og/text'
 import type { Database } from '@/t/database'
+import { coverBase64Uri } from '@/lib/covers'
 
 /**
  * Per-song dynamic Open Graph image — v0.11.73 (SEO Foundation +1).
@@ -86,6 +87,7 @@ type SongRow = {
   id: string
   title: string | null
   cover_url: string | null
+  genre: string | null
   is_public: boolean
   owner_id: string
 }
@@ -388,7 +390,7 @@ export default async function Image({ params }: PageProps) {
     const supabase = ogSupabase()
     const { data } = await supabase
       .from('songs')
-      .select('id, title, cover_url, is_public, owner_id')
+      .select('id, title, cover_url, genre, is_public, owner_id')
       .eq('id', id)
       .maybeSingle()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -420,7 +422,11 @@ export default async function Image({ params }: PageProps) {
     songElement({
       title: song.title,
       creatorName,
-      coverUrl: song.cover_url || null,
+      // v0.11.132 — no uploaded cover → the song's generated cover in the
+      // same square slot (the with-cover layout), so a shared link shows
+      // the same cover as the site. Base64 because Satori reads data
+      // URIs that way most reliably; the SVG is plain ASCII.
+      coverUrl: song.cover_url || coverBase64Uri({ id: song.id, genre: song.genre }),
     }),
     { ...size, fonts },
   )

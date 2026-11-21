@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Award, Music2 } from 'lucide-react'
+import { Award } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import { localizeRole } from '@/lib/constants'
 import type { ProfileCredit } from '@/lib/profileCredits'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/pro/ProfileCredits.tsx  (v0.11.112)
@@ -48,9 +49,7 @@ export function ProfileCredits({ credits, asWork = false, isOwnProfile = false, 
             {c.coverUrl ? (
               <Image src={c.coverUrl} alt="" width={56} height={56} className="w-14 h-14 rounded-xl object-cover flex-none" />
             ) : (
-              <span className="w-14 h-14 rounded-xl bg-white/[0.06] flex items-center justify-center flex-none" aria-hidden="true">
-                <Music2 className="w-5 h-5 text-white/50" />
-              </span>
+              <SongCover songId={c.songId} genre={c.genre} className="w-14 h-14 rounded-xl flex-none" />
             )}
             <div className="min-w-0 flex-1">
               <Link href={localePath(`/songs/${c.songId}`, locale)} className="block font-semibold text-white truncate hover:text-cyan-200">

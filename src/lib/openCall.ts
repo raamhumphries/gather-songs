@@ -122,6 +122,8 @@ export interface OpenCallSong {
   id: string
   title: string
   coverUrl: string | null
+  /** v0.11.132 — for the generated cover when there is no `coverUrl`. */
+  genre?: string | null
   ownerName: string
   ownerUsername: string | null
   call: OpenCall
@@ -140,7 +142,7 @@ export async function getOpenCallsFor(supabase: Client, userId: string, myExpert
     if (!wanted.length) return (await openCallSupported(supabase)) ? [] : null
     const { data, error } = await supabase
       .from('songs')
-      .select('id, title, cover_url, open_call_roles, open_call_note, open_call_at, profiles:owner_id (username, display_name)')
+      .select('id, title, cover_url, genre, open_call_roles, open_call_note, open_call_at, profiles:owner_id (username, display_name)')
       .eq('is_public', true)
       .neq('owner_id', userId)
       .overlaps('open_call_roles', pgArray(wanted))
@@ -151,6 +153,7 @@ export async function getOpenCallsFor(supabase: Client, userId: string, myExpert
       id: string
       title: string
       cover_url: string | null
+      genre?: string | null
       profiles: { username: string | null; display_name: string | null } | null
     }
     return ((data ?? []) as unknown as Row[]).flatMap((row) => {
@@ -160,6 +163,7 @@ export async function getOpenCallsFor(supabase: Client, userId: string, myExpert
         id: row.id,
         title: row.title,
         coverUrl: row.cover_url,
+        genre: row.genre,
         ownerName: row.profiles?.display_name || row.profiles?.username || '',
         ownerUsername: row.profiles?.username ?? null,
         call,

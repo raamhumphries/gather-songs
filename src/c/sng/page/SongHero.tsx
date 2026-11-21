@@ -1,11 +1,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Edit, Music2, Calendar, Headphones } from 'lucide-react'
+import { Edit, Calendar, Headphones } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL } from '@/lib/utils'
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongSaveShare } from './SongSaveShare'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/sng/page/SongHero.tsx  (v0.11.92 — song page redesign)
@@ -23,6 +24,8 @@ interface SongHeroProps {
     id: string
     title: string
     cover_url: string | null
+    /** v0.11.132 — picks the generated cover's colour family. */
+    genre?: string | null
     created_at: string
     play_count: number
     average_rating: number | null
@@ -56,8 +59,9 @@ export function SongHero({ song, creator, eyebrow, badges, isOwner, userId, user
             <Image src={song.cover_url} alt={song.title} fill sizes="192px" className="object-cover" priority />
           </div>
         ) : (
-          <div className="w-36 h-36 sm:w-48 sm:h-48 flex-none rounded-2xl bg-gradient-to-br from-cyan-600/40 to-violet-600/40 border border-white/10 flex items-center justify-center" aria-hidden="true">
-            <Music2 className="w-14 h-14 text-white/60" />
+          // v0.11.132 — the song's generated cover (the whole square).
+          <div className="w-36 h-36 sm:w-48 sm:h-48 flex-none rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50">
+            <SongCover songId={song.id} genre={song.genre} eager className="w-full h-full" />
           </div>
         )}
 

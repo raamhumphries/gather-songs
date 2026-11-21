@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { Music2, User as UserIcon, MapPin } from 'lucide-react'
+import { User as UserIcon, MapPin } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import type { SearchResults } from '@/lib/search'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/search/SearchResultList.tsx  (v0.11.87)
@@ -81,13 +82,7 @@ export function SearchResultList({
                     {song.cover_url ? (
                       <img src={song.cover_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                     ) : (
-                      <span
-                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                        style={{ background: 'var(--cyan-dim)', border: '1px solid rgba(0,229,255,0.25)' }}
-                        aria-hidden="true"
-                      >
-                        <Music2 className="w-4 h-4" style={{ color: 'var(--cyan)' }} />
-                      </span>
+                      <SongCover songId={song.id} genre={song.genre} className="w-10 h-10 rounded-lg flex-shrink-0" />
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>

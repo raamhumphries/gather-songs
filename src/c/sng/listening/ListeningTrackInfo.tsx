@@ -6,11 +6,13 @@ import { localizeMediaSourceTooltip, localizeReadiness, type MediaSourceLabel } 
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile } from '@/t/database'
+import { SongCover } from '@/c/ui/SongCover'
 
 /**
  * src/c/sng/listening/ListeningTrackInfo.tsx  (v0.11.97 — C-7)
  *
- * The left part of the compact strip: cover (or a radio placeholder),
+ * The left part of the compact strip: cover (uploaded, else the song's
+ * generated cover — v0.11.132; a radio placeholder when nothing is queued),
  * title + "open song" links, the source badge (MP3 / Suno / YouTube /
  * Spotify), creator · genre · readiness — or, with nothing queued, why.
  * Split out of `ListeningMode.tsx` verbatim.
@@ -46,6 +48,10 @@ export function ListeningTrackInfo({ song: currentSong, sourceLabel, loadingSour
             alt=""
             className="w-full h-full object-cover"
           />
+        ) : currentSong ? (
+          // v0.11.132 — the song's generated cover; the radio icon stays
+          // only for "nothing queued".
+          <SongCover songId={currentSong.id} genre={currentSong.genre} eager className="w-full h-full" />
         ) : (
           <Radio className="w-5 h-5 text-cyan-300/80" aria-hidden="true" />
         )}
