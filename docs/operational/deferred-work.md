@@ -542,3 +542,29 @@ While building v0.11.132:
 **Who acts**: 🤖 — the operator said yes (D-5, 2026-11-21) on one condition:
 _test it separately first_ (they suggested a GitHub fork), and only then
 change the project. Status-board item **SEC-1**.
+
+### 🗺️ The map's first load is slow (M-2, surfaced 2026-11-21)
+
+The operator, while checking the v0.11.134 preview: _"הטעינה הראשונה של
+המפה היא עדיין איטית"_. This is not new, and not from 0.11.132–134: measured
+the live version against the new one side by side, the map was the same or
+slightly better.
+
+**The map has no tiles** (none since v0.11.122). The likely costs on a first
+visit are:
+- `src/c/map/authorityBoundaries.ts`: about 250 KB, loaded and decoded at
+  every zoom by `boundaryData.ts`;
+- `settlementBoundaries.ts`: about 485 KB, loaded from zoom 10;
+- the `public_map_creators` read.
+
+**Ideas** — measure first, then pick:
+- a simplified, smaller authority file for low zooms;
+- load the boundaries after the map is painted, not before;
+- cache the decoded shapes between visits.
+
+**Rule:** Convention #27 applies. New files and the smallest hooks only, no
+restructuring, and the map locks run unchanged. **Start only after the
+operator's explicit OK.**
+
+**Who acts**: 🤖 — but only with the operator's OK (map rule #27). No SQL, no
+operator task. Status-board item **M-2**.
