@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.131 (2026-11-03)
+> **Current version**: 0.11.132 (2026-11-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.131). Full detail preserved
+  per active release (0.11.60 → 0.11.132). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,20 +30,20 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.132 — CV-1: every song without an image gets its own cover](./docs/changelog/v0-11-132.md)** —
+Songs without an uploaded image no longer share one gradient: the genre picks the colour family, the
+song id picks one of nine music-inspired styles, the shade and the details, so a song keeps the same
+cover forever (no title on it; an uploaded cover still wins). On the card, the song page, search,
+profile, "keep listening", the dashboard, the listening strip and link previews. No SQL. Stage 2 (the
+owner picks the style) waits for approval. Tests: 1238 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.131 — SC-1: the map shows every creator, also past 1,000](./docs/changelog/v0-11-131.md)** —
 Supabase returns at most 1,000 rows per request and drops the rest silently; the map now reads every
 creator page by page, but only once there is a full page — below 1,000 it sends the same single query
 as before. The details filter reads in chunks of 200 ids. The map's client code (tiles, filters,
 markers, labels) is untouched. No SQL. Tests: 1214 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.129 — M-1: city, council and settlement boundaries on the map, with names, and a filter by them](./docs/changelog/v0-11-129.md)** —
-The outlines of 235 cities and councils at every zoom, and of 925 settlements (kibbutzim, moshavim,
-villages) when zoomed in, with every name and no overlaps (Ministry of Interior open data); the
-filters gain "City / local authority", where a regional council opens into its settlements.
-Built beside the map (Convention #27). Nothing for the operator to do. Tests: 1172 pass /
-16 skipped / 0 fail.
 
 ---
 

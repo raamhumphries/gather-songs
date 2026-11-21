@@ -7,7 +7,7 @@
 > release (Convention #24) together with the
 > [status board](../operational/status-board.md).
 >
-> **עודכן לאחרונה**: v0.11.130 (2026-11-02) — **נוספה OT-17** (`m030`, אישורי זמן לתיעוד הזכויות — מיד אחרי OT-16)
+> **עודכן לאחרונה**: v0.11.132 (2026-11-21) — **נוספו שתי החלטות**: D-4 (העטיפות לשירים) ו־D-5 (עדכון Next.js). אין משימות SQL חדשות
 
 **אין לחץ.** האתר עובד גם בלי אף אחד מהדברים כאן. כל משימה רק "פותחת"
 משהו שכבר כתוב ומחכה.
@@ -99,6 +99,8 @@ app**. ב־Supabase: **Authentication** ← **URL Configuration**, ולוודא 
 |---|---|---|---|
 | ☐ | **D-2 — שותף/ה מול קרדיט**: מי נחשב/ת שותף/ה לשיר? | קרדיט = תודה ציבורית שהבעלים מוסיפים לבד; שותף/ה = מי שעבר/ה "בואו נסדיר" ואישר/ה. קרדיט למשתמש/ת באתר מציע לו/ה להפוך לשותף/ה | [תכנון תיעוד הזכויות §8.1](../design/rights-record.md#81-שותףה-מול-קרדיט--ההבדל-הסבר-לשאלה-4) |
 | ☐ | **D-3 — הסדר של שלבי תיעוד הזכויות** (R-2 ✅ 0.11.130; נשארו R-3 שותפים לשיר, R-4 שינוי בהסכמה, R-5 טביעת אצבע לתוכן) | R-3 ו־R-4 יחד (אחרי D-2); R-5 אפשר כבר עכשיו | [לוח המצב](../operational/status-board.md) |
+| ☐ | **D-4 — העטיפות לשירים** (0.11.132): נכנסים ל"גלה שירים" ולעמוד של שיר בלי תמונה — הצבעים והסגנונות נראים טוב? | אם כן — Claude בונה את שלב 2 (בעל השיר בוחר סגנון ו"מערבב"; הצבע נשאר לפי הז'אנר) | [תכנון העטיפות](../design/song-covers.md) |
+| ☐ | **D-5 — עדכון Next.js** (התראות אבטחה ברמה בינונית על 16.4.2) | כן — כגרסה נפרדת, עם כל הבדיקות לפני מיזוג | [לוח המצב (SEC-1)](../operational/status-board.md) |
 
 ---
 
@@ -110,4 +112,5 @@ profile change shows "Outside timestamp"), each "copy raw → SQL Editor → Run
 expected result" as in the table; (2) OT-2 Google sign-in to production;
 (3) OT-1 email delivery; (4) OT-4 a week of reputation monitoring after
 OT-1; (5) OT-3 test project (not urgent); (6) two decisions: D-2
-collaborator vs. credit, D-3 the order of R-3 … R-5 (R-2 done in v0.11.130).
+collaborator vs. credit, D-3 the order of R-3 … R-5 (R-2 done in v0.11.130),
+D-4 approve the generated song covers (opens CV-2), D-5 upgrade Next.js (SEC-1).

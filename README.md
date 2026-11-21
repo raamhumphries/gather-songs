@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.131** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.132** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,11 +20,11 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`), and `WORKDAY.md` — all of them in one batch day.
-- **[`docs/changelog/v0-11-131.md`](./docs/changelog/v0-11-131.md)** —
-  latest release notes (SC-1: the map shows every creator, also past 1,000).
-- **[`INSTALL_GUIDE_v0.11.131.md`](./INSTALL_GUIDE_v0.11.131.md)** —
+- **[`docs/changelog/v0-11-132.md`](./docs/changelog/v0-11-132.md)** —
+  latest release notes (CV-1: every song without an image gets its own cover).
+- **[`INSTALL_GUIDE_v0.11.132.md`](./INSTALL_GUIDE_v0.11.132.md)** —
   upgrade guide for existing operators (this release: nothing to do).
-- **[`CONTINUATION_PROMPT_v0.11.132.md`](./CONTINUATION_PROMPT_v0.11.132.md)** —
+- **[`CONTINUATION_PROMPT_v0.11.133.md`](./CONTINUATION_PROMPT_v0.11.133.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 
 > Historical release notices that used to live at the top of this

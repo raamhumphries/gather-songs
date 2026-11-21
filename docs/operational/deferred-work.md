@@ -441,3 +441,87 @@ on the providers' pages before acting.
 **Who acts**: 🤖 SC-1 … SC-8 (code) · 👤 SC-9 … SC-11 (accounts + payment).
 Status-board item **SC** — deferred by the operator until there are thousands
 of users.
+
+### 🎨 Generated song covers — stage 2: the owner picks the style (CV-2, surfaced by v0.11.132)
+
+Stage 1 (CV-1, v0.11.132) gives every song without an uploaded image its
+own generated cover:
+- the colour family comes from the genre;
+- one of nine styles, the shade and the details come from the song id.
+
+Code: `src/lib/covers/`, `src/c/ui/SongCover.tsx`. Design + decisions:
+[`../design/song-covers.md`](../design/song-covers.md).
+
+The operator's follow-up idea (2026-11-21): _"במקום שמשתמש יוכל רק להעלות
+תמונה, אולי הוא יוכל לבחור איך ייראה הדפוס והאלמנטים של השיר שלו. הגוון
+הוא לפי הז'אנר, לכן את זה הוא לא יוכל לקבוע, אך את השאר למה לא?"_ — agreed,
+with the rule **"style + shuffle yes, colour no"**, and only after stage 1 is
+approved live.
+
+**What to build** (full spec in the design doc, §2):
+
+1. **A migration** — the next free number; m031 / m032 are earmarked for
+   R-3 / R-4.
+   - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
+     keys. NULL means automatic.
+   - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
+     `CHECK (cover_variant >= 0)`.
+   - It must be idempotent.
+   - Check that `m009` (the lock on immutable song fields) and the songs RLS
+     let the owner update both columns.
+   - A new OT guide + a row in `WORKDAY.md`.
+2. **Works before the migration runs.** Detect the columns the same way
+   `openCallSupported` does. If they are missing, there is no picker and the
+   cover stays automatic.
+3. **The picker** — in the upload form's media step and in `EditSongForm`:
+   - nine thumbnails in the colour of the genre currently chosen in the form;
+   - an "אוטו׳" tag on the automatic style until the owner chooses;
+   - "🎲 ערבב וריאציה" → `variant + 1`; if no style is chosen yet, it first
+     fixes the current automatic style (`coverAutoStyle(id)`);
+   - "חזרה לבחירה אוטומטית" → `null` / `0`;
+   - no colour control at all;
+   - an upload still wins;
+   - a new song needs its id before insert (or a temporary preview id), so
+     that the saved cover matches the preview.
+4. **Display:** every `SongCover` caller passes `cover_style` / `cover_variant`.
+   The generator already accepts both and is tested for them. The columns go
+   into those queries, behind the detection in (2).
+5. **Translations:** the style names (he / en — the table is in the design
+   doc) and the picker labels go in `translations.csv`.
+
+**Estimated size**: medium — about one release.
+
+**Who acts**: 🔗 — Claude writes the code and the migration. The picker
+works live after the operator runs the migration; the site works without it.
+**Starts only after the operator approves CV-1** (decision D-4). Status-board
+item **CV-2**.
+
+### 🔒 Next.js security advisories (SEC-1, surfaced by v0.11.132)
+
+While building v0.11.132:
+- `next build` and `next dev` stopped once with "Your version of Next.js is
+  affected by a known security vulnerability". Both run normally on the
+  second try.
+- `npm audit --omit=dev` confirms **moderate** advisories for
+  `next 16.0.0 – 16.4.4`. The site runs **16.4.2**; the fix is in **16.4.5+**.
+  They cover `use cache` / Cache Components leaks, an SVG check in image
+  optimisation, Edge-runtime header exposure, and response injection in
+  self-hosted fetch forwarding. Most are in features the site doesn't use
+  (no `use cache`, no Edge runtime — OpenNext), but the version should still
+  move.
+- The audit also flags **high** advisories in transitive dependencies of
+  `@opennextjs/aws` / `@opennextjs/cloudflare` (glob / minimatch,
+  body-parser, undici). Its proposed `npm audit fix --force` would
+  *downgrade* OpenNext to 0.3.0, a breaking change. **Don't run it.**
+
+**What to do**:
+- Bump `next` to the latest 16.4.x (and `eslint-config-next` if present).
+- Check for a newer `@opennextjs/cloudflare` 1.x that pulls in fixed
+  dependencies.
+- Then the full check: `npx tsc --noEmit`, `npm test`, `npm run build`,
+  `npm run build:cloudflare`, a local `preview`, and the AGENTS.md note
+  (read `node_modules/next/dist/docs/` for anything that changed).
+- Ship it as a release on its own, so a problem points at one thing.
+
+**Who acts**: 🤖 — but only with the operator's "yes" (decision **D-5**),
+because a framework bump can break the deploy. Status-board item **SEC-1**.
