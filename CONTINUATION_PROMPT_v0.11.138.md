@@ -1,11 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.137
+# CONTINUATION PROMPT — gather-songs v0.11.138
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.137.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.138.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.136 (§0.11.136-A — ≈8% 5xx were "Worker exceeded
+> **Continuation from**: v0.11.137 (IMG-1 — `src/lib/imageShrink.ts` shrinks song
+> covers (≤ 1200 px) / avatars (≤ 512 px) to JPEG and banners (≤ 1600 px) to
+> WebP before upload — JPEG because resvg in `opengraph-image` can't draw WebP;
+> OT-21 = enable Cloudflare R2 + buckets `gather-songs-audio` /
+> `gather-songs-cache`, added to the batch day). Before it: v0.11.136 (§0.11.136-A — ≈8% 5xx were "Worker exceeded
 > CPU time limit" on Workers Free: `worker.ts` (new wrangler `main`) wraps
 > `.open-next/worker.js` — probe paths → 404, link previews edge-cached 15 min,
 > guest full-page loads of public pages 60 s (`src/lib/edgeCache.ts`); the
@@ -72,7 +76,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.136 (2026-11-22).
+> Everything below is current as of v0.11.137 (2026-11-22).
 
 ---
 
@@ -181,10 +185,19 @@
   `checkStorageRoom` first. When the 70% alert comes, SC-11 (audio to R2,
   free) is the move; after space grows, `site_capacity.limit_bytes` must be
   updated (OT-19 has the line).
-- **Images — IMG-1** (operator asked 2026-11-22 whether uploads could be
-  converted to SVG): answered no (photos aren't vectors; SVG uploads can carry
-  scripts), proposed shrinking + WebP in the browser instead — recorded in
-  deferred-work, **waits for their answer**.
+- **Images — IMG-1 ✅ v0.11.137** (operator asked 2026-11-22 whether uploads
+  could be converted to SVG — answered no; they approved shrinking in the
+  browser). Any new image upload path should call `shrinkImage` with a
+  purpose; if the image is drawn by `opengraph-image`, its target must stay
+  JPEG / PNG (resvg can't draw WebP).
+- **Cloudflare R2 — OT-21** (operator, 2026-11-22: put everything that needs
+  them on the batch day, _"כולל הפתיחה של חלופה לsupabase בcloudflare"_). When
+  they say "R2 מוכן": add the bindings to `wrangler.jsonc` (never before — a
+  binding to a missing bucket fails the deploy), then SC-2 in full (OpenNext
+  R2 incremental cache, bucket `gather-songs-cache`, binding
+  `NEXT_INC_CACHE_R2_BUCKET`) and SC-11 (audio to `gather-songs-audio` + a
+  128 kbps playback copy), one release each. Check the current OpenNext docs
+  for the R2 cache setup before writing it.
 - **Framework upgrades** (operator, 2026-11-21, about SEC-1): test them
   separately first — they suggested a GitHub fork — and only then change
   the project; never upgrade without checking it works.
@@ -208,7 +221,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1308 pass / 16 skipped / 0 fail** at v0.11.136 (the 16 need a test Supabase
+  **1320 pass / 16 skipped / 0 fail** at v0.11.137 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -230,6 +243,13 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **Image shrinking** (v0.11.137, IMG-1): `src/lib/imageShrink.ts`
+  (`SHRINK_TARGETS`, `shrinkImage(file, purpose, deps?)` — injectable
+  decode / encode; the original on any doubt), used in
+  `upload/useUploadSong.submit` (cover, before `checkStorageRoom`) and
+  `ProfileEditForm.save` (avatar, banner). Test `image-shrink.test.ts`; the
+  real canvas path was checked in Chromium by bundling the file with esbuild
+  into a page.
 - **Edge layer** (v0.11.136): `worker.ts` (repo root, wrangler `main`; `//
   @ts-ignore` import of `./.open-next/worker.js`) + `src/lib/edgeCache.ts`
   (`isProbePath`, `cachePolicy` — `GUEST_PAGES` list, `OG_PATH`;
@@ -319,6 +339,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
 | OT-19 | run `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
 | OT-18 | run `m031` | the owner picks the song's cover style (upload + edit song) | `OT-18-run-m031.md` |
@@ -482,6 +503,7 @@ when two items have uploaded files.
     §0 "Money").
   - **CV-1 ✅ v0.11.132**, **CV-2 ✅ v0.11.133** (m031 / OT-18 — see §2 code
     map and `docs/design/song-covers.md`).
+  - **IMG-1 ✅ v0.11.137** — images shrunk before upload (see §2).
   - **§0.11.136-A ✅ v0.11.136** — the CPU-limit fixes (see §2).
   - **SC-12 ✅ v0.11.135** — storage alerts (see §2 code map, §0 "Capacity").
   - **SEC-1 ✅ v0.11.134** — Next.js 16.4.6, OpenNext 1.20.18. How it was
@@ -651,12 +673,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.136.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.137.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.137.md.
+End of CONTINUATION_PROMPT_v0.11.138.md.
 ````

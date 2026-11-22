@@ -13,6 +13,7 @@ import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSou
 import { requestStamp, type ContractDefault } from '@/lib/rightsRecord'
 import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
 import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
+import { shrinkImage } from '@/lib/imageShrink'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -218,9 +219,13 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
     setLoading(true)
     setError('')
 
+    // v0.11.137 (IMG-1) — the cover is shrunk in the browser first (≤ 1200 px
+    // JPEG); anything that can't be shrunk is sent as picked.
+    const cover = coverFile ? await shrinkImage(coverFile, 'songCover') : null
+
     // v0.11.135 (m032) — no room for these files: say so, write nothing.
     // Lyrics-only uploads never send audio, so it doesn't count then.
-    const bytes = uploadBytes(coverFile, kind !== 'lyrics' && audioFile)
+    const bytes = uploadBytes(cover, kind !== 'lyrics' && audioFile)
     if ((await checkStorageRoom(supabase, bytes)) === 'full') {
       setError(t(STORAGE_FULL_KEY))
       setLoading(false)
@@ -254,11 +259,11 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
       // Step 1: Upload cover if provided.
       // (Lyrics-only uploads never send audio, even one picked earlier.)
       let cover_url: string | null = null
-      if (coverFile) {
-        const path = generateStoragePath(userId, `tmp_${Date.now()}`, coverFile.name)
+      if (cover) {
+        const path = generateStoragePath(userId, `tmp_${Date.now()}`, cover.name)
         const { error: uploadError } = await supabase.storage
           .from('song-covers')
-          .upload(path, coverFile, { upsert: true })
+          .upload(path, cover, { upsert: true })
         if (uploadError) {
           throw new Error(t('upload.err_cover_upload').replace('{message}', uploadError.message))
         }
