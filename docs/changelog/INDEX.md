@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.136)
+## Active release entries (0.11.60 → 0.11.137)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.136** | 2026-11-22 | Fewer server errors (§0.11.136-A, ≈8% 5xx were "Worker exceeded CPU time limit"): `worker.ts` wraps the OpenNext worker — bot probes → 404 before Next.js, link previews edge-cached 15 min and guest page loads 60 s (Workers Cache API, never for signed-in members or RSC requests); the middleware skips Supabase for guests (SC-3 first step); OT-20 optional WAF rule; IMG-1 (WebP uploads) recorded | [→](./v0-11-136.md) |
+| **0.11.137** | 2026-11-22 | IMG-1: uploaded images shrunk in the browser (`src/lib/imageShrink.ts`) — song cover ≤ 1200 px and avatar ≤ 512 px as JPEG (resvg in the link previews can't draw WebP), banner ≤ 1600 px WebP; originals kept for GIF / SVG / HEIC / failures / no gain; OT-21 (enable Cloudflare R2 + two buckets) on the batch day | [→](./v0-11-137.md) |
+| 0.11.136 | 2026-11-22 | Fewer server errors (§0.11.136-A, ≈8% 5xx were "Worker exceeded CPU time limit"): `worker.ts` wraps the OpenNext worker — bot probes → 404 before Next.js, link previews edge-cached 15 min and guest page loads 60 s (Workers Cache API, never for signed-in members or RSC requests); the middleware skips Supabase for guests (SC-3 first step); OT-20 optional WAF rule; IMG-1 (WebP uploads) recorded | [→](./v0-11-136.md) |
 | 0.11.135 | 2026-11-22 | SC-12: storage alerts — `storage_room(bytes)` (m032 / OT-19) asked before every upload; a member sees "try again later" only when their files don't fit (10 MB reserve), the operator gets an in-app alert at 70% / 90% / refused; never blocks before m032 or on an error; the capacity estimate updated with real Cloudflare + Supabase numbers; R-3 / R-4 move to m033 / m034 | [→](./v0-11-135.md) |
 | 0.11.134 | 2026-11-21 | SEC-1: Next.js 16.4.2 → 16.4.6 (moderate advisories) + OpenNext 1.20.18 — tested first in a separate worktree (tsc, tests, next + Cloudflare builds, the Worker under wrangler, 25 routes + clicks identical to the current version), then applied; no code changes | [→](./v0-11-134.md) |
 | 0.11.133 | 2026-11-21 | CV-2: the song owner picks the cover style — nine styles in the genre's colour + "another variation" + "back to automatic", only in the upload form (media step; the new id is made in the browser so the saved cover is the previewed one) and the owner-only edit page; m031 (OT-18; owner-only by RLS, checked on Postgres 16), works before it via `withCoverColumns`; R-3 / R-4 move to m032 / m033 | [→](./v0-11-133.md) |

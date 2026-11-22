@@ -413,7 +413,7 @@ on the providers' pages before acting.
 | ID | What | Where | Why |
 |---|---|---|---|
 | ~~SC-1~~ | ✅ **0.11.131** — done ([changelog](../changelog/v0-11-131.md)): reads every creator page by page past 1,000; same single query below that. _Original note:_ The map loads **all** map creators with no `limit` → load by visible area (bounding box) or cluster on the server | `src/app/map/page.tsx` (`public_map_creators` query) | Supabase returns at most 1,000 rows by default — beyond that creators vanish from the map silently; the payload also grows with every creator. **The first item likely to bite, even on the free tier.** |
-| SC-2 | **v0.11.136 — first step done:** guest page loads (`/`, `/songs`, a song, a profile, `/net`, `/map`, `/deals`, `/about`, `/tos`, `/contact`) kept 60 s and link-preview images 15 min in the free Workers Cache API by `worker.ts` (§0.11.136-A). Still open: Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
+| SC-2 | **Full version waits for 👤 OT-21** (bucket `gather-songs-cache`). **v0.11.136 — first step done:** guest page loads (`/`, `/songs`, a song, a profile, `/net`, `/map`, `/deals`, `/about`, `/tos`, `/contact`) kept 60 s and link-preview images 15 min in the free Workers Cache API by `worker.ts` (§0.11.136-A). Still open: Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
 | SC-3 | **v0.11.136 — first step done:** no auth cookie → the middleware skips the Supabase client entirely. Still open: Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
 | SC-4 | Listening mode: narrower `select` instead of `*` + joins, and `createSignedUrls` (one call) instead of one signed URL per track | `src/c/sng/useListeningPool.ts` | Up to 200 songs × full rows + N signed-URL calls per queue |
 | SC-5 | DB: run Supabase **Performance Advisor**; make sure indexes exist on hot filters (`songs.owner_id`, `songs.is_public`, `songs.created_at`, `song_saves.user_id`) and RLS policies use `(select auth.uid())` | `db/` (a new migration) | Not checked in depth yet |
@@ -427,7 +427,7 @@ on the providers' pages before acting.
 |---|---|---|
 | SC-9 | Cloudflare **Workers Paid** (free = 100K requests/day) | ~$5–15 |
 | SC-10 | Supabase **Pro** + compute upgrade (Small/Medium); Realtime connections over the included amount (the site opens up to 4 channels per signed-in user: Navbar, Inbox, Dashboard, reviews) | ~$50–115 |
-| SC-11 | **Audio to Cloudflare R2** (storage ~$0.015/GB, **free egress**) + a 128 kbps playback copy instead of streaming the original (up to 20 MB). This is the biggest cost lever: at ~15 plays per user per month × ~6 MB ≈ 5 TB/month, Supabase egress would cost ~$150–500/month vs. ~$5–10 on R2 | ~$5–10 (vs. $150–500 if left on Supabase) |
+| SC-11 | **Waits for 👤 OT-21** (enable R2 + bucket `gather-songs-audio`). **Audio to Cloudflare R2** (storage ~$0.015/GB, **free egress**) + a 128 kbps playback copy instead of streaming the original (up to 20 MB). This is the biggest cost lever: at ~15 plays per user per month × ~6 MB ≈ 5 TB/month, Supabase egress would cost ~$150–500/month vs. ~$5–10 on R2 | ~$5–10 (vs. $150–500 if left on Supabase) |
 | — | Email: Resend paid plan once signups exceed the free quota (depends on OT-1) | ~$20 |
 | — | Map tiles / geocoding provider (if SC-6 / SC-7 are not solved for free) | $0–50 |
 | — | Sentry Team (only if the free error quota runs out) | $0–26 |
@@ -474,7 +474,15 @@ probes before the Worker. **Watch** Observability → Events, filter
 (OpenNext incremental cache on R2 / KV, needs a bucket — 👤) and only then the
 paid Workers plan ($5/month, 30 s CPU), per the operator's "free first" rule.
 
-### IMG-1 — smaller uploaded images (asked 2026-11-22, waits for the operator)
+### IMG-1 — smaller uploaded images ✅ v0.11.137
+
+> Done in v0.11.137 (`src/lib/imageShrink.ts`). **Change from the plan below:**
+> song covers and avatars are re-encoded as **JPEG**, not WebP — the
+> link-preview images (Satori + resvg) can't draw WebP (a WebP cover rendered
+> as a black square, checked with next/og). Banners → WebP. Checked in
+> Chromium: a 24 MB 4000×3000 image → 91 KB cover (1200×900), 7 KB avatar,
+> 104 KB banner; GIF unchanged. Original note kept below (Convention #22).
+
 
 The operator asked whether converting uploads to SVG would help. **SVG is not
 the right format for photos** (an SVG of a photo either wraps the same bitmap —

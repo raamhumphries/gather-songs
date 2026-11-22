@@ -7,7 +7,7 @@
 > release (Convention #24) together with the
 > [status board](../operational/status-board.md).
 >
-> **עודכן לאחרונה**: v0.11.136 (2026-11-22) — נוסף OT-20 (לא חובה: חסימת בוטים ב־Cloudflare); OT-19 ו־OT-18 עדיין מחכים
+> **עודכן לאחרונה**: v0.11.137 (2026-11-22) — נוסף OT-21 (פתיחת R2 ב־Cloudflare, החלופה לאחסון של Supabase); OT-18, OT-19, OT-20 עדיין מחכים
 
 **אין לחץ.** האתר עובד גם בלי אף אחד מהדברים כאן. כל משימה רק "פותחת"
 משהו שכבר כתוב ומחכה.
@@ -61,12 +61,24 @@
 
 ---
 
-## חלק 1א — לא חובה: חסימת בוטים ב־Cloudflare (בערך 3 דקות)
+## חלק 1א — Cloudflare (בערך 15 דקות, הכול בחינם)
 
-- [ ] **OT-20** — כלל אחד ב־Cloudflare (Security rules ← Custom rule ← Block)
-  שעוצר בוטים שמחפשים `wp-admin` ו־`.php` לפני שהם מגיעים לאתר. בחינם. מאז
-  0.11.136 האתר כבר עונה להם בזול, אז זה רק שיפור. המדריך המלא:
-  [OT-20](./OT-20-block-bot-probes.md).
+הכול באותו לוח בקרה: [dash.cloudflare.com](https://dash.cloudflare.com).
+
+- [ ] **OT-21** — **לפתוח את R2**, "הדיסק בענן" של Cloudflare, וליצור בו שני
+  דליים: `gather-songs-audio` ו־`gather-songs-cache`, **בלי** גישה ציבורית.
+  זו החלופה לאחסון של Supabase: 10 GB בחינם במקום 1 GB, בלי תשלום על השמעות.
+  אחרי שתגיד לי "R2 מוכן", אני מעביר אליו את קבצי האודיו (SC-11) ומפעיל שמירת
+  דפים מלאה (SC-2), הצעד הבא נגד שגיאות זמן המעבד. ייתכן שיבקשו אמצעי תשלום
+  כדי להפעיל, בלי חיוב במסגרת החינמית. (כ־10 דקות)
+  → [מדריך מלא](./OT-21-enable-r2.md)
+- [ ] **OT-20** *(לא חובה)* — כלל אחד (Security rules ← Custom rule ← Block)
+  שעוצר בוטים שמחפשים `wp-admin` ו־`.php` לפני שהם מגיעים לאתר. מאז 0.11.136
+  האתר כבר עונה להם בזול, אז זה רק שיפור. (כ־3 דקות)
+  → [מדריך מלא](./OT-20-block-bot-probes.md)
+- [ ] **בדיקה, שבוע אחרי 0.11.136** — Workers & Pages ← gather-songs ←
+  Observability ← Events, סינון `$metadata.error` exists, 7 ימים. לצלם ולשלוח
+  לי: נראה כמה שגיאות זמן מעבד נשארו.
 
 ---
 
@@ -117,7 +129,10 @@ app**. ב־Supabase: **Authentication** ← **URL Configuration**, ולוודא 
 
 ## 🇬🇧 English (summary)
 
-One batch day: (1) run the SQL files m019 → m031 in order (OT-6 … OT-18,
+One batch day: (1a) Cloudflare: OT-21 enable R2 + create the buckets
+`gather-songs-audio` / `gather-songs-cache` (no public access; unlocks SC-11
+and SC-2), OT-20 optional WAF rule, and a screenshot of Observability errors a
+week after v0.11.136; (1) run the SQL files m019 → m032 in order (OT-6 … OT-19,
 OT-9 optional, OT-14 after OT-13, OT-17 after OT-16 — then check that a
 profile change shows "Outside timestamp"), each "copy raw → SQL Editor → Run →
 expected result" as in the table; (2) OT-2 Google sign-in to production;

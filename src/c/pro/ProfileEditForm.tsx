@@ -21,6 +21,7 @@ import { PROFILE_REASONS, needsReason, saveDefaultContract, type RightsReason } 
 import type { ContractType } from '@/t/database'
 import { profileLayout } from '@/lib/profileRoles'
 import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
+import { shrinkImage } from '@/lib/imageShrink'
 import { detailsToSave, type RoleDetails } from '@/lib/roleDetails'
 
 /** Soft cap for the "about" text (the column itself is unbounded TEXT). */
@@ -157,8 +158,12 @@ export function ProfileEditForm({
     }
 
     setLoading(true)
+    // v0.11.137 (IMG-1) — shrunk in the browser first (avatar ≤ 512 px JPEG,
+    // banner ≤ 1600 px WebP); anything that can't be shrunk is sent as picked.
+    const avatar = avatarFile ? await shrinkImage(avatarFile, 'avatar') : null
+    const banner = coverSupported && coverFile ? await shrinkImage(coverFile, 'banner') : null
     // v0.11.135 (m032) — no room for the new images: say so, save nothing.
-    const bytes = uploadBytes(avatarFile, coverSupported && coverFile)
+    const bytes = uploadBytes(avatar, banner)
     if ((await checkStorageRoom(supabase, bytes)) === 'full') {
       setError(t(STORAGE_FULL_KEY))
       setLoading(false)
@@ -166,12 +171,12 @@ export function ProfileEditForm({
     }
     try {
       let avatar_url = avatarPreview ? profile.avatar_url ?? null : null
-      if (avatarFile) avatar_url = await uploadImage(generateAvatarPath(profile.id, avatarFile.name), avatarFile)
+      if (avatar) avatar_url = await uploadImage(generateAvatarPath(profile.id, avatar.name), avatar)
 
       const update: Record<string, unknown> = { ...form, avatar_url, ...linkValues }
       if (coverSupported) {
         let cover_url = coverPreview ? profile.cover_url ?? null : null
-        if (coverFile) cover_url = await uploadImage(coverStoragePath(profile.id, coverFile.name), coverFile)
+        if (banner) cover_url = await uploadImage(coverStoragePath(profile.id, banner.name), banner)
         update.cover_url = cover_url
       }
       if (extrasSupported) {
