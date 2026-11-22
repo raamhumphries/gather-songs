@@ -80,6 +80,9 @@ const mocks = vi.hoisted(() => ({
   lyricsColumn: false,
   lyricsSearch: [] as unknown[],
   embedStatus: 'ok' as string,
+  // v0.11.135 (m032) — `storage_room`: undefined = no rpc (before m032).
+  room: undefined as boolean | undefined,
+  rpcCalls: [] as [string, unknown][],
 }))
 
 vi.mock('@/lib/sb/client', () => {
@@ -137,7 +140,12 @@ vi.mock('@/lib/sb/client', () => {
       getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${bucket}/${path}` } }),
     }),
   }
-  const client = { from, storage }
+  const rpc = async (fn: string, args: unknown) => {
+    if (mocks.room === undefined) throw new TypeError('rpc is not a function')
+    mocks.rpcCalls.push([fn, args])
+    return { data: mocks.room, error: null }
+  }
+  const client = { from, storage, rpc }
   return { createClient: () => client }
 })
 vi.mock('next/navigation', () => ({
@@ -249,6 +257,8 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     mocks.lyricsColumn = false
     mocks.lyricsSearch = []
     mocks.embedStatus = 'ok'
+    mocks.room = undefined
+    mocks.rpcCalls = []
     clearYouTubeEmbedCache()
     vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ status: mocks.embedStatus }) })))
     mocks.push.mockClear()
@@ -1028,5 +1038,45 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
       await submitAndSettle()
       expect(callOf('songs', 'insert')!.payload).toEqual({ ...DEFAULT_SONG, id: DRAFT, cover_style: null, cover_variant: 0 })
     })
+  })
+
+  // ─── v0.11.135 (m032) — no room for the files ─────────────
+  it('no room for the cover + audio: the member is told, nothing is uploaded or written', async () => {
+    mocks.room = false
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 1000))
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 4000))
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(mocks.rpcCalls).toEqual([['storage_room', { p_bytes: 5000 }]])
+    expect(screen.getByText('storage.full')).toBeTruthy()
+    expect(storageCalls()).toEqual([])
+    expect(dbWrites()).toEqual([])
+    expect(mocks.push).not.toHaveBeenCalled()
+  })
+
+  it('room for the files: no message, the upload goes on', async () => {
+    mocks.room = true
+    renderForm()
+    type(/upload.field_title_short/, 'שיר')
+    click('upload.next_btn')
+    pick('audio input 20', fileOf('a.mp3', 'audio/mpeg', 4000))
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(mocks.rpcCalls).toEqual([['storage_room', { p_bytes: 4000 }]])
+    expect(screen.queryByText('storage.full')).toBeNull()
+    expect(storageCalls().map((c) => c.table)).toEqual(['song-files'])
+  })
+
+  it('links only (no files): storage is not asked at all', async () => {
+    mocks.room = false
+    renderForm()
+    toReview()
+    await submitAndSettle()
+    expect(mocks.rpcCalls).toEqual([])
+    expect(screen.queryByText('storage.full')).toBeNull()
+    expect(mocks.push).toHaveBeenCalled()
   })
 })

@@ -19,6 +19,7 @@ export type NotificationType =
   | 'new_lyrics_version'   // 0.11.95 — someone published a version of your lyrics (m023)
   | 'agreement_request'    // 0.11.121 — you were named partner on an agreement (m027)
   | 'agreement_response'   // 0.11.121 — the partner approved / commented (m027)
+  | 'storage_warning'      // 0.11.135 — the operator: file space 70% / 90% / full (m032)
 
 // ─── Database shape (matches Supabase tables) ──────────────
 

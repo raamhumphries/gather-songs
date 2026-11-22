@@ -20,6 +20,7 @@ import { ChangeReasonPicker } from '@/c/deals/ChangeReasonPicker'
 import { PROFILE_REASONS, needsReason, saveDefaultContract, type RightsReason } from '@/lib/rightsRecord'
 import type { ContractType } from '@/t/database'
 import { profileLayout } from '@/lib/profileRoles'
+import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
 import { detailsToSave, type RoleDetails } from '@/lib/roleDetails'
 
 /** Soft cap for the "about" text (the column itself is unbounded TEXT). */
@@ -156,6 +157,13 @@ export function ProfileEditForm({
     }
 
     setLoading(true)
+    // v0.11.135 (m032) — no room for the new images: say so, save nothing.
+    const bytes = uploadBytes(avatarFile, coverSupported && coverFile)
+    if ((await checkStorageRoom(supabase, bytes)) === 'full') {
+      setError(t(STORAGE_FULL_KEY))
+      setLoading(false)
+      return
+    }
     try {
       let avatar_url = avatarPreview ? profile.avatar_url ?? null : null
       if (avatarFile) avatar_url = await uploadImage(generateAvatarPath(profile.id, avatarFile.name), avatarFile)

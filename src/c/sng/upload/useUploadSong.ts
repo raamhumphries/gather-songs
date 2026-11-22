@@ -12,6 +12,7 @@ import { useMediaLinkChecks } from '@/lib/useMediaLinkChecks'
 import { probeLyricsSourceSupport, type LyricsSourceSong } from '@/lib/lyricsSource'
 import { requestStamp, type ContractDefault } from '@/lib/rightsRecord'
 import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
+import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
 import {
   INITIAL_UPLOAD_FORM,
   audioFileError,
@@ -216,6 +217,15 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
     if (savedSongId) return
     setLoading(true)
     setError('')
+
+    // v0.11.135 (m032) — no room for these files: say so, write nothing.
+    // Lyrics-only uploads never send audio, so it doesn't count then.
+    const bytes = uploadBytes(coverFile, kind !== 'lyrics' && audioFile)
+    if ((await checkStorageRoom(supabase, bytes)) === 'full') {
+      setError(t(STORAGE_FULL_KEY))
+      setLoading(false)
+      return
+    }
 
     let coverPath: string | null = null
     try {

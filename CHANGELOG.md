@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.134 (2026-11-21)
+> **Current version**: 0.11.135 (2026-11-22)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.134). Full detail preserved
+  per active release (0.11.60 → 0.11.135). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,18 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.135 — SC-12: storage alerts](./docs/changelog/v0-11-135.md)** —
+Before every upload the site asks the database whether the files fit in Supabase's 1 GB. A member sees
+"try again later" only when their files don't fit; the operator gets an in-app alert at 70%, at 90% and
+when a member was refused. One migration m032 (OT-19); before it uploads work as before. The capacity
+estimate is updated with real numbers. Tests: 1269 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.134 — SEC-1: Next.js 16.4.6 (security fixes), tested separately first](./docs/changelog/v0-11-134.md)** —
 Next.js 16.4.2 → 16.4.6 (moderate advisories fixed) and OpenNext → 1.20.18. Tested first in a separate
 copy: tests, both builds, the Worker run locally and 25 pages + clicks compared against the current
 version — identical. No code changes, nothing for the operator to do. Tests: 1253 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.133 — CV-2: the song owner picks the cover style](./docs/changelog/v0-11-133.md)** —
-In the upload form and on the owner-only edit page, the song's owner picks one of the nine cover
-styles and can ask for another variation; the colour stays with the genre. Only the owner can change
-it (RLS, checked on Postgres). One migration m031 (OT-18); before it everything stays automatic.
-Tests: 1253 pass / 16 skipped / 0 fail.
 
 ---
 

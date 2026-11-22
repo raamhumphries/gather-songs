@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-21T19:20:55.679Z
-// Source size:     207272 bytes
-// Source SHA-256:  de4d29e3d8044537c2a2dfca27f687be424faabb22dd71f0eee268a097c0bf8c
+// Generated at:    2026-11-22T05:54:05.479Z
+// Source size:     207529 bytes
+// Source SHA-256:  1c4cf1d6fb9b92766bbee093eaa43730de246ae48e48f75982665840785e5442
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2044,4 +2044,5 @@ cover.style.landscape,נוף של קול,Soundscape
 cover.style.ripples,אדוות,Ripples
 cover.style.vu,מד עוצמה,VU meter
 cover.style.bauhaus,פוסטר גאומטרי,Geometric poster
+storage.full,כרגע אין באתר מקום לקבצים חדשים. אנחנו כבר מוסיפים מקום — נסה/י שוב מאוחר יותר.,There is no room for new files on the site right now. We are adding more — please try again later.
 `
