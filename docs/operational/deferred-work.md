@@ -413,8 +413,8 @@ on the providers' pages before acting.
 | ID | What | Where | Why |
 |---|---|---|---|
 | ~~SC-1~~ | ✅ **0.11.131** — done ([changelog](../changelog/v0-11-131.md)): reads every creator page by page past 1,000; same single query below that. _Original note:_ The map loads **all** map creators with no `limit` → load by visible area (bounding box) or cluster on the server | `src/app/map/page.tsx` (`public_map_creators` query) | Supabase returns at most 1,000 rows by default — beyond that creators vanish from the map silently; the payload also grows with every creator. **The first item likely to bite, even on the free tier.** |
-| SC-2 | Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
-| SC-3 | Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
+| SC-2 | **v0.11.136 — first step done:** guest page loads (`/`, `/songs`, a song, a profile, `/net`, `/map`, `/deals`, `/about`, `/tos`, `/contact`) kept 60 s and link-preview images 15 min in the free Workers Cache API by `worker.ts` (§0.11.136-A). Still open: Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
+| SC-3 | **v0.11.136 — first step done:** no auth cookie → the middleware skips the Supabase client entirely. Still open: Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
 | SC-4 | Listening mode: narrower `select` instead of `*` + joins, and `createSignedUrls` (one call) instead of one signed URL per track | `src/c/sng/useListeningPool.ts` | Up to 200 songs × full rows + N signed-URL calls per queue |
 | SC-5 | DB: run Supabase **Performance Advisor**; make sure indexes exist on hot filters (`songs.owner_id`, `songs.is_public`, `songs.created_at`, `song_saves.user_id`) and RLS policies use `(select auth.uid())` | `db/` (a new migration) | Not checked in depth yet |
 | SC-6 | Location search: the public Nominatim server is queried while typing — its usage policy forbids autocomplete. Option that stays free: search locally in the authority / settlement data already in the project | `src/c/map/MapSearch.tsx` (~line 121), `src/lib/geo.ts` | Will be blocked at volume |
@@ -462,6 +462,31 @@ _The estimate now:_
 - **Watch**: ✅ **v0.11.135 (SC-12)** — the site tells the operator itself at
   70% / 90% of the storage and when a member was refused (m032 / OT-19, below).
   Start SC-11 (audio to R2, free) at the 70% alert.
+
+### CPU limit on Workers Free — §0.11.136-A (found 2026-11-22)
+
+The Worker's 5xx (≈8%) were "Worker exceeded CPU time limit" (≈10 ms per
+request on the free plan): bot probes, link-preview images, some real pages.
+v0.11.136: `worker.ts` (404 for probes, edge cache for previews + guest pages)
++ SC-3's first step. 👤 OT-20 (optional, free): a WAF rule that blocks the
+probes before the Worker. **Watch** Observability → Events, filter
+`$metadata.error` exists: if real pages keep failing, next is SC-2 in full
+(OpenNext incremental cache on R2 / KV, needs a bucket — 👤) and only then the
+paid Workers plan ($5/month, 30 s CPU), per the operator's "free first" rule.
+
+### IMG-1 — smaller uploaded images (asked 2026-11-22, waits for the operator)
+
+The operator asked whether converting uploads to SVG would help. **SVG is not
+the right format for photos** (an SVG of a photo either wraps the same bitmap —
+bigger — or traces it into a heavy, ugly vector; SVG uploads can also carry
+scripts, so the site must not accept them). The idea behind it is good: in the
+browser, before upload, **shrink and convert to WebP** (canvas `toBlob('image/webp')`):
+song cover ≤ 1200 px, avatar ≤ 512 px, banner ≤ 1600 px, quality ≈ 0.82.
+Typical phone photo 2–5 MB → 80–250 KB. Helps the first capacity wall
+(Supabase Storage) and egress, and pages load faster. Doesn't change the
+Worker CPU (images come straight from Supabase). Audio is the big part — that's
+SC-11 / a 128 kbps copy. Files: `upload/useUploadSong.ts`, `ProfileEditForm`,
+a new `src/lib/imageShrink.ts`. GIF / already-small images kept as they are.
 
 ### SC-12 — storage alerts ✅ v0.11.135 (m032 / OT-19)
 

@@ -9,6 +9,26 @@
 ---
 
 
+## §0.11.136-A — About 8% of requests failed with "Worker exceeded CPU time limit".
+
+  Found from the operator's Cloudflare screenshots on 2026-11-22: 7.97% 5xx in the Worker metrics; Observability → Events (filter `$metadata.error` exists) showed 9,659 error events in 7 days, almost all "Worker exceeded CPU time limit".
+
+  **Cause.** On Workers Free each request gets about 10 ms of CPU. Next.js on OpenNext often needs more, above all on the first request after a quiet period. Three kinds of request kept going over it:
+  - bot probes (`/wp-admin/…`, `*.php`, `/vendor`). Each one ran the middleware and rendered the full "not found" page; a burst of dozens a second on 19.11;
+  - the link-preview images (`opengraph-image`), drawn per request with Satori + resvg, which is heavy;
+  - some real pages (a song page, `/deals`, the home page).
+  Nothing was cached: every request ran Next.js from the start.
+
+  **Fix (v0.11.136).** `worker.ts` wraps OpenNext's worker (`src/lib/edgeCache.ts` decides):
+  - probe paths → a bare 404 before Next.js starts;
+  - link-preview images → kept in Cloudflare's free edge cache (Workers Cache API) for 15 minutes;
+  - public pages for guests only (no Supabase auth cookie, full page loads only) → kept for 60 seconds;
+  - the middleware no longer builds the Supabase client for guests (SC-3, first step).
+  Checked on a real OpenNext build under `wrangler dev`: probe → 404, second guest load → `x-edge-cache: HIT`, signed-in / `/en` / RSC requests never cached.
+  Optional: OT-20, a free WAF rule that stops the probes before the Worker runs at all.
+
+  **Lesson.** On Workers Free, the CPU limit is the first limit you hit, not the request count. Answer what you can before Next.js starts, and cache what is the same for everyone. If misses still fail, the next steps are SC-2 in full (OpenNext's incremental cache) or the paid Workers plan; the operator's rule is to stay free while possible.
+
 ## §0.11.125-A — The "?" dialog for contract types opened inside its card, not over the page.
 
   Found in the browser check of v0.11.125, before release; not reported.

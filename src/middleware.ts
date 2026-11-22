@@ -1,3 +1,4 @@
+import { hasAuthCookie } from '@/lib/edgeCache'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import {
@@ -162,6 +163,19 @@ export async function middleware(request: NextRequest) {
   // first so the cookies survive the rewrite envelope.
   let supabaseResponse = NextResponse.next({ request })
 
+  // v0.11.136 (SC-3, first step) — a guest has no Supabase session cookie,
+  // so there is nothing to refresh: skip building the client and the
+  // getUser() call. Saves CPU on every guest page (Workers Free ≈ 10 ms).
+  if (hasAuthCookie(request.headers.get('cookie'))) {
+    await refreshAuth(request, (res) => { supabaseResponse = res })
+  }
+
+  return routeLocale(request, supabaseResponse)
+}
+
+/** Refreshes the Supabase session; `onResponse` receives the response
+ *  carrying any refreshed cookies (unchanged logic from before v0.11.136). */
+async function refreshAuth(request: NextRequest, onResponse: (res: NextResponse) => void) {
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -174,10 +188,11 @@ export async function middleware(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-          supabaseResponse = NextResponse.next({ request })
+          const res = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            res.cookies.set(name, value, options)
           )
+          onResponse(res)
         },
       },
     }
@@ -186,7 +201,9 @@ export async function middleware(request: NextRequest) {
   // Refresh auth session if needed. This populates supabaseResponse
   // with any cookie updates Supabase wants to apply.
   await supabase.auth.getUser()
+}
 
+function routeLocale(request: NextRequest, supabaseResponse: NextResponse) {
   // ─── (2) Locale prefix routing ───────────────────────────────────────
   const pathname = request.nextUrl.pathname
 

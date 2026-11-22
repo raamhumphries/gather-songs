@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.136-A` | ~8% of Worker requests failed on the 10 ms CPU limit (bot probes, link-preview images, some pages) — `worker.ts` answers probes with a 404 and edge-caches previews (15 min) and guest pages (60 s) |
 | `§0.11.125-A` | The contract-types "?" dialog opened inside its `.glass` card — `backdrop-filter` makes the card the box `fixed` children are placed in; now a portal to `<body>` |
 | `§0.11.122-B` | The map's filter panel was covered by the map's other overlays — now the filters own the map while open (phone sheet / desktop panel inside the map) |
 | `§0.11.122-A` | Every glass surface turned see-through since Next 16 — Lightning CSS kept only the last of `backdrop-filter` / `-webkit-backdrop-filter`; prefixed first now |
