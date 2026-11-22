@@ -1,11 +1,16 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.136
+# CONTINUATION PROMPT — gather-songs v0.11.137
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.136.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.137.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.135 (SC-12 — storage alerts: `storage_room(bytes)`
+> **Continuation from**: v0.11.136 (§0.11.136-A — ≈8% 5xx were "Worker exceeded
+> CPU time limit" on Workers Free: `worker.ts` (new wrangler `main`) wraps
+> `.open-next/worker.js` — probe paths → 404, link previews edge-cached 15 min,
+> guest full-page loads of public pages 60 s (`src/lib/edgeCache.ts`); the
+> middleware skips Supabase without an auth cookie; OT-20 optional WAF rule;
+> IMG-1 recorded). Before it: v0.11.135 (SC-12 — storage alerts: `storage_room(bytes)`
 > in `db/m032_storage_capacity.sql` (OT-19) is asked before every upload via
 > `src/lib/storageRoom.ts`; a member sees `storage.full` only when the files
 > don't fit; the operator gets `storage_warning` notifications at 70% / 90% /
@@ -67,7 +72,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.135 (2026-11-22).
+> Everything below is current as of v0.11.136 (2026-11-22).
 
 ---
 
@@ -164,8 +169,11 @@
   picker lives ONLY in the upload form and the owner-only edit page.
 - **Capacity / storage alerts** (operator, 2026-11-22): real usage is tiny
   (Supabase storage 49 MB / 1 GB, MAU 1; Worker ≈1,000 requests / day, 40%
-  4xx from bots, **8% 5xx — not investigated yet**, ask for a screenshot of
-  Observability → Investigate filtered on status ≥ 500). Estimate: storage
+  4xx from bots, 8% 5xx = the CPU limit — addressed in v0.11.136, §0.11.136-A;
+  ask the operator for Observability → Events with the filter
+  `$metadata.error` exists a week later. Their UI has no free-text
+  `status >= 500`; the saved URL used `filters=[{key:"$metadata.error",
+  operation:"exists"}]`). Estimate: storage
   first (≈100–180 uploading creators), Supabase egress (≈150–400 active),
   Cloudflare (≈700–1,500 active / day). Their rule for alerts: _"עדיף שאקבל
   הודעה לפני שהמקום נגמר ועדיף שמשתמשים לא יקבלו הודעה כל עוד יש מקום למה
@@ -173,6 +181,10 @@
   `checkStorageRoom` first. When the 70% alert comes, SC-11 (audio to R2,
   free) is the move; after space grows, `site_capacity.limit_bytes` must be
   updated (OT-19 has the line).
+- **Images — IMG-1** (operator asked 2026-11-22 whether uploads could be
+  converted to SVG): answered no (photos aren't vectors; SVG uploads can carry
+  scripts), proposed shrinking + WebP in the browser instead — recorded in
+  deferred-work, **waits for their answer**.
 - **Framework upgrades** (operator, 2026-11-21, about SEC-1): test them
   separately first — they suggested a GitHub fork — and only then change
   the project; never upgrade without checking it works.
@@ -196,7 +208,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1269 pass / 16 skipped / 0 fail** at v0.11.135 (the 16 need a test Supabase
+  **1308 pass / 16 skipped / 0 fail** at v0.11.136 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -218,6 +230,16 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **Edge layer** (v0.11.136): `worker.ts` (repo root, wrangler `main`; `//
+  @ts-ignore` import of `./.open-next/worker.js`) + `src/lib/edgeCache.ts`
+  (`isProbePath`, `cachePolicy` — `GUEST_PAGES` list, `OG_PATH`;
+  `isStorable`; `hasAuthCookie`, also used by `src/middleware.ts`, which
+  now has `refreshAuth()` + `routeLocale()`). Test `edge-cache.test.ts`.
+  Verify with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy npm run build:cloudflare` then
+  `npx wrangler dev --port 8799 --var …` and curl for `x-edge-cache`.
+  Clean `.open-next .wrangler .next` afterwards. A new public page that is
+  the same for every guest may join `GUEST_PAGES`.
 - **Storage alerts** (v0.11.135, SC-12): `db/m032_storage_capacity.sql`
   (`site_capacity` one row, RLS without policies; `storage_room(p_bytes)`
   SECURITY DEFINER, members only, answers true / false, writes
@@ -297,6 +319,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
 | OT-19 | run `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
 | OT-18 | run `m031` | the owner picks the song's cover style (upload + edit song) | `OT-18-run-m031.md` |
 | OT-17 | run `m030` (after OT-16) | the rights record's external timestamps (`attach_rights_timestamp`) — then change the default and reload: the history shows the stamp. **The first real TSA call** (the sandbox can't reach FreeTSA / DigiCert) | `OT-17-run-m030.md` |
@@ -459,6 +482,7 @@ when two items have uploaded files.
     §0 "Money").
   - **CV-1 ✅ v0.11.132**, **CV-2 ✅ v0.11.133** (m031 / OT-18 — see §2 code
     map and `docs/design/song-covers.md`).
+  - **§0.11.136-A ✅ v0.11.136** — the CPU-limit fixes (see §2).
   - **SC-12 ✅ v0.11.135** — storage alerts (see §2 code map, §0 "Capacity").
   - **SEC-1 ✅ v0.11.134** — Next.js 16.4.6, OpenNext 1.20.18. How it was
     tested (reuse for any framework bump): a `git worktree` with its own
@@ -627,12 +651,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.135.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.136.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.136.md.
+End of CONTINUATION_PROMPT_v0.11.137.md.
 ````

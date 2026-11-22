@@ -64,6 +64,12 @@ Hard rules:
   bullet above therefore reads, today: **build-time variables live in
   the Workers Builds settings in the Cloudflare dashboard**, runtime
   variables in the Worker's Variables and Secrets. §0.11.90-A.
+- **v0.11.136 — the Worker entry is `worker.ts`**, not `.open-next/worker.js`
+  directly (wrangler `main`). It imports the OpenNext worker (so
+  `opennextjs-cloudflare build` must run first, as before) and adds bot-probe
+  404s + a short edge cache (`src/lib/edgeCache.ts`, §0.11.136-A). Any new
+  public page that is the same for every guest can join `GUEST_PAGES`; any
+  page that shows per-visitor content without a Supabase cookie must NOT.
 
 
 ## 12. Domain-enum localization — reverse-lookup pattern (v0.11.58)
