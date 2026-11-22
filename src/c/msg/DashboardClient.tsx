@@ -29,7 +29,7 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useRouter } from 'next/navigation'
 import {
   Bell, Check, MessageCircle, Star, MessageSquare,
-  Bookmark, UserPlus, Loader2, Sparkles, PenLine, FileSignature,
+  Bookmark, UserPlus, Loader2, Sparkles, PenLine, FileSignature, HardDrive,
 } from 'lucide-react'
 import { createClient } from '@/lib/sb/client'
 import { formatRelativeDate } from '@/lib/utils'
@@ -61,6 +61,7 @@ const TYPE_ICON: Record<string, typeof Bell> = {
   new_lyrics_version: PenLine, // v0.11.95 — m023
   agreement_request: FileSignature, // v0.11.121 — m027
   agreement_response: FileSignature,
+  storage_warning: HardDrive, // v0.11.135 — m032, the operator only
 }
 
 const TYPE_ACCENT: Record<string, string> = {
@@ -73,6 +74,7 @@ const TYPE_ACCENT: Record<string, string> = {
   new_lyrics_version: 'text-cyan-300',
   agreement_request: 'text-lime-300',
   agreement_response: 'text-lime-300',
+  storage_warning: 'text-amber-300',
 }
 
 /** Where should a click on this notification take the user? */

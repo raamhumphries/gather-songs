@@ -19,6 +19,7 @@ import { formatRelativeDate, formatFileSize, generateStoragePath } from '@/lib/u
 import { GuestPrompt } from '@/c/ui/GuestPrompt'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
 import {
   FILE_LIMITS,
   ALLOWED_AUDIO_TYPES,
@@ -215,6 +216,8 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
       if (file) {
         const classified = classifyFile(file)
         if (!classified) throw new Error(t('suggestion.error_file_type'))
+        // v0.11.135 (m032) — no room for the attachment: nothing is sent.
+        if ((await checkStorageRoom(supabase, uploadBytes(file))) === 'full') throw new Error(t(STORAGE_FULL_KEY))
         suggestion_type = classified.kind
         const path = generateStoragePath(currentUserId, songId, file.name)
         const { error: upErr } = await supabase.storage

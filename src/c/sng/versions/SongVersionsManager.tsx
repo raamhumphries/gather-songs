@@ -20,6 +20,7 @@ import {
   type VersionDraft,
 } from '@/lib/songVersions'
 import type { SongVersion } from '@/t/database'
+import { STORAGE_FULL_KEY, checkStorageRoom, uploadBytes } from '@/lib/storageRoom'
 import { VersionForm, type SongFileOption } from './VersionForm'
 
 /**
@@ -92,6 +93,8 @@ export function SongVersionsManager({ songId, ownerId, versions: initialVersions
       // 2. The audio file.
       let fileId: string | null = draft.file.mode === 'existing' ? draft.file.fileId : null
       if (draft.file.mode === 'upload' && upload) {
+        // v0.11.135 (m032) — no room for the file: nothing is written.
+        if ((await checkStorageRoom(supabase, uploadBytes(upload))) === 'full') { setError(t(STORAGE_FULL_KEY)); return }
         const path = generateStoragePath(ownerId, songId, upload.name)
         const { error: upErr } = await supabase.storage.from('song-files').upload(path, upload, { upsert: false })
         if (upErr) { setError(fail(upErr, 'version_upload')); return }

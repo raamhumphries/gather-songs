@@ -402,7 +402,8 @@ on the providers' pages before acting.
 - Cloudflare dashboard → Workers → requests per day nearing **100K/day**
   (the free-plan limit; requests over it fail).
 - Supabase dashboard → Usage: egress nearing the free quota, DB size, or
-  Realtime peak connections nearing the free limit.
+  Realtime peak connections nearing the free limit. **Storage size is now
+  watched by the site itself** (v0.11.135, SC-12 — an alert at 70% / 90%).
 - ~~The map shows **~1,000 creators**~~ — fixed in 0.11.131 (SC-1).
 - Nominatim / OSM tiles start failing or returning 403/429 (see SC-6, SC-7).
 - Resend: daily/monthly send limit reached (see SC-10).
@@ -434,21 +435,56 @@ on the providers' pages before acting.
 **Estimated total at 60–70K users:** ~$80–240/month with SC-11 (audio on R2);
 ~$225–725/month without it. Optional: Supabase PITR backups (~$100/month).
 
-**Capacity estimate on the free tiers (2026-11-21, asked by the operator):**
-_approximate — the limits are from memory and must be checked on the
-providers' pages; the real usage is in Supabase → Usage and Cloudflare →
-Workers._ The assumptions: 5 songs per user, about 15 pages per visit, about
-15 plays a month.
+**Capacity estimate on the free tiers — updated 2026-11-22 with real numbers**
+(asked by the operator; the first estimate of 2026-11-21 was from assumptions only).
 
-- **If users upload audio files**, the first wall is Supabase:
-  - 1 GB of storage runs out at about 75 users;
-  - about 5 GB of egress a month is about 1,000 plays.
-  - So about **70–100 active users**.
-- **If songs are links** (Suno, YouTube or Spotify stream from their own
-  servers), the wall is Cloudflare's 100K requests a day. That is about
-  **1,000–1,500 users active per day**, a few thousand registered.
-- Realtime (about 200 concurrent), the DB (500 MB) and Auth (50K MAU) come
-  later.
+_Real usage, from the operator's screenshots (2026-11-22):_
+
+| Source | Number | What it means |
+|---|---|---|
+| Cloudflare zone, 30 days | 61.11k requests, "3.04k unique visitors", 4 GB, 3% cached | Counts every request, static files too. "Unique visitors" are IP addresses — mostly bots and link previews, not people |
+| Cloudflare Worker, 30 days | 30.38k requests (≈1,000 / day; ≈650 without one bot burst of ≈11.5k on 4 Nov) | **This is what counts toward the 100K / day limit.** Static files (`_next/static`, `public/`) are served without the Worker and don't count |
+| Worker status codes | 2xx 15.29k · 3xx 560 · **4xx 12.11k (40%)** · **5xx 2.42k (7.97%)** | 4xx = mostly bots probing paths that don't exist. **5xx needs a look** (Observability → Investigate, filter on status ≥ 500) — server errors, not a capacity problem |
+| Supabase, 15 days (7–22 Nov) | Storage **49 MB / 1 GB (5%)** · DB 29 MB / 500 MB (6%) · Egress 0.053 GB + cached 0.06 GB of 5 GB each · Realtime peak 2 / 200 · **MAU 1** | MAU 1 = only one signed-in member was active this cycle (most likely the operator). The "5–9 users" are accounts or guests |
+
+_The estimate now:_
+- **The first wall is Supabase Storage** (1 GB, it only grows): 49 MB today →
+  roughly **100–180 creators who upload audio**, depending on how much each one
+  uploads. Listeners take no space.
+- **Then Supabase egress** (5 GB / month, ≈2% used): roughly **150–400 active
+  members** (was 70–100 in the first estimate).
+- **Cloudflare Workers** (100K requests / day, ≈1% used): ≤ 70 Worker requests
+  per member per day → roughly **700–1,500 members active per day** (≈1,400 in
+  the realistic case). Bot traffic doesn't grow with the community.
+- Realtime (200), the DB (500 MB) and Auth (50K MAU) come much later.
+- **The 1 GB is probably shared with the org's second Supabase project** — check
+  it has no files.
+- **Watch**: ✅ **v0.11.135 (SC-12)** — the site tells the operator itself at
+  70% / 90% of the storage and when a member was refused (m032 / OT-19, below).
+  Start SC-11 (audio to R2, free) at the 70% alert.
+
+### SC-12 — storage alerts ✅ v0.11.135 (m032 / OT-19)
+
+The operator's request (2026-11-22): _"תוסיף אזהרה למשתמשים והודעה נפרדת ושונה
+לי כשאין מקום יותר … עדיף שאקבל הודעה לפני שהמקום נגמר ועדיף שמשתמשים לא
+יקבלו הודעה כל עוד יש מקום למה שהם מעלים"_.
+
+- `storage_room(p_bytes)` (SECURITY DEFINER) — asked right before every
+  upload (song audio + cover, profile avatar + banner, a version's file, a
+  suggestion attachment) with the total size. Room ⇔ used + bytes ≤ limit −
+  10 MB reserve. Answers only true / false.
+- **Members**: a message (`storage.full`) only when their files don't fit;
+  nothing is written. No files (links only, lyrics only) → nothing is asked.
+- **Operator**: an in-app notification (`storage_warning`) at 70%, at 90%, and
+  when a member was refused; a higher level at once, the same level again
+  after 3 days; reset under 70%.
+- Settings in `site_capacity` (one row, RLS without policies): `limit_bytes`
+  (1 GB), `reserve_bytes` (10 MB), `operator_id` (set once in OT-19).
+  **After adding space, update `limit_bytes`** (OT-19 has the line).
+- Never blocks by mistake: before m032, on an error or anything unexpected,
+  the upload goes on as before.
+- Not covered: Supabase egress (plays) — no alert yet; watch Supabase →
+  Usage, or move audio to R2 (SC-11), which removes that limit too.
 
 **The map at scale:**
 - Every visit loads every creator, so the page grows with the community.
@@ -472,11 +508,12 @@ Workers._ The assumptions: 5 songs per user, about 15 pages per visit, about
 - Move audio uploads to R2 (or new uploads first) and keep a 128 kbps
   playback copy.
 
-**Suggested order when the time comes:** ~~SC-1~~ (done in 0.11.131)
+**Suggested order when the time comes:** ~~SC-1~~ (done in 0.11.131),
+~~SC-12~~ (storage alerts, done in 0.11.135)
 → SC-3, SC-2, SC-4, SC-5 (free, lower the load so the free tiers last longer)
 → SC-6, SC-7 (free alternatives first) → SC-9 → SC-11 → SC-10.
 
-**Who acts**: 🤖 SC-1 … SC-8 (code) · 👤 SC-9 … SC-11 (accounts + payment).
+**Who acts**: 🤖 SC-1 … SC-8, SC-12 (code) · 👤 SC-9 … SC-11 (accounts + payment) · 👤 OT-19 (run m032).
 Status-board item **SC** — deferred by the operator until there are thousands
 of users.
 
@@ -507,7 +544,8 @@ approved live.
 **What to build** (full spec in the design doc, §2):
 
 1. **A migration** — the next free number; m031 / m032 are earmarked for
-   R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.)_
+   R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.
+   v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
