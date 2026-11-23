@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Megaphone, X } from 'lucide-react'
 import {
   GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS,
@@ -25,7 +25,15 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  *
  * v0.11.118 (#7): `openCallSupported` (m025 has run) adds "only songs
  * with an open call" (`?call=1`).
+ *
+ * The search box is debounced: typing updates local state at once and
+ * the URL (`?q=`) only after SEARCH_DEBOUNCE_MS without typing, via
+ * `router.replace` so each keystroke is neither a server round-trip nor
+ * a history entry. Enter commits immediately; a chip click while a
+ * search is pending carries the typed text along with it.
  */
+export const SONGS_SEARCH_DEBOUNCE_MS = 300
+
 export function SongFilters({ openCallSupported = false }: { openCallSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -33,18 +41,69 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
 
   const get = (key: string) => searchParams.get(key) ?? ''
 
+  const urlQ = get('q')
+  const [q, setQ] = useState(urlQ)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Latest values for the deferred commit, so a timer started before a
+  // chip click or re-render never pushes stale params.
+  const latest = useRef({ searchParams, locale, router })
+  useEffect(() => { latest.current = { searchParams, locale, router } })
+
+  const cancelPending = () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = null
+  }
+
+  const commitQuery = useCallback((value: string) => {
+    cancelPending()
+    const { searchParams: sp, locale: loc, router: r } = latest.current
+    // Keep the text as typed (a trailing space mid-phrase must survive
+    // the URL round-trip back into the box); whitespace-only = no search.
+    const term = value.trim() ? value : ''
+    if (term === (sp.get('q') ?? '')) return
+    const params = new URLSearchParams(sp.toString())
+    if (term) params.set('q', term)
+    else params.delete('q')
+    params.delete('page')
+    r.replace(localePath(`/songs?${params.toString()}`, loc), { scroll: false })
+  }, [])
+
+  // Follow URL changes made elsewhere (clear button, back/forward) —
+  // but never overwrite what the user is in the middle of typing.
+  useEffect(() => {
+    if (!timerRef.current) setQ(urlQ)
+  }, [urlQ])
+
+  useEffect(() => cancelPending, [])
+
+  const onQueryChange = (value: string) => {
+    setQ(value)
+    cancelPending()
+    timerRef.current = setTimeout(() => commitQuery(value), SONGS_SEARCH_DEBOUNCE_MS)
+  }
+
   const update = useCallback(
     (key: string, value: string) => {
       const params = new URLSearchParams(searchParams.toString())
       if (value) params.set(key, value)
       else params.delete(key)
+      if (timerRef.current) {
+        // Fold the pending search into this navigation.
+        cancelPending()
+        if (q.trim()) params.set('q', q)
+        else params.delete('q')
+      }
       params.delete('page')
       router.push(localePath(`/songs?${params.toString()}`, locale), { scroll: false })
     },
-    [router, searchParams, locale]
+    [router, searchParams, locale, q]
   )
 
-  const clear = () => router.push(localePath('/songs', locale), { scroll: false })
+  const clear = () => {
+    cancelPending()
+    setQ('')
+    router.push(localePath('/songs', locale), { scroll: false })
+  }
 
   const hasFilters = ['genre', 'type', 'readiness', 'contract', 'call'].some((k) => searchParams.has(k))
 
@@ -69,8 +128,9 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
         <input
           type="text"
           placeholder={t('songs.search_placeholder')}
-          value={get('q')}
-          onChange={(e) => update('q', e.target.value)}
+          value={q}
+          onChange={(e) => onQueryChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') commitQuery(q) }}
           className="input-glass w-full pr-4 pl-10"
           aria-label={t('common.search')}
         />
