@@ -24,6 +24,10 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.140-A` | (caught before release) the /songs order toggle dropped the visit's `?mix=` — `useSearchParams` hadn't seen the `replaceState` yet; `withLiveMix` reads the address bar |
+| `§0.11.139-A` | No lint ran from v0.11.112 to v0.11.138 — Next 16 removed `next lint` and there was no flat config; restored with 0 errors (Convention #28) |
+| `§0.11.138-B` | The /songs search box rendered the page and added a history entry per letter and could drop letters; filter chips were declared inside the render — debounced `router.replace`, chips at module level |
+| `§0.11.138-A` | /songs and /net showed only the newest 48 / 60, counts were the page size, /net's role filter dropped people past 1,000 (ids sent back in `.in`), unknown enum values emptied /songs — paging + inner joins |
 | `§0.11.136-A` | ~8% of Worker requests failed on the 10 ms CPU limit (bot probes, link-preview images, some pages) — `worker.ts` answers probes with a 404 and edge-caches previews (15 min) and guest pages (60 s) |
 | `§0.11.125-A` | The contract-types "?" dialog opened inside its `.glass` card — `backdrop-filter` makes the card the box `fixed` children are placed in; now a portal to `<body>` |
 | `§0.11.122-B` | The map's filter panel was covered by the map's other overlays — now the filters own the map while open (phone sheet / desktop panel inside the map) |

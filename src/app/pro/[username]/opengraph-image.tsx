@@ -347,7 +347,6 @@ function profileElement(args: {
                 passes `avatarUrl` when the DB row has one, so any
                 network failure inside Satori's fetch surfaces as
                 the same broken box the song cover has. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={avatarUrl!}
               alt=""

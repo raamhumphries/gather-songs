@@ -154,3 +154,32 @@ extended to cover song interactions + creator reviews as of v0.11.42:
   target the click should land on (song_id for song interactions,
   reviewer_id for review notifications — paired with
   `reference_type` `'song'` or `'creator_review'`).
+
+## 28. Lint — `npm run lint` reports 0 errors (v0.11.139, QA-1)
+
+**Why.** Next.js 16 removed `next lint`; from v0.11.112 to v0.11.138 no lint
+ran at all, and real bugs piled up unseen: components declared inside other
+components (rebuilt on every render, focus lost), `any` in catch blocks,
+`Date.now()` during render.
+
+**What.**
+- `eslint.config.mjs` (flat config from the Next 16 docs:
+  `eslint-config-next/core-web-vitals` + `/typescript`); `npm run lint` =
+  `eslint .`. It must report **0 errors** before every release (audit step
+  in Convention #23).
+- Never declare a component inside another component — move it to module
+  level, or call it as a render function (`renderX({...})`).
+- A disable comment is allowed only for a false positive, with the reason
+  on the line (`// eslint-disable-next-line <rule> -- why`) or right above.
+- Rule decisions, each explained in the config:
+  - `react-hooks/set-state-in-effect` is a **warning** — Convention #3
+    (prop → state sync in an effect) and after-mount `localStorage` reads
+    are deliberate. New code should prefer deriving the value.
+  - `@next/next/no-img-element` is **off** — no image optimizer on Workers
+    Free; covers are data URIs, uploads are shrunk (IMG-1).
+  - `_name` = deliberately unused.
+  - `src/c/map/**` (Convention #27): the React-compiler rules are warnings
+    there and the map's code is never changed for lint.
+
+**Check.** `npm run lint` → `0 errors`.
+

@@ -18,12 +18,13 @@ import { useTranslation } from '@/i18n/I18nProvider'
 export const CONTRACT_NOTICE_KEY = 'gs_contract_names_notice_v0_11_110'
 const NOTICE_UNTIL = Date.UTC(2026, 11, 31)
 
-export function ContractNamesNotice({ now = Date.now() }: { now?: number }) {
+export function ContractNamesNotice({ now }: { now?: number }) {
   const { t, locale } = useTranslation()
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    if (now > NOTICE_UNTIL) return
+    // v0.11.139 (QA-1) — the clock is read here, not during render.
+    if ((now ?? Date.now()) > NOTICE_UNTIL) return
     try {
       if (localStorage.getItem(CONTRACT_NOTICE_KEY)) return
     } catch { /* storage blocked → still show; dismiss just won't stick */ }

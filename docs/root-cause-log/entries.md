@@ -9,6 +9,49 @@
 ---
 
 
+## §0.11.140-A — "Newest first" → "mixed" lost the visit's mix (caught before release).
+
+  Found in the v0.11.140 browser check; never shipped.
+
+  **Cause.** `MixSeedSync` adds `?mix=` to the address bar with `history.replaceState` after load. The order toggle built its next URL from `useSearchParams`, which in the real browser did not have the new parameter yet. So "newest first" went to `?sort=new` without the seed, and "mixed" then started a new order (refresh too). The unit tests mock `useSearchParams` and could not see it.
+
+  **Fix (v0.11.140).** `withLiveMix(searchParams)` (`src/lib/songOrder.ts`) takes `mix` from `window.location` when the router's parameters lack it. The toggle and the filters (chips, search box, clear) use it. Checked again in Chromium: the seed survives newest → mixed, refresh, a filter and "clear".
+
+  **Lesson.** A parameter written outside the router (`replaceState`) must be read from `window.location` in handlers. Next's docs say the same. Anything that changes URLs gets a real-browser check, not only mocked tests.
+
+## §0.11.139-A — Lint silently stopped running with the Next.js 16 upgrade.
+
+  Found in the v0.11.138 audit; nothing reported by users.
+
+  **Cause.** `npm run lint` was `next lint`. Next.js 16 removed that command, and the project had no `eslint.config.mjs` (ESLint 9 needs a flat config). Nothing in the release checklist ran lint, so from v0.11.112 to v0.11.138 no lint ran and nobody noticed. The first run found 54 errors, among them components declared inside components (rebuilt on every render), `any` in catch blocks and the clock read during render.
+
+  **Fix (v0.11.139).** The Next 16 flat config, `"lint": "eslint ."`, the real findings fixed, deliberate patterns as documented rule decisions, `npm run lint` (0 errors) in the release audit — Convention #28.
+
+  **Lesson.** After a framework upgrade, run every script in `package.json` once, not only build and test. A check that can't run must fail loudly, not disappear.
+
+## §0.11.138-A — /songs and /net could only ever show the newest 48 / 60; /net's role filter dropped people past 1,000.
+
+  Found in a code audit on 2026-11-23 (the operator asked whether filtering runs on the server); not reported by a user — there are few users yet.
+
+  **Cause.**
+  - Both pages read `.limit(48)` / `.limit(60)` with no next page, so every older song or creator was unreachable from the list, and the "N results" count was the page size, not the number of matches.
+  - `/net`'s role and "open to collaborate" filters first read the ids of every match (Supabase returns at most 1,000 rows; the open list was capped at 500) and sent them back in `.in('id', [...])`. People past the cap silently disappeared, and a long id list makes the request URL too long for the server.
+  - `/songs` put an unknown `type` / `readiness` / `contract` value straight into a Postgres enum comparison; the query failed and the page said "no songs". `q` went into `ilike` unsanitised, so `%` and `_` acted as wildcards.
+
+  **Fix (v0.11.138).** Paging with `range` + `count: 'exact'` and a pager (`src/lib/listQuery.ts`, `src/c/ui/Pager.tsx`); `/net`'s tag filters became inner joins (`alias:table!inner(tag)` + `.in('alias.tag', …)`) and "open" a column filter, so the database filters in one query; values checked against the app's lists; `q` through `sanitizeSearchTerm`.
+
+  **Lesson.** A list page needs a way past its first page from day one. Never filter by "read the ids, then `.in('id', ids)`": the id list is capped and the URL has a length limit — let the database join.
+
+## §0.11.138-B — The /songs search box: one server render and one history entry per letter, and lost letters.
+
+  Found in the same audit.
+
+  **Cause.** The input's `onChange` called `router.push` with the new `q` on every key, and the input's value was read back from the URL. Each letter rendered the page on the server and added a history entry (Back went one letter at a time); while a navigation was pending the box showed the older URL value, so fast typing could drop letters. Separately, the filter `Chip` components were declared inside the render function, so React saw a new component type each render and rebuilt every chip (keyboard focus was lost after a click).
+
+  **Fix (v0.11.138).** The box keeps its own state and updates the URL 350 ms after the last key with `router.replace`; it follows outside URL changes. `Chip` moved to module level in `SongFilters` and `PartnerFilters`, with `aria-pressed`.
+
+  **Lesson.** Debounce text input that drives navigation, `replace` rather than `push` for it, and never read a text box's value back from the URL while the user types. Components are declared at module level, never inside another component.
+
 ## §0.11.136-A — About 8% of requests failed with "Worker exceeded CPU time limit".
 
   Found from the operator's Cloudflare screenshots on 2026-11-22: 7.97% 5xx in the Worker metrics; Observability → Events (filter `$metadata.error` exists) showed 9,659 error events in 7 days, almost all "Worker exceeded CPU time limit".

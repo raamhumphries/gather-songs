@@ -37,19 +37,6 @@ export function PartnerFilters({ openSupported = false, detailsSupported = false
 
   const hasFilters = ['expertise', 'looking', 'open'].some((k) => searchParams.has(k)) || detailParamKeys(searchParams).length > 0
 
-  const Chip = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
-    <button
-      onClick={onClick}
-      className={cn(
-        'px-3 py-1 rounded-full text-xs font-medium transition-all border w-full text-start',
-        active
-          ? 'bg-violet-400/20 border-violet-400/50 text-violet-300'
-          : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
-      )}
-    >
-      {label}
-    </button>
-  )
 
   return (
     <div className="space-y-4">
@@ -104,5 +91,26 @@ export function PartnerFilters({ openSupported = false, detailsSupported = false
         </button>
       )}
     </div>
+  )
+}
+
+/** A filter chip. Declared once at module level (v0.11.138): defined
+ *  inside the component it was a new component type on every render,
+ *  so React rebuilt every chip on each change and keyboard focus was lost. */
+function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'px-3 py-1 rounded-full text-xs font-medium transition-all border w-full text-start',
+        active
+          ? 'bg-violet-400/20 border-violet-400/50 text-violet-300'
+          : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
+      )}
+    >
+      {label}
+    </button>
   )
 }

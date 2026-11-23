@@ -51,7 +51,6 @@ export function ChatPane({ inbox, currentUserId }: { inbox: ReturnType<typeof us
                   <DirectionalIcon intent="chevron-back" className="w-5 h-5" aria-hidden="true" />
                 </button>
                 {selectedUser.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={selectedUser.avatar_url}
                     alt=""

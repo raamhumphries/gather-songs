@@ -139,6 +139,7 @@ export function useMediaController(
   // the epoch, tear down whatever was running, and arrange the new
   // driver. Volume/mute updates use a SEPARATE effect below — they
   // shouldn't reload the track.
+  // eslint-disable-next-line react-hooks/immutability -- writes go to the <audio> element behind a ref passed in `opts` (DOM, not React state); the rule reads it as an immutable prop (v0.11.139, QA-1)
   useEffect(() => {
     const myEpoch = ++epochRef.current
     setIsPlaying(false)
@@ -189,6 +190,7 @@ export function useMediaController(
         return
       }
       setIsLoading(true)
+      // eslint-disable-next-line react-hooks/immutability -- writes go to the <audio> element behind a ref passed in `opts` (DOM, not React state); the rule reads it as an immutable prop (v0.11.139, QA-1)
       el.src = url
       el.load()
       // `ended` and `error` events are bound by a separate effect
@@ -280,7 +282,7 @@ export function useMediaController(
                 setIsPlaying(false)
               }
             },
-            onError: (e) => {
+            onError: () => {
               if (epochRef.current !== myEpoch) return
               // v0.11.78 — clear isLoading defensively. YouTube can fire
               // onError BEFORE onReady (e.g. invalid videoId, embedding
@@ -389,7 +391,6 @@ export function useMediaController(
       return
     }
     // Exhaustive — never reached if ResolvedSource stays in sync.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }, [source, opts.audioRef, opts.youtubeMountRef, opts.spotifyMountRef, opts.volume, opts.muted, startTicker, stopTicker])
 
   // ── Native <audio> event wiring ────────────────────────────
@@ -425,8 +426,10 @@ export function useMediaController(
   }, [opts.audioRef])
 
   // ── Volume / mute propagation ──────────────────────────────
+  // eslint-disable-next-line react-hooks/immutability -- writes go to the <audio> element behind a ref passed in `opts` (DOM, not React state); the rule reads it as an immutable prop (v0.11.139, QA-1)
   useEffect(() => {
     const el = opts.audioRef.current
+    // eslint-disable-next-line react-hooks/immutability -- writes go to the <audio> element behind a ref passed in `opts` (DOM, not React state); the rule reads it as an immutable prop (v0.11.139, QA-1)
     if (el) { el.volume = opts.volume; el.muted = opts.muted }
     const yt = ytPlayerRef.current
     if (yt) {

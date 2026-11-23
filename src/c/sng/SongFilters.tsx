@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Megaphone, X } from 'lucide-react'
 import {
   GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS,
@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { withLiveMix } from '@/lib/songOrder'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 /**
@@ -25,7 +26,15 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  *
  * v0.11.118 (#7): `openCallSupported` (m025 has run) adds "only songs
  * with an open call" (`?call=1`).
+ *
+ * v0.11.138: the search box keeps what is typed in its own state and
+ * updates the URL 350 ms after the last key, with `router.replace` —
+ * before, every key was a server render AND a history entry (Back had
+ * to be pressed once per letter), and the box read its value back from
+ * the URL, so fast typing could lose letters. The filtering itself runs
+ * on the server (src/app/songs/page.tsx).
  */
+export const SONG_SEARCH_DEBOUNCE_MS = 350
 export function SongFilters({ openCallSupported = false }: { openCallSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -35,7 +44,7 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
 
   const update = useCallback(
     (key: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString())
+      const params = withLiveMix(searchParams)
       if (value) params.set(key, value)
       else params.delete(key)
       params.delete('page')
@@ -44,33 +53,53 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
     [router, searchParams, locale]
   )
 
-  const clear = () => router.push(localePath('/songs', locale), { scroll: false })
+  // v0.11.140 — "clear" keeps this visit's mix seed (and the order choice),
+  // so the shuffled list comes back exactly as it was.
+  const clear = () => {
+    const keep = new URLSearchParams()
+    const live = withLiveMix(searchParams)
+    for (const k of ['mix', 'sort']) { const v = live.get(k); if (v) keep.set(k, v) }
+    const qs = keep.toString()
+    router.push(localePath(`/songs${qs ? `?${qs}` : ''}`, locale), { scroll: false })
+  }
 
-  const hasFilters = ['genre', 'type', 'readiness', 'contract', 'call'].some((k) => searchParams.has(k))
+  // ── Search box (v0.11.138) ──
+  const urlQ = get('q')
+  const [text, setText] = useState(urlQ)
+  const sentRef = useRef(urlQ)
+  // The URL changed from outside (clear, Back, a link) → show it.
+  useEffect(() => {
+    if (urlQ !== sentRef.current) {
+      sentRef.current = urlQ
+      setText(urlQ)
+    }
+  }, [urlQ])
+  useEffect(() => {
+    if (text === sentRef.current) return
+    const timer = setTimeout(() => {
+      sentRef.current = text
+      const params = withLiveMix(searchParams)
+      if (text.trim()) params.set('q', text)
+      else params.delete('q')
+      params.delete('page')
+      router.replace(localePath(`/songs?${params.toString()}`, locale), { scroll: false })
+    }, SONG_SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [text, searchParams, router, locale])
 
-  const Chip = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
-    <button
-      onClick={onClick}
-      className={cn(
-        'px-3 py-1 rounded-full text-xs font-medium transition-all border',
-        active
-          ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-300'
-          : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
-      )}
-    >
-      {label}
-    </button>
-  )
+  const hasFilters = ['q', 'genre', 'type', 'readiness', 'contract', 'call'].some((k) => searchParams.has(k))
+
 
   return (
     <div className="space-y-4">
       {/* Search */}
       <div className="relative">
         <input
-          type="text"
+          type="search"
           placeholder={t('songs.search_placeholder')}
-          value={get('q')}
-          onChange={(e) => update('q', e.target.value)}
+          value={text}
+          maxLength={128}
+          onChange={(e) => setText(e.target.value)}
           className="input-glass w-full pr-4 pl-10"
           aria-label={t('common.search')}
         />
@@ -144,5 +173,26 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
         </button>
       )}
     </div>
+  )
+}
+
+/** A filter chip. Declared once at module level (v0.11.138): defined
+ *  inside the component it was a new component type on every render,
+ *  so React rebuilt every chip on each change and keyboard focus was lost. */
+function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'px-3 py-1 rounded-full text-xs font-medium transition-all border',
+        active
+          ? 'bg-cyan-400/20 border-cyan-400/50 text-cyan-300'
+          : 'bg-white/5 border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
+      )}
+    >
+      {label}
+    </button>
   )
 }

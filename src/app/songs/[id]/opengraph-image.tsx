@@ -300,7 +300,6 @@ function songElement(args: {
             }}
           >
             {/* Cast: Satori's ReactNode-as-img accepts a string URL. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={coverUrl!}
               alt=""

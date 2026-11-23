@@ -90,6 +90,9 @@ export function useProductionChecklist({
     setItems(
       (data as unknown as SongProductionChecklistItemWithAssignee[]) ?? [],
     )
+    // `t` left out on purpose (v0.11.139): this callback drives the load
+    // effect, and a new `t` must never trigger a refetch (behaviour lock C-5).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, songId])
 
   useEffect(() => {

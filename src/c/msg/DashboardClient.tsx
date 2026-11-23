@@ -36,10 +36,9 @@ import { formatRelativeDate } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { Notification } from '@/t/database'
 
-export interface DashboardNotification extends Notification {
-  // No extra fields right now, but kept as an alias so future joins
-  // (e.g. sender profile for `new_message`) plug in cleanly.
-}
+// No extra fields right now, but kept as an alias so future joins
+// (e.g. sender profile for `new_message`) plug in cleanly.
+export type DashboardNotification = Notification
 
 interface DashboardClientProps {
   currentUserId: string

@@ -42,7 +42,6 @@ export function ListeningTrackInfo({ song: currentSong, sourceLabel, loadingSour
         }}
       >
         {currentSong?.cover_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={currentSong.cover_url}
             alt=""

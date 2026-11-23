@@ -41,10 +41,3 @@ export async function getProfileExtras(supabase: ServerClient, ids: string[]): P
   }
   return { supported: true, byId }
 }
-
-/** Ids of people open to collaborate, or null when m024 hasn't run. */
-export async function getOpenToCollabIds(supabase: ServerClient, limit = 500): Promise<string[] | null> {
-  const { data, error } = await supabase.from('profiles').select('id').eq('open_to_collab', true).limit(limit)
-  if (error) return null
-  return ((data ?? []) as { id: string }[]).map((r) => r.id)
-}

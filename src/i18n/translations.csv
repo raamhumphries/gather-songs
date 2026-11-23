@@ -12,6 +12,9 @@ common.delete,מחק,Delete
 common.edit,ערוך,Edit
 common.close,סגור,Close
 common.next,הבא,Next
+common.previous,הקודם,Previous
+common.pager_nav,מעבר בין עמודי התוצאות,Results pages
+common.pager_page_of,עמוד {page} מתוך {total},Page {page} of {total}
 common.back,חזור,Back
 common.send,שלח,Send
 common.sending,שולח...,Sending...
@@ -382,6 +385,9 @@ songs.page_title,גלה שירים,Discover Songs
 songs.page_subtitle,מצא שירים ישראליים של יוצרים מקומיים,Find Israeli songs from local creators
 songs.page_grid_heading,כל השירים,All songs
 songs.results_count_short,{count} שירים,{count} songs
+songs.order_label,סדר השירים,Song order
+songs.order_mix,מעורבב,Mixed
+songs.order_new,החדשים קודם,Newest first
 songs.results_count_long,{count} שירים נמצאו,{count} songs found
 songs.empty_no_match,לא נמצאו שירים התואמים לחיפוש,No songs matched your search
 songs.empty_no_songs_yet,לא נמצאו שירים,No songs found

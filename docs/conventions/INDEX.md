@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 27 established patterns
+# 🧰 Conventions Index — the 28 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -43,13 +43,14 @@
 | 25 | Cross-user trigger functions are SECURITY DEFINER + pinned search_path | [deployment-domain.md](./deployment-domain.md) | v0.11.89 |
 | 26 | Every new table gets explicit Data API grants (Supabase change 2026-10-30) | [deployment-domain.md](./deployment-domain.md) | v0.11.100 |
 | 27 | The map works — add beside it in new files, never restructure or "optimise" it (operator's rule) | [core.md](./core.md#8-map-clustering--per-category-symbology) | v0.11.128 |
+| 28 | Lint — `npm run lint` reports 0 errors; no components inside components; disables only with a reason | [core.md](./core.md#28-lint--npm-run-lint-reports-0-errors-v011139-qa-1) | v0.11.139 |
 
 ---
 
 ## By topic (find what you need)
 
 ### 🧵 Foundational patterns — read before ANY non-trivial change
-→ [core.md](./core.md) (Conventions #1–#9)
+→ [core.md](./core.md) (Conventions #1–#9, #27, #28)
 
 ### 🎨 Visual + accessible surface — before touching layout, focus, or ARIA
 → [ui-a11y-rtl.md](./ui-a11y-rtl.md) (Conventions #10, #13)

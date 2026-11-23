@@ -434,7 +434,6 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           {s.file_name}
                         </div>
                         {url ? (
-                          // eslint-disable-next-line jsx-a11y/media-has-caption
                           <audio controls src={url} className="w-full mt-1" />
                         ) : (
                           <p className="text-xs text-white/55">{t('suggestion.loading_file')}</p>
@@ -447,7 +446,6 @@ export function SongSuggestions({ songId, currentUserId, isAuthenticated }: Song
                           {s.file_name}
                         </div>
                         {url ? (
-                          // eslint-disable-next-line jsx-a11y/media-has-caption
                           <video controls src={url} className="w-full rounded-lg mt-1 max-h-72" />
                         ) : (
                           <p className="text-xs text-white/55">{t('suggestion.loading_file')}</p>

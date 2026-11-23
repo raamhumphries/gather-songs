@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-22T05:54:05.479Z
-// Source size:     207529 bytes
-// Source SHA-256:  1c4cf1d6fb9b92766bbee093eaa43730de246ae48e48f75982665840785e5442
+// Generated at:    2026-11-23T15:42:06.826Z
+// Source size:     207850 bytes
+// Source SHA-256:  f7a90782550c58e00ed55e1cae7eb18510f79b5ec454b980ae88561a1daf9800
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -28,6 +28,9 @@ common.delete,מחק,Delete
 common.edit,ערוך,Edit
 common.close,סגור,Close
 common.next,הבא,Next
+common.previous,הקודם,Previous
+common.pager_nav,מעבר בין עמודי התוצאות,Results pages
+common.pager_page_of,עמוד {page} מתוך {total},Page {page} of {total}
 common.back,חזור,Back
 common.send,שלח,Send
 common.sending,שולח...,Sending...
@@ -398,6 +401,9 @@ songs.page_title,גלה שירים,Discover Songs
 songs.page_subtitle,מצא שירים ישראליים של יוצרים מקומיים,Find Israeli songs from local creators
 songs.page_grid_heading,כל השירים,All songs
 songs.results_count_short,{count} שירים,{count} songs
+songs.order_label,סדר השירים,Song order
+songs.order_mix,מעורבב,Mixed
+songs.order_new,החדשים קודם,Newest first
 songs.results_count_long,{count} שירים נמצאו,{count} songs found
 songs.empty_no_match,לא נמצאו שירים התואמים לחיפוש,No songs matched your search
 songs.empty_no_songs_yet,לא נמצאו שירים,No songs found

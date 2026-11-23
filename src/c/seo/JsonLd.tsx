@@ -82,7 +82,6 @@ export function JsonLd({ data }: JsonLdProps): JSX.Element {
   return (
     <script
       type="application/ld+json"
-      // eslint-disable-next-line react/no-danger -- See file-level docstring.
       dangerouslySetInnerHTML={{ __html: json }}
     />
   )

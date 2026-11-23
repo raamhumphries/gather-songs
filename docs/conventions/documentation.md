@@ -225,6 +225,7 @@ NOT a checklist violation):
 **7. Audit before packaging**:
 ```bash
 npx tsc --noEmit                                # 0 errors
+npm run lint                                    # 0 errors (Convention #28, v0.11.139)
 npm test                                        # ≥ baseline pass, 0 failed
 grep -rn 'useRef<[^>]*>()' src/ --include='*.tsx' --include='*.ts'  # 0
 grep -rn 'useState(() =>' src/ --include='*.tsx' --include='*.ts'   # 0
