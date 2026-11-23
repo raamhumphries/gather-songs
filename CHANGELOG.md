@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.137 (2026-11-22)
+> **Current version**: 0.11.138 (2026-11-23)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.137). Full detail preserved
+  per active release (0.11.60 → 0.11.138). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,19 +30,18 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
-**[0.11.137 — IMG-1: images shrunk in the browser before upload](./docs/changelog/v0-11-137.md)** —
-Song covers (≤ 1200 px) and avatars (≤ 512 px) become JPEG, banners (≤ 1600 px) WebP, before they are
-uploaded: a 24 MB image becomes ~90 KB. JPEG where link previews draw the image, since they can't draw
-WebP. OT-21 (enable Cloudflare R2) added to the batch day. Tests: 1320 pass / 16 skipped / 0 fail.
+**[0.11.138 — The /songs search box waits for typing to stop](./docs/changelog/v0-11-138.md)** —
+Typing in the songs search used to navigate on every letter: a server render per keystroke and one Back
+step per letter. Now the URL updates 300 ms after typing stops (Enter at once), and history keeps one
+entry per search, so Back goes to the previous search. Tests: 1328 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 
 
-**[0.11.136 — Fewer server errors: bot probes answered early, previews and guest pages edge-cached](./docs/changelog/v0-11-136.md)** —
-About 8% of Worker requests failed on the free plan's CPU limit. A thin `worker.ts` now answers bot
-probes with a 404 before Next.js starts, and keeps link-preview images (15 min) and guest page loads
-(60 s) in Cloudflare's free edge cache; signed-in members always get fresh pages. The middleware skips
-Supabase for guests. Tests: 1308 pass / 16 skipped / 0 fail.
+**[0.11.137 — IMG-1: images shrunk in the browser before upload](./docs/changelog/v0-11-137.md)** —
+Song covers (≤ 1200 px) and avatars (≤ 512 px) become JPEG, banners (≤ 1600 px) WebP, before they are
+uploaded: a 24 MB image becomes ~90 KB. JPEG where link previews draw the image, since they can't draw
+WebP. OT-21 (enable Cloudflare R2) added to the batch day. Tests: 1320 pass / 16 skipped / 0 fail.
 
 ---
 

@@ -9,6 +9,16 @@
 ---
 
 
+## §0.11.138-A — Typing in the /songs search navigated on every letter.
+
+  Found on 2026-11-23 when the operator asked whether the site's search is debounced; not reported as a bug.
+
+  **Cause.** The search box in `SongFilters` was bound straight to the URL: `value={searchParams.get('q')}` and `onChange` → `router.push('/songs?q=…')`. Every keystroke was a soft navigation, so a server render of `/songs` and a Supabase query per letter, and one browser history entry per letter, so Back walked back letter by letter. Since the box showed the URL, fast typing could also jump or drop characters while a navigation was in flight. The navbar search (250 ms) and the map's place search (300 ms) were already debounced; this box was the odd one out.
+
+  **Fix (v0.11.138).** The box keeps local state; `?q` is updated 300 ms after typing stops (Enter at once). One history entry per search: `router.push` for the first update, `router.replace` after, and a new search after Enter / blur / a chip or clear click / Back-Forward / 2 s since the last update. A chip click carries the pending text. Test `song-filters-search.test.tsx` (its fake router really moves the URL).
+
+  **Lesson.** A text box must never be bound directly to the URL. Type into local state, debounce the navigation, and decide on purpose what a history entry means: one per search, not one per keystroke.
+
 ## §0.11.136-A — About 8% of requests failed with "Worker exceeded CPU time limit".
 
   Found from the operator's Cloudflare screenshots on 2026-11-22: 7.97% 5xx in the Worker metrics; Observability → Events (filter `$metadata.error` exists) showed 9,659 error events in 7 days, almost all "Worker exceeded CPU time limit".

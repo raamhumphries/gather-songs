@@ -1,11 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.138
+# CONTINUATION PROMPT — gather-songs v0.11.139
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.138.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.139.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.137 (IMG-1 — `src/lib/imageShrink.ts` shrinks song
+> **Continuation from**: v0.11.138 (§0.11.138-A — the `/songs` search box was
+> bound to the URL and navigated on every letter; `src/c/sng/SongFilters.tsx`
+> now keeps local state, updates `?q` 300 ms after typing stops (Enter at
+> once) and keeps one history entry per search: push first, replace after;
+> a new search after Enter / blur / a chip / Back / 2 s). Before it: v0.11.137 (IMG-1 — `src/lib/imageShrink.ts` shrinks song
 > covers (≤ 1200 px) / avatars (≤ 512 px) to JPEG and banners (≤ 1600 px) to
 > WebP before upload — JPEG because resvg in `opengraph-image` can't draw WebP;
 > OT-21 = enable Cloudflare R2 + buckets `gather-songs-audio` /
@@ -76,7 +80,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.137 (2026-11-22).
+> Everything below is current as of v0.11.138 (2026-11-23).
 
 ---
 
@@ -221,7 +225,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1320 pass / 16 skipped / 0 fail** at v0.11.137 (the 16 need a test Supabase
+  **1328 pass / 16 skipped / 0 fail** at v0.11.138 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -243,6 +247,16 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **The /songs search box** (v0.11.138, §0.11.138-A):
+  `src/c/sng/SongFilters.tsx` — local `q` state; `commitQuery(value,
+  final)` updates `?q` after `SONGS_SEARCH_DEBOUNCE_MS` (300) or on Enter;
+  a search "session" (`session` ref) makes the first update a `push` and
+  later ones `replace`; it ends on Enter / blur / chip / clear / a `?q` the
+  box didn't set (`ownQ` ref) / `SONGS_SEARCH_HISTORY_GAP_MS` (2000). Chips
+  still `push` and fold in pending text. Test `song-filters-search.test.tsx`
+  (fake router that really moves the URL). Any other search box bound to the
+  URL should follow the same pattern; the navbar search (`NavSearch`, 250 ms)
+  and the map's place search (`MapSearch`, 300 ms) are already debounced.
 - **Image shrinking** (v0.11.137, IMG-1): `src/lib/imageShrink.ts`
   (`SHRINK_TARGETS`, `shrinkImage(file, purpose, deps?)` — injectable
   decode / encode; the original on any doubt), used in
@@ -503,6 +517,8 @@ when two items have uploaded files.
     §0 "Money").
   - **CV-1 ✅ v0.11.132**, **CV-2 ✅ v0.11.133** (m031 / OT-18 — see §2 code
     map and `docs/design/song-covers.md`).
+  - **§0.11.138-A ✅ v0.11.138** — the /songs search box debounced, one
+    history entry per search (see §2).
   - **IMG-1 ✅ v0.11.137** — images shrunk before upload (see §2).
   - **§0.11.136-A ✅ v0.11.136** — the CPU-limit fixes (see §2).
   - **SC-12 ✅ v0.11.135** — storage alerts (see §2 code map, §0 "Capacity").
@@ -673,12 +689,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.137.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.138.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.138.md.
+End of CONTINUATION_PROMPT_v0.11.139.md.
 ````
