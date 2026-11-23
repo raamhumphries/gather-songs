@@ -1,11 +1,18 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.138
+# CONTINUATION PROMPT — gather-songs v0.11.139
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.138.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.139.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.137 (IMG-1 — `src/lib/imageShrink.ts` shrinks song
+> **Continuation from**: v0.11.138 (SRV-1 — `/songs` and `/net` filter and page
+> in the database: `src/lib/listQuery.ts` + `src/c/ui/Pager.tsx`, `range` +
+> `count: 'exact'`; `/net` role / looking-for as hidden `!inner` embeds, never
+> an id list (§0.11.138-A); `/songs` `q` sanitised, enum values checked, the
+> search box debounced with `router.replace` (§0.11.138-B); filter chips at
+> module level with `aria-pressed`. The map: the operator chose "record only"
+> — MAP-S1 … S3 in deferred-work. Lint doesn't run — QA-1). Before it:
+> v0.11.137 (IMG-1 — `src/lib/imageShrink.ts` shrinks song
 > covers (≤ 1200 px) / avatars (≤ 512 px) to JPEG and banners (≤ 1600 px) to
 > WebP before upload — JPEG because resvg in `opengraph-image` can't draw WebP;
 > OT-21 = enable Cloudflare R2 + buckets `gather-songs-audio` /
@@ -76,7 +83,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.137 (2026-11-22).
+> Everything below is current as of v0.11.138 (2026-11-23).
 
 ---
 
@@ -108,6 +115,16 @@
   them is collected in `docs/operator-tasks/WORKDAY.md` (Hebrew, in order,
   checkboxes, a link to each OT guide). Keep it current every release, like
   the status board — a new OT or decision goes there too.
+- **Scalability + "fix what isn't standard"** (operator, 2026-11-23, SRV-1):
+  _"האפליקציה צריכה להיות סקאלבילית. אם תוך כדי אתה עולה על עוד נקודות
+  בעיתיות או לא סטנדרטיות תקן אותן ותתעד ותגיד לי. אם זה משהו רציני תשאל
+  לפני שאתה עושה."_ — small fixes found on the way: do, document, report;
+  anything large (many files, the map, a migration): ask first. **Lists**:
+  every list page filters in the database and pages (`src/lib/listQuery.ts`,
+  `Pager`); never "read ids, then `.in('id', ids)`" — join instead.
+  **The map's filtering** stays in the browser — asked 2026-11-23, answer
+  _"רק לתעד, לא לגעת"_ (MAP-S1 … S3, deferred-work); MAP-S1 / S2 are
+  server-only and small, still only with their OK.
 - **THE MAP — Convention #27** (operator, 2026-11-02): _"המפה כרגע עובדת אז
   גם אם אתה מפצל את הקוד שים לב לא לשנות אסטרטגיה או משהו מהותי בקוד ואל
   תנסה ליעל אותו כדי לחסוך בשורות קוד. שיתפוס כמה קבצי קוד אם צריך"_.
@@ -221,7 +238,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1320 pass / 16 skipped / 0 fail** at v0.11.137 (the 16 need a test Supabase
+  **1340 pass / 16 skipped / 0 fail** at v0.11.138 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -243,6 +260,20 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **Server-filtered lists** (v0.11.138, SRV-1): `src/lib/listQuery.ts`
+  (`firstParam`, `parsePage` ≤ 200, `pageRange`, `pageCount`, `pageQuery`,
+  `oneOf`; 48 songs / 60 people per page), `src/c/ui/Pager.tsx` (plain
+  locale-aware links). `/songs`: `range` + `count: 'exact'` + `order('id')`
+  tie-break, `sanitizeSearchTerm`, enums / genre checked, past the end →
+  redirect to page 1; `SongsPageClient` `total` / `pager`; `SongFilters`
+  search box = local state + 350 ms debounce + `router.replace`
+  (`SONG_SEARCH_DEBOUNCE_MS`). `/net`: one query — `expertise_match` /
+  `looking_match` `!inner` embeds only when that filter is on (an inner
+  join without a filter would drop people without tags), `.eq('open_to_collab')`
+  after a probe. Test `server-lists.test.tsx`. Lint: `npm run lint` is
+  broken (Next 16 removed `next lint`, no `eslint.config.mjs`) — QA-1; to
+  check a file meanwhile, put the flat config from the Next docs in a
+  temporary file in the repo root and pass it with `-c`.
 - **Image shrinking** (v0.11.137, IMG-1): `src/lib/imageShrink.ts`
   (`SHRINK_TARGETS`, `shrinkImage(file, purpose, deps?)` — injectable
   decode / encode; the original on any doubt), used in
@@ -515,6 +546,8 @@ when two items have uploaded files.
     `localStorage['gs.pageGuides.v1']={"seen":[],"off":true}` or the
     first-visit guide covers the page). 12 audit findings remain in build /
     local-dev tools — never `npm audit fix --force` (downgrades OpenNext).
+   - **SRV-1 ✅ v0.11.138** — see §2. Open from it (ask first): MAP-S1 / S2
+     (server only), MAP-S3 (the map on the server — big), QA-1 (lint).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), or anything new. Migration numbers: R-3 = m033, R-4 = m034
      (m031 went to CV-2, m032 to SC-12).
@@ -673,12 +706,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.137.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.138.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.138.md.
+End of CONTINUATION_PROMPT_v0.11.139.md.
 ````

@@ -12,6 +12,9 @@ common.delete,מחק,Delete
 common.edit,ערוך,Edit
 common.close,סגור,Close
 common.next,הבא,Next
+common.previous,הקודם,Previous
+common.pager_nav,מעבר בין עמודי התוצאות,Results pages
+common.pager_page_of,עמוד {page} מתוך {total},Page {page} of {total}
 common.back,חזור,Back
 common.send,שלח,Send
 common.sending,שולח...,Sending...

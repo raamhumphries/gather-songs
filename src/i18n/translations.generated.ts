@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-22T05:54:05.479Z
-// Source size:     207529 bytes
-// Source SHA-256:  1c4cf1d6fb9b92766bbee093eaa43730de246ae48e48f75982665840785e5442
+// Generated at:    2026-11-23T14:59:06.292Z
+// Source size:     207715 bytes
+// Source SHA-256:  c278b57b7d4bc593cd5007755a9cc8f877914874208f19f779db2f0e2ae51795
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -28,6 +28,9 @@ common.delete,מחק,Delete
 common.edit,ערוך,Edit
 common.close,סגור,Close
 common.next,הבא,Next
+common.previous,הקודם,Previous
+common.pager_nav,מעבר בין עמודי התוצאות,Results pages
+common.pager_page_of,עמוד {page} מתוך {total},Page {page} of {total}
 common.back,חזור,Back
 common.send,שלח,Send
 common.sending,שולח...,Sending...

@@ -1,17 +1,25 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/sb/server'
-import { SongGrid, SongGridSkeleton } from '@/c/sng/SongGrid'
 import { SongFilters } from '@/c/sng/SongFilters'
 import { SongsPageClient } from '@/c/sng/SongsPageClient'
 import { getServerT } from '@/i18n/serverT'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 import { openCallSupported } from '@/lib/openCall'
-import type { SongWithProfile } from '@/t/database'
+import { sanitizeSearchTerm } from '@/lib/search'
+import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
+import { SONGS_PAGE_SIZE, firstParam, oneOf, pageCount, pageQuery, pageRange, parsePage } from '@/lib/listQuery'
+import { Pager } from '@/c/ui/Pager'
+import type { SongWithProfile, SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface PageProps {
-  searchParams: Promise<Record<string, string>>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
+
+const SONG_TYPES = Object.keys(SONG_TYPE_LABELS) as SongType[]
+const READINESS = Object.keys(READINESS_LABELS) as ReadinessType[]
+const CONTRACTS = Object.keys(CONTRACT_LABELS) as ContractType[]
 
 // Per-route browser title — v0.11.59.
 // v0.11.69 — SEO Foundation Phase 1.
@@ -32,10 +40,25 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-async function getSongs(params: Record<string, string>): Promise<{ songs: SongWithProfile[]; callSupported: boolean }> {
+type SongsResult = { songs: SongWithProfile[]; total: number; page: number; callSupported: boolean }
+
+/**
+ * v0.11.138 — every filter runs in the database, one page at a time:
+ *   - `q` goes through `sanitizeSearchTerm` (as on /search): `%` / `_`
+ *     no longer act as wildcards and a one-letter term is ignored;
+ *   - type / readiness / contract are Postgres enums — an unknown value
+ *     made the whole query fail and the page showed "no songs"; now an
+ *     unknown value is ignored. The genre must be one of GENRES;
+ *   - `?page=` reads that page (`range`), and `count: 'exact'` returns
+ *     the number of all matches, so the count and the pager are right.
+ *     Before, only the newest 48 songs could ever be reached.
+ */
+async function getSongs(params: Record<string, string | string[] | undefined>): Promise<SongsResult> {
   const supabase = await createClient()
   // v0.11.118 (#7) — the open-call columns exist only after m025.
   const callSupported = await openCallSupported(supabase)
+  const page = parsePage(params.page)
+  const [from, to] = pageRange(page, SONGS_PAGE_SIZE)
   let query = supabase
     .from('songs')
     .select(`
@@ -43,20 +66,28 @@ async function getSongs(params: Record<string, string>): Promise<{ songs: SongWi
       profiles:owner_id (id, username, display_name, avatar_url),
       song_tags (id, tag),
       song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
-    `)
+    `, { count: 'exact' })
     .eq('is_public', true)
+    // `id` breaks ties so a page never repeats or skips a song.
     .order('created_at', { ascending: false })
-    .limit(48)
+    .order('id', { ascending: false })
+    .range(from, to)
 
-  if (params.q) query = query.ilike('title', `%${params.q}%`)
-  if (params.genre) query = query.eq('genre', params.genre)
-  if (params.type) query = query.eq('song_type', params.type)
-  if (params.readiness) query = query.eq('readiness', params.readiness)
-  if (params.contract) query = query.eq('contract_type', params.contract)
-  if (params.call === '1' && callSupported) query = query.not('open_call_roles', 'is', null)
+  const q = sanitizeSearchTerm(firstParam(params.q))
+  const genre = oneOf(firstParam(params.genre), GENRES)
+  const type = oneOf(firstParam(params.type), SONG_TYPES)
+  const readiness = oneOf(firstParam(params.readiness), READINESS)
+  const contract = oneOf(firstParam(params.contract), CONTRACTS)
+  if (q) query = query.ilike('title', `%${q}%`)
+  if (genre) query = query.eq('genre', genre)
+  if (type) query = query.eq('song_type', type)
+  if (readiness) query = query.eq('readiness', readiness)
+  if (contract) query = query.eq('contract_type', contract)
+  if (firstParam(params.call) === '1' && callSupported) query = query.not('open_call_roles', 'is', null)
 
-  const { data } = await query
-  return { songs: (data as SongWithProfile[]) ?? [], callSupported }
+  const { data, count } = await query
+  const songs = (data as SongWithProfile[]) ?? []
+  return { songs, total: count ?? songs.length, page, callSupported }
 }
 
 async function getUser() {
@@ -67,7 +98,9 @@ async function getUser() {
 
 export default async function SongsPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t }, { songs, callSupported }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  const [{ t, locale }, { songs, total, page, callSupported }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  // v0.11.138 — an old link past the last page (fewer songs now) → page 1.
+  if (page > 1 && songs.length === 0) redirect(localePath(`/songs${pageQuery(params, 1)}`, locale))
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -79,12 +112,23 @@ export default async function SongsPage({ searchParams }: PageProps) {
       {/* Mobile: filters in collapsible drawer. Desktop: sidebar */}
       <SongsPageClient
         songs={songs}
+        total={total}
         currentUserId={user?.id}
-        initialListenOpen={params.listen === '1'}
+        initialListenOpen={firstParam(params.listen) === '1'}
         filtersComponent={
           <Suspense fallback={null}>
             <SongFilters openCallSupported={callSupported} />
           </Suspense>
+        }
+        pager={
+          <Pager
+            basePath="/songs"
+            params={params}
+            page={page}
+            totalPages={pageCount(total, SONGS_PAGE_SIZE)}
+            locale={locale}
+            labels={{ nav: t('common.pager_nav'), previous: t('common.previous'), next: t('common.next'), pageOf: t('common.pager_page_of') }}
+          />
         }
       />
     </div>

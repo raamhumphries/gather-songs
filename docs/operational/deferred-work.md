@@ -416,7 +416,7 @@ on the providers' pages before acting.
 | SC-2 | **Full version waits for 👤 OT-21** (bucket `gather-songs-cache`). **v0.11.136 — first step done:** guest page loads (`/`, `/songs`, a song, a profile, `/net`, `/map`, `/deals`, `/about`, `/tos`, `/contact`) kept 60 s and link-preview images 15 min in the free Workers Cache API by `worker.ts` (§0.11.136-A). Still open: Page caching: add an OpenNext incremental cache (KV / R2) + `revalidate` for public pages (song page, profile, `/songs`) | `open-next.config.ts`, the page files | Every page is SSR'd per request and queries Supabase each time |
 | SC-3 | **v0.11.136 — first step done:** no auth cookie → the middleware skips the Supabase client entirely. Still open: Middleware: replace `auth.getUser()` with `getClaims()` (asymmetric JWT keys, verified locally) and skip it when there is no auth cookie | `src/middleware.ts` (~line 188) | Today every page load (guests too) makes a network call to Supabase Auth |
 | SC-4 | Listening mode: narrower `select` instead of `*` + joins, and `createSignedUrls` (one call) instead of one signed URL per track | `src/c/sng/useListeningPool.ts` | Up to 200 songs × full rows + N signed-URL calls per queue |
-| SC-5 | DB: run Supabase **Performance Advisor**; make sure indexes exist on hot filters (`songs.owner_id`, `songs.is_public`, `songs.created_at`, `song_saves.user_id`) and RLS policies use `(select auth.uid())` | `db/` (a new migration) | Not checked in depth yet |
+| SC-5 | DB: run Supabase **Performance Advisor**; make sure indexes exist on hot filters (`songs.owner_id`, `songs.is_public`, `songs.created_at`, `song_saves.user_id`) and RLS policies use `(select auth.uid())`. **v0.11.138 addition:** the text searches (`/songs` title, `/search`, Navbar) use `ilike '%…%'`, which a normal index can't serve — at tens of thousands of rows add `pg_trgm` GIN indexes on `songs.title`, `profiles.display_name` / `username` / `city`, `song_tags.tag`, `profile_expertise_tags.tag`; and a `(is_public, created_at desc, id desc)` index for the paged `/songs` list | `db/` (a new migration) | Not checked in depth yet |
 | SC-6 | Location search: the public Nominatim server is queried while typing — its usage policy forbids autocomplete. Option that stays free: search locally in the authority / settlement data already in the project | `src/c/map/MapSearch.tsx` (~line 121), `src/lib/geo.ts` | Will be blocked at volume |
 | SC-7 | Map tiles come from `tile.openstreetmap.org`, which is not meant for heavy traffic → a tile provider, or self-hosted PMTiles on R2 | `src/c/map/basemaps.ts` (already accepts a URL from an env var) | OSM tile usage policy |
 | SC-8 | Load test (k6 or similar) before a big launch / campaign | — | To see what breaks first |
@@ -677,3 +677,46 @@ operator's explicit OK.**
 
 **Who acts**: 🤖 — but only with the operator's OK (map rule #27). No SQL, no
 operator task. Status-board item **M-2**.
+
+### 🗺️ The map and server-side filtering — MAP-S1 … MAP-S3 (surfaced by v0.11.138)
+
+The operator asked (2026-11-23) to move filtering to the server everywhere,
+"also the map", if that is the right thing. `/songs` and `/net` moved
+(v0.11.138, SRV-1). For the map they were asked first and chose **"רק לתעד,
+לא לגעת"** — record only, the map code stays as it is. Convention #27 applies
+to all three items: start only after the operator's explicit OK.
+
+**Why the map filters in the browser (and why that is right for now):** the
+whole list is loaded once, then the filters (roles, open call, details, area,
+distance), the legend and the area counts react instantly with no request.
+Moving the filters alone to the server would add a round trip per click and
+save nothing, because with no filter the map still needs everyone.
+
+| ID | What | Where | Change |
+|---|---|---|---|
+| MAP-S1 | Open calls are read with a cap of 300 (`MAP_OPEN_CALLS_LIMIT`); past 300 open calls on public songs, "only creators with an open call" silently misses people and popups miss their calls | `src/lib/openCall.ts` (`getOpenCallsByOwner`), called from `src/app/map/page.tsx` | Server only: page through them with `fetchAllRows` (as SC-1). The map's client code is untouched |
+| MAP-S2 | Each creator's full `bio` is sent to the browser, but the popup shows the first 100 characters (`buildPopupHtml`) | `src/app/map/page.tsx` (the `creators` mapping) | Server only: send `bio.slice(0, 101)` — the popup's "longer than 100 → 100 + …" rule gives exactly the same text |
+| MAP-S3 | Move the map itself to the server: load by visible area (bounding box) with the filters applied in the database and clustering on the server | a new RPC + PostGIS (a migration, 👤), the map's data hooks | A redesign of the filters, legend, area counts and list — the kind of change #27 forbids without a plan the operator approved. **Signs it is time:** the map's data (the `/map` page response) passes ~1–2 MB, or ~5,000 creators on the map, or the first load (M-2) gets slower with more creators |
+
+**Who acts**: 🤖 for MAP-S1 / MAP-S2 (no SQL), 🤖 + 👤 (PostGIS migration) for
+MAP-S3 — all only with the operator's OK. Status-board item **MAP-S**.
+
+### 🧹 Lint doesn't run (QA-1, surfaced by v0.11.138)
+
+`npm run lint` runs `next lint`, which Next.js 16 removed, and the project has
+no `eslint.config.mjs` — so no lint has run since the upgrade (v0.11.112). A
+trial with the recommended Next 16 flat config
+(`eslint-config-next/core-web-vitals` + `/typescript`) found **58 errors, 44
+warnings**: `react-hooks/set-state-in-effect` × 39, `react-hooks/static-components`
+× 11, `react-hooks/immutability` × 4, `no-explicit-any` × 2, a few more; plus
+unused variables and `<img>` warnings. Some are in map files (#27).
+
+**Plan:** add `eslint.config.mjs` + `"lint": "eslint ."`; fix the non-map
+findings file by file with tests; the map's findings only with the operator's
+OK (or switched to warnings for the map folder). v0.11.138 already fixed the
+ones in the files it touched (`SongFilters` / `PartnerFilters` chips, unused
+imports on `/songs`).
+
+**Who acts**: 🤖 — with the operator's OK (it touches many files). Status-board
+item **QA-1**.
+

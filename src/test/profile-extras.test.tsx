@@ -15,7 +15,7 @@ vi.mock('@/lib/sb/client', () => ({
 }))
 vi.mock('@/i18n/I18nProvider', () => ({ useTranslation: () => ({ t: (k: string) => k, locale: 'he' }) }))
 
-import { getProfileExtras, getOpenToCollabIds, TAGLINE_MAX } from '@/lib/profileExtras'
+import { getProfileExtras, TAGLINE_MAX } from '@/lib/profileExtras'
 import { profileCompleteness } from '@/lib/profile'
 import { TaglinePrompt } from '@/c/dash/TaglinePrompt'
 
@@ -30,20 +30,18 @@ function fake(result: { data: unknown; error: unknown }) {
   return { client: { from: () => b } as never, calls }
 }
 
-describe('getProfileExtras / getOpenToCollabIds', () => {
+describe('getProfileExtras', () => {
   it('before m024 (the query errors): not supported, nothing read', async () => {
     const { client } = fake({ data: null, error: { code: '42703' } })
     expect(await getProfileExtras(client, ['a'])).toEqual({ supported: false, byId: new Map() })
-    expect(await getOpenToCollabIds(client)).toBeNull()
   })
 
-  it('after m024: trimmed line, open flag, ids', async () => {
+  it('after m024: trimmed line, open flag', async () => {
     const { client } = fake({ data: [{ id: 'a', tagline: '  שורה  ', open_to_collab: true }, { id: 'b', tagline: ' ', open_to_collab: null }], error: null })
     const ex = await getProfileExtras(client, ['a', 'b'])
     expect(ex.supported).toBe(true)
     expect(ex.byId.get('a')).toEqual({ tagline: 'שורה', openToCollab: true })
     expect(ex.byId.get('b')).toEqual({ tagline: null, openToCollab: false })
-    expect(await getOpenToCollabIds(client)).toEqual(['a', 'b'])
   })
 
   it('no ids: only checks the columns exist', async () => {

@@ -20,7 +20,7 @@ vi.mock('@/lib/sb/server', () => ({
     from(table: string) {
       let cols = ''
       const b: Record<string, unknown> = {}
-      for (const m of ['not', 'order', 'limit', 'in', 'eq']) b[m] = () => b
+      for (const m of ['not', 'order', 'limit', 'in', 'eq', 'range']) b[m] = () => b
       b.select = (c: string) => { cols = c; return b }
       b.contains = (col: string, v: unknown) => { db.contains.push([col, v]); return b }
       b.then = (resolve: (v: unknown) => void) => {

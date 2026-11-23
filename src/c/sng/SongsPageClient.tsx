@@ -10,14 +10,20 @@ import type { SongWithProfile } from '@/t/database'
 
 interface SongsPageClientProps {
   songs: SongWithProfile[]
+  /** v0.11.138 — all songs matching the filters (the grid shows one page). */
+  total?: number
+  /** v0.11.138 — the server-rendered pager, under the grid. */
+  pager?: React.ReactNode
   currentUserId?: string
   filtersComponent: React.ReactNode
   /** v0.11.108 — `?listen=1` opens the player straight away. */
   initialListenOpen?: boolean
 }
 
-export function SongsPageClient({ songs, currentUserId, filtersComponent, initialListenOpen = false }: SongsPageClientProps) {
+export function SongsPageClient({ songs, total, currentUserId, filtersComponent, pager = null, initialListenOpen = false }: SongsPageClientProps) {
   const { t } = useTranslation()
+  // v0.11.138 — counts say how many songs match, not how many fit on this page.
+  const count = total ?? songs.length
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   // 0.11.46 — Listening Mode (sticky bottom radio-style player).
   // Opens on demand from the toolbar above the grid; passes the
@@ -37,7 +43,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent, initia
         debounce + first-mount-silent semantics.
       */}
       <ResultsAnnouncer
-        count={songs.length}
+        count={count}
         messageKey="a11y.results.songs_count"
         zeroMessageKey="a11y.results.songs_count_zero"
       />
@@ -45,7 +51,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent, initia
       {/* Toolbar — listening + mobile filters */}
       <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
         <p className="text-sm text-white/60">
-          {t('songs.results_count_short').replace('{count}', String(songs.length))}
+          {t('songs.results_count_short').replace('{count}', String(count))}
         </p>
         <div className="flex items-center gap-2">
           {/* Listening Mode toggle — visible on all viewport sizes */}
@@ -102,7 +108,7 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent, initia
               onClick={() => setMobileFiltersOpen(false)}
               className="btn-cyan w-full mt-6"
             >
-              {t('songs.show_results_count').replace('{count}', String(songs.length))}
+              {t('songs.show_results_count').replace('{count}', String(count))}
             </button>
           </div>
         </div>
@@ -136,13 +142,14 @@ export function SongsPageClient({ songs, currentUserId, filtersComponent, initia
             {t('songs.page_grid_heading')}
           </h2>
           <div className="hidden lg:block mb-4 text-sm text-white/60">
-            {t('songs.results_count_long').replace('{count}', String(songs.length))}
+            {t('songs.results_count_long').replace('{count}', String(count))}
           </div>
           <SongGrid
             songs={songs}
             currentUserId={currentUserId}
             emptyMessage={t('songs.empty_no_match')}
           />
+          {pager}
         </main>
       </div>
 

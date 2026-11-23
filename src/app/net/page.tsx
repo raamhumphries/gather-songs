@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Users, MessageCircle } from 'lucide-react'
@@ -10,12 +11,24 @@ import { MobileFiltersDrawer } from '@/c/ui/MobileFiltersDrawer'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import { canonicalTags, localizeRole, tagVariants } from '@/lib/constants'
-import { getOpenToCollabIds, getProfileExtras, type ProfileExtra } from '@/lib/profileExtras'
+import { getProfileExtras, type ProfileExtra } from '@/lib/profileExtras'
 import { activeDetailCount, detailContainment, parseDetailFilters } from '@/lib/detailFilters'
 import { cleanServices } from '@/lib/services'
+import { NET_PAGE_SIZE, firstParam, pageCount, pageQuery, pageRange, parsePage } from '@/lib/listQuery'
+import { Pager } from '@/c/ui/Pager'
 
 interface PageProps {
-  searchParams: Promise<Record<string, string>>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+/** The search parameters as plain strings (first value of a repeated key). */
+function flatParams(raw: Record<string, string | string[] | undefined>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(raw)) {
+    const s = firstParam(v)
+    if (s) out[k] = s
+  }
+  return out
 }
 
 // Per-route browser title — v0.11.59.
@@ -33,53 +46,75 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
+/**
+ * v0.11.138 — every filter is one database query, one page at a time.
+ *
+ * Before, the role / "open to collaborate" filters first read the ids of
+ * every matching person and sent them back in `.in('id', [...])`: the
+ * list was cut at 1,000 (Supabase's row cap) and 500, so people silently
+ * went missing, and a long list made the URL too long for the server.
+ * Now the tag filters are inner joins (`!inner`) on hidden embeds that
+ * the database filters itself, "open" is a column filter, and the page
+ * reads `?page=` with `count: 'exact'` — before, only the newest 60
+ * people could ever be reached. `?looking=` (counted as a filter but
+ * never applied) now filters by "looking for".
+ */
 async function getCreators(params: Record<string, string>) {
   const supabase = await createClient()
+  // Both optional column sets are probed at once (m024 / m028).
+  const [extrasProbe, detailsProbe] = await Promise.all([
+    getProfileExtras(supabase, []),
+    supabase.from('profiles').select('role_details, services').limit(1),
+  ])
+  const openSupported = extrasProbe.supported
+  const detailsSupported = !detailsProbe.error
+
+  const page = parsePage(params.page)
+  const [from, to] = pageRange(page, NET_PAGE_SIZE)
+  const expertise = params.expertise ? tagVariants(params.expertise) : null
+  const looking = params.looking ? tagVariants(params.looking) : null
   let query = supabase
     .from('profiles')
     .select(`
       id, username, display_name, avatar_url, bio, city,
       expertise: profile_expertise_tags (tag),
-      looking: profile_looking_for_tags (tag)
-    `)
+      looking: profile_looking_for_tags (tag)${expertise ? `,
+      expertise_match: profile_expertise_tags!inner (tag)` : ''}${looking ? `,
+      looking_match: profile_looking_for_tags!inner (tag)` : ''}
+    `, { count: 'exact' })
     .not('username', 'is', null)
+    // `id` breaks ties so a page never repeats or skips a person.
     .order('created_at', { ascending: false })
-    .limit(60)
+    .order('id', { ascending: false })
+    .range(from, to)
 
-  if (params.expertise) {
-    const { data: expertiseProfiles } = await supabase
-      .from('profile_expertise_tags')
-      .select('profile_id')
-      // v0.11.94 — old spellings of a renamed role match too.
-      .in('tag', tagVariants(params.expertise)) as { data: { profile_id: string }[] | null }
-
-    const profileIds = expertiseProfiles?.map((r) => r.profile_id) ?? []
-    query = query.in('id', profileIds)
-  }
+  // v0.11.94 — old spellings of a renamed role match too.
+  if (expertise) query = query.in('expertise_match.tag', expertise)
+  if (looking) query = query.in('looking_match.tag', looking)
 
   // v0.11.116 — "only people open to collaborate" (m024; ignored before
   // the operator runs it).
-  if (params.open === '1') {
-    const openIds = await getOpenToCollabIds(supabase)
-    if (openIds) query = query.in('id', openIds)
-  }
+  if (params.open === '1' && openSupported) query = query.eq('open_to_collab', true)
 
   // v0.11.127 (P-4) — by the services and professional details (m028):
-  // JSON containment, only when the columns exist (probed once).
-  const { error: noDetails } = await supabase.from('profiles').select('role_details, services').limit(1)
-  const detailsSupported = !noDetails
+  // JSON containment, only when the columns exist.
   if (detailsSupported) {
     const { roleDetails, services } = detailContainment(parseDetailFilters(params))
     if (roleDetails) query = query.contains('role_details', roleDetails as never)
     if (services) query = query.contains('services', JSON.stringify(services) as never)
   }
 
-  const { data } = await query
+  const { data, count } = await query
+  // (`expertise_match` / `looking_match` hold only the matching tags; the
+  // cards read the full `expertise` / `looking` lists.)
   const creators = (data ?? []) as Creator[]
+  const total = count ?? creators.length
   // v0.11.116 — tagline + open badge, in their own query (src/lib/profileExtras.ts).
-  const extras = await getProfileExtras(supabase, creators.map((c) => c.id))
-  const servicesById = detailsSupported ? await getServiceCodes(supabase, creators.map((c) => c.id)) : new Map<string, string[]>()
-  return { creators, extras, detailsSupported, servicesById }
+  const [extras, servicesById] = await Promise.all([
+    getProfileExtras(supabase, creators.map((c) => c.id)),
+    detailsSupported ? getServiceCodes(supabase, creators.map((c) => c.id)) : Promise.resolve(new Map<string, string[]>()),
+  ])
+  return { creators, total, page, extras: { ...extras, supported: openSupported && extras.supported }, detailsSupported, servicesById }
 }
 
 /** v0.11.127 — each creator's service codes, for the card line. */
@@ -232,8 +267,11 @@ function CreatorCard({
 }
 
 export default async function NetworkPage({ searchParams }: PageProps) {
-  const params = await searchParams
-  const [{ t, locale }, { creators, extras, detailsSupported, servicesById }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  const rawParams = await searchParams
+  const params = flatParams(rawParams)
+  const [{ t, locale }, { creators, total, page, extras, detailsSupported, servicesById }, user] = await Promise.all([getServerT(), getCreators(params), getUser()])
+  // v0.11.138 — an old link past the last page (fewer people now) → page 1.
+  if (page > 1 && creators.length === 0) redirect(localePath(`/net${pageQuery(params, 1)}`, locale))
   const activeFilters = (['expertise', 'looking', 'open'] as const).filter((k) => params[k]).length
     + (detailsSupported ? activeDetailCount(parseDetailFilters(params)) : 0)
 
@@ -260,7 +298,7 @@ export default async function NetworkPage({ searchParams }: PageProps) {
         behaviour of the /songs and /map announcers.
       */}
       <ResultsAnnouncer
-        count={creators.length}
+        count={total}
         messageKey="a11y.results.partners_count"
         zeroMessageKey="a11y.results.partners_count_zero"
       />
@@ -285,9 +323,9 @@ export default async function NetworkPage({ searchParams }: PageProps) {
               same filters in a bottom sheet. */}
           <div className="flex items-center justify-between gap-3 mb-4">
             <p className="text-sm text-white/60">
-              {t('net.results_count').replace('{count}', String(creators.length))}
+              {t('net.results_count').replace('{count}', String(total))}
             </p>
-            <MobileFiltersDrawer count={creators.length} activeCount={activeFilters}>
+            <MobileFiltersDrawer count={total} activeCount={activeFilters}>
               <Suspense fallback={null}>
                 <PartnerFilters openSupported={extras.supported} detailsSupported={detailsSupported} />
               </Suspense>
@@ -305,6 +343,14 @@ export default async function NetworkPage({ searchParams }: PageProps) {
               ))}
             </div>
           )}
+          <Pager
+            basePath="/net"
+            params={params}
+            page={page}
+            totalPages={pageCount(total, NET_PAGE_SIZE)}
+            locale={locale}
+            labels={{ nav: t('common.pager_nav'), previous: t('common.previous'), next: t('common.next'), pageOf: t('common.pager_page_of') }}
+          />
         </main>
       </div>
     </div>
