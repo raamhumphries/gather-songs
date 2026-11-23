@@ -1,11 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.140
+# CONTINUATION PROMPT — gather-songs v0.11.141
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.140.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.141.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.139 (QA-1 — lint runs again: `eslint.config.mjs`,
+> **Continuation from**: v0.11.140 (MIX-1 — /songs in a per-visit mixed order:
+> `src/lib/songOrder.ts` (seed `?mix=` → pivot + direction in the UUID order,
+> two id ranges, no SQL), `MixSeedSync`, `SongOrderToggle`, `withLiveMix`
+> (§0.11.140-A); search / filters / `?sort=new` stay newest first). Before it:
+> v0.11.139 (QA-1 — lint runs again: `eslint.config.mjs`,
 > `npm run lint` = `eslint .`, 0 errors, Convention #28; §0.11.139-A). Before it:
 > v0.11.138 (SRV-1 — `/songs` and `/net` filter and page
 > in the database: `src/lib/listQuery.ts` + `src/c/ui/Pager.tsx`, `range` +
@@ -85,7 +89,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.139 (2026-11-23).
+> Everything below is current as of v0.11.140 (2026-11-23).
 
 ---
 
@@ -127,6 +131,10 @@
   **The map's filtering** stays in the browser — asked 2026-11-23, answer
   _"רק לתעד, לא לגעת"_ (MAP-S1 … S3, deferred-work); MAP-S1 / S2 are
   server-only and small, still only with their OK.
+- **Song order on /songs** (operator, 2026-11-23, MIX-1): with no search /
+  filter, a different mixed order on every visit, stable while browsing,
+  plus "מעורבב / החדשים קודם". Don't replace it with a plain random order
+  (breaks paging and Back).
 - **THE MAP — Convention #27** (operator, 2026-11-02): _"המפה כרגע עובדת אז
   גם אם אתה מפצל את הקוד שים לב לא לשנות אסטרטגיה או משהו מהותי בקוד ואל
   תנסה ליעל אותו כדי לחסוך בשורות קוד. שיתפוס כמה קבצי קוד אם צריך"_.
@@ -240,7 +248,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1340 pass / 16 skipped / 0 fail** at v0.11.139 (the 16 need a test Supabase
+  **1355 pass / 16 skipped / 0 fail** at v0.11.140 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -269,6 +277,14 @@ song production checklist, ratings / reviews, listening mode.
   comment needs its reason. Fix unused directives with
   `npx eslint --fix --fix-type directive <paths>` (it leaves blank / `{ }`
   lines behind — delete them).
+- **Mixed song order** (v0.11.140, MIX-1): `src/lib/songOrder.ts` — seed
+  `?mix=<12 hex>` → `mixPivot` + `mixDescending`; `planMixPage` over the
+  wrapped id order; `getMixedPage` in `src/app/songs/page.tsx` (two head
+  counts + id ranges); only without search / filter / `?sort=new`.
+  `MixSeedSync` writes the seed with `replaceState`; any /songs control that
+  builds a URL must use `withLiveMix(searchParams)` (§0.11.140-A — the router
+  may not have the seed yet). Test `song-order.test.tsx`. Operator's choice:
+  mixed per visit + "מעורבב / החדשים קודם" switch.
 - **Server-filtered lists** (v0.11.138, SRV-1): `src/lib/listQuery.ts`
   (`firstParam`, `parsePage` ≤ 200, `pageRange`, `pageCount`, `pageQuery`,
   `oneOf`; 48 songs / 60 people per page), `src/c/ui/Pager.tsx` (plain
@@ -558,6 +574,7 @@ when two items have uploaded files.
    - **SRV-1 ✅ v0.11.138** — see §2. Open from it (ask first): MAP-S1 / S2
      (server only), MAP-S3 (the map on the server — big), QA-1 (lint).
    - **QA-1 ✅ v0.11.139** — lint (see §2).
+   - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), or anything new. Migration numbers: R-3 = m033, R-4 = m034
      (m031 went to CV-2, m032 to SC-12).
@@ -716,12 +733,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.139.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.140.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.140.md.
+End of CONTINUATION_PROMPT_v0.11.141.md.
 ````

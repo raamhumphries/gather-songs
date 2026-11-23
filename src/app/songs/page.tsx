@@ -11,6 +11,9 @@ import { sanitizeSearchTerm } from '@/lib/search'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
 import { SONGS_PAGE_SIZE, firstParam, oneOf, pageCount, pageQuery, pageRange, parsePage } from '@/lib/listQuery'
 import { Pager } from '@/c/ui/Pager'
+import { MixSeedSync } from '@/c/sng/MixSeedSync'
+import { SongOrderToggle } from '@/c/sng/SongOrderToggle'
+import { mixDescending, mixPivot, newMixSeed, parseMixSeed, planMixPage, songListOrder } from '@/lib/songOrder'
 import type { SongWithProfile, SongType, ReadinessType, ContractType } from '@/t/database'
 
 interface PageProps {
@@ -40,7 +43,52 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-type SongsResult = { songs: SongWithProfile[]; total: number; page: number; callSupported: boolean }
+type SongsResult = {
+  songs: SongWithProfile[]
+  total: number
+  page: number
+  callSupported: boolean
+  /** v0.11.140 — 'mix' = this visit's shuffled order (seed below). */
+  order: 'mix' | 'new'
+  mixSeed: string | null
+  /** No search and no filter → the visitor may choose mixed / newest. */
+  canMix: boolean
+}
+
+const SONG_COLUMNS = `
+      *,
+      profiles:owner_id (id, username, display_name, avatar_url),
+      song_tags (id, tag),
+      song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
+    `
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * v0.11.140 (MIX-1) — this visit's shuffled order (src/lib/songOrder.ts):
+ * two counts, then one or two plain id ranges. Only public songs, no other
+ * filter (filters and search use "newest first").
+ */
+async function getMixedPage(supabase: ServerClient, seed: string, from: number, to: number) {
+  const pivot = mixPivot(seed)
+  const desc = mixDescending(seed)
+  const count = (segment: 'first' | 'second') => {
+    const q = supabase.from('songs').select('id', { count: 'exact', head: true }).eq('is_public', true)
+    if (segment === 'first') return desc ? q.lte('id', pivot) : q.gte('id', pivot)
+    return desc ? q.gt('id', pivot) : q.lt('id', pivot)
+  }
+  const [firstRes, secondRes] = await Promise.all([count('first'), count('second')])
+  const firstCount = firstRes.count ?? 0
+  const total = firstCount + (secondRes.count ?? 0)
+  const parts = await Promise.all(planMixPage(from, to, firstCount, total).map(async (r) => {
+    let q = supabase.from('songs').select(SONG_COLUMNS).eq('is_public', true)
+    if (r.segment === 'first') q = desc ? q.lte('id', pivot) : q.gte('id', pivot)
+    else q = desc ? q.gt('id', pivot) : q.lt('id', pivot)
+    const { data } = await q.order('id', { ascending: !desc }).range(r.from, r.to)
+    return (data as SongWithProfile[]) ?? []
+  }))
+  return { songs: parts.flat(), total }
+}
 
 /**
  * v0.11.138 — every filter runs in the database, one page at a time:
@@ -52,6 +100,8 @@ type SongsResult = { songs: SongWithProfile[]; total: number; page: number; call
  *   - `?page=` reads that page (`range`), and `count: 'exact'` returns
  *     the number of all matches, so the count and the pager are right.
  *     Before, only the newest 48 songs could ever be reached.
+ * v0.11.140 — with no search and no filter, the order is this visit's mix
+ * (`?mix=`), unless `?sort=new`.
  */
 async function getSongs(params: Record<string, string | string[] | undefined>): Promise<SongsResult> {
   const supabase = await createClient()
@@ -59,35 +109,45 @@ async function getSongs(params: Record<string, string | string[] | undefined>): 
   const callSupported = await openCallSupported(supabase)
   const page = parsePage(params.page)
   const [from, to] = pageRange(page, SONGS_PAGE_SIZE)
-  let query = supabase
-    .from('songs')
-    .select(`
-      *,
-      profiles:owner_id (id, username, display_name, avatar_url),
-      song_tags (id, tag),
-      song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
-    `, { count: 'exact' })
-    .eq('is_public', true)
-    // `id` breaks ties so a page never repeats or skips a song.
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .range(from, to)
 
   const q = sanitizeSearchTerm(firstParam(params.q))
   const genre = oneOf(firstParam(params.genre), GENRES)
   const type = oneOf(firstParam(params.type), SONG_TYPES)
   const readiness = oneOf(firstParam(params.readiness), READINESS)
   const contract = oneOf(firstParam(params.contract), CONTRACTS)
+  const call = firstParam(params.call) === '1' && callSupported
+
+  const canMix = !q && !(genre || type || readiness || contract || call)
+  const order = songListOrder({
+    searching: !!q,
+    filtered: !!(genre || type || readiness || contract || call),
+    sort: firstParam(params.sort),
+  })
+  if (order === 'mix') {
+    const mixSeed = parseMixSeed(firstParam(params.mix)) ?? newMixSeed()
+    const { songs, total } = await getMixedPage(supabase, mixSeed, from, to)
+    return { songs, total, page, callSupported, order, mixSeed, canMix }
+  }
+
+  let query = supabase
+    .from('songs')
+    .select(SONG_COLUMNS, { count: 'exact' })
+    .eq('is_public', true)
+    // `id` breaks ties so a page never repeats or skips a song.
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(from, to)
+
   if (q) query = query.ilike('title', `%${q}%`)
   if (genre) query = query.eq('genre', genre)
   if (type) query = query.eq('song_type', type)
   if (readiness) query = query.eq('readiness', readiness)
   if (contract) query = query.eq('contract_type', contract)
-  if (firstParam(params.call) === '1' && callSupported) query = query.not('open_call_roles', 'is', null)
+  if (call) query = query.not('open_call_roles', 'is', null)
 
   const { data, count } = await query
   const songs = (data as SongWithProfile[]) ?? []
-  return { songs, total: count ?? songs.length, page, callSupported }
+  return { songs, total: count ?? songs.length, page, callSupported, order, mixSeed: null, canMix }
 }
 
 async function getUser() {
@@ -98,9 +158,11 @@ async function getUser() {
 
 export default async function SongsPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t, locale }, { songs, total, page, callSupported }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  const [{ t, locale }, { songs, total, page, callSupported, order, mixSeed, canMix }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  // v0.11.140 — the pager links and the URL carry this visit's mix seed.
+  const listParams = mixSeed ? { ...params, mix: mixSeed } : params
   // v0.11.138 — an old link past the last page (fewer songs now) → page 1.
-  if (page > 1 && songs.length === 0) redirect(localePath(`/songs${pageQuery(params, 1)}`, locale))
+  if (page > 1 && songs.length === 0) redirect(localePath(`/songs${pageQuery(listParams, 1)}`, locale))
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -109,10 +171,17 @@ export default async function SongsPage({ searchParams }: PageProps) {
         <p className="text-white/50">{t('songs.page_subtitle')}</p>
       </div>
 
+      {mixSeed && <MixSeedSync seed={mixSeed} />}
+
       {/* Mobile: filters in collapsible drawer. Desktop: sidebar */}
       <SongsPageClient
         songs={songs}
         total={total}
+        orderToggle={canMix ? (
+          <Suspense fallback={null}>
+            <SongOrderToggle order={order} />
+          </Suspense>
+        ) : null}
         currentUserId={user?.id}
         initialListenOpen={firstParam(params.listen) === '1'}
         filtersComponent={
@@ -123,7 +192,7 @@ export default async function SongsPage({ searchParams }: PageProps) {
         pager={
           <Pager
             basePath="/songs"
-            params={params}
+            params={listParams}
             page={page}
             totalPages={pageCount(total, SONGS_PAGE_SIZE)}
             locale={locale}

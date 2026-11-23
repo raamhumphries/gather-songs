@@ -14,13 +14,15 @@ interface SongsPageClientProps {
   total?: number
   /** v0.11.138 — the server-rendered pager, under the grid. */
   pager?: React.ReactNode
+  /** v0.11.140 — "mixed / newest first", beside the count (no search / filter). */
+  orderToggle?: React.ReactNode
   currentUserId?: string
   filtersComponent: React.ReactNode
   /** v0.11.108 — `?listen=1` opens the player straight away. */
   initialListenOpen?: boolean
 }
 
-export function SongsPageClient({ songs, total, currentUserId, filtersComponent, pager = null, initialListenOpen = false }: SongsPageClientProps) {
+export function SongsPageClient({ songs, total, currentUserId, filtersComponent, pager = null, orderToggle = null, initialListenOpen = false }: SongsPageClientProps) {
   const { t } = useTranslation()
   // v0.11.138 — counts say how many songs match, not how many fit on this page.
   const count = total ?? songs.length
@@ -50,9 +52,12 @@ export function SongsPageClient({ songs, total, currentUserId, filtersComponent,
 
       {/* Toolbar — listening + mobile filters */}
       <div className="mb-4 flex flex-wrap items-center gap-3 justify-between">
-        <p className="text-sm text-white/60">
-          {t('songs.results_count_short').replace('{count}', String(count))}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-white/60">
+            {t('songs.results_count_short').replace('{count}', String(count))}
+          </p>
+          {orderToggle}
+        </div>
         <div className="flex items-center gap-2">
           {/* Listening Mode toggle — visible on all viewport sizes */}
           <button

@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { withLiveMix } from '@/lib/songOrder'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 
 /**
@@ -43,7 +44,7 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
 
   const update = useCallback(
     (key: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString())
+      const params = withLiveMix(searchParams)
       if (value) params.set(key, value)
       else params.delete(key)
       params.delete('page')
@@ -52,7 +53,15 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
     [router, searchParams, locale]
   )
 
-  const clear = () => router.push(localePath('/songs', locale), { scroll: false })
+  // v0.11.140 — "clear" keeps this visit's mix seed (and the order choice),
+  // so the shuffled list comes back exactly as it was.
+  const clear = () => {
+    const keep = new URLSearchParams()
+    const live = withLiveMix(searchParams)
+    for (const k of ['mix', 'sort']) { const v = live.get(k); if (v) keep.set(k, v) }
+    const qs = keep.toString()
+    router.push(localePath(`/songs${qs ? `?${qs}` : ''}`, locale), { scroll: false })
+  }
 
   // ── Search box (v0.11.138) ──
   const urlQ = get('q')
@@ -69,7 +78,7 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
     if (text === sentRef.current) return
     const timer = setTimeout(() => {
       sentRef.current = text
-      const params = new URLSearchParams(searchParams.toString())
+      const params = withLiveMix(searchParams)
       if (text.trim()) params.set('q', text)
       else params.delete('q')
       params.delete('page')

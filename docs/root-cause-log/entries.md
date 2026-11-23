@@ -9,6 +9,16 @@
 ---
 
 
+## §0.11.140-A — "Newest first" → "mixed" lost the visit's mix (caught before release).
+
+  Found in the v0.11.140 browser check; never shipped.
+
+  **Cause.** `MixSeedSync` adds `?mix=` to the address bar with `history.replaceState` after load. The order toggle built its next URL from `useSearchParams`, which in the real browser did not have the new parameter yet. So "newest first" went to `?sort=new` without the seed, and "mixed" then started a new order (refresh too). The unit tests mock `useSearchParams` and could not see it.
+
+  **Fix (v0.11.140).** `withLiveMix(searchParams)` (`src/lib/songOrder.ts`) takes `mix` from `window.location` when the router's parameters lack it. The toggle and the filters (chips, search box, clear) use it. Checked again in Chromium: the seed survives newest → mixed, refresh, a filter and "clear".
+
+  **Lesson.** A parameter written outside the router (`replaceState`) must be read from `window.location` in handlers. Next's docs say the same. Anything that changes URLs gets a real-browser check, not only mocked tests.
+
 ## §0.11.139-A — Lint silently stopped running with the Next.js 16 upgrade.
 
   Found in the v0.11.138 audit; nothing reported by users.

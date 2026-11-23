@@ -62,6 +62,7 @@ vi.mock('@/c/sng/SongsPageClient', () => ({
     <div data-testid="songs" data-count={p.songs.length} data-total={p.total}>{p.pager}</div>
   ),
 }))
+vi.mock('@/c/sng/MixSeedSync', () => ({ MixSeedSync: () => null }))
 vi.mock('@/c/net/PartnerFilters', () => ({ PartnerFilters: () => null }))
 vi.mock('@/c/ui/MobileFiltersDrawer', () => ({ MobileFiltersDrawer: () => null }))
 vi.mock('@/c/ui/ResultsAnnouncer', () => ({ ResultsAnnouncer: () => null }))
@@ -119,12 +120,12 @@ describe('/songs — filtered and paged in the database', () => {
   })
 
   it('a one-letter or wildcard-only search is not a filter', async () => {
-    render(await SongsPage({ searchParams: Promise.resolve({ q: '%' }) }))
+    render(await SongsPage({ searchParams: Promise.resolve({ q: '%', sort: 'new' }) }))
     expect(callsOf('songs.ilike')).toEqual([])
   })
 
   it('unknown type / readiness / contract / genre are ignored instead of failing the query', async () => {
-    render(await SongsPage({ searchParams: Promise.resolve({ type: 'bogus', readiness: 'x', contract: 'Z', genre: 'nope' }) }))
+    render(await SongsPage({ searchParams: Promise.resolve({ type: 'bogus', readiness: 'x', contract: 'Z', genre: 'nope', sort: 'new' }) }))
     expect(callsOf('songs.eq')).toEqual([['songs.eq', 'is_public', true]])
   })
 
