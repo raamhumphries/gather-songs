@@ -27,12 +27,20 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  * with an open call" (`?call=1`).
  *
  * The search box is debounced: typing updates local state at once and
- * the URL (`?q=`) only after SEARCH_DEBOUNCE_MS without typing, via
- * `router.replace` so each keystroke is neither a server round-trip nor
- * a history entry. Enter commits immediately; a chip click while a
- * search is pending carries the typed text along with it.
+ * the URL (`?q=`) only after SONGS_SEARCH_DEBOUNCE_MS without typing.
+ * Enter commits immediately; a chip click while a search is pending
+ * carries the typed text along with it.
+ *
+ * History: one entry per search, not per keystroke. The first commit of
+ * a search "session" is a `router.push`; later commits in the same
+ * session `router.replace` it, so Back returns to the previous search
+ * (or to the page before searching) and never walks letter by letter.
+ * A session ends on Enter, blur, a chip / clear click, a URL change from
+ * elsewhere (Back/Forward), or SONGS_SEARCH_HISTORY_GAP_MS since the
+ * last commit (the user stopped to look at the results).
  */
 export const SONGS_SEARCH_DEBOUNCE_MS = 300
+export const SONGS_SEARCH_HISTORY_GAP_MS = 2000
 
 export function SongFilters({ openCallSupported = false }: { openCallSupported?: boolean }) {
   const router = useRouter()
@@ -49,30 +57,56 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
   const latest = useRef({ searchParams, locale, router })
   useEffect(() => { latest.current = { searchParams, locale, router } })
 
+  // The current search session (see the header comment) and the ?q
+  // value this component last navigated to.
+  const session = useRef({ active: false, lastAt: 0 })
+  const ownQ = useRef(urlQ)
+  const endSession = () => { session.current.active = false }
+
   const cancelPending = () => {
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = null
   }
 
-  const commitQuery = useCallback((value: string) => {
+  const commitQuery = useCallback((value: string, final = false) => {
     cancelPending()
     const { searchParams: sp, locale: loc, router: r } = latest.current
     // Keep the text as typed (a trailing space mid-phrase must survive
     // the URL round-trip back into the box); whitespace-only = no search.
     const term = value.trim() ? value : ''
-    if (term === (sp.get('q') ?? '')) return
+    if (term === (sp.get('q') ?? '')) {
+      if (final) endSession()
+      return
+    }
     const params = new URLSearchParams(sp.toString())
     if (term) params.set('q', term)
     else params.delete('q')
     params.delete('page')
-    r.replace(localePath(`/songs?${params.toString()}`, loc), { scroll: false })
+    const now = Date.now()
+    const s = session.current
+    const startsNew = !s.active || now - s.lastAt > SONGS_SEARCH_HISTORY_GAP_MS
+    const href = localePath(`/songs?${params.toString()}`, loc)
+    if (startsNew) r.push(href, { scroll: false })
+    else r.replace(href, { scroll: false })
+    session.current = { active: !final, lastAt: now }
+    ownQ.current = term
   }, [])
 
   // Follow URL changes made elsewhere (clear button, back/forward) —
   // but never overwrite what the user is in the middle of typing.
+  // A ?q this component didn't set (Back/Forward) also ends the session.
   useEffect(() => {
+    if (urlQ !== ownQ.current) {
+      ownQ.current = urlQ
+      endSession()
+    }
     if (!timerRef.current) setQ(urlQ)
   }, [urlQ])
+
+  const onQueryBlur = () => {
+    if (timerRef.current) commitQuery(q, true)
+    else endSession()
+  }
 
   useEffect(() => cancelPending, [])
 
@@ -93,6 +127,8 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
         if (q.trim()) params.set('q', q)
         else params.delete('q')
       }
+      ownQ.current = params.get('q') ?? ''
+      endSession()
       params.delete('page')
       router.push(localePath(`/songs?${params.toString()}`, locale), { scroll: false })
     },
@@ -102,6 +138,8 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
   const clear = () => {
     cancelPending()
     setQ('')
+    ownQ.current = ''
+    endSession()
     router.push(localePath('/songs', locale), { scroll: false })
   }
 
@@ -130,7 +168,8 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
           placeholder={t('songs.search_placeholder')}
           value={q}
           onChange={(e) => onQueryChange(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') commitQuery(q) }}
+          onKeyDown={(e) => { if (e.key === 'Enter') commitQuery(q, true) }}
+          onBlur={onQueryBlur}
           className="input-glass w-full pr-4 pl-10"
           aria-label={t('common.search')}
         />
