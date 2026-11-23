@@ -55,7 +55,6 @@ const nextConfig: NextConfig = {
 // adapter when NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV !== 'production'.
 // Don't move this to the top of the file — it MUST run after the config
 // is defined.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 import('@opennextjs/cloudflare').then(({ initOpenNextCloudflareForDev }) => {
   initOpenNextCloudflareForDev()
 }).catch(() => {

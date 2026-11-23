@@ -244,7 +244,9 @@ export function ProfileEditForm({
     } finally { setLoading(false) }
   }
 
-  const TagPicker = ({ tags, selected, onToggle, label }: { tags: string[]; selected: string[]; onToggle: (t: string) => void; label: string }) => (
+  // v0.11.139 (QA-1) — a render function, not a component declared inside
+  // this one (that made a new component type each render → remounts).
+  const renderTagPicker = ({ tags, selected, onToggle, label }: { tags: string[]; selected: string[]; onToggle: (t: string) => void; label: string }) => (
     <div>
       <p className="text-sm text-white/60 mb-2">{label}</p>
       <div className="flex flex-wrap gap-2">
@@ -406,12 +408,12 @@ export function ProfileEditForm({
         ))}
       </fieldset>
 
-      <TagPicker
-        label={t('profile_edit.expertise_label')}
-        tags={EXPERTISE_TAGS}
-        selected={expertiseTags}
-        onToggle={(t) => toggleTag(t, expertiseTags, setExpertiseTags)}
-      />
+      {renderTagPicker({
+        label: t('profile_edit.expertise_label'),
+        tags: EXPERTISE_TAGS,
+        selected: expertiseTags,
+        onToggle: (t) => toggleTag(t, expertiseTags, setExpertiseTags),
+      })}
 
       {/* v0.11.124 — the main role + professional details (m028 / OT-15). */}
       <RoleDetailsEditor
@@ -432,12 +434,12 @@ export function ProfileEditForm({
         onServices={setServices}
       />
 
-      <TagPicker
-        label={t('profile_edit.looking_for_label')}
-        tags={LOOKING_FOR_TAGS}
-        selected={lookingForTags}
-        onToggle={(t) => toggleTag(t, lookingForTags, setLookingForTags, 6)}
-      />
+      {renderTagPicker({
+        label: t('profile_edit.looking_for_label'),
+        tags: LOOKING_FOR_TAGS,
+        selected: lookingForTags,
+        onToggle: (t) => toggleTag(t, lookingForTags, setLookingForTags, 6),
+      })}
 
       {/* v0.11.125 — the default contract type (m029 / OT-16). */}
       {contractSupported && (

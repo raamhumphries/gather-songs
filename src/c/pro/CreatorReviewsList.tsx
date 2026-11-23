@@ -197,7 +197,6 @@ export function CreatorReviewsList({
               >
                 <div className="flex items-start gap-3">
                   {rv.reviewer.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={rv.reviewer.avatar_url}
                       alt=""

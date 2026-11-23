@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.139-A` | No lint ran from v0.11.112 to v0.11.138 — Next 16 removed `next lint` and there was no flat config; restored with 0 errors (Convention #28) |
 | `§0.11.138-B` | The /songs search box rendered the page and added a history entry per letter and could drop letters; filter chips were declared inside the render — debounced `router.replace`, chips at module level |
 | `§0.11.138-A` | /songs and /net showed only the newest 48 / 60, counts were the page size, /net's role filter dropped people past 1,000 (ids sent back in `.in`), unknown enum values emptied /songs — paging + inner joins |
 | `§0.11.136-A` | ~8% of Worker requests failed on the 10 ms CPU limit (bot probes, link-preview images, some pages) — `worker.ts` answers probes with a 404 and edge-caches previews (15 min) and guest pages (60 s) |

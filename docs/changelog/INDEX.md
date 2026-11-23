@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.138)
+## Active release entries (0.11.60 → 0.11.139)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.138** | 2026-11-23 | SRV-1: /songs and /net filter and page on the server — `range` + `count` + a pager (only the newest 48 / 60 were reachable), `/net` role / looking-for as inner joins and "open" as a column filter (the id lists were cut at 1,000 / 500, §0.11.138-A), `/songs` search sanitised + unknown enum values ignored + search box debounced with `replace` (§0.11.138-B), filter chips at module level with `aria-pressed`; the map documented only (MAP-S1 … S3, operator's choice); lint not running recorded (QA-1) | [→](./v0-11-138.md) |
+| **0.11.139** | 2026-11-23 | QA-1: lint runs again — `eslint.config.mjs` (Next 16 flat config), `npm run lint` = `eslint .`, 54 errors → 0 (inner components → render functions, `any` → `unknown`, clock read in the effect, unused code / directives removed; media-controller DOM writes and the checklist's `t` kept with reasons); `set-state-in-effect` a warning (Convention #3), map untouched; Convention #28; §0.11.139-A | [→](./v0-11-139.md) |
+| 0.11.138 | 2026-11-23 | SRV-1: /songs and /net filter and page on the server — `range` + `count` + a pager (only the newest 48 / 60 were reachable), `/net` role / looking-for as inner joins and "open" as a column filter (the id lists were cut at 1,000 / 500, §0.11.138-A), `/songs` search sanitised + unknown enum values ignored + search box debounced with `replace` (§0.11.138-B), filter chips at module level with `aria-pressed`; the map documented only (MAP-S1 … S3, operator's choice); lint not running recorded (QA-1) | [→](./v0-11-138.md) |
 | 0.11.137 | 2026-11-22 | IMG-1: uploaded images shrunk in the browser (`src/lib/imageShrink.ts`) — song cover ≤ 1200 px and avatar ≤ 512 px as JPEG (resvg in the link previews can't draw WebP), banner ≤ 1600 px WebP; originals kept for GIF / SVG / HEIC / failures / no gain; OT-21 (enable Cloudflare R2 + two buckets) on the batch day | [→](./v0-11-137.md) |
 | 0.11.136 | 2026-11-22 | Fewer server errors (§0.11.136-A, ≈8% 5xx were "Worker exceeded CPU time limit"): `worker.ts` wraps the OpenNext worker — bot probes → 404 before Next.js, link previews edge-cached 15 min and guest page loads 60 s (Workers Cache API, never for signed-in members or RSC requests); the middleware skips Supabase for guests (SC-3 first step); OT-20 optional WAF rule; IMG-1 (WebP uploads) recorded | [→](./v0-11-136.md) |
 | 0.11.135 | 2026-11-22 | SC-12: storage alerts — `storage_room(bytes)` (m032 / OT-19) asked before every upload; a member sees "try again later" only when their files don't fit (10 MB reserve), the operator gets an in-app alert at 70% / 90% / refused; never blocks before m032 or on an error; the capacity estimate updated with real Cloudflare + Supabase numbers; R-3 / R-4 move to m033 / m034 | [→](./v0-11-135.md) |

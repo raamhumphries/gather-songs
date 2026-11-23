@@ -316,7 +316,6 @@ function RecentMessagesPanel({
                   }`}
                 >
                   {other.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={other.avatar_url}
                       alt=""

@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.138 (2026-11-23)
+> **Current version**: 0.11.139 (2026-11-23)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.138). Full detail preserved
+  per active release (0.11.60 → 0.11.139). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,18 +30,19 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.139 — QA-1: lint runs again (0 errors)](./docs/changelog/v0-11-139.md)** —
+No lint had run since Next.js 16 (`next lint` removed, no flat config, §0.11.139-A). Now `npm run lint` =
+`eslint .` with the Next 16 config: 54 errors → 0. Components declared inside components, `any` in catch
+blocks and the clock read during render fixed; deliberate patterns kept as documented warnings; the map
+untouched (#27). Convention #28. Tests: 1340 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.138 — SRV-1: /songs and /net filter and page on the server](./docs/changelog/v0-11-138.md)** —
 Both lists read one page at a time with the real total and a pager (before, only the newest 48 / 60 were
 reachable); `/net`'s role filter is an inner join in the database (it dropped people past 1,000); `/songs`
 search sanitised, unknown filter values ignored, the search box debounced. The map documented, not changed
 (operator's choice; MAP-S1 … S3). Lint found not running (QA-1). Tests: 1340 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.137 — IMG-1: images shrunk in the browser before upload](./docs/changelog/v0-11-137.md)** —
-Song covers (≤ 1200 px) and avatars (≤ 512 px) become JPEG, banners (≤ 1600 px) WebP, before they are
-uploaded: a 24 MB image becomes ~90 KB. JPEG where link previews draw the image, since they can't draw
-WebP. OT-21 (enable Cloudflare R2) added to the batch day. Tests: 1320 pass / 16 skipped / 0 fail.
 
 ---
 

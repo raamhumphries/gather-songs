@@ -4,12 +4,12 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useState } from 'react'
 import {
   Play, Heart, Star, Clock, Music2, FileText, Mic2,
-  BookOpen, ExternalLink, User, Megaphone
+  BookOpen, Megaphone
 } from 'lucide-react'
-import { cn, formatDuration, formatRelativeDate, truncate } from '@/lib/utils'
+import { cn, formatDuration, truncate } from '@/lib/utils'
 import {
-  SONG_TYPE_LABELS, READINESS_LABELS, READINESS_COLORS,
-  CONTRACT_SHORT_LABELS, CONTRACT_COLORS,
+  READINESS_COLORS,
+  CONTRACT_COLORS,
   localizeSongType, localizeReadiness, localizeContractShortLabel, localizeGenre, localizeRole,
 } from '@/lib/constants'
 import { readOpenCall } from '@/lib/openCall'
@@ -41,7 +41,6 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
 
   const TypeIcon = SONG_TYPE_ICONS[song.song_type as keyof typeof SONG_TYPE_ICONS] ?? Music2
   const openCall = readOpenCall(song)
-  const isOwner = currentUserId === song.owner_id
 
   async function handleSave(e: React.MouseEvent) {
     e.preventDefault()
@@ -70,6 +69,8 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
       params.set('auth', 'login')
       params.set('reason', 'save')
       params.set('returnTo', safeReturnTo)
+      // A full load on purpose: the sign-in dialog opens from `?auth=` on load.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = `${localePath('/', locale)}?${params.toString()}`
       return
     }

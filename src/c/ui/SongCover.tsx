@@ -32,7 +32,6 @@ interface SongCoverProps {
 
 export function SongCover({ songId, genre, style, variant, className, eager = false }: SongCoverProps) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={coverDataUri({ id: songId, genre, style, variant })}
       alt=""

@@ -9,6 +9,16 @@
 ---
 
 
+## §0.11.139-A — Lint silently stopped running with the Next.js 16 upgrade.
+
+  Found in the v0.11.138 audit; nothing reported by users.
+
+  **Cause.** `npm run lint` was `next lint`. Next.js 16 removed that command, and the project had no `eslint.config.mjs` (ESLint 9 needs a flat config). Nothing in the release checklist ran lint, so from v0.11.112 to v0.11.138 no lint ran and nobody noticed. The first run found 54 errors, among them components declared inside components (rebuilt on every render), `any` in catch blocks and the clock read during render.
+
+  **Fix (v0.11.139).** The Next 16 flat config, `"lint": "eslint ."`, the real findings fixed, deliberate patterns as documented rule decisions, `npm run lint` (0 errors) in the release audit — Convention #28.
+
+  **Lesson.** After a framework upgrade, run every script in `package.json` once, not only build and test. A check that can't run must fail loudly, not disappear.
+
 ## §0.11.138-A — /songs and /net could only ever show the newest 48 / 60; /net's role filter dropped people past 1,000.
 
   Found in a code audit on 2026-11-23 (the operator asked whether filtering runs on the server); not reported by a user — there are few users yet.

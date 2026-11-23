@@ -43,7 +43,6 @@ vi.mock('@/i18n/I18nProvider', () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: 'he' }),
 }))
 vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
   default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
 }))
 

@@ -117,7 +117,6 @@ export function useListeningPool(input: UseListeningPoolInput): UseListeningPool
             .select('songs (owner_id)')
             .eq('user_id', currentUserId)
           if (savesErr) throw savesErr
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const ownerIds = Array.from(
             new Set(
               // eslint-disable-next-line @typescript-eslint/no-explicit-any

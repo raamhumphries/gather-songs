@@ -152,7 +152,6 @@ function require_(name) {
   // Tiny shim — node ESM doesn't have `require` available by default.
   // We could `import('node:crypto')` but that's async; this script is
   // intentionally synchronous to keep `prebuild` simple.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   return (globalThis.process?.getBuiltinModule?.(name)) ??
     // Fall back to dynamic require via module URL (Node 20+)
     eval('require')(name)

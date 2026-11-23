@@ -189,8 +189,8 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
         if (error) throw error
         setSuccess(t('auth.success_password_reset'))
       }
-    } catch (err: any) {
-      const msg = err.message || t('auth.error_unexpected')
+    } catch (err: unknown) {
+      const msg = errorMessage(err) || t('auth.error_unexpected')
       if (msg.includes('Invalid login credentials')) setError(t('auth.error_invalid_credentials'))
       else if (msg.includes('User already registered')) setError(t('auth.error_user_exists'))
       else if (msg.includes('Password should be at least')) setError(t('auth.error_password_short'))
@@ -211,8 +211,8 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
         },
       })
       if (error) throw error
-    } catch (err: any) {
-      setError(err.message || t('auth.error_google'))
+    } catch (err: unknown) {
+      setError(errorMessage(err) || t('auth.error_google'))
       setLoading(false)
     }
   }
@@ -224,4 +224,13 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
     titleId, displayNameId, emailId, passwordId, errorId, infoId, successId,
     resetTransientState, handleSubmit, handleGoogleLogin,
   }
+}
+
+/** v0.11.139 (QA-1) — the message of a thrown value (Supabase errors and
+ *  `Error`s carry one), without typing the catch as `any`. */
+function errorMessage(err: unknown): string {
+  if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
+    return (err as { message: string }).message
+  }
+  return ''
 }

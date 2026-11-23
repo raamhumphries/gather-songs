@@ -249,7 +249,7 @@ export function useInbox({ initialMessages, currentUserId, initialRecipient, ini
     if (draftRecipient && draftRecipient.id === selected) {
       setDraftRecipient(null)
     }
-  }, [content, selected, sending, supabase, currentUserId, draftRecipient])
+  }, [content, selected, sending, supabase, currentUserId, draftRecipient, t])
 
   return {
     t, locale, content, setContent, sending, sendError, bottomRef, mobileShowChat,

@@ -106,7 +106,9 @@ export function ListeningModePanel({
   const guestPersonalLink = (s: ListeningSource) =>
     `/?auth=login&reason=listen_personal&listen=${s}`
 
-  const SourceChip = ({ s }: { s: ListeningSource }) => {
+  // v0.11.139 (QA-1) — a render function, not a component declared inside
+  // this one (that made a new component type each render → remounts).
+  const sourceChip = (s: ListeningSource) => {
     const Icon = SOURCE_ICONS[s]
     const blocked = isGuest && s !== 'current'
     const active = source === s
@@ -198,10 +200,10 @@ export function ListeningModePanel({
         ) : (
           <>
             <div className="flex flex-wrap gap-1.5">
-              <SourceChip s="current" />
-              <SourceChip s="saves" />
-              <SourceChip s="creators" />
-              <SourceChip s="recommended" />
+              {sourceChip('current')}
+              {sourceChip('saves')}
+              {sourceChip('creators')}
+              {sourceChip('recommended')}
             </div>
             <p className="text-[11px] text-white/60 mt-1.5 leading-relaxed">
               {localizeListeningSourceDescription(source, locale)}

@@ -1,6 +1,6 @@
 {
   "name": "gather-songs",
-  "version": "0.11.138",
+  "version": "0.11.139",
   "private": true,
   "scripts": {
     "build:i18n": "node scripts/build-translations.mjs",
@@ -10,7 +10,7 @@
     "build": "next build",
     "build:cloudflare": "npm run build:i18n && opennextjs-cloudflare build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

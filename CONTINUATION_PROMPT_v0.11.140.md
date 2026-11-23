@@ -1,11 +1,13 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.139
+# CONTINUATION PROMPT — gather-songs v0.11.140
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.139.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.140.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.138 (SRV-1 — `/songs` and `/net` filter and page
+> **Continuation from**: v0.11.139 (QA-1 — lint runs again: `eslint.config.mjs`,
+> `npm run lint` = `eslint .`, 0 errors, Convention #28; §0.11.139-A). Before it:
+> v0.11.138 (SRV-1 — `/songs` and `/net` filter and page
 > in the database: `src/lib/listQuery.ts` + `src/c/ui/Pager.tsx`, `range` +
 > `count: 'exact'`; `/net` role / looking-for as hidden `!inner` embeds, never
 > an id list (§0.11.138-A); `/songs` `q` sanitised, enum values checked, the
@@ -83,7 +85,7 @@
 > Data API grants for Supabase's Oct 30 change + Convention #26 (grants); v0.11.99 compare two versions S-4; v0.11.98 map fixes + CreatorMap split C-8; v0.11.97
 > ListeningMode split C-7; v0.11.96 real waveform S-8; v0.11.95 upload by member type, only links that play,
 > upload fixes U-5b, mini player S-5.
-> Everything below is current as of v0.11.138 (2026-11-23).
+> Everything below is current as of v0.11.139 (2026-11-23).
 
 ---
 
@@ -238,7 +240,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1340 pass / 16 skipped / 0 fail** at v0.11.138 (the 16 need a test Supabase
+  **1340 pass / 16 skipped / 0 fail** at v0.11.139 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -260,6 +262,13 @@ song production checklist, ratings / reviews, listening mode.
 | DB schema + migrations | `db/schema.sql`, `db/m001…m022*.sql` (applied in order, by the operator, in the Supabase SQL Editor) |
 
 **Code map (the parts touched most recently):**
+- **Lint** (v0.11.139, QA-1, Convention #28): `eslint.config.mjs` — the Next 16
+  flat config; `npm run lint` must be 0 errors (release audit). Warnings kept
+  on purpose: `react-hooks/set-state-in-effect` (Convention #3) and the map
+  folder (#27). Never declare a component inside a component; a disable
+  comment needs its reason. Fix unused directives with
+  `npx eslint --fix --fix-type directive <paths>` (it leaves blank / `{ }`
+  lines behind — delete them).
 - **Server-filtered lists** (v0.11.138, SRV-1): `src/lib/listQuery.ts`
   (`firstParam`, `parsePage` ≤ 200, `pageRange`, `pageCount`, `pageQuery`,
   `oneOf`; 48 songs / 60 people per page), `src/c/ui/Pager.tsx` (plain
@@ -548,6 +557,7 @@ when two items have uploaded files.
     local-dev tools — never `npm audit fix --force` (downgrades OpenNext).
    - **SRV-1 ✅ v0.11.138** — see §2. Open from it (ask first): MAP-S1 / S2
      (server only), MAP-S3 (the map on the server — big), QA-1 (lint).
+   - **QA-1 ✅ v0.11.139** — lint (see §2).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), or anything new. Migration numbers: R-3 = m033, R-4 = m034
      (m031 went to CV-2, m032 to SC-12).
@@ -706,12 +716,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.138.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.139.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.139.md.
+End of CONTINUATION_PROMPT_v0.11.140.md.
 ````

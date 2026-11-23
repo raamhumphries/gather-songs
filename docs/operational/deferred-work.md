@@ -701,7 +701,9 @@ save nothing, because with no filter the map still needs everyone.
 **Who acts**: 🤖 for MAP-S1 / MAP-S2 (no SQL), 🤖 + 👤 (PostGIS migration) for
 MAP-S3 — all only with the operator's OK. Status-board item **MAP-S**.
 
-### 🧹 Lint doesn't run (QA-1, surfaced by v0.11.138)
+### ✅ Lint doesn't run (QA-1, surfaced by v0.11.138) — CLOSED in v0.11.139
+
+**Done in v0.11.139** ([changelog](../changelog/v0-11-139.md), Convention #28): `npm run lint` = `eslint .` with the Next 16 flat config, 0 errors. Left as warnings on purpose: 39 × `react-hooks/set-state-in-effect` (Convention #3 pattern — rewrite one only when that component is changed anyway) and 9 in the map (#27, only with the operator's OK). _Original note:_
 
 `npm run lint` runs `next lint`, which Next.js 16 removed, and the project has
 no `eslint.config.mjs` — so no lint has run since the upgrade (v0.11.112). A
