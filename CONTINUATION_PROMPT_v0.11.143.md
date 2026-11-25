@@ -1,11 +1,15 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.142
+# CONTINUATION PROMPT — gather-songs v0.11.143
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.142.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.143.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.141 (BH-1 "Behind the song" — the story of a
+> **Continuation from**: v0.11.142 (BH-1b — finding "Behind the song":
+> `BehindPrompt` owner card under the player while empty, `BehindHint` under
+> the lyrics in upload / edit, `ownerLines()` messages for no lyrics / songs
+> from links / a writer's lyrics; no SQL). Before it:
+> v0.11.141 (BH-1 "Behind the song" — the story of a
 > song + explained lines: `src/lib/songBehind.ts` (notes anchored to the TEXT
 > of their lines + `occurrence`; orphans kept for the owner), the tab
 > `src/c/sng/behind/SongBehind.tsx`, the owner page `/songs/[id]/behind`
@@ -261,7 +265,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1375 pass / 16 skipped / 0 fail** at v0.11.141 (the 16 need a test Supabase
+  **1381 pass / 16 skipped / 0 fail** at v0.11.142 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -298,7 +302,11 @@ song production checklist, ratings / reviews, listening mode.
   `src/c/sng/behind/SongBehind.tsx` (after "Lyrics"; visitors only when it has
   content; explanation inline under its lines; all kept in the HTML with
   `hidden`). Owner page `src/app/songs/[id]/behind/page.tsx` + `BehindStoryForm`
-  + `BehindNotesEditor`; entry box at the top of `/songs/[id]/edit`. A version
+  + `BehindNotesEditor`. Entry points (v0.11.142): `BehindPrompt` under the
+  player (owner, while `behindIsEmpty`; "Not now" per song in localStorage),
+  `BehindHint` under the lyrics field (upload form probes m033 itself; the
+  edit page passes `behindHref`), the tab's "Edit" link. The upload lock test
+  leaves the `song_story` probe out of its call log. A version
   of someone's lyrics shows the writer's notes. Server props resync by
   adjusting state during render, not in an effect (#28). Test
   `song-behind.test.tsx`. `src/app/songs/[id]/page.tsx` is 516 lines (was
@@ -603,6 +611,7 @@ when two items have uploaded files.
    - **QA-1 ✅ v0.11.139** — lint (see §2).
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
+   - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), or anything new. Migration numbers: R-3 = m034, R-4 = m035
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
@@ -761,12 +770,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.141.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.142.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.142.md.
+End of CONTINUATION_PROMPT_v0.11.143.md.
 ````

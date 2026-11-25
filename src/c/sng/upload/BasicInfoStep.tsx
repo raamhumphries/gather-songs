@@ -1,5 +1,6 @@
 'use client'
 
+import { BehindHint } from '@/c/sng/behind/BehindHint'
 import { X, Plus } from 'lucide-react'
 import {
   GENRES,
@@ -112,6 +113,8 @@ export function BasicInfoStep({ id, upload }: BasicInfoStepProps) {
         <p id={id.lyricsHelp} className="text-xs text-white/65 mt-1">
           {t('upload.lyrics_help_full')}
         </p>
+        {/* v0.11.142 — "Behind the song" waits after publishing (shown once m033 ran). */}
+        <BehindHint />
       </div>
 
       {/*

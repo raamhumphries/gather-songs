@@ -28,6 +28,7 @@ import { SONG_REASONS, needsReason, saveSongContract, type ContractChange, type 
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { CoverPicker } from '@/c/sng/CoverPicker'
 import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
+import { BehindHint } from '@/c/sng/behind/BehindHint'
 
 interface EditSongFormProps {
   song: {
@@ -59,9 +60,11 @@ interface EditSongFormProps {
   rights?: { defaultType: ContractType | null; history: ContractChange[] }
   /** v0.11.133 (CV-2, m031 / OT-18) — the generated-cover choice; absent before m031. */
   cover?: { choice: CoverChoice; hasImage: boolean }
+  /** v0.11.142 — the "Behind the song" page, once m033 (OT-22) ran. */
+  behindHref?: string
 }
 
-export function EditSongForm({ song: initialSong, tags: initialTags, rights, cover }: EditSongFormProps) {
+export function EditSongForm({ song: initialSong, tags: initialTags, rights, cover, behindHref }: EditSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Hebrew error
   // fallbacks routed through the dictionary. `locale` flows into the
   // `localize*()` helpers so the select-option labels render in the
@@ -224,6 +227,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights, cov
           className={`${inputClass} resize-none`}
           dir="rtl"
         />
+        {behindHref && <BehindHint href={behindHref} />}
       </div>
       {/*
         Lyrics language picker — v0.11.63.
