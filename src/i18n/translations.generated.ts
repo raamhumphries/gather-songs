@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-11-25T20:16:56.194Z
-// Source size:     215100 bytes
-// Source SHA-256:  9f1f9056bfadeca65d196cfb0b64c3a8b45e776bab453d0bfb1ba8a39824eba0
+// Generated at:    2026-11-25T20:31:08.553Z
+// Source size:     217143 bytes
+// Source SHA-256:  8a12bf5c3a441d779028fd6b9301e7776432781f75ee9c612c96ebbe9d1d1765
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2110,5 +2110,15 @@ behind.lines_from_writer,"המילים של השיר הזה שייכות ל־{na
 behind.the_writer,כותב/ת המילים,the lyrics' writer
 behind.lines_need_lyrics,כדי להסביר שורות צריך קודם להוסיף לשיר את המילים.,"To explain lines, add the lyrics to the song first."
 behind.add_lyrics,להוספת המילים,Add the lyrics
-behind.edit_link_hint,הסיפור של השיר והסברים לשורות — לא חובה,The story of the song and explanations of its lines — optional
+behind.hint_upload,"אחרי הפרסום אפשר לספר את הסיפור של השיר ולהסביר שורות, בלשונית ""מאחורי השיר"" בעמוד השיר.","After publishing you can tell the song's story and explain lines, in the ""Behind the song"" tab on the song page."
+behind.hint_edit,רוצה לספר מה עומד מאחורי השיר או להסביר שורות?,Want to tell what's behind the song or explain lines?
+behind.hint_edit_link,למאחורי השיר,Go to Behind the song
+behind.prompt_title,מה עומד מאחורי השיר?,What's behind the song?
+behind.prompt_body,"מאזינים אוהבים לדעת איך שיר נולד. אפשר לכתוב כמה משפטים, ואפשר גם להסביר שורות. הכול לא חובה.","Listeners love knowing how a song was born. Write a few sentences, or explain some lines too. All of it is optional."
+behind.prompt_body_story,"מאזינים אוהבים לדעת איך שיר נולד. אפשר לכתוב כמה משפטים על הסיפור, על קו המחשבה ועל הדימויים. הכול לא חובה.","Listeners love knowing how a song was born. Write a few sentences about the story, the line of thought and the images. All of it is optional."
+behind.prompt_cta,לכתוב את הסיפור,Write the story
+behind.prompt_dismiss,לא עכשיו,Not now
+behind.empty_owner_body_story,"אפשר לספר איך השיר נולד, מה קו המחשבה ומה הדימויים. הכול לא חובה. כל עוד הלשונית ריקה, רק את/ה רואה אותה.","You can tell how the song was born, its line of thought and its images. All of it is optional. While this tab is empty, only you see it."
+behind.empty_owner_no_lyrics,כדי להסביר שורות צריך קודם להוסיף לשיר את המילים.,"To explain lines, add the lyrics to the song first."
+behind.lines_need_lyrics_links,"האתר לא מושך מילים מ־YouTube, מ־Suno או מ־Spotify, אז צריך להקליד או להדביק אותן בעריכת השיר.","The site doesn't fetch lyrics from YouTube, Suno or Spotify, so type or paste them when editing the song."
 `

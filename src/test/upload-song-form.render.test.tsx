@@ -178,8 +178,11 @@ const YT = 'dQw4w9WgXcQ'
 const UUID = '0b7a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d'
 const SPOTIFY = 'https://open.spotify.com/track/abc123'
 
-/** Every recorded call except the m023 probe and lyrics searches. */
-const flow = () => mocks.calls.filter((c) => !(c.table === 'songs' && c.op === 'select'))
+/**
+ * Every recorded call except the m023 probe and lyrics searches — and
+ * (v0.11.142) the m033 probe of the "Behind the song" hint under the lyrics.
+ */
+const flow = () => mocks.calls.filter((c) => !(c.table === 'songs' && c.op === 'select') && !(c.table === 'song_story' && c.op === 'select'))
 const flowKeys = () => flow().map((c) => `${c.kind}:${c.table}:${c.op}`)
 const dbWrites = () => mocks.calls.filter((c) => c.kind === 'db' && c.op !== 'select')
 const storageCalls = () => mocks.calls.filter((c) => c.kind === 'storage')

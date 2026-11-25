@@ -257,6 +257,31 @@ export async function getSongBehind(db: Db, songId: string, notesSongId: string 
   }
 }
 
+/** Has m033 run? (v0.11.142 — the upload / edit hints.) Any other error hides them too. */
+export async function probeBehindSupport(db: Db): Promise<boolean> {
+  try {
+    const { error } = await db.from('song_story').select('song_id').limit(1)
+    return !error
+  } catch {
+    return false
+  }
+}
+
+/**
+ * What the owner can do with line notes on this song (v0.11.142):
+ * explain its own lyrics, add lyrics first, or nothing — a version of
+ * someone else's lyrics shows the writer's notes.
+ */
+export type OwnerLines = 'ok' | 'no_lyrics' | 'writer'
+
+export function ownerLines(lyrics: string | null | undefined, lyricsSourceId: string | null | undefined): OwnerLines {
+  if (lyricsSourceId) return 'writer'
+  return lyrics?.trim() ? 'ok' : 'no_lyrics'
+}
+
+/** Nothing written yet — no story and no notes (placed or waiting). */
+export const behindIsEmpty = (data: SongBehindData): boolean => !data.story && data.notes.length === 0
+
 // ─── What the song page shows ──────────────────────────────────────
 
 export interface BehindLineView {

@@ -45,7 +45,8 @@ import { getAgreementParty, getSongAgreement } from '@/lib/songAgreement'
 import { AgreementView } from '@/c/deals/AgreementView'
 import { AgreementApproval } from '@/c/deals/AgreementApproval'
 import { SongBehind } from '@/c/sng/behind/SongBehind'
-import { buildBehindView, getSongBehind } from '@/lib/songBehind'
+import { BehindPrompt } from '@/c/sng/behind/BehindPrompt'
+import { behindIsEmpty, buildBehindView, getSongBehind, ownerLines } from '@/lib/songBehind'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -328,12 +329,14 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   }
   // v0.11.141 (BH-1) — "Behind the song": visitors see it when there is something to read.
   const behindView = buildBehindView(lyricsSource?.lyrics ?? song.lyrics, behind)
+  const behindHref = localePath(`/songs/${song.id}/behind`, locale)
+  const lines = ownerLines(song.lyrics, lyricsSourceId)
   if (behind.supported && (isOwner || behindView.story || behindView.notes.length > 0)) {
     const writer = lyricsSource?.writer ? lyricsSource.writer.display_name || lyricsSource.writer.username : null
     tabs.push({
       id: 'behind',
       label: t('behind.tab'),
-      content: <SongBehind view={behindView} authorName={creatorName} notesAuthorName={writer} lang={lyricsSource?.lyrics_lang ?? song.lyrics_lang} isOwner={isOwner} manageHref={localePath(`/songs/${song.id}/behind`, locale)} />,
+      content: <SongBehind view={behindView} authorName={creatorName} notesAuthorName={writer} lang={lyricsSource?.lyrics_lang ?? song.lyrics_lang} isOwner={isOwner} manageHref={behindHref} lines={lines} editHref={localePath(`/songs/${song.id}/edit`, locale)} />,
     })
   }
   if (isOwner || checklistCount > 0) {
@@ -456,6 +459,9 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
               isAuthenticated={isAuthenticated}
             />
           )}
+
+          {/* v0.11.142 — the owner's nudge while "Behind the song" is empty. */}
+          {isOwner && behind.supported && behindIsEmpty(behind) && <BehindPrompt songId={song.id} href={behindHref} lines={lines} />}
         </section>
 
         {/* Ways to listen — right under the player on phones; the start

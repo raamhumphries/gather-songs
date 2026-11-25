@@ -1,7 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { BookOpenText } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
 import { EditSongForm } from '@/c/sng/EditSongForm'
 import { getServerT } from '@/i18n/serverT'
@@ -10,6 +8,7 @@ import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { Song } from '@/t/database'
 import { getContractDefault, getSongContractHistory } from '@/lib/rightsRecord'
 import { readCoverChoice } from '@/lib/covers'
+import { probeBehindSupport } from '@/lib/songBehind'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -63,9 +62,11 @@ export default async function EditSongPage({ params }: PageProps) {
 
   // v0.11.125 — the rights record (m029 / OT-16): the song's history and
   // the owner's default. Before m029 both are unavailable → saved as before.
-  const [contractDefault, history] = await Promise.all([
+  // v0.11.142 — "Behind the song" is linked under the lyrics once m033 (OT-22) ran.
+  const [contractDefault, history, behindSupported] = await Promise.all([
     getContractDefault(supabase, user.id),
     getSongContractHistory(supabase, song.id),
+    probeBehindSupport(supabase),
   ])
   const rights = contractDefault.supported && history !== null
     ? { defaultType: contractDefault.value, history }
@@ -101,23 +102,13 @@ export default async function EditSongPage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <h1 className="text-3xl font-bold text-white mb-6">{t('songs_edit.title')}</h1>
-      {/* v0.11.141 (BH-1) — the story and line explanations have their own page. */}
-      <Link
-        href={localePath(`/songs/${song.id}/behind`, locale)}
-        className="glass rounded-2xl p-4 mb-8 flex items-center gap-3 hover:bg-white/[0.07] transition-colors"
-      >
-        <BookOpenText className="w-5 h-5 text-cyan-300 shrink-0" aria-hidden="true" />
-        <span className="min-w-0">
-          <span className="block font-semibold text-white">{t('behind.page_title')}</span>
-          <span className="block text-sm text-white/65">{t('behind.edit_link_hint')}</span>
-        </span>
-      </Link>
+      <h1 className="text-3xl font-bold text-white mb-8">{t('songs_edit.title')}</h1>
       <EditSongForm
         song={normalizedSong}
         tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []}
         rights={rights}
         cover={cover}
+        behindHref={behindSupported ? localePath(`/songs/${song.id}/behind`, locale) : undefined}
       />
     </div>
   )

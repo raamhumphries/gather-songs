@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Pencil, Plus } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
-import { parseStoryImages, type BehindLineView, type BehindView } from '@/lib/songBehind'
+import { parseStoryImages, type BehindLineView, type BehindView, type OwnerLines } from '@/lib/songBehind'
 
 /**
  * src/c/sng/behind/SongBehind.tsx  (v0.11.141 — BH-1)
@@ -32,6 +32,10 @@ interface SongBehindProps {
   lang?: string | null
   isOwner: boolean
   manageHref: string
+  /** v0.11.142 — for the owner's empty state: can they explain lines here? */
+  lines?: OwnerLines
+  /** The edit page, where lyrics are added (`lines === 'no_lyrics'`). */
+  editHref?: string
 }
 
 interface Run {
@@ -50,7 +54,7 @@ function toRuns(stanza: BehindLineView[]): Run[] {
   return runs
 }
 
-export function SongBehind({ view, authorName, notesAuthorName = null, lang, isOwner, manageHref }: SongBehindProps) {
+export function SongBehind({ view, authorName, notesAuthorName = null, lang, isOwner, manageHref, lines = 'ok', editHref }: SongBehindProps) {
   const { t } = useTranslation()
   const baseId = useId()
   const hasStory = !!view.story
@@ -63,7 +67,15 @@ export function SongBehind({ view, authorName, notesAuthorName = null, lang, isO
     return (
       <section className="glass rounded-2xl p-5 space-y-3 border border-dashed border-white/15">
         <h2 className="font-semibold text-white">{t('behind.empty_owner_title')}</h2>
-        <p className="text-sm text-white/70 leading-relaxed">{t('behind.empty_owner_body')}</p>
+        <p className="text-sm text-white/70 leading-relaxed">
+          {lines === 'ok' ? t('behind.empty_owner_body') : t('behind.empty_owner_body_story')}
+        </p>
+        {lines === 'no_lyrics' && (
+          <p className="text-sm text-white/60 leading-relaxed">
+            {t('behind.empty_owner_no_lyrics')}{' '}
+            {editHref && <Link href={editHref} className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2">{t('behind.add_lyrics')}</Link>}
+          </p>
+        )}
         <Link href={manageHref} className="btn-cyan inline-flex items-center gap-2 text-sm min-h-[44px]">
           <Plus className="w-4 h-4" aria-hidden="true" />
           {t('behind.empty_owner_cta')}

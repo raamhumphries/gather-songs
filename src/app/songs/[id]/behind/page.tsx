@@ -48,6 +48,9 @@ interface SongRow {
   owner_id: string
   lyrics: string | null
   lyrics_source_song_id?: string | null
+  youtube_url?: string | null
+  suno_url?: string | null
+  spotify_url?: string | null
 }
 
 export default async function SongBehindPage({ params }: PageProps) {
@@ -109,6 +112,10 @@ export default async function SongBehindPage({ params }: PageProps) {
             <section className="glass rounded-2xl p-5 space-y-3">
               <h2 className="text-xl font-bold text-white">{t('behind.lines_heading')}</h2>
               <p className="text-white/70 leading-relaxed">{t('behind.lines_need_lyrics')}</p>
+              {/* v0.11.142 — a song that plays from a link: the site doesn't fetch lyrics from there. */}
+              {(song.youtube_url || song.suno_url || song.spotify_url) && (
+                <p className="text-sm text-white/60 leading-relaxed">{t('behind.lines_need_lyrics_links')}</p>
+              )}
               <Link href={localePath(`/songs/${id}/edit`, locale)} className="btn-ghost inline-flex text-sm min-h-[44px]">
                 {t('behind.add_lyrics')}
               </Link>

@@ -31,7 +31,10 @@ vi.mock('@/i18n/I18nProvider', () => ({ useTranslation: () => ({ t: (k: string) 
 import {
   anchorFor, buildBehindView, getSongBehind, normalizeLine, parseStoryImages, readStory,
   resolveLineNotes, splitLyrics, storyRow, validateNoteDraft, NOTES_PER_SONG_MAX, type LineNote,
+  behindIsEmpty, ownerLines, probeBehindSupport,
 } from '@/lib/songBehind'
+import { BehindPrompt } from '@/c/sng/behind/BehindPrompt'
+import { BehindHint } from '@/c/sng/behind/BehindHint'
 import { SongBehind } from '@/c/sng/behind/SongBehind'
 import { BehindNotesEditor } from '@/c/sng/behind/BehindNotesEditor'
 
@@ -220,5 +223,60 @@ describe('m033', () => {
       expect(sql).toContain(`ALTER TABLE public.${table}`)
     }
     expect(sql).toMatch(/s\.is_public = TRUE OR s\.owner_id = auth\.uid\(\)/)
+  })
+})
+
+describe('v0.11.142 — finding "Behind the song"', () => {
+  it('knows what the owner can do with line notes', () => {
+    expect(ownerLines('א\nב', null)).toBe('ok')
+    expect(ownerLines('  ', null)).toBe('no_lyrics')
+    expect(ownerLines(null, null)).toBe('no_lyrics')
+    expect(ownerLines('א', 'src-song')).toBe('writer')
+  })
+
+  it('is empty only with no story and no notes — waiting notes count', () => {
+    expect(behindIsEmpty({ supported: true, story: null, notes: [] })).toBe(true)
+    expect(behindIsEmpty({ supported: true, story: null, notes: [note({ anchor: 'לא קיים' })] })).toBe(false)
+  })
+
+  it('probes m033', async () => {
+    const db = (error: unknown) => ({ from: () => ({ select: () => ({ limit: async () => ({ error }) }) }) })
+    expect(await probeBehindSupport(db(null))).toBe(true)
+    expect(await probeBehindSupport(db({ code: '42P01' }))).toBe(false)
+    expect(await probeBehindSupport({ from: () => { throw new Error('x') } })).toBe(false)
+  })
+
+  it("the owner's empty tab follows the song: no lyrics → the story + a way to add lyrics", () => {
+    const empty = { story: null, stanzas: [], notes: [] }
+    const { unmount } = render(<SongBehind view={empty} authorName="נ" isOwner manageHref="/b" lines="no_lyrics" editHref="/e" />)
+    expect(screen.getByText('behind.empty_owner_body_story')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'behind.add_lyrics' }).getAttribute('href')).toBe('/e')
+    unmount()
+    render(<SongBehind view={empty} authorName="נ" isOwner manageHref="/b" lines="writer" />)
+    expect(screen.getByText('behind.empty_owner_body_story')).toBeTruthy()
+    expect(screen.queryByText('behind.empty_owner_no_lyrics')).toBeNull()
+  })
+
+  it('the nudge under the player hides for good after "not now"', () => {
+    window.localStorage.clear()
+    const { unmount } = render(<BehindPrompt songId="s9" href="/songs/s9/behind" lines="ok" />)
+    expect(screen.getByRole('link', { name: 'behind.prompt_cta' }).getAttribute('href')).toBe('/songs/s9/behind')
+    expect(screen.getByText('behind.prompt_body')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'behind.prompt_dismiss' }))
+    expect(screen.queryByText('behind.prompt_title')).toBeNull()
+    unmount()
+    render(<BehindPrompt songId="s9" href="/x" lines="ok" />)
+    expect(screen.queryByText('behind.prompt_title')).toBeNull()
+    render(<BehindPrompt songId="other" href="/x" lines="no_lyrics" />)
+    expect(screen.getByText('behind.prompt_body_story')).toBeTruthy()
+  })
+
+  it('the hint under the lyrics: a link in the edit form; nothing in the upload form before m033', async () => {
+    const { unmount } = render(<BehindHint href="/songs/1/behind" />)
+    expect(screen.getByRole('link', { name: 'behind.hint_edit_link' }).getAttribute('href')).toBe('/songs/1/behind')
+    unmount()
+    const { container } = render(<BehindHint />)
+    await act(async () => { await Promise.resolve() })
+    expect(container.innerHTML).toBe('')
   })
 })
