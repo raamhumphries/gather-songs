@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.140 (2026-11-23)
+> **Current version**: 0.11.141 (2026-11-25)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.140). Full detail preserved
+  per active release (0.11.60 → 0.11.141). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,19 +30,19 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.141 — BH-1: "Behind the song"](./docs/changelog/v0-11-141.md)** —
+A song-page tab with the story of the song (how it was born, the line of thought, images and symbols) and
+explained lines: tapping a marked line opens its explanation under it, on phones and desktop. The owner writes
+it all on `/songs/[id]/behind`. Notes are tied to the text of their lines, so lyric edits never lose them.
+m033 / OT-22 (until it runs, the site works as before).
+
+### 🆕 Prior release
+
 **[0.11.140 — MIX-1: /songs in a different order on every visit](./docs/changelog/v0-11-140.md)** —
 With no search or filter, each visit gets its own mixed order (a seed in `?mix=` picks a starting point in
 the random UUID order and wraps around): the same order while paging, filtering, going Back or refreshing —
 no song twice, none skipped — and a new one next visit. A "mixed / newest first" switch beside the count.
 No SQL. A toggle bug caught in the browser check (§0.11.140-A). Tests: 1355 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.139 — QA-1: lint runs again (0 errors)](./docs/changelog/v0-11-139.md)** —
-No lint had run since Next.js 16 (`next lint` removed, no flat config, §0.11.139-A). Now `npm run lint` =
-`eslint .` with the Next 16 config: 54 errors → 0. Components declared inside components, `any` in catch
-blocks and the clock read during render fixed; deliberate patterns kept as documented warnings; the map
-untouched (#27). Convention #28. Tests: 1340 pass / 16 skipped / 0 fail.
 
 ---
 

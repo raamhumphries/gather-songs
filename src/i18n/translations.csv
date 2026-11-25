@@ -2035,3 +2035,63 @@ cover.style.ripples,אדוות,Ripples
 cover.style.vu,מד עוצמה,VU meter
 cover.style.bauhaus,פוסטר גאומטרי,Geometric poster
 storage.full,כרגע אין באתר מקום לקבצים חדשים. אנחנו כבר מוסיפים מקום — נסה/י שוב מאוחר יותר.,There is no room for new files on the site right now. We are adding more — please try again later.
+behind.tab,מאחורי השיר,Behind the song
+behind.mode_aria,מה להציג,What to show
+behind.mode_story,הסיפור,The story
+behind.mode_lines,שורה אחר שורה,Line by line
+behind.written_by,נכתב על ידי {name},Written by {name}
+behind.edit,עריכה,Edit
+behind.story_origin,איך השיר נולד,How the song was born
+behind.story_meaning,קו המחשבה,The line of thought
+behind.story_images,דימויים וסמלים,Images and symbols
+behind.to_lines,לעבור על השיר שורה אחר שורה,Go through the song line by line
+behind.lines_hint,השורות המסומנות הן שורות עם הסבר. לחיצה על שורה פותחת את ההסבר.,Marked lines have an explanation. Tap a line to open it.
+behind.open_all,לפתוח את כל ההסברים,Open all explanations
+behind.close_all,לסגור את כל ההסברים,Close all explanations
+behind.empty_owner_title,מה עומד מאחורי השיר?,What's behind the song?
+behind.empty_owner_body,"אפשר לספר איך השיר נולד, מה קו המחשבה ומה הדימויים, ואפשר גם לעבור על השיר שורה אחר שורה. הכול לא חובה. כל עוד הלשונית ריקה, רק את/ה רואה אותה.","You can tell how the song was born, its line of thought and its images, and you can also go through it line by line. All of it is optional. While this tab is empty, only you see it."
+behind.empty_owner_cta,לכתוב את הסיפור,Write the story
+behind.page_title,מאחורי השיר,Behind the song
+behind.page_description,הסיפור של השיר והסברים לשורות שלו.,The story of the song and explanations of its lines.
+behind.intro,"הכול כאן לא חובה: אפשר לכתוב כמה משפטים על הסיפור, או לעבור על השיר שורה אחר שורה.","Everything here is optional: write a few sentences about the story, or go through the song line by line."
+behind.back_to_song,חזרה לעמוד השיר,Back to the song
+behind.not_ready_title,עוד רגע — צריך צעד אחד במסד הנתונים,One step left in the database
+behind.not_ready_body,"כדי לכתוב את הסיפור וההסברים צריך להריץ פעם אחת את הקובץ db/m033_song_behind.sql ב־Supabase (משימה OT-22 בלוח המצב, עם מדריך). עד אז עמוד השיר עובד כרגיל.","To write the story and explanations, the file db/m033_song_behind.sql needs to run once in Supabase (task OT-22 on the status board, with a guide). Until then the song page works as before."
+behind.story_heading,הסיפור,The story
+behind.story_help,שלוש כותרות שעוזרות להתחיל. חלק שנשאר ריק לא יוצג.,Three headings to help you start. A part left empty isn't shown.
+behind.story_origin_placeholder,מתי ואיך נכתב השיר? מה קרה באותו זמן?,When and how was the song written? What was happening then?
+behind.story_meaning_placeholder,על מה השיר באמת? מאיפה הוא מתחיל ולאן הוא מגיע?,What is the song really about? Where does it start and where does it get to?
+behind.story_images_placeholder,"דימוי בכל שורה, למשל: האור במרפסת — שאלה פתוחה","One image per line, e.g.: the porch light — an open question"
+behind.save_story,שמירת הסיפור,Save the story
+behind.saving,שומר…,Saving…
+behind.saved,נשמר,Saved
+behind.err_save,השמירה נכשלה. נסו שוב.,Saving failed. Please try again.
+behind.lines_heading,שורה אחר שורה,Line by line
+behind.lines_help,"לחיצה על שורה בוחרת אותה, ולחיצה על שורה נוספת בוחרת את כל מה שביניהן — למשל בית שלם. לחיצה על שורה שכבר יש לה הסבר פותחת אותו לעריכה.","Tap a line to pick it; tapping another line picks everything between them — a whole verse, say. Tapping a line that already has an explanation opens it for editing."
+behind.notes_count,הסברים: {n},Explanations: {n}
+behind.picked_line,נבחרה שורה אחת,One line picked
+behind.picked_lines,נבחרו {n} שורות,{n} lines picked
+behind.pick_more_hint,לחיצה על שורה נוספת תבחר את כל השורות שביניהן,Tap another line to pick all the lines between
+behind.pick_reset_hint,לחיצה על שורה אחרת מתחילה בחירה חדשה,Tapping another line starts a new pick
+behind.note_title,כותרת קצרה,Short title
+behind.optional,(לא חובה),(optional)
+behind.note_body,ההסבר,The explanation
+behind.note_body_placeholder,"מה עומד מאחורי השורה? מה רצית להגיד, ומאיפה הגיע הדימוי?","What's behind the line? What did you mean, and where did the image come from?"
+behind.save_note,שמירת ההסבר,Save the explanation
+behind.cancel,ביטול,Cancel
+behind.delete_note,מחיקה,Delete
+behind.confirm_delete,למחוק את ההסבר?,Delete this explanation?
+behind.has_note,יש הסבר,Explained
+behind.orphans_body,"המילים השתנו, ויש הסברים שהשורות שלהם כבר לא נמצאות בשיר. הם לא נמחקו: הם מוסתרים מהמאזינים עד שתחברו אותם לשורות אחרות או תמחקו אותם.","The lyrics changed, and some explanations' lines are no longer in the song. They weren't deleted: listeners don't see them until you attach them to other lines or delete them."
+behind.relink,לחבר לשורות אחרות,Attach to other lines
+behind.relink_hint,בחרו בשיר את השורות שאליהן שייך ההסבר ״{title}״.,"Pick the lines the explanation ""{title}"" belongs to."
+behind.err_no_lines,צריך לבחור לפחות שורה אחת.,Pick at least one line.
+behind.err_body_empty,צריך לכתוב את ההסבר.,Write the explanation.
+behind.err_body_long,"ההסבר ארוך מדי (עד 2,000 תווים).","The explanation is too long (2,000 characters max)."
+behind.err_title_long,הכותרת ארוכה מדי (עד 80 תווים).,The title is too long (80 characters max).
+behind.err_too_many,אפשר לכתוב עד 100 הסברים לשיר.,A song can have up to 100 explanations.
+behind.lines_from_writer,"המילים של השיר הזה שייכות ל־{name}, ולכן ההסברים לשורות הם של כותב/ת המילים, והם מופיעים גם בעמוד של השיר הזה. כאן אפשר לספר את הסיפור של הגרסה שלכם.","This song's lyrics belong to {name}, so the line explanations are the writer's, and they show on this song's page too. Here you can tell the story of your version."
+behind.the_writer,כותב/ת המילים,the lyrics' writer
+behind.lines_need_lyrics,כדי להסביר שורות צריך קודם להוסיף לשיר את המילים.,"To explain lines, add the lyrics to the song first."
+behind.add_lyrics,להוספת המילים,Add the lyrics
+behind.edit_link_hint,הסיפור של השיר והסברים לשורות — לא חובה,The story of the song and explanations of its lines — optional

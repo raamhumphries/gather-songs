@@ -7,7 +7,7 @@
 > release (Convention #24) together with the
 > [status board](../operational/status-board.md).
 >
-> **עודכן לאחרונה**: v0.11.137 (2026-11-22) — נוסף OT-21 (פתיחת R2 ב־Cloudflare, החלופה לאחסון של Supabase); OT-18, OT-19, OT-20 עדיין מחכים
+> **עודכן לאחרונה**: v0.11.141 (2026-11-25) — נוסף OT-22 (`m033`, "מאחורי השיר"); OT-18 … OT-21 עדיין מחכים
 
 **אין לחץ.** האתר עובד גם בלי אף אחד מהדברים כאן. כל משימה רק "פותחת"
 משהו שכבר כתוב ומחכה.
@@ -49,12 +49,13 @@
 | ☐ | OT-17 | `m030_rights_timestamps.sql` — **רק אחרי OT-16** | "Success" | אישורי זמן חיצוניים לתיעוד + כפתור "הורדת התיעוד". **בדיקה באתר** (בחלק הבדיקה למטה) | [OT-17](./OT-17-run-m030.md) |
 | ☐ | OT-18 | `m031_song_cover_style.sql` | "Success" | בעל השיר בוחר את העטיפה (בהעלאה ובעריכת שיר) | [OT-18](./OT-18-run-m031.md) |
 | ☐ | OT-19 | `m032_storage_capacity.sql` — **ואחריו שורה אחת עם שם המשתמש שלך** (במדריך) | "Success", ואז `UPDATE 1` | התראה אליך כשהמקום לקבצים מתמלא (70% / 90% / נגמר) + הודעה למשתמש רק כשהקובץ שלו לא נכנס | [OT-19](./OT-19-run-m032.md) |
+| ☐ | OT-22 | `m033_song_behind.sql` | שתי שורות עם `true` | **"מאחורי השיר"**: הסיפור של השיר והסברים לשורות (לשונית בעמוד השיר + עמוד כתיבה לבעל השיר) | [OT-22](./OT-22-run-m033.md) |
 
 **בדיקה מהירה באתר אחרי כולם** (5 דקות):
 - **פרופיל ← עריכה**: יש "קצת עליי", "התפקיד והפרטים המקצועיים", "השירותים
   שלי" ו"סוג החוזה שלי כברירת מחדל". ממלאים, שומרים.
 - **בפרופיל**: פס העובדות, "מה אני עושה" (אם הדלקת שירותים) והכרטיס "כיוון השותפות".
-- **שיר שלך**: מופיעים "ניהול גרסאות" ו"קול קורא"; ב**עריכת השיר** מופיעה "עטיפת השיר" (OT-18).
+- **שיר שלך**: מופיעים "ניהול גרסאות" ו"קול קורא"; ב**עריכת השיר** מופיעה "עטיפת השיר" (OT-18), ובראש העמוד התיבה "מאחורי השיר" (OT-22).
 - **אישור זמן (OT-17)**: אחרי ששמרת ברירת מחדל, חכה 10 שניות ורענן את
   הפרופיל ← "היסטוריית השינויים" ← בשורה העליונה "אישור זמן חיצוני: …".
   **זו הבדיקה האמיתית הראשונה** של אישורי הזמן — לא הופיע? תגיד לי.
@@ -132,7 +133,7 @@ app**. ב־Supabase: **Authentication** ← **URL Configuration**, ולוודא 
 One batch day: (1a) Cloudflare: OT-21 enable R2 + create the buckets
 `gather-songs-audio` / `gather-songs-cache` (no public access; unlocks SC-11
 and SC-2), OT-20 optional WAF rule, and a screenshot of Observability errors a
-week after v0.11.136; (1) run the SQL files m019 → m032 in order (OT-6 … OT-19,
+week after v0.11.136; (1) run the SQL files m019 → m033 in order (OT-6 … OT-19, OT-22,
 OT-9 optional, OT-14 after OT-13, OT-17 after OT-16 — then check that a
 profile change shows "Outside timestamp"), each "copy raw → SQL Editor → Run →
 expected result" as in the table; (2) OT-2 Google sign-in to production;
