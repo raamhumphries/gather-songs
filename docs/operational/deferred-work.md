@@ -578,7 +578,8 @@ approved live.
 
 1. **A migration** — the next free number; m031 / m032 are earmarked for
    R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.
-   v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.)_
+   v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.
+   v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with

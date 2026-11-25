@@ -44,6 +44,8 @@ import { getSongOpenCall } from '@/lib/openCall'
 import { getAgreementParty, getSongAgreement } from '@/lib/songAgreement'
 import { AgreementView } from '@/c/deals/AgreementView'
 import { AgreementApproval } from '@/c/deals/AgreementApproval'
+import { SongBehind } from '@/c/sng/behind/SongBehind'
+import { buildBehindView, getSongBehind } from '@/lib/songBehind'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -231,7 +233,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
   // lyrics + credit; a song with lyrics lists the versions made from them.
   const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
-  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement, party] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement, party, behind] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
@@ -246,6 +248,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     getSongAgreement(supabase, song.id),
     // v0.11.121 (K-3, m027) — the partner and their answer (owner + partner only).
     getAgreementParty(supabase, song.id),
+    // v0.11.141 (BH-1, m033) — the story + line notes (the writer's, for a version of their lyrics).
+    getSongBehind(supabase, song.id, lyricsSourceId ?? song.id),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -320,6 +324,16 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
           <SongLyrics lyrics={lyricsSource.lyrics} lang={lyricsSource.lyrics_lang} />
         </div>
       ),
+    })
+  }
+  // v0.11.141 (BH-1) — "Behind the song": visitors see it when there is something to read.
+  const behindView = buildBehindView(lyricsSource?.lyrics ?? song.lyrics, behind)
+  if (behind.supported && (isOwner || behindView.story || behindView.notes.length > 0)) {
+    const writer = lyricsSource?.writer ? lyricsSource.writer.display_name || lyricsSource.writer.username : null
+    tabs.push({
+      id: 'behind',
+      label: t('behind.tab'),
+      content: <SongBehind view={behindView} authorName={creatorName} notesAuthorName={writer} lang={lyricsSource?.lyrics_lang ?? song.lyrics_lang} isOwner={isOwner} manageHref={localePath(`/songs/${song.id}/behind`, locale)} />,
     })
   }
   if (isOwner || checklistCount > 0) {

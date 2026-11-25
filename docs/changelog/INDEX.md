@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.140)
+## Active release entries (0.11.60 → 0.11.141)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.140** | 2026-11-23 | MIX-1: /songs in a per-visit mixed order — seed `?mix=` → a pivot in the UUID order + direction, read as one or two id ranges after two head counts (no SQL), kept by paging / Back / refresh / filters, new each visit; "מעורבב / החדשים קודם" switch; search and filters stay newest first; §0.11.140-A (the toggle dropped the seed — `withLiveMix`) | [→](./v0-11-140.md) |
+| **0.11.141** | 2026-11-25 | BH-1: "Behind the song" — a song-page tab with the story (how it was born / line of thought / images) and explained lines (inline disclosure under the lines), an owner-only `/songs/[id]/behind` page; notes anchored to the text of their lines + occurrence, orphans kept for the owner; a version of someone's lyrics shows the writer's notes; m033 / OT-22 | [→](./v0-11-141.md) |
+| 0.11.140 | 2026-11-23 | MIX-1: /songs in a per-visit mixed order — seed `?mix=` → a pivot in the UUID order + direction, read as one or two id ranges after two head counts (no SQL), kept by paging / Back / refresh / filters, new each visit; "מעורבב / החדשים קודם" switch; search and filters stay newest first; §0.11.140-A (the toggle dropped the seed — `withLiveMix`) | [→](./v0-11-140.md) |
 | 0.11.139 | 2026-11-23 | QA-1: lint runs again — `eslint.config.mjs` (Next 16 flat config), `npm run lint` = `eslint .`, 54 errors → 0 (inner components → render functions, `any` → `unknown`, clock read in the effect, unused code / directives removed; media-controller DOM writes and the checklist's `t` kept with reasons); `set-state-in-effect` a warning (Convention #3), map untouched; Convention #28; §0.11.139-A | [→](./v0-11-139.md) |
 | 0.11.138 | 2026-11-23 | SRV-1: /songs and /net filter and page on the server — `range` + `count` + a pager (only the newest 48 / 60 were reachable), `/net` role / looking-for as inner joins and "open" as a column filter (the id lists were cut at 1,000 / 500, §0.11.138-A), `/songs` search sanitised + unknown enum values ignored + search box debounced with `replace` (§0.11.138-B), filter chips at module level with `aria-pressed`; the map documented only (MAP-S1 … S3, operator's choice); lint not running recorded (QA-1) | [→](./v0-11-138.md) |
 | 0.11.137 | 2026-11-22 | IMG-1: uploaded images shrunk in the browser (`src/lib/imageShrink.ts`) — song cover ≤ 1200 px and avatar ≤ 512 px as JPEG (resvg in the link previews can't draw WebP), banner ≤ 1600 px WebP; originals kept for GIF / SVG / HEIC / failures / no gain; OT-21 (enable Cloudflare R2 + two buckets) on the batch day | [→](./v0-11-137.md) |

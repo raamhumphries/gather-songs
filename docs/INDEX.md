@@ -63,6 +63,7 @@ Read these before writing any query or policy:
 - **[design/contract-builder.md](./design/contract-builder.md)** — the contract questionnaire design + open questions.
 - **[operator-tasks/WORKDAY.md](./operator-tasks/WORKDAY.md)** — the operator's batch day: every pending task and decision in order, Hebrew, with checkboxes.
 - **[design/rights-record.md](./design/rights-record.md)** — declared intent (user default + per song), song collaborators, the append-only rights log, and the **free RFC 3161 timestamp decision** (R-0 … R-6).
+- **[design/song-behind.md](./design/song-behind.md)** — "Behind the song" (BH-1, v0.11.141): the story of a song + explanations anchored to the text of its lines; how it fits versions, a writer's lyrics (m023) and the roadmap (chords, sing-along).
 - **[design/song-covers.md](./design/song-covers.md)** — generated covers for songs without an image: colour family by genre, one of nine music-inspired styles by song id (CV-1, v0.11.132), and the spec for stage 2 where the owner picks the style (CV-2).
 
 ### "What does the operator still need to do?"

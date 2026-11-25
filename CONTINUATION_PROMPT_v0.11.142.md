@@ -1,11 +1,17 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.141
+# CONTINUATION PROMPT — gather-songs v0.11.142
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.141.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.142.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.140 (MIX-1 — /songs in a per-visit mixed order:
+> **Continuation from**: v0.11.141 (BH-1 "Behind the song" — the story of a
+> song + explained lines: `src/lib/songBehind.ts` (notes anchored to the TEXT
+> of their lines + `occurrence`; orphans kept for the owner), the tab
+> `src/c/sng/behind/SongBehind.tsx`, the owner page `/songs/[id]/behind`
+> (`BehindStoryForm`, `BehindNotesEditor`), m033 / OT-22; design
+> `docs/design/song-behind.md`). Before it:
+> v0.11.140 (MIX-1 — /songs in a per-visit mixed order:
 > `src/lib/songOrder.ts` (seed `?mix=` → pivot + direction in the UUID order,
 > two id ranges, no SQL), `MixSeedSync`, `SongOrderToggle`, `withLiveMix`
 > (§0.11.140-A); search / filters / `?sort=new` stay newest first). Before it:
@@ -131,6 +137,13 @@
   **The map's filtering** stays in the browser — asked 2026-11-23, answer
   _"רק לתעד, לא לגעת"_ (MAP-S1 … S3, deferred-work); MAP-S1 / S2 are
   server-only and small, still only with their OK.
+- **"Behind the song"** (operator, 2026-11-25, BH-1 — decisions in
+  `docs/design/song-behind.md`): the story + line-by-line explanations, all
+  optional, written only by the song's owner. They saw a mockup first
+  (https://claude.ai/artifact/5SgpQdCZRUYsUYKMXf8w2Y) and dropped the "kind"
+  picker (_"נראה לי מיותר"_). Built with the explanation opening inline under
+  its lines (the centre column is too narrow for a side panel). Audience
+  interpretations (BH-2) are only an idea — ask before building.
 - **Song order on /songs** (operator, 2026-11-23, MIX-1): with no search /
   filter, a different mixed order on every visit, stable while browsing,
   plus "מעורבב / החדשים קודם". Don't replace it with a plain random order
@@ -248,7 +261,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1355 pass / 16 skipped / 0 fail** at v0.11.140 (the 16 need a test Supabase
+  **1375 pass / 16 skipped / 0 fail** at v0.11.141 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -277,6 +290,19 @@ song production checklist, ratings / reviews, listening mode.
   comment needs its reason. Fix unused directives with
   `npx eslint --fix --fix-type directive <paths>` (it leaves blank / `{ }`
   lines behind — delete them).
+- **Behind the song** (v0.11.141, BH-1, m033 / OT-22): `src/lib/songBehind.ts`
+  (`splitLyrics` like `SongLyricsView`; `anchorFor` = the lines' text +
+  `occurrence`; `resolveLineNotes` → placed / orphans, one note per line;
+  `getSongBehind` → `supported: false` before m033, its own missing-table check
+  because client components import the module; `buildBehindView`). The tab
+  `src/c/sng/behind/SongBehind.tsx` (after "Lyrics"; visitors only when it has
+  content; explanation inline under its lines; all kept in the HTML with
+  `hidden`). Owner page `src/app/songs/[id]/behind/page.tsx` + `BehindStoryForm`
+  + `BehindNotesEditor`; entry box at the top of `/songs/[id]/edit`. A version
+  of someone's lyrics shows the writer's notes. Server props resync by
+  adjusting state during render, not in an effect (#28). Test
+  `song-behind.test.tsx`. `src/app/songs/[id]/page.tsx` is 516 lines (was
+  over 500 before) — move the tab building out if it grows again.
 - **Mixed song order** (v0.11.140, MIX-1): `src/lib/songOrder.ts` — seed
   `?mix=<12 hex>` → `mixPivot` + `mixDescending`; `planMixPage` over the
   wrapped id order; `getMixedPage` in `src/app/songs/page.tsx` (two head
@@ -395,6 +421,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| OT-22 | run `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
 | OT-19 | run `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
@@ -575,9 +602,10 @@ when two items have uploaded files.
      (server only), MAP-S3 (the map on the server — big), QA-1 (lint).
    - **QA-1 ✅ v0.11.139** — lint (see §2).
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
+   - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
-     hashes), or anything new. Migration numbers: R-3 = m033, R-4 = m034
-     (m031 went to CV-2, m032 to SC-12).
+     hashes), or anything new. Migration numbers: R-3 = m034, R-4 = m035
+     (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
    / pin buttons; phones get a portal sheet, `lg`+ a panel inside the map);
@@ -733,12 +761,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.140.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.141.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.141.md.
+End of CONTINUATION_PROMPT_v0.11.142.md.
 ````
