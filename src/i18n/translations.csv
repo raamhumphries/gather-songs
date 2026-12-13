@@ -2105,3 +2105,60 @@ behind.prompt_dismiss,לא עכשיו,Not now
 behind.empty_owner_body_story,"אפשר לספר איך השיר נולד, מה קו המחשבה ומה הדימויים. הכול לא חובה. כל עוד הלשונית ריקה, רק את/ה רואה אותה.","You can tell how the song was born, its line of thought and its images. All of it is optional. While this tab is empty, only you see it."
 behind.empty_owner_no_lyrics,כדי להסביר שורות צריך קודם להוסיף לשיר את המילים.,"To explain lines, add the lyrics to the song first."
 behind.lines_need_lyrics_links,"האתר לא מושך מילים מ־YouTube, מ־Suno או מ־Spotify, אז צריך להקליד או להדביק אותן בעריכת השיר.","The site doesn't fetch lyrics from YouTube, Suno or Spotify, so type or paste them when editing the song."
+username.field_label,תיוג (@),Handle (@)
+username.field_placeholder,your_name,your_name
+username.field_help_aria,הסבר על התיוג,About your handle
+username.field_help_body,"התיוג הוא הכתובת של הפרופיל שלך באתר, והדרך שבה אנשים אחרים מצביעים עליך:
+• מתייגים אותך בקרדיטים של גרסה לשיר
+• בוחרים אותך כשותף/ה להסכם על שיר
+• מוצאים אותך בחיפוש
+
+זה לא שם התצוגה. את השם שמופיע בעברית אפשר לשנות מתי שרוצים, בלי שום השפעה על כלום. התיוג הוא כתובת, ולכן שינוי שלו דורש תשומת לב.","Your handle is your profile's address on the site, and how other people point at you:
+• tagging you in a song version's credits
+• naming you as a partner on a song agreement
+• finding you in search
+
+It is not your display name. The displayed name can be changed whenever you like with no side effects. The handle is an address, so changing it needs more care."
+username.hint_rules,"אותיות אנגליות קטנות, ספרות, נקודה, מקף או קו תחתון. בין 2 ל-30 תווים.","Lowercase English letters, digits, dot, hyphen or underscore. Between 2 and 30 characters."
+username.state_checking,בודקים…,Checking…
+username.state_free,פנוי,Available
+username.current,התיוג שלך כרגע,Your handle now
+username.change_warn_aria,מה קורה לכתובת הישנה,What happens to the old address
+username.change_warn_body,"כתובת הפרופיל שלך בנויה מהתיוג:
+gather-songs.com/pro/{username}
+
+כשהתיוג משתנה, הכתובת משתנה איתו. כל קישור שכבר שיתפת — בוואטסאפ, ברשתות או כזה שגוגל שמר — מצביע על הכתובת הישנה. הסימון שמתחת קובע מה יקרה לקישורים האלה.","Your profile address is built from your handle:
+gather-songs.com/pro/{username}
+
+When the handle changes, the address changes with it. Every link you have already shared — in WhatsApp, on social, or one Google has stored — points at the old address. The checkbox below decides what happens to those links."
+username.keep_redirect_label,להשאיר את הכתובת הישנה עובדת,Keep the old address working
+username.keep_redirect_help_aria,הסבר על הכתובת הישנה,About the old address
+username.keep_redirect_help_body,"מסומן — מי שייכנס לכתובת הישנה יועבר אוטומטית לחדשה, וכל קישור שכבר שיתפת ימשיך לעבוד. זו ברירת המחדל ומתאימה לרוב המקרים.
+
+לא מסומן — הכתובת הישנה תפסיק לעבוד ולא תוביל אליך. בחרו בזה אם התיוג הקודם חשף משהו שלא רציתם שיהיה גלוי, למשל אם הוא נגזר מכתובת המייל שלכם: העברה אוטומטית היתה משמרת בדיוק את הקשר הזה.
+
+בשני המקרים התיוג הישן נשאר חסום 90 יום, כדי שאף אחד לא יוכל לקחת אותו ולהיראות כמוכם.","Checked — anyone opening the old address is forwarded to the new one, so every link you have already shared keeps working. This is the default and suits most cases.
+
+Unchecked — the old address stops working and no longer leads to you. Choose this if the old handle exposed something you did not want public, for example if it was derived from your email address: forwarding would preserve exactly that connection.
+
+Either way the old handle stays blocked for 90 days, so nobody can take it and be mistaken for you."
+username.cooldown_note,אחרי השינוי אפשר יהיה לשנות תיוג שוב בעוד 30 יום.,After this change you can change your handle again in 30 days.
+username.err_empty,צריך למלא תיוג.,A handle is required.
+username.err_too_short,התיוג צריך להיות באורך 2 תווים לפחות.,A handle needs at least 2 characters.
+username.err_too_long,התיוג ארוך מדי — עד 30 תווים.,That handle is too long — 30 characters at most.
+username.err_invalid_chars,"בתיוג אפשר להשתמש רק באותיות אנגליות קטנות, ספרות, נקודה, מקף וקו תחתון.","A handle may use only lowercase English letters, digits, dot, hyphen and underscore."
+username.err_reserved,התיוג הזה שמור למערכת.,That handle is reserved.
+username.err_placeholder_shape,תיוג לא יכול להתחיל ב-user_ — הקידומת הזאת שמורה למזהים הזמניים שהאתר מחלק.,A handle cannot start with user_ — that prefix is kept for the temporary ids the site hands out.
+username.err_taken,התיוג הזה תפוס.,That handle is taken.
+username.err_lookalike,התיוג הזה דומה מדי לתיוג שקיים באתר ואפשר להתבלבל ביניהם. נסו וריאציה אחרת.,That handle is too close to one already on the site and the two could be confused. Try a variation.
+username.err_cooldown,שינית תיוג לא מזמן. אפשר יהיה לשנות שוב מ-{date}.,You changed your handle recently. You can change it again from {date}.
+username.err_save,לא הצלחנו לשמור את התיוג. נסו שוב.,We could not save the handle. Please try again.
+username.saved,התיוג עודכן.,Handle updated.
+username.suggest_label,הצעה לפי שם התצוגה:,Suggestion from your display name:
+username.unavailable,בחירת תיוג תתאפשר אחרי עדכון קטן במסד הנתונים (בקרוב).,Choosing a handle will be possible after a small database update (soon).
+username.prompt_title,בחרו תיוג משלכם,Choose your own handle
+username.prompt_body_placeholder,"התיוג שלך כרגע הוא @{username} — מזהה זמני שהאתר חילק אוטומטית. הוא לא מספר עליך כלום, אבל גם אי אפשר לזכור אותו. תיוג משלך יאפשר לאחרים לתייג אותך בקרדיטים של שירים ולמצוא אותך בחיפוש.","Your handle right now is @{username} — a temporary id the site handed out. It says nothing about you, but it is also impossible to remember. Your own handle lets other people tag you in song credits and find you in search."
+username.prompt_body_derived,"התיוג שלך, @{username}, נגזר מכתובת המייל שלך בזמן ההרשמה — לא בחרת אותו. הוא מופיע בכתובת הפרופיל הציבורי שלך. אם לא התכוונת לכך, אפשר לבחור תיוג אחר עכשיו.","Your handle, @{username}, was derived from your email address when you signed up — you never chose it. It appears in your public profile address. If that was not what you wanted, you can pick a different one now."
+username.prompt_cta,בחירת תיוג,Choose a handle
+username.prompt_dismiss,לא עכשיו,Not now
+username.saving,שומרים…,Saving…

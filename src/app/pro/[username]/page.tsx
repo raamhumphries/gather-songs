@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Music2 } from 'lucide-react'
 import { createClient } from '@/lib/sb/server'
@@ -7,7 +7,7 @@ import { SongGrid } from '@/c/sng/SongGrid'
 import { CreatorReviewControl } from '@/c/pro/CreatorReviewControl'
 import { CreatorReviewsList } from '@/c/pro/CreatorReviewsList'
 import { getServerT } from '@/i18n/serverT'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildPageMetadata, localePath } from '@/lib/seo'
 import { buildProfileSchema } from '@/lib/seoSchema'
 import { ProfileHero } from '@/c/pro/ProfileHero'
 import { ProfileAbout } from '@/c/pro/ProfileAbout'
@@ -15,6 +15,7 @@ import { ProfileListening } from '@/c/pro/ProfileListening'
 import { ProfileCredits } from '@/c/pro/ProfileCredits'
 import { profileCredits, type CreditSourceRow } from '@/lib/profileCredits'
 import { getProfileExtras } from '@/lib/profileExtras'
+import { resolveOldUsername } from '@/lib/usernameChange'
 import { ctaKey, profileLayout, type ProfileSection } from '@/lib/profileRoles'
 import { getRoleProfile } from '@/lib/roleProfile'
 import { getContractDefault, getDefaultHistory } from '@/lib/rightsRecord'
@@ -85,6 +86,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const brand = t('meta.brand_suffix')
 
   if (!profile) {
+    // v0.11.143 — a released address: redirect from here too, so a crawler
+    // following the old URL is sent to the live one instead of being handed
+    // a noindex 404 page. The page body below would redirect anyway; doing
+    // it in generateMetadata keeps the two from disagreeing.
+    const current = await resolveOldUsername(supabase, username)
+    // 307 on purpose — see the note at the same call in the page body below.
+    if (current) redirect(localePath(`/pro/${current}`, locale))
     return buildPageMetadata({
       title: t('meta.notfound.title'),
       description: t('meta.notfound.description'),
@@ -211,7 +219,27 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
     .eq('username', username)
     .single() as { data: ProfileViewData | null }
 
-  if (!profile) notFound()
+  // v0.11.143 (m034 / OT-23) — the handle is the profile's address, so a
+  // member who changes it would break every link already shared and every
+  // URL Google has stored. Before giving up, ask whether this address was
+  // released by someone who has since renamed: `resolve_username()` returns
+  // the handle that replaced it, and nothing else about the table.
+  //
+  // It answers NULL — i.e. this really is a 404 — when the member asked for
+  // the old address NOT to lead to them any more (the privacy case: a
+  // public forward would preserve exactly the connection they severed),
+  // when somebody else holds the handle now, and before m034 has run.
+  if (!profile) {
+    const current = await resolveOldUsername(supabase, username)
+  // `redirect()` (307 temporary), NOT `permanentRedirect()` (308, which would
+  // be the better SEO signal): a released handle is quarantined for 90 days,
+  // not forever, so it CAN belong to somebody else later. A browser that
+  // cached a 308 would keep sending that person to the old owner's profile
+  // for good, and `resolve_username()` returning NULL could not undo it. The
+  // weaker signal is the price of being able to hand a handle on safely.
+    if (current) redirect(localePath(`/pro/${current}`, locale))
+    notFound()
+  }
 
   // ── Fan-out: songs, reviews, and (if signed-in) the viewer's own
   //    existing review of this profile, in parallel. ──────────────────

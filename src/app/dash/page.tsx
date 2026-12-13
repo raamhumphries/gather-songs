@@ -12,7 +12,9 @@ import { ContractNamesNotice } from '@/c/sng/ContractNamesNotice'
 import { DashMatches } from '@/c/dash/DashMatches'
 import { getDashMatches } from '@/lib/matchingData'
 import { TaglinePrompt } from '@/c/dash/TaglinePrompt'
+import { UsernamePrompt } from '@/c/dash/UsernamePrompt'
 import { getProfileExtras } from '@/lib/profileExtras'
+import { getUsernameState } from '@/lib/usernameChange'
 import { DashOpenCalls } from '@/c/dash/DashOpenCalls'
 import { getOpenCallsFor } from '@/lib/openCall'
 import { formatRelativeDate } from '@/lib/utils'
@@ -81,6 +83,7 @@ export default async function DashboardPage() {
     recentMessagesRes,
     matches,
     extras,
+    usernameState,
   ] = await Promise.all([
     supabase.from('songs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
     supabase.from('song_saves').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -115,6 +118,10 @@ export default async function DashboardPage() {
     getDashMatches(supabase, user.id),
     // v0.11.116 — has this member written their "about me" line? (m024)
     getProfileExtras(supabase, [user.id]),
+    // v0.11.143 — has this member chosen their own @handle? (m034)
+    // Its own query: before m034 the two columns don't exist, and the
+    // dashboard must still render.
+    getUsernameState(supabase, user.id),
   ])
 
   // v0.11.118 (#7) — open calls asking for one of my roles (m025; null before it).
@@ -178,6 +185,14 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* v0.11.143 (U-9) — ask for a handle until the member has chosen one.
+          Above the tagline prompt on purpose: for anyone who signed up
+          before m034 this is the line that is publishing part of their
+          email address, so it is the more urgent of the two. */}
+      {usernameState.supported && !usernameState.chosen && profile?.username && (
+        <UsernamePrompt username={profile.username} />
+      )}
 
       {/* v0.11.116 (U-7) — ask for the short "about me" line until it's written. */}
       {extras.supported && !extras.byId.get(user.id)?.tagline && (

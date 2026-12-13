@@ -44,6 +44,7 @@
 | 26 | Every new table gets explicit Data API grants (Supabase change 2026-10-30) | [deployment-domain.md](./deployment-domain.md) | v0.11.100 |
 | 27 | The map works — add beside it in new files, never restructure or "optimise" it (operator's rule) | [core.md](./core.md#8-map-clustering--per-category-symbology) | v0.11.128 |
 | 28 | Lint — `npm run lint` reports 0 errors; no components inside components; disables only with a reason | [core.md](./core.md#28-lint--npm-run-lint-reports-0-errors-v011139-qa-1) | v0.11.139 |
+| 29 | A column members must not write needs a column-level GRANT; a CHECK on a live column is looser than the data + `NOT VALID` | [deployment-domain.md](./deployment-domain.md) | v0.11.143 |
 
 ---
 
@@ -58,8 +59,8 @@
 ### 🔍 Search + social sharing — before touching metadata, robots, sitemap, OG
 → [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
 
-### 🚀 Deployment + localisation + RPC + Link — before touching CF setup or i18n
-→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26)
+### 🚀 Deployment + localisation + RPC + Link + grants — before touching CF setup, i18n, or who may write a column
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26, #29)
 
 ### 📡 Error monitoring — before touching Sentry init or capture helpers
 → [monitoring.md](./monitoring.md) (Convention #21)
@@ -90,3 +91,4 @@ their release entries in `docs/changelog/` for full context.
 Convention #24 was added in v0.11.86 (status board + who-acts tags).
 Convention #25 was added in v0.11.89 (SECURITY DEFINER on cross-user triggers, §0.11.89-A).
 Convention #26 (Data API grants) was added in v0.11.100.
+Convention #29 was added in v0.11.143 (column-level UPDATE grants + `NOT VALID` CHECKs on live columns, §0.11.143-A).

@@ -288,3 +288,72 @@ RLS still decides the rows; the grant only opens the door. Private tables
 (`profile_private`, `messages`, `notifications`) get no `anon` grant.
 
 **Check.** `src/test/migration-grants.test.ts`.
+
+---
+
+## 29. A column members must not write needs a column-level GRANT — and a CHECK added to a live column is looser than the data, NOT VALID (v0.11.143)
+
+**Why.** An RLS policy answers *whose row* this is. It cannot answer
+*which column*. `profiles_update_own … USING (auth.uid() = id)` with
+`GRANT UPDATE ON profiles TO authenticated` therefore let every member
+write every column of their own row — including `average_review` and
+`review_count`, caches that a trigger maintains, so **a member could write
+their own five-star average** (§0.11.143-A). Careful client code cannot
+prevent this: the anon key and a browser console are enough.
+
+**What — part 1: the grant.** On a table members write, hand out UPDATE
+per column, not on the table:
+
+```sql
+REVOKE UPDATE ON public.<table> FROM authenticated;
+GRANT UPDATE (<the member-editable columns>) ON public.<table> TO authenticated;
+```
+
+Leave out: the identity column, anything a trigger maintains (aggregates,
+`updated_at`), and anything that may only change through a vetted RPC.
+Build the list from `information_schema.columns` inside a `DO $$` block
+rather than typing it, so the migration does not need to know which
+earlier migrations have been applied, and so re-running it after a later
+migration picks up that migration's columns.
+
+**The cost, which must be written down where it will be read:** a new
+member-editable column is **not writable until it is granted**. Record it
+in the migration header AND in
+[`../operational/permission-model.md`](../operational/permission-model.md) —
+not only in a root-cause entry, because this bites during ordinary feature
+work, not during debugging.
+
+**What — part 2: the CHECK.** When adding a CHECK to a column that already
+holds live data:
+
+- Make the bounds **looser than the app's own rule**, wide enough that no
+  existing row can violate them. A CHECK is re-evaluated on every later
+  UPDATE of a row, *including one that does not touch the constrained
+  column* — so a constraint tighter than the data leaves those members
+  unable to save that record at all, and the only way out is editing their
+  data to satisfy a constraint. For `username`: `{1,64}` in the CHECK
+  (stops abuse), 2–30 in `change_my_username()` (the nice rule).
+- Add it **`NOT VALID`**. It binds every future INSERT / UPDATE immediately,
+  takes no table scan, and judges no existing row. Promote it later with
+  `ALTER TABLE … VALIDATE CONSTRAINT …` (SHARE UPDATE EXCLUSIVE — reads and
+  writes keep working) once a read-only pre-flight query shows no row
+  violates it.
+- Ship that pre-flight query in the migration header, and say in it that
+  rows it returns are handled **with** the member, never by rewriting their
+  data so the constraint passes.
+
+**Check.**
+
+```sql
+-- the protected columns must NOT be listed
+SELECT column_name FROM information_schema.column_privileges
+ WHERE table_name = '<table>' AND grantee = 'authenticated'
+   AND privilege_type = 'UPDATE';
+
+-- a CHECK added this way should read convalidated = false until promoted
+SELECT conname, convalidated FROM pg_constraint WHERE conname = '<name>';
+```
+
+First applied in `db/m034_username_choice.sql` (v0.11.143, OT-23). Related:
+Convention #26 (Data API grants — the table-level grant this narrows),
+Convention #19 (an RPC when one statement cannot express the rule).

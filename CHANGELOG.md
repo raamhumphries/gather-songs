@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.142 (2026-11-25)
+> **Current version**: 0.11.143 (2026-12-13)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.142). Full detail preserved
+  per active release (0.11.60 → 0.11.143). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,16 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.143 — U-9: the @handle is chosen by the member](./docs/changelog/v0-11-143.md)** —
+The handle stopped being derived from the email address: a neutral placeholder at sign-up, a one-time
+prompt after the first sign-in, and a card in the profile editor with an explanation on every step.
+Changing it is the member's own call on whether the old address still leads to them. m034 / OT-23 also
+replaces the blanket UPDATE on `profiles` with column-level grants, which closes the unconstrained handle
+and a member's ability to write their own five-star review average (§0.11.143-A, Convention #29).
+Tests: 1421 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.142 — BH-1b: finding "Behind the song"](./docs/changelog/v0-11-142.md)** —
 A line under the lyrics in the upload form, a card for the owner under the player while nothing is written

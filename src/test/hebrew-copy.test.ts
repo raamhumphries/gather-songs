@@ -37,7 +37,12 @@ describe('known bad Hebrew forms stay gone', () => {
   })
 
   it.each(bad.filter((w) => !['לחצ/י', 'כתב/י'].includes(w)))('constants.ts strings have no "%s" (outside the legacy alias list)', (word) => {
-    const withoutAliases = constants.replace(/export const LEGACY_TAG_ALIASES[\s\S]*?\n}\n/, '')
+    // v0.11.143 — `\r?\n`, not `\n`: with core.autocrlf=true (a Windows
+    // checkout) the file arrives CRLF, `\n}\n` never matched, the alias
+    // block was NOT stripped, and the old spellings it legitimately holds
+    // failed all five assertions. The test passed in CI and failed on the
+    // operator's machine, which is the worst way for a test to be wrong.
+    const withoutAliases = constants.replace(/export const LEGACY_TAG_ALIASES[\s\S]*?\r?\n}\r?\n/, '')
     const code = withoutAliases.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
     // Not as part of a longer word (מתופף/ת contains תופף/ת).
     expect(new RegExp(`(^|[^\u0590-\u05FF])${word}`).test(code)).toBe(false)
