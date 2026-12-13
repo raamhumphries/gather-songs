@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/sb/server'
 import { cleanDetails } from '@/lib/roleDetails'
 import { ProfileEditForm } from '@/c/pro/ProfileEditForm'
+import { UsernameField } from '@/c/pro/UsernameField'
 import { isContractType } from '@/lib/rightsRecord'
 import { cleanServices } from '@/lib/services'
 import { getServerT } from '@/i18n/serverT'
@@ -118,10 +119,27 @@ export default async function ProfileEditPage({ params }: PageProps) {
   // v0.11.125 — and for m029 (OT-16): the default contract type.
   const contractSupported = 'default_contract_type' in profile
   const savedDefault = (profile as unknown as { default_contract_type?: unknown }).default_contract_type
+  // v0.11.143 — and for m034 (OT-23): choosing your own @handle. Until it
+  // runs, the card shows the handle read-only and says the step is pending.
+  const usernameSupported = 'username_chosen' in profile && 'username_changed_at' in profile
+  const usernameRow = profile as unknown as { username_changed_at?: string | null }
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <h1 className="text-3xl font-bold text-white mb-8">{t('profile_edit_page.title')}</h1>
+      {/* v0.11.143 — its own card, ABOVE the form and outside it, because
+          the handle is not saved by the form's save button: it goes
+          through change_my_username() and asks its own question first
+          (whether the old address should still lead here). Two buttons
+          inside one form would make it unclear which one applies. */}
+      <div className="mb-6">
+        <UsernameField
+          username={profile.username}
+          displayName={profile.display_name}
+          supported={usernameSupported}
+          changedAt={usernameRow.username_changed_at ?? null}
+        />
+      </div>
       <ProfileEditForm
         profile={normalizedProfile}
         // v0.11.94 — old role spellings become the current ones, so they

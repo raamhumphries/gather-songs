@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.142)
+## Active release entries (0.11.60 → 0.11.143)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.142** | 2026-11-25 | BH-1b: finding "Behind the song" — a line under the lyrics in the upload form (probes m033), an owner card under the player while it's empty ("Not now" per song, localStorage), the edit page's link moved under the lyrics, messages by situation (no lyrics / a song from a link / a writer's lyrics) | [→](./v0-11-142.md) |
+| **0.11.143** | 2026-12-13 | U-9: the @handle is chosen by the member — a neutral placeholder at sign-up instead of the email local-part, a prompt after the first sign-in, a card in the profile editor with an explanation on every step, the old address forwarded or severed by the member's own choice (owner-only history, 90-day quarantine, look-alike refusal); m034 / OT-23 also replaces the blanket UPDATE on `profiles` with column-level grants, which closes the handle free-for-all and the self-written review average | [→](./v0-11-143.md) |
+| 0.11.142 | 2026-11-25 | BH-1b: finding "Behind the song" — a line under the lyrics in the upload form (probes m033), an owner card under the player while it's empty ("Not now" per song, localStorage), the edit page's link moved under the lyrics, messages by situation (no lyrics / a song from a link / a writer's lyrics) | [→](./v0-11-142.md) |
 | 0.11.141 | 2026-11-25 | BH-1: "Behind the song" — a song-page tab with the story (how it was born / line of thought / images) and explained lines (inline disclosure under the lines), an owner-only `/songs/[id]/behind` page; notes anchored to the text of their lines + occurrence, orphans kept for the owner; a version of someone's lyrics shows the writer's notes; m033 / OT-22 | [→](./v0-11-141.md) |
 | 0.11.140 | 2026-11-23 | MIX-1: /songs in a per-visit mixed order — seed `?mix=` → a pivot in the UUID order + direction, read as one or two id ranges after two head counts (no SQL), kept by paging / Back / refresh / filters, new each visit; "מעורבב / החדשים קודם" switch; search and filters stay newest first; §0.11.140-A (the toggle dropped the seed — `withLiveMix`) | [→](./v0-11-140.md) |
 | 0.11.139 | 2026-11-23 | QA-1: lint runs again — `eslint.config.mjs` (Next 16 flat config), `npm run lint` = `eslint .`, 54 errors → 0 (inner components → render functions, `any` → `unknown`, clock read in the effect, unused code / directives removed; media-controller DOM writes and the checklist's `t` kept with reasons); `set-state-in-effect` a warning (Convention #3), map untouched; Convention #28; §0.11.139-A | [→](./v0-11-139.md) |

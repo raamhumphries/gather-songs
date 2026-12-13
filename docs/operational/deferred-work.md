@@ -723,3 +723,47 @@ imports on `/songs`).
 **Who acts**: 🤖 — with the operator's OK (it touches many files). Status-board
 item **QA-1**.
 
+
+---
+
+### 🏷️ The @handle — follow-ups (surfaced by v0.11.143)
+
+Three things v0.11.143 deliberately left alone, each with the reason.
+
+**1. `display_name` is still the real name Google supplies.** For a Google
+sign-up, `handle_new_user()` takes `raw_user_meta_data->>'full_name'`, so a
+member's legal name becomes their display name without them typing it. The
+handle no longer leaks their email, but this field may be leaking more: a
+display name appears everywhere on the site, far more than the handle does.
+NOT changed in v0.11.143 because rewriting people's visible names behind
+their backs is its own surprise, and the field is already editable. What is
+probably right: tell a member who asks about privacy that the field is there
+(OT-23 says so), and consider a one-time prompt for anyone whose
+`display_name` still exactly equals Google's value. **Who acts**: 👤 decides,
+🤖 builds.
+
+**2. `VALIDATE CONSTRAINT username_format`.** The CHECK ships `NOT VALID` on
+purpose (Convention #29). Promoting it is a one-liner under a weak lock, and
+should happen once the operator has run m034's pre-flight query and seen no
+rows. **Who acts**: 👤 — listed at the end of
+[OT-23](../operator-tasks/OT-23-run-m034.md).
+
+**3. The `username` / monitoring-sanitiser mismatch is now resolved, but
+worth re-checking.** `src/test/monitoring-sanitize.test.ts` asserts that
+`username` is NOT sensitive. That was true in principle and false in fact
+while handles were email-derived; from v0.11.143 new handles are neutral, so
+the assertion is honest again for anyone who signs up from here on. It stays
+dishonest for existing members until they choose a handle — which is exactly
+what the dashboard prompt is for. Nothing to build; re-read this once most
+members have `username_chosen = true`. **Who acts**: 🤖 (a read, later).
+
+**Not deferred — rejected, with reasons** (so they are not revisited blind;
+the full reasoning is in [`../changelog/v0-11-143.md`](../changelog/v0-11-143.md)):
+deriving the handle from `display_name` (Hebrew letters all become `_`, and it
+would turn a harmless display-name edit into a silent URL break); an
+"anonymous mode" that hides the @ (the @ *is* the URL — hiding the label hides
+it from nobody, and it would cut the member off from credits and rights
+agreements); and a permanent `/pro/u/<id>` address (rescues none of the links
+already shared, moves the auth user id into the canonical tag and the sitemap,
+and a permanent unchangeable identifier is the opposite of what a member
+seeking anonymity wants).

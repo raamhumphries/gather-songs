@@ -9,6 +9,38 @@
 ---
 
 
+## §0.11.143-A — Any member could write their own five-star review average.
+
+  Found while reading `profiles` for the @handle work (v0.11.143), after the operator asked how a member could change her handle. Not reported by a user, and there is no sign it was used.
+
+  **Cause.** Two things that are each reasonable and wrong together:
+  - `GRANT SELECT, INSERT, UPDATE, DELETE ON profiles TO authenticated` (schema.sql, the v0.11.100 Data API grants) — UPDATE on the TABLE.
+  - `profiles_update_own … USING (auth.uid() = id)` — a policy that checks WHOSE row it is and says nothing about WHICH column.
+
+  So a signed-in member could write any column of their own row, with the public anon key, from the browser console:
+
+  ```js
+  supabase.from('profiles').update({ average_review: 5.0, review_count: 99 }).eq('id', myId)
+  ```
+
+  `average_review` / `review_count` are caches maintained by `update_creator_review_stats()` on `creator_reviews`. Nothing recomputed them on read, so a written value simply stood — on the profile, in search and in the creator list. On a site whose whole purpose is choosing who to work with, that is faked social proof.
+
+  The same hole let `username` be set to `admin`, to mixed case (which breaks the exact-match lookups in `/pro`, `PartnerPicker` and the credit resolver) or to a megabyte of text, since the column had no CHECK and no length limit.
+
+  **Fix (v0.11.143, m034).** The grant, not a constraint: `REVOKE UPDATE ON profiles FROM authenticated` and then `GRANT UPDATE (<list>)`, with `username`, `average_review`, `review_count`, `id`, `created_at` and `updated_at` left out. The list is built from `information_schema` at run time so the file does not need to know which earlier migrations have been applied — and so re-running it after a later migration picks up that migration's columns. A `NOT VALID` CHECK on `username` backs it up. Verify: `information_schema.column_privileges` for `authenticated` / UPDATE must not list the three.
+
+  **Lesson.** An RLS policy answers "whose row", never "which column". A table that mixes member-editable fields with trigger-maintained ones therefore needs column-level grants — the policy cannot express it, and no amount of care in the client can. Worth asking of every cached aggregate: *who is allowed to write this, and what stops anyone else?* Also: the fix is now load-bearing for a routine action — adding a member-editable column to `profiles` requires re-running m034, which is why it is recorded in `docs/operational/permission-model.md` and in m034's own header rather than only here.
+
+## §0.11.143-B — A test that passed in CI and failed on the operator's machine (line endings).
+
+  Found in the v0.11.143 audit: `npm test` reported 5 failures in `hebrew-copy.test.ts`, all on `constants.ts`, a file the release never touched.
+
+  **Cause.** `core.autocrlf=true` on a Windows checkout, so `src/lib/constants.ts` arrives with CRLF. The test strips the `LEGACY_TAG_ALIASES` block before searching for the known-bad Hebrew spellings, with `/export const LEGACY_TAG_ALIASES[\s\S]*?\n}\n/`. Against `\r\n}\r\n` that never matched, the block was not stripped, and the old spellings it legitimately holds — that is its entire purpose — failed all five assertions.
+
+  **Fix (v0.11.143).** `\r?\n}\r?\n`. A sweep of the other tests that read source files found no second case.
+
+  **Lesson.** A regex over a file's text in a repo with `autocrlf` must treat the newline as `\r?\n`. And the failure mode is the expensive one: green in CI, red for the person actually working, which spends their trust on a test that was never about their change.
+
 ## §0.11.140-A — "Newest first" → "mixed" lost the visit's mix (caught before release).
 
   Found in the v0.11.140 browser check; never shipped.

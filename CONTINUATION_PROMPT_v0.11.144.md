@@ -1,11 +1,27 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.143
+# CONTINUATION PROMPT — gather-songs v0.11.144
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.143.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.144.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.142 (BH-1b — finding "Behind the song":
+> **Continuation from**: v0.11.143 (U-9 — the @handle is chosen by the member,
+> not derived from their email: `src/lib/username.ts` (pure rules — format,
+> reserved list, `usernameSkeleton` look-alike gate, Hebrew→Latin suggestion)
+> + `src/lib/usernameChange.ts` (the four round trips, `supported:false` before
+> m034), `src/c/pro/UsernameField.tsx` (the editor card, outside the form,
+> `HelpTooltip` on every step), `src/c/dash/UsernamePrompt.tsx` (asked after the
+> FIRST SIGN-IN, not at sign-up — a Google sign-up sees no form and the trigger
+> fires before email confirmation), the old-address redirect in
+> `/pro/[username]` + its `generateMetadata`, and m034 / OT-23. Forwarding the
+> old address is the MEMBER's choice: off means `username_history.profile_id`
+> is NULL, quarantined but not traceable. m034 also replaced the blanket
+> `UPDATE ON profiles` with column-level grants — which closed
+> **§0.11.143-A: any member could write their own five-star review average**
+> — and added Convention #29. §0.11.143-B: `hebrew-copy.test.ts` failed only on
+> Windows (CRLF vs `\n}\n`). **OT-23 is the one operator task worth pushing
+> gently** — until it runs, both holes stay open. Before it:
+> v0.11.142 (BH-1b — finding "Behind the song":
 > `BehindPrompt` owner card under the player while empty, `BehindHint` under
 > the lyrics in upload / edit, `ownerLines()` messages for no lyrics / songs
 > from links / a writer's lyrics; no SQL). Before it:
@@ -265,7 +281,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1381 pass / 16 skipped / 0 fail** at v0.11.142 (the 16 need a test Supabase
+  **1421 pass / 16 skipped / 0 fail** at v0.11.143 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -419,7 +435,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks (all deferred — don't push)
+## §3 — Operator tasks (deferred — don't push, EXCEPT OT-23)
 
 | # | Task | What it unlocks | Guide |
 |---|---|---|---|
@@ -430,6 +446,7 @@ song production checklist, ratings / reviews, listening mode.
 | OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
 | OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | OT-22 | run `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
+| **OT-23** | run `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
 | OT-19 | run `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
@@ -770,12 +787,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.142.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.143.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.143.md.
+End of CONTINUATION_PROMPT_v0.11.144.md.
 ````

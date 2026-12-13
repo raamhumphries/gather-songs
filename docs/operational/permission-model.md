@@ -20,6 +20,11 @@ Cannot do **anything that requires user identity**:
 Everything Tier 1 can do, **PLUS** any action that needs identity:
 - Rate, save, suggest, message, upload, **download**, appear on map
 - Edit own profile, see private inbox
+  - **Since v0.11.143 (m034), "edit own profile" is column-scoped.**
+    `authenticated` no longer holds UPDATE on the `profiles` table; it holds
+    UPDATE on a LIST of columns. `username` and the cached review aggregates
+    are not on it. See "The @handle" below — and if you add a member-editable
+    column to `profiles`, it is NOT writable until it is granted.
 
 **Since v0.11.85 — email confirmation gate**: a fresh signup does NOT
 land the user in Tier 2 immediately. Supabase's `signUp()` returns a
@@ -63,6 +68,70 @@ Append-only by design (docs/design/rights-record.md §5):
 - **Change with a reason:** `set_my_default_contract()` and `set_song_contract_type()` are SECURITY INVOKER (the existing `profiles` / `songs` update policies still gate the row) and pass the reason / note to the trigger through transaction-local settings.
 - **No foreign keys:** rows outlive the song and the account (names are kept as they were).
 - **Timestamps (v0.11.130, m030 / OT-17):** `attach_rights_timestamp(id, provider, token, at)` is SECURITY DEFINER, EXECUTE for `authenticated` only (revoked from PUBLIC / anon). It fills `tsa_*` only when `tsa_token IS NULL` and the row is the caller's (`profile_id` or `actor_id`). Called by `POST /api/rights/stamp` (server; no input — always the caller's newest row) after it checked the TSA's answer. A hand-written bogus token only fails its own check (the token is signed by the TSA); `contract_default_history()` now also returns `tsa_at`, `tsa_provider`.
+
+### The @handle — `profiles.username` (v0.11.143, m034 / OT-23)
+
+The handle is the profile's public ADDRESS (`/pro/<handle>`), so it is the
+one column on `profiles` a member may not write freely.
+
+**The hole this closed.** Until m034, `GRANT UPDATE ON profiles TO
+authenticated` plus `profiles_update_own` (which checks only WHOSE row it is)
+meant a member could write ANY column of their own row from the browser with
+the anon key. Two columns made that damaging:
+
+- `username` — no CHECK, no length limit. `admin`, mixed case (which breaks
+  the exact-match lookups in `/pro`, `PartnerPicker` and the credit resolver),
+  or a megabyte of text were all accepted.
+- `average_review` / `review_count` — trigger-maintained aggregates, so **a
+  member could write their own five-star average.** On a site where people
+  choose collaborators by rating, this was the more damaging of the two.
+
+**The fix is the grant, not the constraint.** m034 replaces the blanket grant
+with column-level UPDATE grants; `username`, `username_chosen`,
+`username_changed_at`, `average_review`, `review_count`, `id`, `created_at`
+and `updated_at` are left out. The list is derived from `information_schema`
+when the migration runs, so re-running it after a later migration picks up
+that migration's columns. **Adding a member-editable column to `profiles`
+means re-running m034** (it is idempotent) or the column is read-only.
+
+A `CHECK (username ~ '^[a-z0-9_.-]{1,64}$') NOT VALID` backs it up. It is
+deliberately looser than the app's own 2–30 rule: a CHECK is re-evaluated on
+every later UPDATE of a row, so one tighter than the data would leave a member
+holding a legacy handle unable to save their profile at all, and the only way
+out would be renaming them — which changes their public address. `NOT VALID`
+binds every future write immediately and judges no existing row.
+
+**Writing a handle** goes through `change_my_username(p_username,
+p_keep_redirect)` — SECURITY DEFINER, EXECUTE for `authenticated`. It re-applies
+every rule from `src/lib/username.ts` (format, reserved list via
+`username_reserved`, the `user_` prefix kept for seeded placeholders), plus
+three the browser cannot enforce: a 30-day cooldown (the FIRST choice is free,
+`username_changed_at IS NULL`), a 90-day quarantine on a released handle, and
+refusal of a look-alike of someone else's handle (`username_skeleton`, indexed).
+The look-alike gate matters here specifically because the handle is how a
+person is tagged in a version's credits, and those credits feed `rights_log`.
+
+**`username_history` is NOT public.** A public row saying "dana_levi is now
+anon_7f3" would re-create exactly the link a member changing her handle for
+privacy asked to break. RLS is `auth.uid() = profile_id`; `authenticated` has
+SELECT only; nobody has INSERT / UPDATE / DELETE (only the SECURITY DEFINER
+function writes), the same shape as `rights_log`. When the member asks NOT to
+forward the old address, `profile_id` is stored as **NULL** — the handle is
+still quarantined, but the row holds no link back to the person.
+
+**Reading it** goes through `resolve_username(p_username)` — SECURITY DEFINER,
+EXECUTE for `anon` + `authenticated`, used by `/pro/[username]` instead of a
+404. It returns one string and never exposes the table, and returns NULL when
+forwarding is off, when somebody else holds the handle now, and before m034.
+
+**`username_available(p_username)`** (SECURITY DEFINER, `authenticated`) answers
+`ok` / `taken` / `reserved` / `lookalike` for the live field. It reveals nothing
+that `profiles_select_public USING (true)` does not already.
+
+**Sign-up no longer leaks the email.** `handle_new_user()` seeds
+`user_<8 hex of uuid>` instead of the email local-part. `display_name` is
+unchanged and, for a Google sign-up, is still the real name Google supplies —
+visible and editable, deliberately not rewritten behind members' backs.
 
 ### When You Need to Gate a New Action
 
