@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-12-13T13:39:31.766Z
-// Source size:     224393 bytes
-// Source SHA-256:  a6570df67d9b0b788245b3fe72816d89dcb155730772b50ea85fc54453374ecd
+// Generated at:    2026-12-13T14:28:12.695Z
+// Source size:     224290 bytes
+// Source SHA-256:  39b6cda2e578a48827c8e061e9ba57c2dc563c12152ef22bc7c8b7796af8d7e2
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2138,7 +2138,6 @@ It is not your display name. The displayed name can be changed whenever you like
 username.hint_rules,"אותיות אנגליות קטנות, ספרות, נקודה, מקף או קו תחתון. בין 2 ל-30 תווים.","Lowercase English letters, digits, dot, hyphen or underscore. Between 2 and 30 characters."
 username.state_checking,בודקים…,Checking…
 username.state_free,פנוי,Available
-username.state_taken,תפוס,Taken
 username.current,התיוג שלך כרגע,Your handle now
 username.change_warn_aria,מה קורה לכתובת הישנה,What happens to the old address
 username.change_warn_body,"כתובת הפרופיל שלך בנויה מהתיוג:
@@ -2172,7 +2171,6 @@ username.err_cooldown,שינית תיוג לא מזמן. אפשר יהיה לש�
 username.err_save,לא הצלחנו לשמור את התיוג. נסו שוב.,We could not save the handle. Please try again.
 username.saved,התיוג עודכן.,Handle updated.
 username.suggest_label,הצעה לפי שם התצוגה:,Suggestion from your display name:
-username.suggest_apply,השתמשו בהצעה,Use this suggestion
 username.unavailable,בחירת תיוג תתאפשר אחרי עדכון קטן במסד הנתונים (בקרוב).,Choosing a handle will be possible after a small database update (soon).
 username.prompt_title,בחרו תיוג משלכם,Choose your own handle
 username.prompt_body_placeholder,"התיוג שלך כרגע הוא @{username} — מזהה זמני שהאתר חילק אוטומטית. הוא לא מספר עליך כלום, אבל גם אי אפשר לזכור אותו. תיוג משלך יאפשר לאחרים לתייג אותך בקרדיטים של שירים ולמצוא אותך בחיפוש.","Your handle right now is @{username} — a temporary id the site handed out. It says nothing about you, but it is also impossible to remember. Your own handle lets other people tag you in song credits and find you in search."

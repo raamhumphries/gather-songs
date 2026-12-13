@@ -91,6 +91,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // a noindex 404 page. The page body below would redirect anyway; doing
     // it in generateMetadata keeps the two from disagreeing.
     const current = await resolveOldUsername(supabase, username)
+    // 307 on purpose — see the note at the same call in the page body below.
     if (current) redirect(localePath(`/pro/${current}`, locale))
     return buildPageMetadata({
       title: t('meta.notfound.title'),
@@ -230,6 +231,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // when somebody else holds the handle now, and before m034 has run.
   if (!profile) {
     const current = await resolveOldUsername(supabase, username)
+  // `redirect()` (307 temporary), NOT `permanentRedirect()` (308, which would
+  // be the better SEO signal): a released handle is quarantined for 90 days,
+  // not forever, so it CAN belong to somebody else later. A browser that
+  // cached a 308 would keep sending that person to the old owner's profile
+  // for good, and `resolve_username()` returning NULL could not undo it. The
+  // weaker signal is the price of being able to hand a handle on safely.
     if (current) redirect(localePath(`/pro/${current}`, locale))
     notFound()
   }
