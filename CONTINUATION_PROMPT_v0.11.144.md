@@ -435,28 +435,46 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks (deferred — don't push, EXCEPT OT-23)
+## §3 — Operator tasks — EVERY SQL FILE IS APPLIED (2026-12-15)
+
+> **`m019` … `m034` have all been run, and `m034` was re-run last so the
+> column grants cover the columns the later files added.** Verified with
+> `docs/operator-tasks/verify-all-done.sql`: 26 of 27 rows matched, and the
+> 27th (`site_capacity.operator_id` unset) was fixed the same day.
+> `m001`–`m018` verified separately with `verify-baseline-m001-m018.sql`.
+> `ALTER TABLE profiles VALIDATE CONSTRAINT username_format` has also run.
+>
+> **Do not plan work on the assumption that a migration is pending.** The
+> table below is kept for its "what it unlocks" column only. Before relying
+> on any status here, re-run `which-migrations-ran.sql` — Convention #30.
+>
+> **Still open** (not SQL): OT-20 (WAF rule, optional), OT-21 (enable R2),
+> OT-3 (test Supabase project), OT-4 (domain reputation), and **OT-24**
+> (capacity monitoring gaps — triggered by a 70% alert, by starting
+> OT-21/SC-11, or by `25006`/`53100` in the logs).
+> **OT-1 and OT-2 are done** — both statuses were stale and were corrected
+> on 2026-12-15 against the data (§0.11.143-C).
 
 | # | Task | What it unlocks | Guide |
 |---|---|---|---|
-| OT-6 | run `m019` | ratings averages work; profile banner | `docs/operator-tasks/OT-6-run-m019.md` |
-| OT-7 | run `m020` | song play counter | `OT-7-run-m020.md` |
-| OT-8 | run `m021` | song versions (manager + song page) | `OT-8-run-m021.md` |
-| OT-9 | run `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
-| OT-10 | run `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
-| OT-11 | run `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
-| OT-22 | run `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
-| **OT-23** | run `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
+| ~~OT-6~~ ✅ | ran `m019` | ratings averages work; profile banner | `docs/operator-tasks/OT-6-run-m019.md` |
+| ~~OT-7~~ ✅ | ran `m020` | song play counter | `OT-7-run-m020.md` |
+| ~~OT-8~~ ✅ | ran `m021` | song versions (manager + song page) | `OT-8-run-m021.md` |
+| ~~OT-9~~ ✅ | ran `m022` (optional) | stored role spellings cleaned | `OT-9-run-m022.md` |
+| ~~OT-10~~ ✅ | ran `m023` | versions of a writer's lyrics (upload option, credit, list, notification) | `OT-10-run-m023.md` |
+| ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
+| ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
+| ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
-| OT-19 | run `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
-| OT-18 | run `m031` | the owner picks the song's cover style (upload + edit song) | `OT-18-run-m031.md` |
-| OT-17 | run `m030` (after OT-16) | the rights record's external timestamps (`attach_rights_timestamp`) — then change the default and reload: the history shows the stamp. **The first real TSA call** (the sandbox can't reach FreeTSA / DigiCert) | `OT-17-run-m030.md` |
-| OT-16 | run `m029` | the rights record: default contract type on the profile (public card + history), new songs start from it, a change asks why, append-only hash-chained log (check: `SELECT * FROM rights_log_check()`) | `OT-16-run-m029.md` |
-| OT-15 | run `m028` | role-based profiles: main role + professional details + facts strip (also the services column for 2b and the indexes for stage 3) | `OT-15-run-m028.md` |
-| OT-14 | run `m027` (after OT-13) | the partner approves the agreement (picker, approval box, notifications) | `OT-14-run-m027.md` |
-| OT-13 | run `m026` | the agreement saved on the song (builder save box, "Agreement" tab) | `OT-13-run-m026.md` |
-| OT-12 | run `m025` | open call on a song (song page, card + /songs filter, "open calls for you" on /dash) | `OT-12-run-m025.md` |
+| ~~OT-19~~ ✅ | ran `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
+| ~~OT-18~~ ✅ | ran `m031` | the owner picks the song's cover style (upload + edit song) | `OT-18-run-m031.md` |
+| ~~OT-17~~ ✅ | ran `m030` (after OT-16) | the rights record's external timestamps (`attach_rights_timestamp`) — then change the default and reload: the history shows the stamp. **The first real TSA call** (the sandbox can't reach FreeTSA / DigiCert) | `OT-17-run-m030.md` |
+| ~~OT-16~~ ✅ | ran `m029` | the rights record: default contract type on the profile (public card + history), new songs start from it, a change asks why, append-only hash-chained log (check: `SELECT * FROM rights_log_check()`) | `OT-16-run-m029.md` |
+| ~~OT-15~~ ✅ | ran `m028` | role-based profiles: main role + professional details + facts strip (also the services column for 2b and the indexes for stage 3) | `OT-15-run-m028.md` |
+| ~~OT-14~~ ✅ | ran `m027` (after OT-13) | the partner approves the agreement (picker, approval box, notifications) | `OT-14-run-m027.md` |
+| ~~OT-13~~ ✅ | ran `m026` | the agreement saved on the song (builder save box, "Agreement" tab) | `OT-13-run-m026.md` |
+| ~~OT-12~~ ✅ | ran `m025` | open call on a song (song page, card + /songs filter, "open calls for you" on /dash) | `OT-12-run-m025.md` |
 | OT-2 | Google sign-in → Production | everyone can sign in with Google | `OT-2-google-oauth-publish.md` |
 | OT-1 | email delivery (Resend + DNS + SMTP) | sign-up / password emails | `OT-1-email-delivery-resend.md` |
 | OT-4 | domain reputation warm-up (after OT-1) | mail not in spam | deferred-work |
