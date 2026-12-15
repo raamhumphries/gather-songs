@@ -39,6 +39,8 @@
 > מזהים את השורה שלך לפי התיוג או שם התצוגה, מעתיקים את ה-`id`, ואז:
 >
 > ```sql
+> -- החלף את כל מה שבין הגרשיים, כולל הסוגריים המשולשים.
+> -- אם תשאיר את הטקסט הזה תקבל: invalid input syntax for type uuid
 > UPDATE public.site_capacity SET operator_id = '<ה-id שהעתקת>' WHERE id = 1;
 > ```
 >

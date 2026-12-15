@@ -108,6 +108,8 @@ SELECT u.id, p.username, p.display_name, u.created_at::date AS joined
  ORDER BY u.created_at;
 
 -- 2. להעתיק את ה-id שלך מהתוצאה ולהדביק כאן
+-- החלף את כל מה שבין הגרשיים, כולל הסוגריים המשולשים.
+-- אם תשאיר את הטקסט הזה תקבל: invalid input syntax for type uuid
 UPDATE public.site_capacity SET operator_id = '<ה-id שהעתקת>' WHERE id = 1;
 ```
 
