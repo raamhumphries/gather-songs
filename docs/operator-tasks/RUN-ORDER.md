@@ -146,7 +146,9 @@ SELECT limit_bytes, operator_id IS NOT NULL AS operator_set FROM public.site_cap
 - **`m001`–`m018`** — `db/schema.sql` הוא קו הבסיס המאוחד והם כבר בתוכו
   (`creator_teams`, `creator_reviews`, `song_production_checklist`,
   `profile_private`, `notifications`…). התקנה נקייה מ-schema.sql מקבלת
-  אותם מיד.
+  אותם מיד. **ואם אתה רוצה לוודא ולא להאמין לזה** — יש בדיקה שבודקת
+  את 18 האובייקטים עצמם, אחד-אחד:
+  [`./verify-baseline-m001-m018.sql`](./verify-baseline-m001-m018.sql).
 - **המשימות שאינן SQL** — OT-1 (מיילים), OT-2 (פרסום כניסת Google),
   OT-3 (פרויקט בדיקות), OT-4 (מוניטין דומיין), OT-20 (כלל WAF),
   OT-21 (דליי R2). **אין OT-5.**
