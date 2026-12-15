@@ -39,11 +39,11 @@ SELECT * FROM (
         (SELECT count(*)::text FROM u WHERE last_sign_in_at IS NOT NULL)
 
  -- ── 2. SQL FILES STILL TO RUN ──────────────────────────────────────
- UNION ALL SELECT '2 sql', 'OT-6  m019 ratings fix + banner',
+ UNION ALL SELECT '2 sql', 'OT-06 m019 ratings fix + banner',
         CASE WHEN EXISTS (SELECT 1 FROM col WHERE table_name='profiles' AND column_name='cover_url') THEN 'YES' ELSE 'no' END
- UNION ALL SELECT '2 sql', 'OT-7  m020 play counter',
+ UNION ALL SELECT '2 sql', 'OT-07 m020 play counter',
         CASE WHEN EXISTS (SELECT 1 FROM fn WHERE proname='record_song_play') THEN 'YES' ELSE 'no' END
- UNION ALL SELECT '2 sql', 'OT-8  m021 song versions',
+ UNION ALL SELECT '2 sql', 'OT-08 m021 song versions',
         CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='song_versions') THEN 'YES' ELSE 'no' END
  UNION ALL SELECT '2 sql', 'OT-10 m023 writer lyrics versions',
         CASE WHEN EXISTS (SELECT 1 FROM col WHERE table_name='songs' AND column_name='lyrics_source_song_id') THEN 'YES' ELSE 'no' END

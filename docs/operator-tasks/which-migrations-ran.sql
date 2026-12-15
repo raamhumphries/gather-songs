@@ -4,13 +4,13 @@ WITH col AS (SELECT table_name, column_name FROM information_schema.columns WHER
      tbl AS (SELECT table_name FROM information_schema.tables WHERE table_schema='public'),
      fn  AS (SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public')
 SELECT * FROM (
-  SELECT 'OT-6  m019 ratings fix + banner' AS task,
+  SELECT 'OT-06 m019 ratings fix + banner' AS task,
          CASE WHEN EXISTS (SELECT 1 FROM col WHERE table_name='profiles' AND column_name='cover_url') THEN 'YES' ELSE 'no' END AS applied
-  UNION ALL SELECT 'OT-7  m020 play counter',
+  UNION ALL SELECT 'OT-07 m020 play counter',
          CASE WHEN EXISTS (SELECT 1 FROM fn WHERE proname='record_song_play') THEN 'YES' ELSE 'no' END
-  UNION ALL SELECT 'OT-8  m021 song versions',
+  UNION ALL SELECT 'OT-08 m021 song versions',
          CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='song_versions') THEN 'YES' ELSE 'no' END
-  UNION ALL SELECT 'OT-9  m022 role spellings (optional)',
+  UNION ALL SELECT 'OT-09 m022 role spellings (optional)',
          CASE WHEN NOT EXISTS (SELECT 1 FROM public.profile_expertise_tags WHERE tag IN ('תופף/ת','שותפ/ה','מנגן/ית','בוקר/ת','ערכאי')) THEN 'YES (or nothing to fix)' ELSE 'no' END
   UNION ALL SELECT 'OT-10 m023 writer lyrics versions',
          CASE WHEN EXISTS (SELECT 1 FROM col WHERE table_name='songs' AND column_name='lyrics_source_song_id') THEN 'YES' ELSE 'no' END
@@ -34,6 +34,14 @@ SELECT * FROM (
          CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='site_capacity') THEN 'YES' ELSE 'no' END
   UNION ALL SELECT 'OT-22 m033 behind the song',
          CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='song_story') THEN 'YES' ELSE 'no' END
+  -- Not SQL, so there is nothing in the database to detect. Listed only so
+  -- the output is obviously complete: OT-1 email delivery (verified done from
+  -- auth.users, see where-are-we.sql), OT-2 Google OAuth publishing, OT-3 a
+  -- test Supabase project, OT-4 domain reputation, OT-20 the Cloudflare WAF
+  -- rule, OT-21 the R2 buckets. There is no OT-5.
+  -- m001..m018 are not listed either: db/schema.sql is the consolidated
+  -- baseline and already contains them (creator_teams, creator_reviews,
+  -- song_production_checklist, profile_private, notifications ...).
   UNION ALL SELECT 'OT-23 m034 the @handle  <-- you just ran this',
          CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='username_history') THEN 'YES' ELSE 'no' END
 ) t ORDER BY task;
