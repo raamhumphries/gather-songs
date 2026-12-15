@@ -767,3 +767,71 @@ agreements); and a permanent `/pro/u/<id>` address (rescues none of the links
 already shared, moves the auth user id into the canonical tag and the sitemap,
 and a permanent unchangeable identifier is the opposite of what a member
 seeking anonymity wants).
+
+---
+
+### 💾 Nothing watches the DATABASE disk — and that one has a cliff (surfaced 2026-12-15)
+
+`m032` / OT-19 watches **file storage**: `storage_room()` sums
+`storage.objects` against `site_capacity.limit_bytes` (default 1 GiB) and
+writes a `storage_warning` notification at 70% / 90%. That is the bucket —
+audio and images.
+
+**The database disk is a separate quota, it is not watched by anything, and
+it fails harder.** From Supabase's own documentation
+(`guides/platform/database-size`, read 2026-12-15):
+
+- Free plan disk is **2 GB**, separate from the 1 GB of file storage.
+- *"When disk usage reaches 95%, Supabase puts your database into read-only
+  mode."*
+- *"If the disk becomes full, Postgres shuts down. It stays down until you
+  upgrade to the Pro Plan."*
+- Read-only is discovered through errors, not warnings: SQLSTATE `25006`
+  (`cannot execute INSERT in a read-only transaction`) and `53100`
+  (`disk_full`). The docs point at the Logs Explorer, not a notification.
+
+So the failure mode is: the site silently stops accepting any write —
+uploads, messages, ratings, profile edits — and the only signal is errors in
+the logs.
+
+**And Supabase does not email about it.** The billing FAQ says only "you will
+be notified when you exceed the Free Plan quota" without ever saying how, no
+notification-settings path is documented anywhere, and
+`guides/platform/cost-control` says plainly that setting budgets or
+*"receiving notifications when certain costs are reached"* is not available
+and is a future plan. The documented way to see where you stand is the
+organization usage page: `https://supabase.com/dashboard/org/_/usage`.
+
+**Not urgent at the time of writing** — 11 members, 14 songs, so the database
+holds very little. Worth doing before any growth:
+
+1. Cheapest: look at the usage page now and then. Zero code.
+2. Extend `storage_room()` / `site_capacity` to also read
+   `pg_database_size(current_database())` and raise the same
+   `storage_warning` at 70% / 90% of the disk quota. The notification
+   plumbing already exists; only the measurement is missing.
+3. The email bridge (below) would make either of these reach an inbox.
+
+**Who acts**: 🤖 for (2), 👤 for (1).
+
+### 📧 Notifications never leave the site (surfaced 2026-12-15)
+
+The operator asked for the storage alert to arrive by email. It cannot:
+`site_capacity.operator_id` is a `UUID` pointing at `profiles`, and the
+alert is a row in `public.notifications` — an in-app bell, not a message.
+
+And the app has **no way to send an arbitrary email at all**. Verified: no
+Resend API key in `.env.example` (only Supabase, Sentry and map tiles), no
+mail library, and the only API routes are `media-check` and `rights`. Resend
+is wired as Supabase Auth's SMTP, which sends confirmation and password
+resets from Supabase's own templates and nothing else.
+
+To make any notification reach an inbox: a Database Webhook on inserts into
+`notifications` → an Edge Function → the Resend API, with the key as a
+Supabase secret. Scoping it to `type = 'storage_warning'` first keeps the
+blast radius small; the same bridge would later serve messages and agreement
+requests, and can send to more than one address, which an `operator_id`
+cannot.
+
+**Who acts**: 🤖 — with the operator's OK (it needs a Resend API key stored
+as a secret).
