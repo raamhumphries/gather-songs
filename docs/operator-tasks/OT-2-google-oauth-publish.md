@@ -2,10 +2,26 @@
 
 > **Operator task OT-2** — see [`../operational/status-board.md`](../operational/status-board.md).
 >
-> **סטטוס**: ⏸️ ממתין לך (פתוח מאז 0.11.35, נדחה לבקשתך ב־0.11.86).
-> **זמן משוער**: כ־10 דקות.
-> **מה זה פותח**: כל משתמש יוכל להתחבר עם חשבון Google. היום זה עובד רק
-> לחשבון שיצר את הפרויקט ב־Google Cloud.
+> **סטטוס**: ❓ **התיאור שלמטה לא נכון יותר — צריך בדיקה בקונסולה.**
+>
+> אומת על המסד החי ב-2026-12-15:
+> `SELECT provider, count(*) FROM auth.identities GROUP BY 1;`
+> החזיר **google = 7**, email = 5. כלומר **שבעה** חשבונות נכנסו עם Google,
+> לא אחד — אז הטענה "עובד רק לחשבון שיצר את הפרויקט" **הופרכה**.
+>
+> מה שהמסד **לא** יכול לומר הוא אם מסך ההסכמה פורסם (`In production`) או
+> שהוא עדיין ב-`Testing` עם שבעה test users שהוספת ידנית. ההבדל חשוב:
+> ב-`Testing` יש תקרה של 100 משתמשים, וכל נרשם חדש רואה מסך אזהרה
+> "Google hasn't verified this app".
+>
+> **איפה לבדוק (דקה):** Google Cloud Console → APIs & Services →
+> OAuth consent screen → **Publishing status**. אם כתוב `In production`
+> — המשימה בוצעה, אפשר לסמן ✅. אם `Testing` — היא עדיין פתוחה, והצעדים
+> למטה תקפים.
+>
+> **זמן משוער**: כ־10 דקות (אם בכלל צריך).
+> **מה זה פותח**: כל משתמש יוכל להתחבר עם חשבון Google בלי מסך אזהרה
+> ובלי תקרת 100.
 >
 > _Written in v0.11.86. The original step-by-step lived in_
 > _`INSTALL_GUIDE_v0.11.35.md`, which was deleted under the per-release_

@@ -35,8 +35,21 @@ external SMTP configured (Resend + verified `gather-songs.com` domain
 + `Confirm email` toggle ON in Supabase Providers → Email). See
 operator task OT-1,
 [`../operator-tasks/OT-1-email-delivery-resend.md`](../operator-tasks/OT-1-email-delivery-resend.md)
-(moved there from `INSTALL_GUIDE_v0.11.85.md` in v0.11.86; status:
-not yet confirmed done).
+(moved there from `INSTALL_GUIDE_v0.11.85.md` in v0.11.86).
+
+**Status: DONE — verified on the live database on 2026-12-15**, not from
+the dashboard but from the data (`../operator-tasks/where-are-we.sql`). Of
+11 accounts, **4 confirmed by clicking a real link**: the gap between
+`confirmation_sent_at` and `email_confirmed_at` is positive, the longest
+26.9 s, which only happens when a delivered message is opened and its link
+followed. **0** accounts were auto-confirmed, so the `Confirm email` toggle
+is ON. The other 6 were confirmed with no mail ever sent — Google sign-ups,
+where Google vouches for the address itself. One account remains
+unconfirmed: a real person who was sent a mail and never clicked.
+
+Do not re-assert that this is outstanding without re-running that query —
+the stale "not yet confirmed done" line here sent a v0.11.143 session down
+the wrong path.
 
 Between signup submit and link click, the account exists in
 `auth.users` with `email_confirmed_at = NULL`. Sign-in attempts return

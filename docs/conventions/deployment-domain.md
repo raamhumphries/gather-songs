@@ -357,3 +357,70 @@ SELECT conname, convalidated FROM pg_constraint WHERE conname = '<name>';
 First applied in `db/m034_username_choice.sql` (v0.11.143, OT-23). Related:
 Convention #26 (Data API grants — the table-level grant this narrows),
 Convention #19 (an RPC when one statement cannot express the rule).
+
+---
+
+## 31. A diagnostic query has to be able to fail for the right reason (v0.11.143)
+
+**Why.** Over one session of checking a live database, every one of these
+went wrong at least once, and each produced a confident wrong answer rather
+than an error:
+
+**1. Reserved words as identifiers.** `SELECT … AS check … ORDER BY area, check`
+failed with `42601: syntax error at or near "check"`. Postgres accepts a
+reserved word after `AS` but not bare in `ORDER BY` — and Supabase's
+appended `limit 100` made the caret point at the limit, not the alias.
+Never alias a column `check`, `value`, `order`, `user`, `table`, `all`.
+Use `item`, `result`, `task`, `applied`.
+
+**2. A proof made of nothing needs a positive control.** "No rows returned"
+proved the three protected columns were not writable — but an empty result
+also happens when the query is wrong, the view is empty, or the filter never
+matches. Always pair it: row **G** counts the columns that must be absent
+(expect 0) and row **H** counts the columns that must be present (expect
+"not 0"). G alone proves nothing. H is what makes G evidence.
+
+**3. Labels sort as text.** `'OT-6'` … `'OT-9'` sorted *after* `'OT-10'`
+… `'OT-23'`, so the four earliest tasks landed at the bottom of the output
+and the operator reasonably read it as "the check skipped them". Zero-pad:
+`OT-06`.
+
+**4. Look where the object actually lives.** The m002 check reported
+`MISSING` because it looked for a policy on `public.song_files`. The policy
+is on **`storage.objects`** — it governs the bucket. A `public.song_files`
+table does exist, for the file metadata, which is exactly what made the
+mistake plausible. Confirm the schema, not just the name.
+
+**5. Build the values from the source of truth, not from a test.** The m022
+check used the short forms from `hebrew-copy.test.ts` (`'שותפ/ה'`,
+`'מנגן/ית'`) while the migration renames full tags
+(`'שותפ/ה לכתיבה'`, `'מנגן/ית תווים'`). With `IN` only one of six could ever
+have matched — and it checked one of the four tables the migration touches.
+Read the migration and take its own list.
+
+**6. Inference is not verification, and must not be reported as it.**
+"m001–m018 must be applied, because `schema.sql` is the consolidated
+baseline and contains those objects" is sound reasoning and was in fact
+correct — but it is not a check, and it was offered as though it were. When
+the operator asked for proof, writing the check took minutes and found a
+(false) `MISSING` worth investigating. Say "I reason that…" or run it.
+
+**7. `\r?\n`, never `\n`, in a regex over a repo file.** With
+`core.autocrlf=true` a Windows checkout gives CRLF, and `/…\n}\n/` silently
+matches nothing — green in CI, red on the operator's machine
+(§0.11.143-B).
+
+**What.** Read-only diagnostics belong in `docs/operator-tasks/*.sql` rather
+than only in chat, so the next reader gets a corrected query instead of
+re-deriving one. State in a comment what the query does **not** cover
+(`which-migrations-ran.sql` says why `m001`–`m018` and the non-SQL tasks are
+absent) — an apparently short list should explain itself.
+
+And when the result will be pasted into a conversation, return **counts and
+dates only**: no email addresses, no user ids. `where-are-we.sql` is built
+that way on purpose.
+
+**Check.** Before handing a query over: does it name a reserved word; can a
+zero result be told apart from a broken query; do the labels sort the way
+they read; does every object reference name the right schema; did the
+expected values come from the code they describe?

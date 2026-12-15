@@ -1,6 +1,8 @@
 # INSTALL_GUIDE — gather-songs v0.11.143
 
-**Version 0.11.143** | Focus: U-9, the @handle is chosen by the member. **One SQL file to run — [OT-23](./docs/operator-tasks/OT-23-run-m034.md), worth doing promptly** (it also closes two security holes).
+**Version 0.11.143** | Focus: U-9, the @handle is chosen by the member.
+
+> ✅ **בוצע ב-2026-12-15** — `m034` רץ, וגם כל הקבצים שנדחו לפניו (`m019`…`m033`), ואז `m034` שוב כדי שההרשאות יכסו את העמודות שהם הוסיפו. אומת ב-`docs/operator-tasks/verify-all-done.sql`. **אין מה לעשות כאן.**
 
 ---
 

@@ -9,6 +9,21 @@
 ---
 
 
+## §0.11.143-C — Two operator-task statuses were stale, and a session repeated them to the operator as fact.
+
+  Found on 2026-12-15, only because the operator pushed back on a claim I had made.
+
+  **Cause.** Operator statuses are written once, by whoever wrote the task, and nothing ever re-reads them against the live system. Two were wrong simultaneously:
+
+  - **OT-1 (Resend email delivery).** `docs/operational/permission-model.md` carried the line "status: not yet confirmed done" and the status board showed ⏸️. Relying on it, I told the operator that *"OT-1 has not been done, and without it email confirmation does not work — new members never reach Tier 2 at all"*. That is a false, alarming statement about their live product. The data: of 11 accounts, 4 confirmed by clicking a real link (the gap between `confirmation_sent_at` and `email_confirmed_at` positive, longest 26.9 s), and 0 auto-confirmed, so `Confirm email` is ON and mail is being delivered. It had been working for an unknown length of time.
+  - **OT-2 (publishing Google sign-in).** Written in v0.11.35 and never revisited, still asserting "today this works only for the account that created the project in Google Cloud". `SELECT provider, count(*) FROM auth.identities GROUP BY 1` returned **google = 7**.
+
+  The operator had said "I think Resend does work" — the only reason either was caught.
+
+  **Fix (v0.11.143).** Both corrected in every place they were written (the task file, the status board, and the prose in `permission-model.md`), each now carrying its evidence and the date it was taken. OT-2 is marked ❓ rather than ✅, because the database can show that more than one person signs in with Google but cannot show whether the consent screen is published or still in Testing with seven test users — the one screen to check is named instead. `permission-model.md` additionally carries a note not to re-assert the old claim without re-running the query. **Convention #30** generalises it.
+
+  **Lesson.** A status line is a claim someone made once, not a fact about the system — and a stale ⏸️ is not harmless: it makes a session plan work that is already done, skip work that is not, and state things about the product that are untrue. Anything a status asserts about the database can be checked in seconds; where it asserts something outside the database, say so and mark it unknown rather than guessing in either direction. The deeper failure here was mine, not the document's: I relayed a document's claim to the operator in my own voice, with no hedge and no check, about their own product — which they knew better than I did.
+
 ## §0.11.143-A — Any member could write their own five-star review average.
 
   Found while reading `profiles` for the @handle work (v0.11.143), after the operator asked how a member could change her handle. Not reported by a user, and there is no sign it was used.

@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.143-C` | **Two operator statuses were stale and were repeated to the operator as fact** — OT-1 (email) said "not confirmed done" while 4 members had confirmed by clicking a real link; OT-2 claimed one Google account while `auth.identities` showed 7 (Convention #30) |
 | `§0.11.143-A` | **Any member could write their own 5-star review average** — `GRANT UPDATE ON profiles` is table-wide and `profiles_update_own` only checks whose row it is; fixed with column-level grants (m034), which also closed the unconstrained `username` |
 | `§0.11.143-B` | 5 tests passed in CI and failed on Windows — `hebrew-copy.test.ts` stripped a block with `\n}\n`, which never matches CRLF, so the legacy-alias list was searched as if it were live copy |
 | `§0.11.140-A` | (caught before release) the /songs order toggle dropped the visit's `?mix=` — `useSearchParams` hadn't seen the `replaceState` yet; `withLiveMix` reads the address bar |

@@ -15,6 +15,18 @@
 >
 > _Written in v0.11.137. Background: [`../operational/deferred-work.md`](../operational/deferred-work.md) (SC-2, SC-11)._
 
+
+> ## ⚠️ לפני SC-11 — קרא את [OT-24](./OT-24-capacity-monitoring-gaps.md)
+>
+> ברגע שהאודיו עובר ל-R2, **התראת מקום האחסון הקיימת מתעוורת**:
+> `storage_room()` מודד `storage.objects` (דליים של Supabase), והאודיו כבר
+> לא שם. היא לא תישבר ברעש — היא תמשיך לדווח "הכול בסדר" בזמן שהמקום שבו
+> הקבצים באמת יושבים לא מנוטר.
+>
+> **החלפת מקור המדידה היא חלק מ-SC-11, לא המשך שלו.** ב-[OT-24](./OT-24-capacity-monitoring-gaps.md)
+> כתוב בדיוק מה להחליף (R2 GraphQL, `r2StorageAdaptiveGroups`), ומה כבר
+> נבדק ולא יעבוד — כדי שלא ייבדק שוב.
+
 ---
 
 ## 🇮🇱 עברית

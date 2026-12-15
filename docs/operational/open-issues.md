@@ -10,10 +10,12 @@
 
 ---
 
-### Ratings never update averages / counts — creator AND song (reported v0.11.88) — OT-6
-**v0.11.89: fix written** — `db/m019_fix_rating_stats_and_profile_cover.sql`
-+ step-by-step guide [`../operator-tasks/OT-6-run-m019.md`](../operator-tasks/OT-6-run-m019.md).
-Stays open until the operator runs it. Root cause: §0.11.89-A.
+### ✅ Ratings never update averages / counts — creator AND song (reported v0.11.88) — OT-6 — RESOLVED 2026-12-15
+**Closed: the operator ran `m019` on 2026-12-15** and the recompute took
+effect — `verify-all-done.sql` returned "ratings are counted now = yes",
+and the one creator review in the database, stored since before the fix and
+never counted, now shows a `review_count` of 1. Root cause: §0.11.89-A.
+Original note:
 The stats triggers `update_creator_review_stats` (m013) and
 `update_song_rating_stats` (schema.sql) run with the rater's privileges
 (no `SECURITY DEFINER`) and try to UPDATE another user's `profiles` /
