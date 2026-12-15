@@ -10,9 +10,15 @@ SELECT * FROM (
  SELECT 'm001 songs.spotify_url + youtube_url' AS item,
    CASE WHEN (SELECT count(*) FROM col WHERE table_name='songs'
                AND column_name IN ('spotify_url','youtube_url'))=2 THEN 'YES' ELSE 'MISSING' END AS applied
- UNION ALL SELECT 'm002 policy song_files_select_public_or_owner',
-   CASE WHEN EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
-     AND tablename='song_files' AND policyname='song_files_select_public_or_owner') THEN 'YES' ELSE 'MISSING' END
+ -- m002's policy is on storage.objects (the song-files BUCKET), not on the
+ -- public.song_files metadata table. Looking in `public` reports a false
+ -- MISSING — which it did on 2026-12-15 before this was corrected.
+ UNION ALL SELECT 'm002 storage policy song_files_select_public_or_owner',
+   CASE WHEN EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage'
+     AND tablename='objects' AND policyname='song_files_select_public_or_owner') THEN 'YES'
+        WHEN EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage'
+     AND tablename='objects' AND policyname='song_files_select_authenticated') THEN 'OLD POLICY STILL THERE - guests cannot listen'
+        ELSE 'MISSING' END
  UNION ALL SELECT 'm003 handle_new_user  (superseded by m034 - not decisive)',
    CASE WHEN EXISTS (SELECT 1 FROM fn WHERE proname='handle_new_user') THEN 'present (m034 version)' ELSE 'MISSING' END
  UNION ALL SELECT 'm004 songs.lyrics',
