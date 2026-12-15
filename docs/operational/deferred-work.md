@@ -835,3 +835,47 @@ cannot.
 
 **Who acts**: 🤖 — with the operator's OK (it needs a Resend API key stored
 as a secret).
+
+---
+
+### ⚠️ When audio moves to R2 (SC-11), the storage alert goes BLIND (surfaced 2026-12-15)
+
+`storage_room()` measures one thing: `SELECT sum(...) FROM storage.objects` —
+Supabase's buckets. SC-11 moves the **audio** to Cloudflare R2, and audio is
+the bulk of the bytes.
+
+So the day SC-11 ships, `site_capacity` starts reporting plenty of room
+while the place the files actually live is unmonitored. The alert does not
+break loudly; it keeps answering, and keeps answering "fine". **Changing the
+measurement is part of SC-11, not a follow-up to it.**
+
+What stays on Supabase after SC-11, and still needs watching:
+- the **database** (2 GB on Free, read-only at 95% — the harder cliff, and
+  the R2 move does nothing for it);
+- the `avatars` bucket (avatars and profile banners).
+
+**And Cloudflare does not offer an R2 usage alert.** Checked the
+documentation on 2026-12-15:
+- There is **no R2-specific alert** in Cloudflare Notifications; the
+  available-notifications page does not mention R2 at all.
+- The closest is the generic **"Usage Based Billing"** notification —
+  *"Included with: Professional plans or higher"* and *"available to
+  Pay-as-you-go accounts only"* — and the docs **do not confirm R2 is among
+  the products it supports** (the only examples given are Argo Smart Routing
+  and Load Balancing). Not usable as things stand.
+- Monitors (Alerts > Monitors) run on SQL API datasets; R2's datasets are
+  **GraphQL**, so R2 monitors are not documented either.
+- The documented route is to query the **R2 GraphQL Analytics API** —
+  dataset `r2StorageAdaptiveGroups`, fields `payloadSize`, `metadataSize`,
+  `objectCount`; needs an `accountTag` filter; 31-day maximum query range.
+- Free tier, quoted: *"Storage 10 GB-month / month"*, Class A 1M req/month,
+  Class B 10M req/month, **egress free**.
+
+So after SC-11 the options are the same shape as today: look at the R2
+dashboard (R2 > Overview > bucket > Metrics), or poll the GraphQL API on a
+schedule and raise the existing `storage_warning` notification from it —
+which would keep everything inside the site, with no email bridge and no
+third-party API key, per the operator's decision of 2026-12-15 to avoid the
+extra attack surface.
+
+**Who acts**: 🤖, as part of SC-11.
