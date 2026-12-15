@@ -373,3 +373,47 @@ ls docs/operator-tasks/
 - **Not "hide blockers"** — a 👤 item that blocks users (e.g. OT-1:
   email signups receive no email) stays visible at the top of the
   👤 table with its consequence spelled out.
+
+---
+
+## 30. An operator task's status is a CLAIM. Verify it against the data before you plan around it (v0.11.143)
+
+**Why.** Statuses here are written once, by whoever wrote the task, and then
+nobody re-reads them against reality. Two were wrong at the same time, and
+both were found only because the operator pushed back:
+
+- **OT-1 (email delivery).** `permission-model.md` said "status: not yet
+  confirmed done" and the status board listed it ⏸️. On the strength of
+  that line a session told the operator "new members can't reach Tier 2 at
+  all" — a false and alarming claim about their live product. The data said
+  otherwise: 4 accounts confirmed by clicking a real link, longest gap 26.9 s,
+  0 auto-confirmed. It had been working for who knows how long.
+- **OT-2 (Google sign-in).** Written in v0.11.35, still claiming "today this
+  works only for the account that created the Google Cloud project".
+  `auth.identities` showed **google = 7**.
+
+A stale ⏸️ is not harmless. It makes a session plan work that is already
+done, skip work that is not, and tell the operator things about their own
+product that are untrue.
+
+**What.** Before you rely on an operator task's status — above all before
+you tell the operator anything that depends on it, or sequence work around
+it — check the state it describes:
+
+- A migration: look for the object it creates. Helpers live in
+  `docs/operator-tasks/`: `which-migrations-ran.sql`,
+  `verify-baseline-m001-m018.sql`.
+- Email / auth: `auth.users`, `auth.identities`
+  (`docs/operator-tasks/where-are-we.sql`).
+- Anything outside the database (a dashboard toggle, a published consent
+  screen, a WAF rule): say plainly that the database cannot answer it, mark
+  it ❓ rather than ✅ or ⏸️, and name the one screen to look at.
+
+When a status turns out wrong, fix it **in every place it is written** —
+the task file, the status board, and any prose that repeats it — and record
+the evidence and its date next to the new status, so the next reader can
+tell a verified status from an asserted one. Say explicitly, where the old
+claim lived, not to re-assert it without re-running the check.
+
+**Check.** A status that says ✅ or ⏸️ with no date and no evidence beside
+it has not been verified. Treat it as unknown.
