@@ -73,7 +73,7 @@
 | 1 | `m019_fix_rating_stats_and_profile_cover.sql` | OT-6 | מתקן את הדירוגים שלא נספרו + באנר |
 | 2 | `m020_song_play_count.sql` | OT-7 | |
 | 3 | `m021_song_versions.sql` | OT-8 | |
-| 4 | `m022_rename_legacy_role_tags.sql` | OT-9 | **אופציונלי** — נתונים בלבד, האתר עובד גם בלעדיו |
+| 4 | `m022_rename_legacy_role_tags.sql` | OT-9 | **אופציונלי, אבל אל תדלג על סמך ניחוש** — הרץ [`./check-m022-needed.sql`](./check-m022-needed.sql): רק אם כל ארבע השורות מחזירות 0 אין מה לתקן. חייב לרוץ **אחרי `m021`** (הוא נוגע גם ב-`song_version_credits`) |
 | 5 | `m023_song_lyrics_source.sql` | OT-10 | |
 | 6 | `m024_profile_tagline_and_open_to_collab.sql` | OT-11 | |
 | 7 | `m025_song_open_call.sql` | OT-12 | |

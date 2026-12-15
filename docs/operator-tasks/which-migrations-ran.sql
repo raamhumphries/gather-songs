@@ -10,8 +10,12 @@ SELECT * FROM (
          CASE WHEN EXISTS (SELECT 1 FROM fn WHERE proname='record_song_play') THEN 'YES' ELSE 'no' END
   UNION ALL SELECT 'OT-08 m021 song versions',
          CASE WHEN EXISTS (SELECT 1 FROM tbl WHERE table_name='song_versions') THEN 'YES' ELSE 'no' END
+  -- m022 is data-only, so there is no object to detect. The previous version
+  -- of this row was NOT a reliable answer: it checked one of the four tables
+  -- m022 touches, using short forms from hebrew-copy.test.ts rather than the
+  -- real tag values. Use check-m022-needed.sql instead.
   UNION ALL SELECT 'OT-09 m022 role spellings (optional)',
-         CASE WHEN NOT EXISTS (SELECT 1 FROM public.profile_expertise_tags WHERE tag IN ('תופף/ת','שותפ/ה','מנגן/ית','בוקר/ת','ערכאי')) THEN 'YES (or nothing to fix)' ELSE 'no' END
+         'see check-m022-needed.sql'
   UNION ALL SELECT 'OT-10 m023 writer lyrics versions',
          CASE WHEN EXISTS (SELECT 1 FROM col WHERE table_name='songs' AND column_name='lyrics_source_song_id') THEN 'YES' ELSE 'no' END
   UNION ALL SELECT 'OT-11 m024 tagline + open to collab',
