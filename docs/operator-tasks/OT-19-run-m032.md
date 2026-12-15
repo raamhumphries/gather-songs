@@ -17,6 +17,15 @@
 > _Written in v0.11.135. Background: [`../changelog/v0-11-135.md`](../changelog/v0-11-135.md) ·
 > capacity: [`../operational/deferred-work.md`](../operational/deferred-work.md) (SC)._
 
+
+> ## 📉 מה ההתראה הזאת לא מכסה — [OT-24](./OT-24-capacity-monitoring-gaps.md)
+>
+> היא מודדת **מקום קבצים ב-Supabase בלבד**. לא מכוסים: **דיסק המסד**
+> (מכסה נפרדת, 2 GB, עובר ל**קריאה-בלבד ב-95%** ו-Postgres נכבה אם הוא
+> מתמלא — הנפילה החמורה יותר), והאודיו אחרי שהוא יעבור ל-R2.
+>
+> **כשתגיע התראת 70% — זה הרגע לפתוח את [OT-24](./OT-24-capacity-monitoring-gaps.md).**
+
 ---
 
 

@@ -772,6 +772,8 @@ seeking anonymity wants).
 
 ### 💾 Nothing watches the DATABASE disk — and that one has a cliff (surfaced 2026-12-15)
 
+> **The action lives in [OT-24](../operator-tasks/OT-24-capacity-monitoring-gaps.md)** — what to do, what has already been ruled out, and the three triggers that make it relevant. This section is the background.
+
 `m032` / OT-19 watches **file storage**: `storage_room()` sums
 `storage.objects` against `site_capacity.limit_bytes` (default 1 GiB) and
 writes a `storage_warning` notification at 70% / 90%. That is the bucket —
@@ -816,6 +818,8 @@ holds very little. Worth doing before any growth:
 
 ### 📧 Notifications never leave the site (surfaced 2026-12-15)
 
+> **The action lives in [OT-24](../operator-tasks/OT-24-capacity-monitoring-gaps.md)** — what to do, what has already been ruled out, and the three triggers that make it relevant. This section is the background.
+
 The operator asked for the storage alert to arrive by email. It cannot:
 `site_capacity.operator_id` is a `UUID` pointing at `profiles`, and the
 alert is a row in `public.notifications` — an in-app bell, not a message.
@@ -839,6 +843,8 @@ as a secret).
 ---
 
 ### ⚠️ When audio moves to R2 (SC-11), the storage alert goes BLIND (surfaced 2026-12-15)
+
+> **The action lives in [OT-24](../operator-tasks/OT-24-capacity-monitoring-gaps.md)** — what to do, what has already been ruled out, and the three triggers that make it relevant. This section is the background.
 
 `storage_room()` measures one thing: `SELECT sum(...) FROM storage.objects` —
 Supabase's buckets. SC-11 moves the **audio** to Cloudflare R2, and audio is
