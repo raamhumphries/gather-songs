@@ -7,8 +7,8 @@ WITH
  u   AS (SELECT email_confirmed_at, confirmation_sent_at, created_at, last_sign_in_at FROM auth.users)
 SELECT * FROM (
  -- ── 1. EMAIL / SIGN-UP ─────────────────────────────────────────────
- SELECT '1 email' AS area, 'accounts in auth.users' AS check,
-        (SELECT count(*)::text FROM u) AS value
+ SELECT '1 email' AS area, 'accounts in auth.users' AS item,
+        (SELECT count(*)::text FROM u) AS result
  UNION ALL SELECT '1 email', 'of them, email confirmed',
         (SELECT count(*)::text FROM u WHERE email_confirmed_at IS NOT NULL)
  UNION ALL SELECT '1 email', 'of them, NOT confirmed (stuck at Tier 1)',
@@ -94,4 +94,4 @@ SELECT * FROM (
  UNION ALL SELECT '4 site', 'public songs',  (SELECT count(*)::text FROM public.songs WHERE is_public)
  UNION ALL SELECT '4 site', 'creator reviews', (SELECT count(*)::text FROM public.creator_reviews)
  UNION ALL SELECT '4 site', 'members shown on the map', (SELECT count(*)::text FROM public.profiles WHERE show_on_map)
-) t ORDER BY area, check;
+) t ORDER BY area, item;

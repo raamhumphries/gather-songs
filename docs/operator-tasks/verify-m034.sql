@@ -1,6 +1,6 @@
 -- m034 full verification — READ ONLY, changes nothing.
 -- Every row should show got = expected.
-SELECT 'A. columns added' AS check,
+SELECT 'A. columns added' AS item,
        (SELECT count(*)::text FROM information_schema.columns
          WHERE table_schema='public' AND table_name='profiles'
            AND column_name IN ('username_chosen','username_changed_at')) AS got,
