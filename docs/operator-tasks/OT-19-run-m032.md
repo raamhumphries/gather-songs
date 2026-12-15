@@ -19,6 +19,35 @@
 
 ---
 
+
+> ### 📌 הצעד הידני — לפי `id`, לא לפי שם משתמש או מייל
+>
+> המדריך המקורי קובע את `operator_id` לפי **שם משתמש**, וזה היה נכון עד
+> `m034` שמאפשר לשנות תיוג. גם לפי **מייל** זה שביר — התאמה מדויקת
+> נכשלת על הבדל הקטן ביותר (וזה אכן קרה ב-2026-12-15: `operator_set`
+> חזר `false`).
+>
+> **הדרך שעובדת בוודאות — שני צעדים.** קודם לראות מי מי (בלי מיילים,
+> רק נתונים ציבוריים):
+>
+> ```sql
+> SELECT u.id, p.username, p.display_name, u.created_at::date AS joined
+>   FROM auth.users u JOIN public.profiles p ON p.id = u.id
+>  ORDER BY u.created_at;
+> ```
+>
+> מזהים את השורה שלך לפי התיוג או שם התצוגה, מעתיקים את ה-`id`, ואז:
+>
+> ```sql
+> UPDATE public.site_capacity SET operator_id = '<ה-id שהעתקת>' WHERE id = 1;
+> ```
+>
+> אימות (צפוי `true`):
+>
+> ```sql
+> SELECT limit_bytes, operator_id IS NOT NULL AS operator_set FROM public.site_capacity;
+> ```
+
 ## 🇮🇱 עברית
 
 ### מה הקובץ עושה (בשפה פשוטה)

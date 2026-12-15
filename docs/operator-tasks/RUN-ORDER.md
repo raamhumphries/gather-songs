@@ -99,10 +99,16 @@
 כותב אותה לפי **שם משתמש** — וזה היה נכון עד `m034`, שמאפשר לשנות תיוג.
 לכן עדיף לפי כתובת המייל שאיתה נרשמת, שלא משתנה:
 
+התאמה לפי מייל נכשלת על ההבדל הקטן ביותר — זה קרה בפועל. **לפי `id`:**
+
 ```sql
-UPDATE public.site_capacity
-   SET operator_id = (SELECT id FROM auth.users WHERE email = 'המייל-שלך@example.com')
- WHERE id = 1;
+-- 1. מי מי (בלי מיילים — רק נתונים ציבוריים)
+SELECT u.id, p.username, p.display_name, u.created_at::date AS joined
+  FROM auth.users u JOIN public.profiles p ON p.id = u.id
+ ORDER BY u.created_at;
+
+-- 2. להעתיק את ה-id שלך מהתוצאה ולהדביק כאן
+UPDATE public.site_capacity SET operator_id = '<ה-id שהעתקת>' WHERE id = 1;
 ```
 
 בדיקה (צפוי `true`):
