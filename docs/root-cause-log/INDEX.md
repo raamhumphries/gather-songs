@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| `§0.11.145-A` | **The dashboard's "הצעות שנשלחו" card opened `/mine`** — the count was `song_suggestions.author_id` = me (suggestions on OTHER people's songs), the link was the member's own songs, so the page could never hold one; the missing page `/sugg` was built and a test pins the card's href |
 | `§0.11.144-A` | **The password-reset email linked to a Supabase JSON error page** — `redirect_to` carried `?next=`, which the Redirect URLs allow list matches and rejects, so Supabase fell back to a Site URL stored without `https://` and the browser resolved it against the Supabase host |
 | `§0.11.144-B` | **And nothing could reset a password anyway** — `updateUser` appeared nowhere; the recovery link signed the reader in on `/dash` with the forgotten password still in force. New `/auth/reset-password`, reached from the callback via `redirectType === 'recovery'` |
 | `§0.11.143-C` | **Two operator statuses were stale and were repeated to the operator as fact** — OT-1 (email) said "not confirmed done" while 4 members had confirmed by clicking a real link; OT-2 claimed one Google account while `auth.identities` showed 7 (Convention #30) |

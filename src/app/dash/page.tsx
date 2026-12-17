@@ -142,7 +142,10 @@ export default async function DashboardPage() {
     },
     { label: t('dash.stat_my_songs'),         value: songCount ?? 0,       icon: Music2,         color: 'text-violet-400', href: localePath('/mine', locale) },
     { label: t('dash.stat_saved'),            value: saveCount ?? 0,       icon: Heart,          color: 'text-red-400',    href: localePath('/favs', locale) },
-    { label: t('dash.stat_suggestions_sent'), value: suggestionCount ?? 0, icon: MessageSquare,  color: 'text-lime-300',   href: localePath('/mine', locale) },
+    // v0.11.145 (§0.11.145-A) — was localePath('/mine'): the card counted
+    // the suggestions this member SENT on other people's songs, and opened
+    // their own songs, where none of them can appear. /sugg is the list.
+    { label: t('dash.stat_suggestions_sent'), value: suggestionCount ?? 0, icon: MessageSquare,  color: 'text-lime-300',   href: localePath('/sugg', locale) },
   ]
 
   const quickLinks = [

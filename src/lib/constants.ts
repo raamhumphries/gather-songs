@@ -966,6 +966,8 @@ export function localizeMediaUnavailableToast(sourceLabel: MediaSourceLabel, loc
 // `/pro/[username]/edit`, the last remaining server-side redirect
 // that was still at the legacy `redirect('/?auth=login')` because
 // no clean match existed in v0.11.67's eleven-reason union).
+// v0.11.145 added one more (view-suggestions — for `/sugg`, the
+// page behind the dashboard's "suggestions sent" card).
 // Four reasons remain reserved for future server-action redirects:
 // rate-song, suggest-edit, appear-on-map, add-review. (save-song
 // was also reserved in v0.11.67 but stays that way — SongCard's
@@ -991,10 +993,11 @@ export type AuthRedirectReason =
   | 'view-dashboard'   // /dash redirect
   | 'view-favorites'   // /favs redirect
   | 'view-mine'        // /mine redirect
+  | 'view-suggestions' // /sugg redirect (v0.11.145)
   | 'appear-on-map'    // future map "register your location" flow
   | 'add-review'       // future creator review POST
 
-/** All twelve reasons in the AuthRedirectReason union, for callers
+/** All thirteen reasons in the AuthRedirectReason union, for callers
  *  that need to iterate (e.g. an admin diagnostics page or test
  *  fixture). Kept in sync manually with the union above. */
 export const AUTH_REDIRECT_REASONS: readonly AuthRedirectReason[] = [
@@ -1008,6 +1011,7 @@ export const AUTH_REDIRECT_REASONS: readonly AuthRedirectReason[] = [
   'view-dashboard',
   'view-favorites',
   'view-mine',
+  'view-suggestions',
   'appear-on-map',
   'add-review',
 ] as const

@@ -38,6 +38,7 @@ describe('guideKeyForPath', () => {
     ['/dash', 'dash'],
     ['/mine', 'mine'],
     ['/favs', 'favs'],
+    ['/sugg', 'sugg'],
     ['/inbox', 'inbox'],
     ['/search', 'search'],
     ['/about', 'about'],

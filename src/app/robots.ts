@@ -47,6 +47,7 @@ export default function robots(): MetadataRoute.Robots {
     '/dash',
     '/mine',
     '/favs',
+    '/sugg', // v0.11.145 — the suggestions this member sent
     '/write',
     '/songs/new',
     '/songs/*/edit',

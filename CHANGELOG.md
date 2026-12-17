@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.144 (2026-12-17)
+> **Current version**: 0.11.145 (2026-12-17)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.144). Full detail preserved
+  per active release (0.11.60 → 0.11.145). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,15 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.145 — the "suggestions sent" card has a page behind it](./docs/changelog/v0-11-145.md)** —
+The dashboard counted the suggestions a member sent on other people's songs and opened "השירים שלי",
+where none of them can appear (§0.11.145-A). The missing page was built: `/sugg` ("ההצעות ששלחתי")
+lists them newest first — the song, whose song it is, the type, what was written and when — paged in the
+database and gated like every other member page. No SQL.
+Tests: 1447 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.144 — PW-1: password reset actually resets the password](./docs/changelog/v0-11-144.md)** —
 Two defects, one behind the other. The reset email's link died at a Supabase error page because

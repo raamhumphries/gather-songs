@@ -9,6 +9,45 @@
 ---
 
 
+## §0.11.145-A — The dashboard's "הצעות שנשלחו" card opened the member's own songs.
+
+  Reported by the operator on 2026-12-17: _"לחיצה על הצעות שנשלחו מוביל לעמוד השירים שלי ולא להצעות"_.
+
+  **Cause.** The dashboard's four stat cards are one array, and each card
+  carries the page it opens. Three of them had a page to open; the fourth
+  did not, and was given the nearest one:
+
+  ```ts
+  { label: t('dash.stat_my_songs'),         … href: localePath('/mine', locale) },
+  { label: t('dash.stat_saved'),            … href: localePath('/favs', locale) },
+  { label: t('dash.stat_suggestions_sent'), … href: localePath('/mine', locale) },  // ← the bug
+  ```
+
+  The count behind that card is `song_suggestions` where `author_id` = me —
+  the suggestions this member wrote on **other people's** songs. `/mine`
+  lists songs where `owner_id` = me. The two sets barely intersect: a
+  member who had sent twelve suggestions clicked "12" and got their own
+  three songs, with no suggestion anywhere on the page. Nothing errored,
+  nothing was logged, and the number itself was right — which is why it
+  survived from the card's introduction until the operator reported it.
+
+  **Fix (v0.11.145).** The missing page, not a different link: `/sugg`
+  ("ההצעות ששלחתי") lists exactly what the card counts, newest first,
+  each row linking back to its song (`src/lib/sentSuggestions.ts` +
+  `src/app/sugg/page.tsx`). The card points there. A test reads the card's
+  line out of `src/app/dash/page.tsx` and fails if it ever says `/mine`
+  again.
+
+  **Lesson.** A count and the page it opens are one claim, and only the
+  number was ever checked. Where a card's label says one thing
+  ("suggestions sent") and its `href` names a page built around another
+  table, the mismatch is visible in the source line itself — label and
+  destination read side by side in that array, and the two had nothing to
+  do with each other. Worth asking of every number that is also a link:
+  *does the page behind it hold these rows?* The honest answer here was
+  "there is no such page" — and a link to the nearest page is worse than
+  no link, because it looks like an answer.
+
 ## §0.11.144-A — "איפוס סיסמה" שלח מייל עם קישור שמוביל לדף של Supabase שכתוב בו `{"error":"requested path is invalid"}`.
 
   Reported by the operator on 2026-12-17: _"איפוס הסיסמה שולח מייל עם קישור איפוס לא תקין"_. The email arrived, the template was right, the token was fine — and the link was dead.

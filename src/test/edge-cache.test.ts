@@ -76,7 +76,7 @@ describe('cachePolicy', () => {
   })
 
   it('private and owner pages, other methods, broken URLs → no cache', () => {
-    for (const p of ['/dash', '/mine', '/inbox', '/favs', '/write', '/search', '/songs/new', '/songs/abc/edit', '/songs/abc/versions', '/pro/raam/edit', '/api/media-check', '/auth/callback']) {
+    for (const p of ['/dash', '/mine', '/inbox', '/favs', '/sugg', '/write', '/search', '/songs/new', '/songs/abc/edit', '/songs/abc/versions', '/pro/raam/edit', '/api/media-check', '/auth/callback']) {
       expect(cachePolicy(req(p))).toBeNull()
     }
     expect(cachePolicy(req('/songs', {}, 'POST'))).toBeNull()
