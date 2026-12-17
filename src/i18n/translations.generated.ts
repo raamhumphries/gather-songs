@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-12-17T19:29:36.004Z
-// Source size:     226410 bytes
-// Source SHA-256:  2694161c499bbcfdd70545668d53126e318ac653b97c639b4daf2129bec89336
+// Generated at:    2026-12-17T19:54:56.918Z
+// Source size:     230393 bytes
+// Source SHA-256:  e0c81e3bf9dce87f33b1474eca643affaaa63a6b73b26898735696fcf6233971
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -167,6 +167,8 @@ auth.reason.view-favorites,"כדי לראות את השירים שסימנת כ�
 auth.reason.view-favorites.aria,חלון התחברות — נדרש כדי לראות את השירים השמורים,Sign-in dialog — required to view your saved songs
 auth.reason.view-mine,"כדי לראות את השירים שהעלית, התחבר עם החשבון שאיתו יצרת אותם. ההרשמה חינמית.","Sign in with the account that uploaded the songs to see your uploads. Registration is free."
 auth.reason.view-mine.aria,חלון התחברות — נדרש כדי לראות את השירים שהעלית,Sign-in dialog — required to view your uploaded songs
+auth.reason.view-suggestions,"כדי לראות את ההצעות ששלחת, התחבר עם החשבון שאיתו כתבת אותן. ההרשמה חינמית.","Sign in with the account that wrote them to see the suggestions you sent. Registration is free."
+auth.reason.view-suggestions.aria,חלון התחברות — נדרש כדי לראות את ההצעות ששלחת,Sign-in dialog — required to view the suggestions you sent
 auth.reason.message-creator,"כדי לשלוח הודעה ליוצר, התחבר או הירשם. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תוכל/י להתחיל שיחה.","Sign in or register to message a creator. Registration is free, takes under a minute — and right after signing up you can start a conversation."
 auth.reason.message-creator.aria,חלון התחברות — נדרש כדי לשלוח הודעה ליוצר,Sign-in dialog — required to message a creator
 auth.reason.edit-profile,"כדי לערוך את הפרופיל שלך, התחבר עם החשבון שאיתו נרשמת. רק הבעלים של הפרופיל יכולים לערוך אותו.","To edit your profile, sign in with the account you registered with. Only the profile's owner can edit it."
@@ -451,6 +453,11 @@ favs.empty,עדיין לא שמרת שירים — לחץ על הלב בכרטי
 mine.title,השירים שלי,My songs
 mine.new_song,שיר חדש,New song
 mine.empty,עדיין לא העלית שירים — התחל עכשיו!,You haven't uploaded any songs yet — start now!
+sugg.title,ההצעות ששלחתי,Suggestions I sent
+sugg.count,{count} הצעות,{count} suggestions
+sugg.song_by,של {name},by {name}
+sugg.empty,"עדיין לא שלחת הצעות. בכל עמוד שיר יש לשונית ""הצעות ותגובות"" — שם אפשר לכתוב רעיון, להוסיף קישור או לצרף קובץ.","You haven't sent any suggestions yet. Every song page has a ""Suggestions & comments"" tab — there you can write an idea, add a link or attach a file."
+sugg.empty_cta,לגלות שירים,Discover songs
 inbox.title,הודעות,Messages
 net.title,חפש שותפי יצירה,Find creative partners
 net.subtitle,"מצא זמרים, מפיקים, מלחינים, ומוזיקאים לשיתוף פעולה","Find singers, producers, composers, and musicians to collaborate with"
@@ -1321,6 +1328,7 @@ meta.songs_edit.title,עריכת שיר,Edit song
 meta.song_detail.fallback_title,פרטי שיר,Song details
 meta.favs.title,שירים שמורים,Saved songs
 meta.mine.title,השירים שלי,My songs
+meta.sugg.title,ההצעות ששלחתי,Suggestions I sent
 meta.dash.title,האזור האישי שלי,My personal area
 meta.inbox.title,הודעות,Messages
 meta.map.title,מפת היוצרים,Creator map
@@ -1343,6 +1351,7 @@ meta.songs_edit.description,"ערכו את פרטי השיר שלכם — כות
 meta.song_detail.description,"האזינו לשיר באתר, קראו את המילים ואת תיאור היוצר, הוסיפו דירוג, שמרו במועדפים והשאירו תגובות והצעות לשיפור.","Listen to the song in-browser, read its lyrics and the creator's description, leave a rating, save to favorites, and share comments and improvement suggestions."
 meta.favs.description,"השירים שסימנתם בלב — כל מה ששמרתם לעצמכם במקום אחד, עם נגן מובנה ופרטי היוצר של כל שיר.","All the songs you've hearted — everything you've saved in one place, with an in-page player and creator details for each track."
 meta.mine.description,"כל השירים שהעליתם לפלטפורמה — סטטוסים, סוגי חוזה, מספרי הצעות ודירוגים. נהלו ועדכנו את היצירות שלכם ממקום אחד.","Every song you've uploaded to the platform — statuses, contract types, suggestion and rating counts. Manage and edit your catalog from one place."
+meta.sugg.description,"כל ההצעות והתגובות שכתבתם על שירים — טקסט, קישורים וקבצים, החדשות קודם, עם קישור לעמוד כל שיר.","Every suggestion and comment you wrote on songs — text, links and files, newest first, each linking to its song page."
 meta.dash.description,"האזור האישי שלכם — סטטיסטיקות שירים, התראות חדשות, הצעות שקיבלתם, דירוגים אחרונים וקיצורי דרך להעלאת שיר, עריכת פרופיל ומפת היוצרים.","Your personal hub — song stats, fresh notifications, suggestions you've received, recent ratings, and shortcuts to song upload, profile editing, and the creator map."
 meta.inbox.description,"הודעות פרטיות בינכם לבין יוצרים אחרים בפלטפורמה. שלחו וקבלו הודעות בזמן אמת ושמרו על תיעוד התכתבויות לפי שיר ושיתוף פעולה.","Private direct messages between you and other creators on the platform. Send and receive messages in real time and keep a per-song collaboration trail."
 meta.map.description,"מפת יוצרי המוזיקה של ישראל — איתור זמרים, מלחינים, מפיקים ונגנים לפי מיקום, מומחיות והגדרות 'מחפש שיתוף פעולה'. מבוססת OpenStreetMap.","The Israeli music creators map — find singers, composers, producers, and instrumentalists by location, expertise, and 'looking for collaboration' filters. Powered by OpenStreetMap."
@@ -1500,6 +1509,10 @@ guide.favs.title,שמורים,Saved
 guide.favs.what,שירים ששמרתם כדי לחזור אליהם.,Songs you saved to come back to.
 guide.favs.do1,להאזין להם שוב,Listen to them again
 guide.favs.do2,להסיר מהרשימה,Remove them from the list
+guide.sugg.title,ההצעות ששלחתי,Suggestions I sent
+guide.sugg.what,כל מה שכתבתם על שירים של אחרים ושלכם.,Everything you wrote on songs — other people's and your own.
+guide.sugg.do1,לחזור לשיר ולראות אם ענו לכם,Go back to a song and see if anyone replied
+guide.sugg.do2,למצוא קובץ או קישור ששלחתם,Find a file or link you sent
 guide.inbox.title,הודעות,Messages
 guide.inbox.what,השיחות שלכם עם יוצרים אחרים.,Your conversations with other creators.
 guide.inbox.do1,לקרוא ולענות,Read and reply

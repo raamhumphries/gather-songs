@@ -885,3 +885,44 @@ third-party API key, per the operator's decision of 2026-12-15 to avoid the
 extra attack surface.
 
 **Who acts**: 🤖, as part of SC-11.
+
+---
+
+### 🔗 53 dead "Handoff / install" links in the changelog archive (surfaced by v0.11.145)
+
+Convention #23 step 9 (doc link integrity) reports **53 broken internal
+links** — and none of them are new. Every per-release changelog entry ends
+with a footer linking to the handoff and install guides of its own release:
+
+```
+Handoff: `CONTINUATION_PROMPT_v0.11.NN.md` · install: `INSTALL_GUIDE_v0.11.NN.md`.
+```
+
+Step 6 of the same convention deletes both files each release and creates
+the next pair. So the footer of every past entry points at a file that no
+longer exists; only the newest entry's footer resolves. Two further quirks
+are visible in the current set: a sweep at some point rewrote 29 of those
+footers to all point at the same `CONTINUATION_PROMPT_v0.11.141.md`, and
+several entries (v0-11-134 … v0-11-140, v0-11-85, v0-11-86) link to an
+install guide one or more versions away from their own.
+
+Nothing in the product is affected — these are links between documents, and
+the content they pointed at was never deleted silently: the release's own
+entry is the record, which is exactly what Convention #22 asks for.
+
+**Not fixed here on purpose.** The obvious repair is to rewrite 53 lines
+across ~45 historical entries, and Convention #22 says history is split, not
+edited. The cheap and honest fixes, for whoever picks this up:
+
+1. drop the footer's link and keep the file *name* as plain text (it still
+   says which handoff belonged to that release), or
+2. keep the links but stop deleting the two files — archive them under
+   `docs/changelog/handoffs/`, which also preserves them per #22, or
+3. leave the archive alone and narrow the step-9 script to the files a
+   release actually touched (what v0.11.145 did to verify its own work).
+
+Option 2 is the only one that makes the link check pass *and* keeps the
+history; it costs one small folder and one extra `git mv` per release.
+
+**Who acts**: 🤖, whenever the docs are next tidied — it is a documentation
+chore, not a bug in the site, and it does not block anything.

@@ -129,6 +129,7 @@ function mapAuthReason(
     case 'view-dashboard':  return t('auth.reason.view-dashboard')
     case 'view-favorites':  return t('auth.reason.view-favorites')
     case 'view-mine':       return t('auth.reason.view-mine')
+    case 'view-suggestions': return t('auth.reason.view-suggestions')  // v0.11.145 — /sugg
     case 'message-creator': return t('auth.reason.message-creator')
     default:                return null
   }
@@ -157,6 +158,7 @@ function mapAuthReasonAria(
     case 'view-dashboard':  return t('auth.reason.view-dashboard.aria')
     case 'view-favorites': return t('auth.reason.view-favorites.aria')
     case 'view-mine':       return t('auth.reason.view-mine.aria')
+    case 'view-suggestions': return t('auth.reason.view-suggestions.aria')  // v0.11.145 — /sugg
     case 'message-creator': return t('auth.reason.message-creator.aria')
     // The remaining four AuthRedirectReason values are reserved for
     // future server-action redirects and don't have call sites yet

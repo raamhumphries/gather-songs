@@ -1,11 +1,38 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.144
+# CONTINUATION PROMPT — gather-songs v0.11.146
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.144.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.146.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.143 (U-9 — the @handle is chosen by the member,
+> **Continuation from**: v0.11.145 (the dashboard's "הצעות שנשלחו" card opened
+> "השירים שלי" — §0.11.145-A. The card counts `song_suggestions.author_id` = me,
+> i.e. what the member wrote on OTHER people's songs; `/mine` lists songs they own,
+> so the page it opened could never hold one of the things it counted. The right
+> page did not exist, so this release built it: **`/sugg`** ("ההצעות ששלחתי") —
+> `src/lib/sentSuggestions.ts` (`song_suggestions` by `author_id`, the song as an
+> `!inner` embed, `range` + `count: 'exact'` 20 a page per SRV-1, `withCoverColumns`
+> for m031) + `src/app/sugg/page.tsx`, registered like every other member page
+> (`robots.ts`, the `view-suggestions` auth reason, a `pageGuides.ts` guide, absent
+> from `edgeCache.ts`'s public list). What it shows is RLS's answer
+> (`song_suggestions_select`), the same policy the dashboard count goes through, so
+> the two always agree. A test reads the card's line out of `src/app/dash/page.tsx`
+> and fails if it points at `/mine` again. No SQL. **It was written as 0.11.144;
+> the parallel PW-1 release merged first and took that number, so everything was
+> renumbered to 0.11.145 / §0.11.145-A before merging — worth knowing that two
+> sessions were cutting releases the same evening.** **Lesson worth carrying: a number
+> that is also a link makes two claims, and only the number had ever been checked —
+> worth asking of every stat card whether the page behind it holds those rows.**
+> Before it: v0.11.144 (PW-1 — password reset actually resets the password, by
+> another session: the reset email's `redirectTo` carried a `?next=` query string,
+> which Supabase's Redirect URLs allow list rejected, so the reader landed on a
+> Supabase JSON error page (§0.11.144-A); behind it `updateUser` appeared nowhere in
+> the codebase, so the recovery link only signed people in on /dash with the
+> forgotten password still in force (§0.11.144-B). New `/auth/reset-password`
+> screen, reached from `/auth/callback` by `redirectType === 'recovery'`;
+> `src/lib/auth-redirect.ts` gained `PASSWORD_RESET_PATH`. **OT-25** (fix the
+> Supabase Site URL — it is saved without `https://`) is a safety net, not a
+> prerequisite, and is the one operator task added since.) Before it: v0.11.143 (U-9 — the @handle is chosen by the member,
 > not derived from their email: `src/lib/username.ts` (pure rules — format,
 > reserved list, `usernameSkeleton` look-alike gate, Hebrew→Latin suggestion)
 > + `src/lib/usernameChange.ts` (the four round trips, `supported:false` before
@@ -281,7 +308,7 @@ song production checklist, ratings / reviews, listening mode.
   manual-only on purpose (§0.11.90-A) — don't restore it on push. Netlify
   also builds a deploy preview per PR (`deploy-preview-N--gather-songs.netlify.app`).
 - **Tests**: Vitest + happy-dom + @testing-library/react. `npm test` =
-  **1421 pass / 16 skipped / 0 fail** at v0.11.143 (the 16 need a test Supabase
+  **1447 pass / 16 skipped / 0 fail** at v0.11.145 (the 16 need a test Supabase
   project — OT-3). `npx tsc --noEmit` must be 0 errors; `npm run build` must pass.
 
 ---
@@ -465,6 +492,7 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
+| OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
 | ~~OT-19~~ ✅ | ran `m032` + set `operator_id` (one line) | storage alerts: the operator at 70% / 90% / refused, members only when their file won't fit | `OT-19-run-m032.md` |
@@ -805,12 +833,12 @@ Convention #23 (10 items) + #24:
 - `docs/changelog/v0-11-NN.md` + row in `docs/changelog/INDEX.md`;
 - status board (done row, 🤖 / 👤 / 🔗 tables, "עודכן לאחרונה"),
   deferred-work, component-map, design docs, root-cause entry if a bug;
-- delete `INSTALL_GUIDE_v0.11.143.md` → create the next `INSTALL_GUIDE_v…md`
+- delete `INSTALL_GUIDE_v0.11.145.md` → create the next `INSTALL_GUIDE_v…md`
   (Hebrew first, "מה צריך לעשות?");
 - delete this file → create the next `CONTINUATION_PROMPT_v0.11.NN.md` (v0.11.99 → v0.11.100 kept the 0.11 line; switch to 0.12.x only if the operator asks) (keep §0–§8,
   update §2–§4);
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.144.md.
+End of CONTINUATION_PROMPT_v0.11.146.md.
 ````
