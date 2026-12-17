@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { LOCALE_COOKIE_NAME, normaliseLocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
-import { sanitizeAuthRedirect } from '@/lib/auth-redirect'
+import { PASSWORD_RESET_PATH, sanitizeAuthRedirect } from '@/lib/auth-redirect'
 
 interface CookieToSet {
   name: string
@@ -103,9 +103,19 @@ export async function GET(request: Request) {
       }
     )
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
+      // v0.11.144 (§0.11.144-A) — a password-recovery link goes to the
+      // new-password page, never to `next`. See `isRecoveryExchange`
+      // below for how one is recognised.
+      const locale = await getCallbackLocale()
+      if (isRecoveryExchange(data)) {
+        return NextResponse.redirect(
+          `${origin}${localePath(PASSWORD_RESET_PATH, locale)}`,
+        )
+      }
+
       // v0.11.72: route the post-sign-in redirect through the
       // user's current locale so they land back on the correct
       // language-prefix version of the destination page.
@@ -121,7 +131,6 @@ export async function GET(request: Request) {
       // sanitize the COMPOSED final path one more time as
       // defence in depth. If composition somehow produced an
       // unsafe path, we fall back to the locale-aware default.
-      const locale = await getCallbackLocale()
       const stripped = next.replace(/^\/(en|he)(\/|$)/, '/')
       // `localePath` returns `/en` (no trailing slash) for the
       // root path, but `next` is typically already a relative
@@ -141,4 +150,34 @@ export async function GET(request: Request) {
 
   // Neither a code nor an error arrived — malformed callback.
   return await fail(origin, 'missing_code')
+}
+
+/**
+ * v0.11.144 — did this code come from a password-recovery email?
+ *
+ * `exchangeCodeForSession` resolves with `redirectType: 'recovery'`
+ * for a code minted by `resetPasswordForEmail`, and `null` for a
+ * sign-up confirmation or an OAuth round trip. auth-js reads it from
+ * the PKCE code verifier it stored when the reset was requested
+ * (`"<verifier>/<redirectType>"`), which `@supabase/ssr` keeps in a
+ * cookie — so the value reaches this route handler. The same cookie
+ * is what makes the exchange possible at all: if it were missing we
+ * would be in the `error` branch, never here. A successful exchange
+ * therefore always carries a trustworthy `redirectType`.
+ *
+ * It is read defensively because auth-js 2.106 returns the field at
+ * runtime but leaves it out of the published `AuthTokenResponse`
+ * type, so `data.redirectType` does not compile. A version that adds
+ * it to the type keeps working; one that drops the field returns
+ * `undefined` and we fall through to the ordinary `next` redirect —
+ * signed in, on `/dash`, which is the pre-v0.11.144 behaviour rather
+ * than a crash.
+ */
+function isRecoveryExchange(data: unknown): boolean {
+  return (
+    !!data &&
+    typeof data === 'object' &&
+    'redirectType' in data &&
+    (data as { redirectType: unknown }).redirectType === 'recovery'
+  )
 }

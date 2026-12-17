@@ -201,3 +201,4 @@ SELECT limit_bytes, operator_id IS NOT NULL AS operator_set FROM public.site_cap
 - **OT-3** — פרויקט Supabase נפרד לבדיקות, כדי לשחרר את 16 הבדיקות
   המדולגות.
 - **OT-4** — מוניטין הדומיין.
+- **OT-25** — תיקון ה־Site URL ב־Supabase (שדה אחד, שתי דקות). **לא חוסם כלום** — רשת ביטחון כדי שתקלה בקישור מייל תנחת על האתר ולא על דף JSON של Supabase.

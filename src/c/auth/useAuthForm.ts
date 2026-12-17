@@ -4,7 +4,6 @@ import { useState, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
-import { localePath } from '@/lib/seo'
 
 /**
  * src/c/auth/useAuthForm.ts  (v0.11.104 — C-12)
@@ -179,12 +178,33 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
 
       } else if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          // v0.11.75 — `next=/dash` becomes `next=/en/dash` for English
-          // users so the post-recovery landing matches their language.
-          // The /auth/callback route itself is locale-agnostic (matcher-
-          // excluded from middleware's locale rewrite), so the origin
-          // stays bare — only the `next` path needs the locale prefix.
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(localePath('/dash', locale))}`,
+          // v0.11.144 (§0.11.144-A) — NO QUERY STRING ON `redirectTo`.
+          //
+          // Supabase matches `redirect_to` against the Redirect URLs
+          // allow list in Authentication → URL Configuration, and the
+          // match covers the WHOLE url — query string included. The
+          // allow list holds two bare paths:
+          //
+          //   https://gather-songs.com/auth/callback
+          //   http://localhost:3000/auth/callback
+          //
+          // so `…/auth/callback?next=%2Fdash` — what v0.11.75 sent —
+          // matched NOTHING. Supabase then fell back to the project's
+          // Site URL and the reset link died there instead of coming
+          // back to us. Verified against the live project: the same
+          // link without `?next=` is honoured, with it is not.
+          //
+          // Nothing is lost by dropping it. `/auth/callback` defaults
+          // `next` to `/dash` and re-applies the reader's locale from
+          // the `gather_locale` cookie, so an English user still lands
+          // on `/en/…` — the prefix was always recomputed there, never
+          // taken from this parameter.
+          //
+          // The callback sends a recovery session to the new-password
+          // page rather than to `/dash`; it recognises one from
+          // `exchangeCodeForSession`'s `redirectType`, not from a query
+          // parameter. Adding one back here would break the link again.
+          redirectTo: `${window.location.origin}/auth/callback`,
         })
         if (error) throw error
         setSuccess(t('auth.success_password_reset'))

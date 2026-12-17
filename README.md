@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.143** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.144** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,10 +20,10 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`), and `WORKDAY.md` — all of them in one batch day.
-- **[`docs/changelog/v0-11-142.md`](./docs/changelog/v0-11-142.md)** —
-  latest release notes (BH-1b: finding "Behind the song" — upload, first edit, songs from links).
-- **[`INSTALL_GUIDE_v0.11.143.md`](./INSTALL_GUIDE_v0.11.143.md)** —
-  upgrade guide for existing operators (this release: nothing new; OT-22 from 0.11.141 still open).
+- **[`docs/changelog/v0-11-144.md`](./docs/changelog/v0-11-144.md)** —
+  latest release notes (PW-1: password reset actually resets the password).
+- **[`INSTALL_GUIDE_v0.11.144.md`](./INSTALL_GUIDE_v0.11.144.md)** —
+  upgrade guide for existing operators (this release: deploy and you're done; OT-25 is a two-minute safety net, not a prerequisite).
 - **[`CONTINUATION_PROMPT_v0.11.144.md`](./CONTINUATION_PROMPT_v0.11.144.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 

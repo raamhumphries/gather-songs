@@ -34,6 +34,20 @@
  * client can share one validator. Three-layer defence: validate at
  * read, sanitize at use, default at fallback.
  */
+/**
+ * v0.11.144 — where a password-recovery sign-in lands.
+ *
+ * The recovery email's link reaches `/auth/callback` like every other
+ * email link; what makes it different is that the person arriving has
+ * not chosen a password yet — the link IS the proof of identity. Send
+ * them to `/dash` and they are signed in with the password they could
+ * not remember, which is why "reset password" never reset anything.
+ *
+ * `localePath()` is applied at the redirect, so the English reader
+ * gets `/en/auth/reset-password`.
+ */
+export const PASSWORD_RESET_PATH = '/auth/reset-password'
+
 export function sanitizeAuthRedirect(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== 'string') return null
   if (!raw.startsWith('/')) return null

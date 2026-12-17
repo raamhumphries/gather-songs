@@ -53,6 +53,7 @@ export default function robots(): MetadataRoute.Robots {
     '/songs/*/versions', // v0.11.93 — owner-only versions manager
     '/pro/*/edit',
     '/auth/callback',
+    '/auth/reset-password', // v0.11.144 — needs a recovery session; nothing to index
   ]
   const disallow = [
     ...gatedPaths,

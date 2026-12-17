@@ -9,6 +9,58 @@
 ---
 
 
+## §0.11.144-A — "איפוס סיסמה" שלח מייל עם קישור שמוביל לדף של Supabase שכתוב בו `{"error":"requested path is invalid"}`.
+
+  Reported by the operator on 2026-12-17: _"איפוס הסיסמה שולח מייל עם קישור איפוס לא תקין"_. The email arrived, the template was right, the token was fine — and the link was dead.
+
+  **Cause.** `resetPasswordForEmail` was called (v0.11.75) with
+
+  ```
+  redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(localePath('/dash', locale))}`
+  ```
+
+  Supabase matches `redirect_to` against the Redirect URLs allow list over the **whole** url — query string included. The allow list holds two bare paths, `https://gather-songs.com/auth/callback` and `http://localhost:3000/auth/callback`, so `…/auth/callback?next=%2Fdash` matched nothing. A rejected `redirect_to` is replaced by the project's **Site URL**, which held `gather-songs.<account>.workers.dev` — the preview host, **with no `https://` scheme**. With no scheme Supabase emitted it as a relative `Location`, and the browser resolved it against the Supabase API host:
+
+  ```
+  https://<project>.supabase.co/gather-songs.<account>.workers.dev
+  ```
+
+  Supabase routes nothing there, so its gateway answered `{"error":"requested path is invalid"}`. Two independent faults in series; either alone would have been survivable.
+
+  Which also explains why only this one flow broke. Sign-up confirmation and Google both pass a bare `${origin}/auth/callback`, which is on the list. Password reset was the single `redirectTo` in the codebase carrying a query string, and the single flow reported broken.
+
+  **Reproducer, against the live project, no email and no state changed** — a bogus token is enough, because the allow-list check runs before the token is looked at:
+
+  ```bash
+  # honoured: comes back to us
+  curl -sI ".../auth/v1/verify?token=bogus&type=recovery&redirect_to=https%3A%2F%2Fgather-songs.com%2Fauth%2Fcallback" | grep -i location
+  #   location: https://gather-songs.com/auth/callback#error=access_denied&...
+
+  # rejected: the same path with a query string
+  curl -sI ".../auth/v1/verify?token=bogus&type=recovery&redirect_to=https%3A%2F%2Fgather-songs.com%2Fauth%2Fcallback%3Fnext%3D%252Fdash" | grep -i location
+  #   location: /gather-songs.<account>.workers.dev#error=access_denied&...
+  ```
+
+  The second `location` is the whole bug in one line: relative, and therefore Supabase's host.
+
+  **Fix (v0.11.144).** `redirectTo` is now the bare `${origin}/auth/callback`, locked by `src/test/auth-modal.render.test.tsx`. Nothing was lost: `/auth/callback` already defaults `next` to `/dash` and re-applies the locale from the `gather_locale` cookie, so the prefix the query string carried was being recomputed at the far end anyway — v0.11.75 built a parameter the destination ignored. The Site URL is **OT-25**: it is not needed for the flow to work, and it is what turns the next rejected redirect into a JSON error page instead of the home page.
+
+  **Lesson.** An allow list that is matched as a string is matched over the query string too, and a redirect that a provider *silently replaces* fails far from where it was written — the stack trace is a URL in somebody's mailbox. Two cheap habits would each have caught this: keep provider-facing redirect URLs free of query parameters and let the destination decide, and probe the provider directly (a bogus token, one `curl`, no email) instead of reasoning about what it ought to do. The Site URL half had sat wrong since the workers.dev deploy, harmless until the day something needed a fallback.
+
+
+## §0.11.144-B — And when the link was fixed, there was still no way to reset a password.
+
+  Found while fixing §0.11.144-A, by grepping for `updateUser` — **no match anywhere in the codebase.**
+
+  **Cause.** The flow was built as far as the session and no further. `resetPasswordForEmail` sent the mail, `/auth/callback` exchanged the code, and `next` sent the reader to `/dash`, signed in. There was no screen to choose a new password, and no entry point to one. So even with a perfect link, "שכחתי סיסמה" delivered a sign-in and left the forgotten password in force — the operator's second sentence, _"לא ניתן לאפס סיסמה"_, was a separate defect from the first, not a consequence of it.
+
+  Nobody noticed because the end-to-end check for it (OT-1 step 8, item 9: _"חזור על התהליך עם שכחתי סיסמה"_) asks whether the email arrives and the link works. Both were true for a year. Neither is the feature.
+
+  **Fix (v0.11.144).** `/auth/reset-password` (`src/app/auth/reset-password/page.tsx` + `src/c/auth/ResetPasswordForm.tsx`): new password, confirmation, `updateUser({ password })`, then `/dash` in the reader's language. `/auth/callback` sends a recovery session there instead of to `next`, recognising one by `redirectType === 'recovery'` from `exchangeCodeForSession` — read defensively, because auth-js 2.106 returns the field at runtime and leaves it out of the published `AuthTokenResponse` type. Locked by `src/test/auth-callback-recovery.test.ts` and `src/test/reset-password-form.render.test.tsx`, including the absent-field case: a version of auth-js that stops returning it must fall back to `/dash`, not throw.
+
+  **Lesson.** "The email arrives and the link works" is a test of the plumbing, not of the feature — an acceptance check should name the thing the person came to do ("the old password no longer signs them in; the new one does"), which no amount of green plumbing can fake. And `grep` for the verb: a flow that never calls the API that performs its purpose is not an edge case, it is an unfinished flow, and one search finds it.
+
+
 ## §0.11.143-C — Two operator-task statuses were stale, and a session repeated them to the operator as fact.
 
   Found on 2026-12-15, only because the operator pushed back on a claim I had made.

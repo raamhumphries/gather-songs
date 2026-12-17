@@ -7,7 +7,9 @@
  *     refresh, and close; Supabase error messages mapped to ours;
  *   - register: display name required; with a session → in; without →
  *     "check your email" + the resend recovery block;
- *   - forgot: resetPasswordForEmail with the locale-aware `next`;
+ *   - forgot: resetPasswordForEmail with a bare `/auth/callback`
+ *     (v0.11.144 — a query string there is rejected by Supabase's
+ *     redirect allow list, which is what broke the reset link);
  *   - Google: signInWithOAuth; tabs reset messages; initial error / info;
  *     aria-label override; show / hide password; Escape / backdrop /
  *     close; background scroll locked while open.
@@ -177,7 +179,7 @@ describe('register', () => {
 })
 
 describe('forgot password', () => {
-  it('sends the reset email with a locale-aware next, then back to login', async () => {
+  it('sends the reset email to a bare /auth/callback, then back to login', async () => {
     open()
     fireEvent.click(screen.getByText('auth.forgot_password'))
     expect(screen.getByRole('heading').textContent).toBe('auth.reset_password')
@@ -185,7 +187,7 @@ describe('forgot password', () => {
     type('auth.email', 'a@b.co')
     await submit()
     expect(mocks.reset).toHaveBeenCalledWith('a@b.co', {
-      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/dash')}`,
+      redirectTo: `${window.location.origin}/auth/callback`,
     })
     expect(screen.getByRole('status').textContent).toBe('auth.success_password_reset')
     fireEvent.click(screen.getByText('auth.back_to_login'))
@@ -193,12 +195,28 @@ describe('forgot password', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('English users land on /en/dash', async () => {
-    mocks.locale.current = 'en'
-    open()
-    fireEvent.click(screen.getByText('auth.forgot_password'))
-    await submit()
-    expect(mocks.reset.mock.calls[0][1].redirectTo).toContain(encodeURIComponent('/en/dash'))
+  // §0.11.144-A. Supabase matches `redirect_to` against the Redirect
+  // URLs allow list over the WHOLE url, query string included, and the
+  // allow list holds the bare `…/auth/callback` only. v0.11.75's
+  // `?next=/dash` matched nothing, so Supabase fell back to the Site
+  // URL and the link in the email died there. The destination (and its
+  // locale prefix) is decided in `/auth/callback`, which defaults
+  // `next` to `/dash` and re-applies the locale from the cookie — so
+  // there is nothing this parameter has to carry. Both languages are
+  // checked because v0.11.75 varied the query BY locale.
+  it('§0.11.144-A: no query string on redirectTo, in either language', async () => {
+    for (const locale of ['he', 'en'] as const) {
+      mocks.reset.mockClear()
+      mocks.locale.current = locale
+      const { unmount } = open()
+      fireEvent.click(screen.getByText('auth.forgot_password'))
+      type('auth.email', 'a@b.co')
+      await submit()
+      const sent: string = mocks.reset.mock.calls[0][1].redirectTo
+      expect(sent).toBe(`${window.location.origin}/auth/callback`)
+      expect(sent).not.toContain('?')
+      unmount()
+    }
   })
 })
 
