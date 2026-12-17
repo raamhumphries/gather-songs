@@ -4,6 +4,7 @@ import { useState, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { markPasswordRecoveryRequested } from '@/lib/passwordRecovery'
 
 /**
  * src/c/auth/useAuthForm.ts  (v0.11.104 — C-12)
@@ -177,6 +178,16 @@ export function useAuthForm({ onClose, initialMode, initialError, initialInfo, r
         }
 
       } else if (mode === 'forgot') {
+        // v0.11.146 (§0.11.146-A) — mark this browser before the email
+        // goes out. `/auth/callback` reads the mark and sends the reader
+        // to the new-password screen even when `redirectType` does not
+        // come through (auth-js returns it at runtime but omits it from
+        // its published types, so it is not a thing to depend on alone).
+        // Set BEFORE the request, not after: if the request throws we
+        // would rather carry a harmless one-hour `"1"` than lose the
+        // signal on the one path that needed it.
+        markPasswordRecoveryRequested()
+
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           // v0.11.144 (§0.11.144-A) — NO QUERY STRING ON `redirectTo`.
           //
