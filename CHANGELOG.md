@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.145 (2026-12-17)
+> **Current version**: 0.11.146 (2026-12-17)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.145). Full detail preserved
+  per active release (0.11.60 → 0.11.146). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,17 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.146 — PW-2: the recovery link that came back in a fragment](./docs/changelog/v0-11-146.md)** —
+v0.11.144 fixed the dead link and built the screen; the routing to it never fired. It recognised recovery in
+one place by one signal — `exchangeCodeForSession`'s `redirectType`, which only exists when the link returns
+as `?code=`. Supabase returned the session in the URL **fragment** instead, which no server route can see, so
+`/auth/callback` found nothing and the browser signed the reader in on the home page with no way to set a
+password (§0.11.146-A). Recovery is now recognised three ways: `redirectType`, a one-hour `gather_pwreset`
+cookie read by the callback, and a client watcher on the fragment and the `PASSWORD_RECOVERY` event.
+Tests: 1450 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.145 — the "suggestions sent" card has a page behind it](./docs/changelog/v0-11-145.md)** —
 The dashboard counted the suggestions a member sent on other people's songs and opened "השירים שלי",

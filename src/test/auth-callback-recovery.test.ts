@@ -22,6 +22,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mocks = vi.hoisted(() => ({
   exchange: vi.fn(),
   localeCookie: { value: undefined as string | undefined },
+  resetCookie: { value: undefined as string | undefined },
 }))
 
 vi.mock('@supabase/ssr', () => ({
@@ -30,10 +31,13 @@ vi.mock('@supabase/ssr', () => ({
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({
-    get: (name: string) =>
-      name === 'gather_locale' && mocks.localeCookie.value
-        ? { name, value: mocks.localeCookie.value }
-        : undefined,
+    get: (name: string) => {
+      const value =
+        name === 'gather_locale' ? mocks.localeCookie.value
+        : name === 'gather_pwreset' ? mocks.resetCookie.value
+        : undefined
+      return value ? { name, value } : undefined
+    },
     getAll: () => [],
     set: () => undefined,
   }),
@@ -51,6 +55,7 @@ const session = { access_token: 'a', user: { id: 'u1' } }
 beforeEach(() => {
   mocks.exchange.mockReset()
   mocks.localeCookie.value = undefined
+  mocks.resetCookie.value = undefined
 })
 
 describe('a password-recovery code', () => {
@@ -75,6 +80,37 @@ describe('a password-recovery code', () => {
     mocks.exchange.mockResolvedValue({ data: { session, redirectType: 'recovery' }, error: null })
     const res = await call(`?code=abc&next=${encodeURIComponent('/dash')}`)
     expect(res.headers.get('location')).toBe(`${ORIGIN}/auth/reset-password`)
+  })
+})
+
+// §0.11.146-A. `redirectType` is returned by auth-js at runtime and
+// absent from its published types, so it is not a thing to depend on
+// alone — v0.11.144 did, and the reader still ended up signed in with
+// nothing to type a password into. The cookie is the second signal:
+// set in the browser that submitted the form, which is necessarily this
+// one, since PKCE already keeps its code verifier beside it.
+describe('the cookie this browser left when it asked for the email', () => {
+  it('is enough on its own, with no redirectType', async () => {
+    mocks.exchange.mockResolvedValue({ data: { session }, error: null })
+    mocks.resetCookie.value = '1'
+    const res = await call('?code=abc')
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/auth/reset-password`)
+  })
+
+  it('is cleared on the way, so the next sign-in is not diverted', async () => {
+    mocks.exchange.mockResolvedValue({ data: { session }, error: null })
+    mocks.resetCookie.value = '1'
+    const res = await call('?code=abc')
+    const spent = res.cookies.get('gather_pwreset')
+    expect(spent?.value).toBe('')
+    expect(spent?.maxAge).toBe(0)
+  })
+
+  it('any other value is not a mark', async () => {
+    mocks.exchange.mockResolvedValue({ data: { session }, error: null })
+    mocks.resetCookie.value = 'yes'
+    const res = await call('?code=abc')
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/dash`)
   })
 })
 

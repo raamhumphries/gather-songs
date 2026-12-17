@@ -190,6 +190,10 @@ describe('forgot password', () => {
       redirectTo: `${window.location.origin}/auth/callback`,
     })
     expect(screen.getByRole('status').textContent).toBe('auth.success_password_reset')
+    // §0.11.146-A — the browser that asks is marked, so `/auth/callback`
+    // can route it to the new-password screen without depending on
+    // `redirectType`, which auth-js returns but does not publish.
+    expect(document.cookie).toContain('gather_pwreset=1')
     fireEvent.click(screen.getByText('auth.back_to_login'))
     expect(screen.getByRole('heading').textContent).toBe('auth.welcome_back')
     expect(screen.queryByRole('status')).toBeNull()

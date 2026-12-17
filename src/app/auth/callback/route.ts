@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { LOCALE_COOKIE_NAME, normaliseLocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import { PASSWORD_RESET_PATH, sanitizeAuthRedirect } from '@/lib/auth-redirect'
+import { PASSWORD_RECOVERY_COOKIE } from '@/lib/passwordRecovery'
 
 interface CookieToSet {
   name: string
@@ -110,10 +111,14 @@ export async function GET(request: Request) {
       // new-password page, never to `next`. See `isRecoveryExchange`
       // below for how one is recognised.
       const locale = await getCallbackLocale()
-      if (isRecoveryExchange(data)) {
-        return NextResponse.redirect(
+      if (isRecoveryExchange(data) || (await askedForPasswordReset())) {
+        const toReset = NextResponse.redirect(
           `${origin}${localePath(PASSWORD_RESET_PATH, locale)}`,
         )
+        // Spent. Leaving it would divert the next ordinary sign-in from
+        // this browser for up to an hour.
+        toReset.cookies.set(PASSWORD_RECOVERY_COOKIE, '', { path: '/', maxAge: 0 })
+        return toReset
       }
 
       // v0.11.72: route the post-sign-in redirect through the
@@ -180,4 +185,26 @@ function isRecoveryExchange(data: unknown): boolean {
     'redirectType' in data &&
     (data as { redirectType: unknown }).redirectType === 'recovery'
   )
+}
+
+/**
+ * v0.11.146 (§0.11.146-A) — did this browser ask for a reset email in
+ * the last hour?
+ *
+ * The second of the two server-side recovery signals, and the one that
+ * does not depend on a field auth-js leaves out of its published types.
+ * It is set by `markPasswordRecoveryRequested()` in the browser that
+ * submitted the "forgot password" form, which is necessarily the same
+ * browser that gets here — PKCE already requires it, since the code
+ * verifier lives in a cookie beside this one.
+ *
+ * A false positive costs the reader one extra screen: asked for a reset,
+ * then signed in by some other means within the hour, and they are shown
+ * the new-password form while already holding a session. They can set a
+ * password or navigate away. A false negative costs them the feature,
+ * which is the failure this release exists to fix.
+ */
+async function askedForPasswordReset(): Promise<boolean> {
+  const cookieStore = await cookies()
+  return cookieStore.get(PASSWORD_RECOVERY_COOKIE)?.value === '1'
 }

@@ -9,6 +9,7 @@ import './globals.css'
 import { Navbar } from '@/c/lay/Navbar'
 import { Footer } from '@/c/lay/Footer'
 import { AuthModalTrigger } from '@/c/auth/AuthModalTrigger'
+import { PasswordRecoveryWatcher } from '@/c/auth/PasswordRecoveryWatcher'
 import { PageGuide } from '@/c/lay/PageGuide'
 import { createClient } from '@/lib/sb/server'
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -260,6 +261,14 @@ export default async function RootLayout({
               <AuthModalTrigger />
             </Suspense>
           )}
+          {/* v0.11.146 (§0.11.146-A) — catches a password-recovery session
+              that arrived in the URL fragment and forwards it to the
+              new-password screen. Mounted unconditionally, NOT under the
+              `!user` guard above: in that flow the server render happens
+              before the browser has the session, so `user` is null here
+              and would be truthy a moment later — either way the reader
+              still owes us a password. Renders nothing. */}
+          <PasswordRecoveryWatcher />
           {/* v0.11.90 (U-6) — first-visit "what's on this page" guide; the
               Navbar "?" (PageGuideButton) reopens it on demand. */}
           <PageGuide />

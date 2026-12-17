@@ -9,6 +9,24 @@
 ---
 
 
+## §0.11.146-A — The reset link came back alive, and nothing was listening: signed in on the home page, no way to set a password.
+
+  Reported by the operator on 2026-12-17, hours after v0.11.144 shipped: _"הקישור שמקבלים למייל פותח את האתר עם המשתמש, אבל לא מאפשר איפוס של הסיסמה, הוא פשוט פותח את הדף הראשי כמשתמש מחובר"_.
+
+  **Cause.** v0.11.144 recognised a recovery arrival in exactly one place — `/auth/callback` — by exactly one signal, `exchangeCodeForSession`'s `redirectType`. That is the PKCE shape: the link returns as `?code=…` and the session is made on the server. Supabase can instead return the session in the URL **fragment**, `#access_token=…&type=recovery`, and **a fragment is never sent to a server**. In that shape the route receives no code, answers `missing_code`, redirects to `/?auth=login&error=missing_code` — and the browser carries the original fragment onto that URL, where supabase-js's `detectSessionInUrl` establishes the session without a word. Signed in, on the home page, with nothing to type a password into.
+
+  The sign-in is what hid it. It looks like the link worked, because it did: the token was spent and a real session was issued. The missing piece sat on the other side of a boundary the design had not accounted for.
+
+  **Why v0.11.144's verification did not catch it.** Every piece was checked and every piece was right: the allow list probed against the live project, the callback's routing in a unit test, the form in another, build and types clean. All of it was correct about a shape of the flow this project does not emit. The one check not run — clicking a link in a real mailbox — was the only one that crossed from `?code=` to `#access_token=`, and it was the check whose absence was stated in the release notes and then shipped around.
+
+  **Fix (v0.11.146).** Three signals, any one enough, so the app no longer has to be right about which shape arrives:
+
+  1. `redirectType === 'recovery'` in the callback (PKCE) — kept.
+  2. A `gather_pwreset` cookie, left by the browser that submitted the form and read by the callback. A literal `"1"`, one hour, `SameSite=Lax`; cleared on the way out so a spent mark cannot divert the next ordinary sign-in. Same-browser only, which PKCE already requires — its code verifier is a cookie beside it. This one also removes the dependence on a field auth-js returns at runtime and omits from its published types.
+  3. `<PasswordRecoveryWatcher>` in the root layout: reads `location.hash` on mount AND listens for `PASSWORD_RECOVERY`. The event can be emitted before the component mounts and the fragment can be stripped before the effect runs, so each covers the other's race.
+
+  **Lesson.** A URL fragment is a client-side fact; a design that routes on it from a server route is routing on something it cannot see, and the failure is silent because the fragment still does its job in the browser. More general, and the expensive one here: **green pieces are not a green flow.** When a release's own notes name the check that was not run, that check is the release's weakest claim — and shipping on the strength of the others is how a fix reaches a user still broken. Either run it, or do not call the thing fixed.
+
 ## §0.11.145-A — The dashboard's "הצעות שנשלחו" card opened the member's own songs.
 
   Reported by the operator on 2026-12-17: _"לחיצה על הצעות שנשלחו מוביל לעמוד השירים שלי ולא להצעות"_.
