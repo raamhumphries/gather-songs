@@ -116,6 +116,21 @@ auth.resend_email_button,שלח שוב את מייל האישור,Resend the con
 auth.resend_email_sending,שולח…,Sending…
 auth.resend_email_sent,המייל נשלח שוב ✓,Email sent again ✓
 auth.resend_email_error,לא הצלחנו לשלוח מייל נוסף. נסה שוב בעוד רגע.,We couldn't send another email. Try again in a moment.
+auth.reset.title,בחירת סיסמה חדשה,Choose a new password
+auth.reset.intro,כמעט סיימנו — בחר/י סיסמה חדשה לחשבון שלך.,Almost there — choose a new password for your account.
+auth.reset.new_password,סיסמה חדשה,New password
+auth.reset.confirm_password,אימות הסיסמה החדשה,Confirm the new password
+auth.reset.submit,שמירת הסיסמה,Save the password
+auth.reset.saving,שומר…,Saving…
+auth.reset.checking,רגע…,One moment…
+auth.reset.success,הסיסמה עודכנה. מעבירים אותך לאזור האישי…,Your password has been updated. Taking you to your personal area…
+auth.reset.go_to_dashboard,מעבר לאזור האישי,Go to my personal area
+auth.reset.error_mismatch,שתי הסיסמאות אינן זהות.,The two passwords don't match.
+auth.reset.error_same_password,הסיסמה החדשה חייבת להיות שונה מהסיסמה הקודמת.,The new password must be different from the previous one.
+auth.reset.error_generic,לא הצלחנו לעדכן את הסיסמה. נסה/י שוב בעוד רגע.,We couldn't update your password. Try again in a moment.
+auth.reset.expired_title,הקישור כבר לא בתוקף,This link is no longer valid
+auth.reset.expired_body,"קישור לאיפוס סיסמה תקף לשעה אחת ומשמש פעם אחת בלבד, ועליו להיפתח באותו דפדפן שביקש אותו. בקש/י קישור חדש ונשלח אותו מיד.","A password reset link is valid for one hour, can be used once, and has to be opened in the same browser that asked for it. Request a new one and we will send it straight away."
+auth.reset.expired_cta,בקשת קישור חדש,Request a new link
 auth.reason.contact,"כדי לשלוח הודעה ליוצר עליך להתחבר. ההרשמה חינמית, לוקחת פחות מדקה — ומיד אחרי הרישום תוכל/י להתחיל שיחה.","To message a creator you need to sign in. Registration is free, takes under a minute — and right after signing up you can start a conversation."
 auth.reason.message,שליחת הודעות פתוחה רק למשתמשים רשומים. ההרשמה חינמית ומסירה את החסימה מיד.,Messaging is for registered users only. Registration is free and removes the restriction instantly.
 auth.reason.map,כדי להופיע על המפה וליצור קשר עם יוצרים אחרים צריך להירשם. ההרשמה חינמית ולוקחת פחות מדקה.,To appear on the map and contact other creators you need to register. It's free and takes under a minute.
@@ -1296,6 +1311,7 @@ meta.map.title,מפת היוצרים,Creator map
 meta.net.title,חפש שותפי יצירה,Find creative partners
 meta.search.title,חיפוש,Search
 meta.write.title,כתיבת שירים,Songwriting
+meta.reset_password.title,בחירת סיסמה חדשה,Choose a new password
 meta.about.title,אודות,About
 meta.contact.title,צרו קשר,Contact us
 meta.tos.title,תנאי שימוש,Terms of Use
@@ -1317,6 +1333,7 @@ meta.map.description,"מפת יוצרי המוזיקה של ישראל — אי�
 meta.net.description,"חפשו שותפי יצירה לפי תפקיד ומומחיות — זמרים, כותבי שירים, נגני סשן, מפיקים, מעבדים, צלמים ועוד. צפו בפרופילים מלאים ושלחו הודעה ישירה.","Find collaborators by role and expertise — vocalists, songwriters, session players, producers, arrangers, photographers and more. Browse full profiles and send a direct message."
 meta.search.description,"חפשו שירים לפי שם או תגית, ויוצרים לפי שם, מומחיות או עיר, ב־Gather Songs.","Search songs by title or tag, and creators by name, skill or city on Gather Songs."
 meta.write.description,"סביבת כתיבת שירים מקוונת — עורך ייעודי לכתיבה, שמירה אוטומטית של טיוטות בדפדפן והעברה מהירה לשיר חדש כשמסיימים.","An online songwriting workspace — a focused editor for lyric work, automatic local-only draft saving in the browser, and a one-click export to a new uploaded song."
+meta.reset_password.description,"בחירת סיסמה חדשה לחשבון ב־Gather Songs, אחרי לחיצה על קישור האיפוס שנשלח במייל.",Choose a new password for your Gather Songs account after following the reset link sent to your email.
 meta.about.description,"מי אנחנו ולמה Gather Songs קיים — פלטפורמה ישראלית שמחברת בין יוצרי מוזיקה, מפיקים ומבצעים ומגנה על הזכויות שלהם בכל שלב של יצירת שיר.","Who we are and why Gather Songs exists — an Israeli platform that connects music creators, producers, and performers and protects their rights at every stage of making a song."
 meta.contact.description,"יצירת קשר עם צוות Gather Songs — שאלות תמיכה, בעיות בחשבון, הצעות לפיצ'רים חדשים ודיווחים על תכנים שמפרים זכויות יוצרים.","Get in touch with the Gather Songs team — account support, feature suggestions, and copyright takedown reports."
 meta.tos.description,"תנאי השימוש בפלטפורמת Gather Songs — זכויות וחובות המשתמשים, בעלות על תוכן יצירתי, פרטיות והגבלות שימוש. מומלץ לקרוא לפני העלאת שיר.","The Gather Songs Terms of Use — user rights and obligations, creative ownership, privacy, and usage limits. Recommended reading before uploading a song."

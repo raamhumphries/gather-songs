@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.143 (2026-12-13)
+> **Current version**: 0.11.144 (2026-12-17)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.143). Full detail preserved
+  per active release (0.11.60 → 0.11.144). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,18 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.144 — PW-1: password reset actually resets the password](./docs/changelog/v0-11-144.md)** —
+Two defects, one behind the other. The reset email's link died at a Supabase error page because
+`redirectTo` carried a `?next=` query string, which the Redirect URLs allow list matches and rejects —
+so Supabase fell back to a Site URL saved without `https://`, and the browser resolved that against
+Supabase's own host (§0.11.144-A). Behind it, nothing could reset a password anyway: `updateUser`
+appeared nowhere, and the link merely signed people in on `/dash` with the password they had forgotten
+(§0.11.144-B). New `/auth/reset-password` screen, reached from the callback by `redirectType`.
+OT-25 (Supabase Site URL) is a safety net, not a blocker.
+Tests: 1436 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.143 — U-9: the @handle is chosen by the member](./docs/changelog/v0-11-143.md)** —
 The handle stopped being derived from the email address: a neutral placeholder at sign-up, a one-time
@@ -45,14 +57,6 @@ A line under the lyrics in the upload form, a card for the owner under the playe
 ("Not now" hides it), the edit page's link moved next to the lyrics, and messages that fit the song: no
 lyrics, a song that plays from YouTube / Suno / Spotify (the site doesn't fetch lyrics from there), or a
 version of a writer's lyrics. No SQL. Tests: 1381 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.141 — BH-1: "Behind the song"](./docs/changelog/v0-11-141.md)** —
-A song-page tab with the story of the song (how it was born, the line of thought, images and symbols) and
-explained lines: tapping a marked line opens its explanation under it, on phones and desktop. The owner writes
-it all on `/songs/[id]/behind`. Notes are tied to the text of their lines, so lyric edits never lose them.
-m033 / OT-22 (until it runs, the site works as before).
 
 ---
 
