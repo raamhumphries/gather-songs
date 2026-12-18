@@ -8,6 +8,7 @@ import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import type { SongWithProfile } from '@/t/database'
+import { SUGGESTION_COUNT_EMBED, reportSongListError } from '@/lib/songCardStats'
 
 // Per-route browser title — v0.11.59.
 // v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
@@ -30,12 +31,13 @@ export default async function MySongsPage() {
   // v0.11.75 — `locale` threaded for same-language post-sign-in.
   if (!user) redirect(buildAuthRedirectUrl('view-mine', '/mine', locale))
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('songs')
-    .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
+    .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary), ${SUGGESTION_COUNT_EMBED}`)
     .eq('owner_id', user.id)
     .order('created_at', { ascending: false })
 
+  reportSongListError(error, 'mine')
   const songs = (data as SongWithProfile[]) ?? []
 
   return (
