@@ -6,7 +6,7 @@
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
 > **Continuation from**: v0.11.149 (A11Y-1 — image descriptions for screen
-> readers: `db/m037_image_descriptions.sql` / **OT-28, not run yet** — `songs.cover_alt`,
+> readers: `db/m037_image_descriptions.sql` / **OT-28, ran 2026-12-18** (steps 1–2 passed) — `songs.cover_alt`,
 > `profiles.avatar_alt` / `cover_alt`, CHECK ≤ 300, and `GRANT UPDATE (avatar_alt,
 > cover_alt) ON profiles` because `profiles` is per-column since m034 and the
 > profile form sends ONE update. `src/lib/imageAlt.ts`, `src/c/ui/ImageAltInput.tsx`;
@@ -22,7 +22,7 @@
 > (two accounts) is still the operator's. Before it: v0.11.148 (CRS-1 — follow other members, on the plan the
 > operator approved: `docs/design/follow.md`; decisions F-A = public counts,
 > private lists, F-B = no new-song notifications). `db/m036_user_follows.sql` /
-> **OT-27** (not run yet): `user_follows` (RLS: read only rows you are in),
+> **OT-27** (ran 2026-12-18): `user_follows` (RLS: read only rows you are in),
 > `follow_stats()` SECURITY DEFINER (anon may call — guests see counts; NOT
 > counter columns on `profiles`, Convention #29), a SECURITY DEFINER
 > `new_follower` trigger (one per pair per 7 days). Code: `src/lib/follow.ts`
@@ -524,7 +524,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks — m001–m036 applied (m035, m036 on 2026-12-18); m037 (OT-28) is new
+## §3 — Operator tasks — EVERY SQL FILE IS APPLIED (m001–m037; m035–m037 on 2026-12-18). Two site checks are deferred by the operator: CHK-1 (follow, two accounts) and CHK-2 (save a profile / song with an image description) — on the status board; don't push them
 
 > **`m019` … `m034` have all been run, and `m034` was re-run last so the
 > column grants cover the columns the later files added.** Verified with
@@ -554,8 +554,8 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
-| OT-28 | run `m037` — image descriptions (v0.11.149). Then save the profile form with a description — it must succeed. Independent: no m034 re-run | the description field under uploaded images; screen readers read it | `OT-28-run-m037.md` |
-| OT-27 ◐ | ran `m036` 2026-12-18 (steps 1–2); step 3, the two-account check, still open. Was: run `m036` — follow other members (v0.11.148) | the Follow button, counts, `/following`, "only people I follow", the dashboard card, `new_follower` | `OT-27-run-m036.md` |
+| ~~OT-28~~ ◐ | ran `m037` 2026-12-18 (steps 1–2); step 3 deferred → CHK-2 on the status board | image descriptions live | `OT-28-run-m037.md` |
+| ~~OT-27~~ ◐ | ran `m036` 2026-12-18 (steps 1–2); step 3 deferred → CHK-1 on the status board | follow live | `OT-27-run-m036.md` |
 | ~~OT-26~~ ✅ | ran `m035` (2026-12-18; broad check passed) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
 | OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
