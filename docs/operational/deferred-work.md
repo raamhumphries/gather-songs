@@ -979,3 +979,29 @@ whether it describes the picture. So "axe is clean" does not cover this.
 
 **Who acts**: 🔗 — Claude writes the code, the migration and its OT guide; the
 operator runs the SQL. Status-board item **A11Y-1**.
+
+---
+
+### 🚫 Not deferred — rejected, with reasons: community groups and Likes (CRS-2 / CRS-3, decided 2026-12-18)
+
+The fullstack course lists "groups" as an optional extension and asks for a
+Like count on each post. The operator decided against both; the reasons are in
+[`specs/product.md` §6](../../specs/product.md#6-החלטות-מוצר-ולמה) and the rule
+is in `CLAUDE.md`, so a future session does not build them "to close a gap".
+
+- **No community groups, group agreements or group chat.** The site is a
+  process: a creator brings in the professionals they lack to finish a song.
+  Every song has one owner; every agreement and credit is one-to-one
+  (`songs.agreement_partner_id` is a single profile). A group blurs who owns
+  which part of a song and who is credited for it. What covers the need:
+  `creator_teams` (private lists), open calls, the production checklist
+  (task → role → assignee → status), one agreement per song, version credits,
+  one-to-one chat.
+- **Stars, not Likes.** Most songs are works in progress; a 1–5 rating that a
+  rater can update as the song improves says more than a binary Like.
+
+Not ruled out by this, and compatible with the principle: anything that stays
+owner-led and one-to-one — e.g. R-3's per-song collaborators, where the owner
+still decides who is a partner.
+
+**Who acts**: nobody, unless the operator reopens it.

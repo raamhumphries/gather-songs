@@ -21,15 +21,17 @@
 > `list()` every attachment, private songs included; **`m035` / OT-26** replaces it
 > with the row's rule (uploader's folder, or a non-deleted suggestion on a song
 > that is public or the reader's) — **Convention #32**, test
-> `src/test/suggestion-files-policy.test.ts`. **OT-26 is the operator task worth
-> pushing gently.** Also: `tech-stack.md` no longer says Vercel; K-2 / K-3 were
+> `src/test/suggestion-files-policy.test.ts`. **OT-26 ran on 2026-12-18** — the
+> broad check passed (one read policy reaches the bucket; `storage_room`'s owner
+> bypasses RLS). Also: `tech-stack.md` no longer says Vercel; K-2 / K-3 were
 > still listed as open in deferred-work / status-board although they shipped in
 > 0.11.120–121 — corrected; A11Y-1 (image descriptions for screen readers) added
-> to the backlog. **Open course gaps, in the operator's order**: CRS-2 (comment
-> count + Likes on the feed card) and CRS-3 (community groups — today's
-> `creator_teams` are private lists) — the operator asked to start these next;
-> CRS-1 (follow) — the operator asked what "follow" means; explained, no decision
-> yet. Before it: v0.11.146 (PW-2 — the reset link came back with the session in
+> to the backlog. **Course gaps (2026-12-18)**: CRS-1 follow — the operator wants it; the plan is
+> `docs/design/follow.md`, waiting for their approval and two decisions. CRS-2 —
+> Likes closed as a decision (stars instead, `specs/product.md` §6); still open:
+> publish time + comment count on the feed card (small, no SQL). CRS-3 — closed as a
+> decision: NO community groups / group agreements / group chat (one owner per
+> song, one-to-one collaboration — also a rule in `CLAUDE.md`). Before it: v0.11.146 (PW-2 — the reset link came back with the session in
 > the URL fragment, which no server route sees; recovery is now recognised by
 > `redirectType`, a one-hour `gather_pwreset` cookie, and
 > `<PasswordRecoveryWatcher>` on the fragment / `PASSWORD_RECOVERY` event —
@@ -490,7 +492,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks — every SQL file up to m034 is applied (2026-12-15); m035 (OT-26) is new
+## §3 — Operator tasks — EVERY SQL FILE IS APPLIED (m001–m034 on 2026-12-15, m035 on 2026-12-18)
 
 > **`m019` … `m034` have all been run, and `m034` was re-run last so the
 > column grants cover the columns the later files added.** Verified with
@@ -520,7 +522,7 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
-| OT-26 | run `m035` — **the one worth pushing gently** (security) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
+| ~~OT-26~~ ✅ | ran `m035` (2026-12-18; broad check passed) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
 | OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
@@ -704,7 +706,7 @@ when two items have uploaded files.
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
-   - **Next (operator's order, 2026-12-18): the course gaps CRS-2 (comment count + Likes on the feed card), then CRS-3 (community groups)** — both need a plan the operator approves first (CLAUDE.md step 3); CRS-1 (follow) waits for their decision. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
+   - **Next (operator's order, 2026-12-18): CRS-1 follow, once the operator approves `docs/design/follow.md`; CRS-2's remainder (time + comment count on the card).** CRS-3 and Likes are closed as product decisions — do not build them. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
      picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m036, R-4 = m037 (m034 went to U-9, m035 to SEC-2)

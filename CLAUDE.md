@@ -68,6 +68,12 @@ Cloudflare Workers Builds when `main` changes. **Merging to `main` publishes.**
 
 - **Talk to the owner in Hebrew.** Code, commit messages and most docs stay
   in English.
+- **Product principles — don't change them without the owner** (reasons in
+  `specs/product.md` §6). Every song has one owner, and every collaboration is
+  one-to-one: the agreement and the credit are between the owner and one
+  professional. So: no community groups, no group agreements, no group chat.
+  Songs are rated 1–5 stars, not Liked — most are works in progress, and a
+  rating can move as the song improves.
 - **Database changes are run by the owner, never from a session.** Each one is
   a new `db/mNNN_*.sql` (re-runnable and in one transaction —
   `src/test/migration-idempotency.test.ts` checks the first) plus a
