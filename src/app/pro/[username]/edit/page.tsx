@@ -104,6 +104,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
     instagram_url: profile.instagram_url ?? undefined,
     soundcloud_url: profile.soundcloud_url ?? undefined,
     cover_url: profile.cover_url ?? undefined,
+    avatar_alt: (profile as { avatar_alt?: string | null }).avatar_alt ?? undefined,
+    cover_alt: (profile as { cover_alt?: string | null }).cover_alt ?? undefined,
     tagline: profile.tagline ?? undefined,
     open_to_collab: profile.open_to_collab === true,
   }
@@ -155,6 +157,8 @@ export default async function ProfileEditPage({ params }: PageProps) {
         services={cleanServices(roleRow.services)}
         contractSupported={contractSupported}
         defaultContract={isContractType(savedDefault) ? savedDefault : null}
+        // v0.11.149 (A11Y-1) — m037 (OT-28) adds the image descriptions.
+        altSupported={'avatar_alt' in profile && 'cover_alt' in profile}
       />
     </div>
   )

@@ -1,6 +1,6 @@
 {
   "name": "gather-songs",
-  "version": "0.11.148",
+  "version": "0.11.149",
   "private": true,
   "scripts": {
     "build:i18n": "node scripts/build-translations.mjs",

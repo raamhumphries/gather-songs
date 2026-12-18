@@ -45,7 +45,7 @@
 | בדיקה | תוצאה | פירוט |
 |---|---|---|
 | `CLAUDE.md` מכיל את הוראות מחזור העבודה | ✅ | נוסף ב־0.11.147 |
-| ה־agent פעל לפיהן | ⚠️ חלקי | **branch + Pull Request לכל שינוי — כן**, לאורך כל הפרויקט (PR #1…#74). **סקירה ע"י code review subagent — רק מ־0.11.147** (ה־subagent נוסף עכשיו; לפני כן לא הייתה סקירה של agent נפרד). **merge** — הפרויקט מאחד ב־squash, כך ש־`git log --oneline --graph` מציג קו ישר עם מספר ה־PR בכל שורה, וההיסטוריה של כל branch נשמרת ב־PR ב־GitHub ולא בגרף |
+| ה־agent פעל לפיהן | ⚠️ חלקי | **branch + Pull Request לכל שינוי — כן**, לאורך כל הפרויקט (PR #1…#74). **סקירה ע"י code review subagent — רק מ־0.11.147** (ה־subagent נוסף עכשיו; לפני כן לא הייתה סקירה של agent נפרד). **merge** — הפרויקט מאחד ב־squash **בכוונה** (Convention #33: בעבודה עם agent יש הרבה commits קטנים — 179 ב־53 PRs — ו־squash משאיר commit אחד לכל גרסה ב־`main`), כך ש־`git log --oneline --graph` מציג קו ישר עם מספר ה־PR בכל שורה, וההיסטוריה של כל branch נשמרת ב־PR ב־GitHub |
 | המאגר ב־GitHub מעודכן | ✅ | `main` = מה שבאוויר (Cloudflare בונה ומפרסם מ־`main`) |
 | `node_modules` אינו במאגר | ✅ | `git ls-files \| grep -c node_modules` → 0; ב־`.gitignore` |
 | פרויקט שהורד מחדש עולה לפי `CLAUDE.md` | ✅ | `npm ci` מקובץ הנעילה ו־`npm run build` עברו (2026-12-18). אחרי זה `next dev` עלה תוך 1.5 שניות עם מפתחות Supabase **דמה**, ו־`/`, `/songs`, `/about`, `/deals`, `/write` החזירו 200. עם מפתחות אמיתיים (ב־`.env.local`, לא במאגר בכוונה) לא הורץ בבדיקה הזו, אבל זה אותו קוד שרץ באתר החי |

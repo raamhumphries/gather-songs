@@ -108,6 +108,8 @@ export default async function EditSongPage({ params }: PageProps) {
         tags={song.song_tags?.map((t: { tag: string }) => t.tag) ?? []}
         rights={rights}
         cover={cover}
+        // v0.11.149 (A11Y-1) — after m037 (OT-28), for a song with an uploaded cover.
+        coverAlt={'cover_alt' in song && song.cover_url ? ((song as { cover_alt?: string | null }).cover_alt ?? '') : undefined}
         behindHref={behindSupported ? localePath(`/songs/${song.id}/behind`, locale) : undefined}
       />
     </div>

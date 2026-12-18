@@ -417,3 +417,38 @@ claim lived, not to re-assert it without re-running the check.
 
 **Check.** A status that says ✅ or ⏸️ with no date and no evidence beside
 it has not been verified. Treat it as unknown.
+
+## 33. Squash-merge: one commit on `main` per release — on purpose (v0.11.149)
+
+**Why.** The operator's decision, confirmed 2026-12-18 after checking it:
+working with an AI agent produces many small commits on a branch — a first
+pass, test fixes, a reviewer's findings, doc touch-ups, a renumbering when a
+parallel session took the version. Counted on GitHub: PRs #15–#86 had **179
+commits across 53 merged PRs** — 3.4 on average, 28 PRs with more than one,
+up to 20 in a single PR (#62). Squash keeps `main` to **one commit per PR**,
+and here that commit is three things at once:
+- **one release** — its subject is `v0.11.NNN — <item>: <summary> (#NN)`, so
+  `git log --oneline` on `main` reads as the list of versions;
+- **one deploy** — merging to `main` is what publishes (Workers Builds), so
+  every commit on `main` is a state the live site was in;
+- **one unit to undo** — a whole release reverts with one `git revert`, and
+  `git bisect` lands on releases, not on half-finished intermediate commits.
+
+The branch's step-by-step history is not lost: it stays in the Pull Request
+on GitHub, with the review and the checks.
+
+**The cost, accepted.** `git log --graph` shows a straight line, not a branch
+per change (which a course using `git merge --no-ff` expects to see). The PR
+list is that record. PRs #2–#14 (October 2026) used merge commits from one
+reused branch; from #15 every release is its own branch and a squash.
+
+**What.**
+- Merge with `merge_method: squash` (or `gh pr merge --squash`) and the
+  release subject with the PR number. Never a merge commit, never a rebase
+  merge onto `main`.
+- Commit on the branch as often as useful — nothing about the branch's
+  commits needs tidying first.
+- Docs-only PRs follow the same rule with a `docs: …` subject.
+
+**Check.** `git log --first-parent --merges main` after #14 prints nothing.
+

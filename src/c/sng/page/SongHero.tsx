@@ -7,6 +7,7 @@ import { formatRelativeDate, formatAbsoluteDateIL, formatAbsoluteDateTimeIL } fr
 import { SongRatingControl } from '@/c/sng/SongRatingControl'
 import { SongSaveShare } from './SongSaveShare'
 import { SongCover } from '@/c/ui/SongCover'
+import { imageAltText } from '@/lib/imageAlt'
 
 /**
  * src/c/sng/page/SongHero.tsx  (v0.11.92 — song page redesign)
@@ -29,6 +30,8 @@ interface SongHeroProps {
     /** v0.11.133 — the owner's cover choice (m031); absent before it. */
     cover_style?: string | null
     cover_variant?: number | null
+    /** v0.11.149 (A11Y-1, m037) — the uploaded cover's description. */
+    cover_alt?: string | null
     created_at: string
     play_count: number
     average_rating: number | null
@@ -59,7 +62,7 @@ export function SongHero({ song, creator, eyebrow, badges, isOwner, userId, user
       <div className="container mx-auto max-w-7xl px-4 pt-6 pb-6 flex flex-col sm:flex-row gap-6 sm:items-end">
         {song.cover_url ? (
           <div className="relative w-36 h-36 sm:w-48 sm:h-48 flex-none rounded-2xl overflow-hidden shadow-2xl shadow-black/50">
-            <Image src={song.cover_url} alt={song.title} fill sizes="192px" className="object-cover" priority />
+            <Image src={song.cover_url} alt={imageAltText(song.cover_alt, song.title)} fill sizes="192px" className="object-cover" priority />
           </div>
         ) : (
           // v0.11.132 — the song's generated cover (the whole square).

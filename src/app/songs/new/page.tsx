@@ -8,6 +8,7 @@ import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata } from '@/lib/seo'
 import { getContractDefault } from '@/lib/rightsRecord'
 import { coverChoiceSupported } from '@/lib/covers'
+import { imageAltSupported } from '@/lib/imageAlt'
 
 // Per-route browser title — v0.11.59.
 // v0.11.69 — SEO Foundation Phase 1: description + canonical + OG/Twitter.
@@ -37,9 +38,11 @@ export default async function UploadSongPage() {
   // v0.11.125 — a new song starts with the person's default contract type
   // (m029 / OT-16; before it runs: not supported, the form works as before).
   // v0.11.133 — the cover picker (CV-2) only once m031 (OT-18) is there.
-  const [contractDefault, coverPicker] = await Promise.all([
+  // v0.11.149 (A11Y-1) — the cover's description field only once m037 (OT-28) is there.
+  const [contractDefault, coverPicker, altSupported] = await Promise.all([
     getContractDefault(supabase, user.id),
     coverChoiceSupported(supabase),
+    imageAltSupported(supabase),
   ])
 
   return (
@@ -51,7 +54,7 @@ export default async function UploadSongPage() {
         <h1 className="text-3xl font-bold text-white">{t('songs_new.title_short')}</h1>
         <p className="text-white/50 mt-2">{t('songs_new.subtitle')}</p>
       </div>
-      <UploadSongForm userId={user.id} contractDefault={contractDefault} coverPicker={coverPicker} />
+      <UploadSongForm userId={user.id} contractDefault={contractDefault} coverPicker={coverPicker} altSupported={altSupported} />
     </div>
   )
 }

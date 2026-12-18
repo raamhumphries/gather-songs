@@ -144,6 +144,8 @@ export interface Song {
   // the operator runs it (OT-18). NULL / 0 = automatic. See src/lib/covers.
   cover_style?: string | null
   cover_variant?: number | null
+  /** v0.11.149 (A11Y-1, m037) — the uploaded cover's description; absent before m037. */
+  cover_alt?: string | null
   is_public: boolean
   play_count: number
   average_rating: number | null

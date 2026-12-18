@@ -581,7 +581,7 @@ approved live.
    v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.
    v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.
    v0.11.143: m034 went to U-9; v0.11.147: m035 went to SEC-2; v0.11.148: m036 went to
-   CRS-1 follow; R-3 / R-4 move to m037 / m038.)_
+   CRS-1 follow; v0.11.149: m037 went to A11Y-1; R-3 / R-4 move to m038 / m039.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
@@ -932,6 +932,12 @@ chore, not a bug in the site, and it does not block anything.
 ---
 
 ### 🖼️ Image descriptions for screen readers (A11Y-1, surfaced 2026-12-18)
+
+> ✅ **Built in v0.11.149** (`m037` / OT-28) — see
+> [`../changelog/v0-11-149.md`](../changelog/v0-11-149.md). Two changes from the
+> plan below: upload previews read the description being typed (not the file
+> name), and the field sits under the whole image row, full width. Original
+> note kept below (Convention #22).
 
 The operator asked: _"משתמש שמעלה תמונה חייב לכתוב לה תיאור? אם לא אז איך
 יכול להיות שאנחנו עומדים בתנאי נגישות?"_ — checked in the code.

@@ -18,6 +18,7 @@ import type { SongWithProfile } from '@/t/database'
 import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
+import { imageAltText } from '@/lib/imageAlt'
 
 interface SongCardProps {
   song: SongWithProfile
@@ -119,7 +120,9 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
           {song.cover_url ? (
             <img
               src={song.cover_url!}
-              alt={song.title}
+              // v0.11.149 (A11Y-1) — the owner's description; without one the
+              // cover is decorative: the title is written right beside it.
+              alt={imageAltText(song.cover_alt, '')}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (

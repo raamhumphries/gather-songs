@@ -555,6 +555,26 @@ describe('<UploadSongForm> behaviour lock (C-6)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('v0.11.149 (A11Y-1): with m037 the cover gets a description field, saved cleaned in the insert', async () => {
+    render(<UploadSongForm userId={USER} altSupported />)
+    type(/upload.field_title_short/, 'שיר חדש')
+    click('upload.next_btn')
+    expect(screen.queryByLabelText('image_alt.label')).toBeNull()
+    pick('upload.cover_input_aria', fileOf('c.png', 'image/png', 1234))
+    type('image_alt.label', '  להקה   על במה ')
+    type('Spotify', SPOTIFY)
+    click('upload.next_btn')
+    await submitAndSettle()
+    expect(callOf('songs', 'insert')!.payload).toMatchObject({ cover_alt: 'להקה על במה' })
+  })
+
+  it('v0.11.149 (A11Y-1): with m037 but no cover, the insert does not name cover_alt', async () => {
+    render(<UploadSongForm userId={USER} altSupported />)
+    toReview()
+    await submitAndSettle()
+    expect(callOf('songs', 'insert')!.payload).toEqual(DEFAULT_SONG)
+  })
+
   it('full submit: cover upload, normalised payload, audio upload + song_files row, tags, order', async () => {
     renderForm()
     type(/upload.field_title_short/, '  שיר מלא ')

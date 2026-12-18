@@ -11,7 +11,8 @@ import { localePath } from '@/lib/seo'
 import { SOCIAL_LINKS, safeExternalUrl, coverStoragePath, type SocialLinkKey } from '@/lib/profile'
 import { TAGLINE_MAX } from '@/lib/profileExtras'
 import { reportSaveError } from '@/lib/saveError'
-import { ImageUploadField } from './ImageUploadField'
+import { ProfileImageFields } from './ProfileImageFields'
+import { cleanImageAlt } from '@/lib/imageAlt'
 import { RoleDetailsEditor } from './RoleDetailsEditor'
 import { ServicesEditor } from './ServicesEditor'
 import { servicesToSave, type Service } from '@/lib/services'
@@ -36,6 +37,9 @@ interface ProfileEditFormProps {
     city?: string
     avatar_url?: string
     cover_url?: string
+    /** v0.11.149 (m037) — the photo's / banner's description. */
+    avatar_alt?: string
+    cover_alt?: string
     tagline?: string
     open_to_collab?: boolean
   } & Partial<Record<SocialLinkKey, string>>
@@ -56,13 +60,15 @@ interface ProfileEditFormProps {
   /** v0.11.125 — false until m029 (OT-16) adds `default_contract_type`. */
   contractSupported?: boolean
   defaultContract?: ContractType | null
+  /** v0.11.149 (A11Y-1) — false until m037 (OT-28) adds the image descriptions. */
+  altSupported?: boolean
 }
 
 export function ProfileEditForm({
   profile, expertiseTags: initExpertise, lookingForTags: initLooking, coverSupported, extrasSupported = false,
   detailsSupported = false, primaryRole: initPrimary = null, roleDetails: initDetails = {},
   contractSupported = false, defaultContract: savedDefault = null,
-  servicesSupported = false, services: initServices = [],
+  servicesSupported = false, services: initServices = [], altSupported = false,
 }: ProfileEditFormProps) {
   // v0.11.58 — every visible string + every aria-label routed through
   // the dictionary; `locale` flows into `localizeRole()` so tag pickers
@@ -90,6 +96,9 @@ export function ProfileEditForm({
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile.avatar_url || null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(profile.cover_url || null)
+  // v0.11.149 (A11Y-1, m037) — what the photo and the banner show, for screen readers.
+  const [avatarAlt, setAvatarAlt] = useState(profile.avatar_alt || '')
+  const [coverAlt, setCoverAlt] = useState(profile.cover_alt || '')
   // v0.11.116 (m024) — the short "about me" line and the open switch.
   const [tagline, setTagline] = useState(profile.tagline || '')
   const [openToCollab, setOpenToCollab] = useState(profile.open_to_collab === true)
@@ -178,6 +187,11 @@ export function ProfileEditForm({
         let cover_url = coverPreview ? profile.cover_url ?? null : null
         if (banner) cover_url = await uploadImage(coverStoragePath(profile.id, banner.name), banner)
         update.cover_url = cover_url
+      }
+      if (altSupported) {
+        // A removed image takes its description with it.
+        update.avatar_alt = avatar_url ? cleanImageAlt(avatarAlt) : null
+        if (coverSupported) update.cover_alt = update.cover_url ? cleanImageAlt(coverAlt) : null
       }
       if (extrasSupported) {
         update.tagline = tagline.trim() || null
@@ -271,35 +285,25 @@ export function ProfileEditForm({
 
   return (
     <div className="glass rounded-2xl p-6 space-y-6">
-      {/* Images */}
-      <div className="space-y-5">
-        {coverSupported ? (
-          <ImageUploadField
-            label={t('profile_edit.field_cover')}
-            hint={t('profile_edit.cover_hint')}
-            previewUrl={coverPreview}
-            shape="wide"
-            onSelect={(file) => { setCoverFile(file); setCoverPreview(URL.createObjectURL(file)) }}
-            onRemove={() => { setCoverFile(null); setCoverPreview(null) }}
-            disabled={loading}
-          />
-        ) : (
-          <div>
-            <p className="text-sm text-white mb-1">{t('profile_edit.field_cover')}</p>
-            <p className="text-xs text-white/60">{t('profile_edit.cover_unavailable')}</p>
-          </div>
-        )}
-        <ImageUploadField
-          label={t('profile_edit.field_avatar')}
-          hint={t('profile_edit.avatar_hint')}
-          previewUrl={avatarPreview}
-          shape="square"
-          fallbackLetter={initial}
-          onSelect={(file) => { setAvatarFile(file); setAvatarPreview(URL.createObjectURL(file)) }}
-          onRemove={() => { setAvatarFile(null); setAvatarPreview(null) }}
-          disabled={loading}
-        />
-      </div>
+      {/* Images — v0.11.149: their own component (with the descriptions, A11Y-1). */}
+      <ProfileImageFields
+        coverSupported={coverSupported}
+        altSupported={altSupported}
+        disabled={loading}
+        initial={initial}
+        previews={{ cover: coverPreview, avatar: avatarPreview }}
+        alts={{ cover: coverAlt, avatar: avatarAlt }}
+        onPick={(which, file) => {
+          if (which === 'cover') { setCoverFile(file); setCoverPreview(URL.createObjectURL(file)) }
+          else { setAvatarFile(file); setAvatarPreview(URL.createObjectURL(file)) }
+        }}
+        // A removed image takes its description with it — the next picture starts blank.
+        onRemove={(which) => {
+          if (which === 'cover') { setCoverFile(null); setCoverPreview(null); setCoverAlt('') }
+          else { setAvatarFile(null); setAvatarPreview(null); setAvatarAlt('') }
+        }}
+        onAlt={(which, value) => (which === 'cover' ? setCoverAlt(value) : setAvatarAlt(value))}
+      />
 
       <div>
         <label htmlFor={id.displayName} className="block text-sm text-white/65 mb-1">{t('profile_edit.field_display_name')}</label>

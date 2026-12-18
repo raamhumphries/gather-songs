@@ -2226,3 +2226,9 @@ auth.reason.follow,"כדי לעקוב אחרי יוצרים ואנשי מקצו�
 auth.reason.follow.aria,חלון התחברות — נדרש כדי לעקוב,Sign-in dialog — required to follow
 auth.reason.view-following,"כדי לראות את רשימות המעקב שלך, התחבר/י. ההרשמה חינמית.",Sign in to see your follow lists. Registration is free.
 auth.reason.view-following.aria,חלון התחברות — נדרש כדי לראות את רשימות המעקב,Sign-in dialog — required to view your follow lists
+image_alt.label,תיאור התמונה (לא חובה),Image description (optional)
+image_alt.label_song_cover,תיאור עטיפת השיר (לא חובה),Cover image description (optional)
+image_alt.placeholder,"למשל: הלהקה מנגנת על במה, באור כחול","For example: the band playing on stage, in blue light"
+image_alt.hint,מה רואים בתמונה — בשביל מי שמשתמש/ת בקורא מסך. עד 300 תווים.,What the picture shows — for people using a screen reader. Up to 300 characters.
+image_alt.label_avatar,תיאור תמונת הפרופיל (לא חובה),Profile photo description (optional)
+image_alt.label_banner,תיאור הבאנר (לא חובה),Banner description (optional)
