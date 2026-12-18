@@ -1,11 +1,29 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.148
+# CONTINUATION PROMPT — gather-songs v0.11.149
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.148.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.149.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.147 (the course files + SEC-2). **The operator is
+> **Continuation from**: v0.11.148 (CRS-1 — follow other members, on the plan the
+> operator approved: `docs/design/follow.md`; decisions F-A = public counts,
+> private lists, F-B = no new-song notifications). `db/m036_user_follows.sql` /
+> **OT-27** (not run yet): `user_follows` (RLS: read only rows you are in),
+> `follow_stats()` SECURITY DEFINER (anon may call — guests see counts; NOT
+> counter columns on `profiles`, Convention #29), a SECURITY DEFINER
+> `new_follower` trigger (one per pair per 7 days). Code: `src/lib/follow.ts`
+> (every read falls back to `supported:false`), `src/c/pro/FollowButton.tsx`
+> (`hero` / `compact`), `ProfileHero` + `SongSidePanel` props `follow` /
+> `viewerId`, `/songs?following=1` (one query, `FOLLOWING_EMBED` `!inner`
+> through the owner — never an id list), `DashFollowing` on `/dash`,
+> `new_follower` links to the follower's current handle, `/following` (two link
+> tabs, gated `view-following`). **The PostgREST embeds were never run against a
+> real database** (no Supabase locally) — OT-27 step 3's two-account check is the
+> first real test; if `/songs?following=1` or `/following` come back empty or
+> erroring, look at the column hints first (`profiles!owner_id`,
+> `user_follows!followee_id`). Also a hidden h1 on `/write`. The operator wants
+> UI added inside the site's existing lines — nothing moved, nothing restyled.
+> Before it: v0.11.147 (the course files + SEC-2). **The operator is
 > presenting this project in a fullstack course (10X DEV)**; `FOR_COURSE_MENTOR.md`
 > at the root maps the course's requirements onto the project, in Hebrew, for the
 > mentor — keep it true when features change. This release added the course's
@@ -492,7 +510,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks — EVERY SQL FILE IS APPLIED (m001–m034 on 2026-12-15, m035 on 2026-12-18)
+## §3 — Operator tasks — m001–m035 applied (m035 on 2026-12-18); m036 (OT-27) is new
 
 > **`m019` … `m034` have all been run, and `m034` was re-run last so the
 > column grants cover the columns the later files added.** Verified with
@@ -522,6 +540,7 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
+| OT-27 | run `m036` — follow other members (v0.11.148). Independent: no m034 re-run | the Follow button, counts, `/following`, "only people I follow", the dashboard card, `new_follower` | `OT-27-run-m036.md` |
 | ~~OT-26~~ ✅ | ran `m035` (2026-12-18; broad check passed) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
 | OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
@@ -706,10 +725,10 @@ when two items have uploaded files.
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
-   - **Next (operator's order, 2026-12-18): CRS-1 follow, once the operator approves `docs/design/follow.md`; CRS-2's remainder (time + comment count on the card).** CRS-3 and Likes are closed as product decisions — do not build them. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
+   - **Next (operator's order, 2026-12-18): CRS-2's remainder — publish time + comment count on the feed card (small, no SQL).** CRS-1 follow shipped in v0.11.148 (live after OT-27). CRS-3 and Likes are closed as product decisions — do not build them. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
-     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m036, R-4 = m037 (m034 went to U-9, m035 to SEC-2)
+     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m037, R-4 = m038 (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow)
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
@@ -872,5 +891,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.148.md.
+End of CONTINUATION_PROMPT_v0.11.149.md.
 ````

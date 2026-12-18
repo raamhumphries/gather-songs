@@ -48,6 +48,7 @@ export default function robots(): MetadataRoute.Robots {
     '/mine',
     '/favs',
     '/sugg', // v0.11.145 — the suggestions this member sent
+    '/following', // v0.11.148 — the member's follow lists (private)
     '/write',
     '/songs/new',
     '/songs/*/edit',

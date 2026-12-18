@@ -33,6 +33,7 @@ import { truncateDescription } from '@/lib/utils'
 import { canonicalTags } from '@/lib/constants'
 import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 import { withCoverColumns } from '@/lib/covers/choice'
+import { getFollowStats } from '@/lib/follow'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -259,7 +260,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   // v0.11.124 — the main role + professional details (m028 / OT-15), also
   // in their own query (src/lib/roleProfile.ts).
   // v0.11.125 — the default contract type + history (m029 / OT-16; own queries, no card before it).
-  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile, contractDefault, contractHistory] = await Promise.all([
+  // v0.11.148 — followers / following + "do I follow" (m036 / OT-27; NO_FOLLOW before it).
+  const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile, contractDefault, contractHistory, followStats] = await Promise.all([
     supabase
       .from('songs')
       .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
@@ -303,6 +305,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
     getRoleProfile(supabase, profile.id),
     getContractDefault(supabase, profile.id),
     getDefaultHistory(supabase, profile.id, user?.id === profile.id),
+    getFollowStats(supabase, profile.id),
   ])
   const extra = extras.byId.get(profile.id)
   const coverSupported = !coverRes.error
@@ -481,6 +484,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         creditsFirst={isService}
         isOwnProfile={isOwnProfile}
         isAuthenticated={isAuthenticated}
+        follow={followStats}
+        viewerId={user?.id ?? null}
         locale={locale}
         t={t}
       />

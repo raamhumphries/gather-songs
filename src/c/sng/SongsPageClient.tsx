@@ -20,9 +20,12 @@ interface SongsPageClientProps {
   filtersComponent: React.ReactNode
   /** v0.11.108 — `?listen=1` opens the player straight away. */
   initialListenOpen?: boolean
+  /** v0.11.148 — the grid's empty message when a special filter is on ("people I follow"). */
+  emptyMessage?: string
+  emptyAction?: { href: string; label: string }
 }
 
-export function SongsPageClient({ songs, total, currentUserId, filtersComponent, pager = null, orderToggle = null, initialListenOpen = false }: SongsPageClientProps) {
+export function SongsPageClient({ songs, total, currentUserId, filtersComponent, pager = null, orderToggle = null, initialListenOpen = false, emptyMessage, emptyAction }: SongsPageClientProps) {
   const { t } = useTranslation()
   // v0.11.138 — counts say how many songs match, not how many fit on this page.
   const count = total ?? songs.length
@@ -152,7 +155,8 @@ export function SongsPageClient({ songs, total, currentUserId, filtersComponent,
           <SongGrid
             songs={songs}
             currentUserId={currentUserId}
-            emptyMessage={t('songs.empty_no_match')}
+            emptyMessage={emptyMessage ?? t('songs.empty_no_match')}
+            emptyAction={emptyAction}
           />
           {pager}
         </main>

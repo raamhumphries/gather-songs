@@ -43,14 +43,13 @@
 | כתיבת פוסטים ו־Feed | פוסט = **שיר**. ה־Feed הוא `/songs`, עם סינון, חיפוש ודפדוף בשרת |
 | תגובות | **הצעות** על שיר (`song_suggestions`) — טקסט, קישור או קובץ |
 | Likes | **דירוג בכוכבים 1–5** (`song_ratings`) במקום Like — החלטה, ראו [§6](#6-החלטות-מוצר-ולמה). בנוסף: שמירה למועדפים (`song_saves`) |
+| מעקב אחרי משתמשים | כפתור "עקוב" בפרופיל ובעמוד השיר, מספרי עוקבים, "רק ממי שאני עוקב/ת" ב־Feed, כרטיס באזור האישי, `/following`, התראה. המספרים ציבוריים, הרשימות פרטיות (v0.11.148 — פעיל אחרי `m036`) |
 | צ'אט בזמן אמת | `/inbox` — Supabase Realtime (WebSocket) |
 | התראות בזמן אמת | התראות במסד שנוצרות בטריגרים, מונה חי בתפריט |
 | הרחבה: תמונות בפוסט | עטיפה לשיר (או עטיפה שנוצרת אוטומטית), תמונת פרופיל, באנר |
 | הרחבה: חיפוש משתמשים | חיפוש באתר (`/search`) וחיפוש שותפים (`/net`) |
 
 **בתחום, וחסר או חלקי** (נמצא בעבודה):
-- **מעקב אחרי משתמשים (follow)** — לא קיים עדיין. **בתכנון**:
-  [`docs/design/follow.md`](../docs/design/follow.md).
 - **זמן ומספר תגובות בכרטיס ב־Feed** — הכרטיס מציג שם, יוצר, ז'אנר, דירוג
   ומספר מדרגים, אבל לא את זמן הפרסום ולא את מספר התגובות.
 
@@ -85,6 +84,7 @@ erDiagram
   profiles ||--o{ messages : "sends / receives"
   profiles ||--o{ notifications : "receives"
   profiles ||--o{ creator_reviews : "reviewed"
+  profiles ||--o{ user_follows : "follows / is followed"
   profiles ||--o{ creator_teams : "owns"
   creator_teams ||--o{ creator_team_members : "members"
   songs ||--o| song_story : "behind the song"
@@ -93,8 +93,8 @@ erDiagram
   songs ||--o{ rights_log : "contract changes"
 ```
 
-כ־25 טבלאות. השדות המלאים: [`db/schema.sql`](../db/schema.sql) ו־34 מיגרציות
-(`db/m001…m034`, ועכשיו `m035`). סיכום: [`docs/project/database.md`](../docs/project/database.md).
+כ־26 טבלאות. השדות המלאים: [`db/schema.sql`](../db/schema.sql) ו־36 מיגרציות
+(`db/m001…m036`). סיכום: [`docs/project/database.md`](../docs/project/database.md).
 
 חוקי שלמות עיקריים: לכל טבלה מדיניות RLS; שדות שנוצרו פעם אחת (בעלים, תאריך
 יצירה) נעולים בטריגר (`m009`); ממוצעי דירוג מתעדכנים בטריגר `SECURITY DEFINER`
@@ -110,7 +110,7 @@ erDiagram
 | זמן אמת | Supabase Realtime (WebSocket) | WebSocket, כמו בהמלצה |
 | אחסון ופריסה | **Cloudflare Workers** דרך OpenNext; קבצים ב־Supabase Storage | — |
 | מיילים | Resend כ־SMTP של Supabase Auth, עם דומיין משלנו | — |
-| בדיקות אוטומטיות | **Vitest** + **Testing Library** (React), בסביבת **happy-dom**; כיסוי עם `@vitest/coverage-v8`. 99 קבצי בדיקה — לוגיקה, רינדור, הרשאות, מיגרציות | הקורס לא קובע כלי |
+| בדיקות אוטומטיות | **Vitest** + **Testing Library** (React), בסביבת **happy-dom**; כיסוי עם `@vitest/coverage-v8`. 101 קבצי בדיקה — לוגיקה, רינדור, הרשאות, מיגרציות | הקורס לא קובע כלי |
 | איכות קוד | **TypeScript** (`tsc --noEmit`) ו־**ESLint** (`eslint-config-next`, כולל כללי נגישות של jsx-a11y) — 0 שגיאות לפני כל מיזוג | — |
 | בדיקות בדפדפן | Chromium אוטומטי + **axe-core** (WCAG 2.1 AA) בסבבי ממשק, בשני הרוחבים ובשתי השפות. ידני — לא חלק מ־`npm test` | — |
 | CI | **Cloudflare Workers Builds** בונה כל PR וכל מיזוג ל־`main` (מיזוג = פרסום); Netlify מריץ בדיקות משלו | — |

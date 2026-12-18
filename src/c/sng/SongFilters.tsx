@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Megaphone, X } from 'lucide-react'
+import { Megaphone, Users, X } from 'lucide-react'
 import {
   GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS,
   localizeGenre, localizeSongType, localizeReadiness, localizeContractLabel,
@@ -26,6 +26,8 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  *
  * v0.11.118 (#7): `openCallSupported` (m025 has run) adds "only songs
  * with an open call" (`?call=1`).
+ * v0.11.148 (CRS-1): `followingSupported` (signed in + m036) adds "only
+ * people I follow" (`?following=1`).
  *
  * v0.11.138: the search box keeps what is typed in its own state and
  * updates the URL 350 ms after the last key, with `router.replace` —
@@ -35,7 +37,7 @@ import type { SongType, ReadinessType, ContractType } from '@/t/database'
  * on the server (src/app/songs/page.tsx).
  */
 export const SONG_SEARCH_DEBOUNCE_MS = 350
-export function SongFilters({ openCallSupported = false }: { openCallSupported?: boolean }) {
+export function SongFilters({ openCallSupported = false, followingSupported = false }: { openCallSupported?: boolean; followingSupported?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, locale } = useTranslation()
@@ -87,7 +89,7 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
     return () => clearTimeout(timer)
   }, [text, searchParams, router, locale])
 
-  const hasFilters = ['q', 'genre', 'type', 'readiness', 'contract', 'call'].some((k) => searchParams.has(k))
+  const hasFilters = ['q', 'genre', 'type', 'readiness', 'contract', 'call', ...(followingSupported ? ['following'] : [])].some((k) => searchParams.has(k))
 
 
   return (
@@ -119,6 +121,24 @@ export function SongFilters({ openCallSupported = false }: { openCallSupported?:
         >
           <Megaphone className="w-3.5 h-3.5 flex-none" aria-hidden="true" />
           {t('songs.filter_open_call')}
+        </button>
+      )}
+
+      {/* v0.11.148 (CRS-1) — signed in + m036: only songs of people I follow. */}
+      {followingSupported && (
+        <button
+          type="button"
+          aria-pressed={get('following') === '1'}
+          onClick={() => update('following', get('following') === '1' ? '' : '1')}
+          className={cn(
+            'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-start',
+            get('following') === '1'
+              ? 'bg-cyan-400/15 border-cyan-400/50 text-cyan-100'
+              : 'bg-white/5 border-white/10 text-white/60 hover:border-white/30 hover:text-white/85'
+          )}
+        >
+          <Users className="w-3.5 h-3.5 flex-none" aria-hidden="true" />
+          {t('songs.filter_following')}
         </button>
       )}
 

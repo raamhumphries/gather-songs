@@ -130,6 +130,8 @@ function mapAuthReason(
     case 'view-favorites':  return t('auth.reason.view-favorites')
     case 'view-mine':       return t('auth.reason.view-mine')
     case 'view-suggestions': return t('auth.reason.view-suggestions')  // v0.11.145 — /sugg
+    case 'follow':          return t('auth.reason.follow')            // v0.11.148 — FollowButton
+    case 'view-following':  return t('auth.reason.view-following')    // v0.11.148 — /following
     case 'message-creator': return t('auth.reason.message-creator')
     default:                return null
   }
@@ -159,6 +161,8 @@ function mapAuthReasonAria(
     case 'view-favorites': return t('auth.reason.view-favorites.aria')
     case 'view-mine':       return t('auth.reason.view-mine.aria')
     case 'view-suggestions': return t('auth.reason.view-suggestions.aria')  // v0.11.145 — /sugg
+    case 'follow':          return t('auth.reason.follow.aria')          // v0.11.148
+    case 'view-following':  return t('auth.reason.view-following.aria')  // v0.11.148
     case 'message-creator': return t('auth.reason.message-creator.aria')
     // The remaining four AuthRedirectReason values are reserved for
     // future server-action redirects and don't have call sites yet

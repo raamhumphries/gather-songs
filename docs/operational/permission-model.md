@@ -12,6 +12,7 @@ Can do **passive consumption**:
 - View the creator map
 - **Listen to public songs** (incl. uploaded audio files — added in 0.11.27)
 - View comments/suggestions on public songs (the text — not their attachments)
+- See how many followers a member has and how many they follow (v0.11.148, `follow_stats`)
 
 Cannot do **anything that requires user identity**:
 - Rate, save, suggest, message, upload, download, appear on map
@@ -23,6 +24,7 @@ Everything Tier 1 can do, **PLUS** any action that needs identity:
   (not deleted; song public or theirs), or one they uploaded. Since v0.11.147
   (m035 / OT-26); before it, any signed-in member could read every attachment
   (§0.11.147-A, Convention #32).
+- **Follow / unfollow** other members, and see **their own** follow lists only (v0.11.148, m036 / OT-27: RLS on `user_follows` returns only rows the reader is in; other people's lists are never readable — the numbers come from `follow_stats()`, SECURITY DEFINER)
 - Edit own profile, see private inbox
   - **Since v0.11.143 (m034), "edit own profile" is column-scoped.**
     `authenticated` no longer holds UPDATE on the `profiles` table; it holds

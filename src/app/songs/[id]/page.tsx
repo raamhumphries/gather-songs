@@ -47,6 +47,7 @@ import { AgreementApproval } from '@/c/deals/AgreementApproval'
 import { SongBehind } from '@/c/sng/behind/SongBehind'
 import { BehindPrompt } from '@/c/sng/behind/BehindPrompt'
 import { behindIsEmpty, buildBehindView, getSongBehind, ownerLines } from '@/lib/songBehind'
+import { getFollowStats, NO_FOLLOW } from '@/lib/follow'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -234,7 +235,7 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
   // v0.11.95 (m023) — a version of someone's lyrics shows the writer's
   // lyrics + credit; a song with lyrics lists the versions made from them.
   const lyricsSourceId = (song as { lyrics_source_song_id?: string | null }).lyrics_source_song_id ?? null
-  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement, party, behind] = await Promise.all([
+  const [viewer, team, checklistCount, more, similar, versions, lyricsSource, lyricsVersions, openCall, agreement, party, behind, followOwner] = await Promise.all([
     getViewerState(supabase, song.id, user?.id),
     getChecklistTeam(supabase, song.id),
     getChecklistCount(supabase, song.id),
@@ -251,6 +252,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
     getAgreementParty(supabase, song.id),
     // v0.11.141 (BH-1, m033) — the story + line notes (the writer's, for a version of their lyrics).
     getSongBehind(supabase, song.id, lyricsSourceId ?? song.id),
+    // v0.11.148 (CRS-1, m036) — "do I follow the creator"; not on your own song.
+    isOwner ? Promise.resolve(NO_FOLLOW) : getFollowStats(supabase, song.owner_id),
   ])
 
   // What can be heard: "the original" (the song's own media) and, once
@@ -512,6 +515,8 @@ export default async function SongDetailPage({ params, searchParams }: PageProps
             similar={similar}
             isOwner={isOwner}
             isAuthenticated={isAuthenticated}
+            follow={followOwner}
+            viewerId={user?.id ?? null}
             locale={locale}
             t={t}
           />

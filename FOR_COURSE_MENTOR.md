@@ -43,7 +43,7 @@
 | Feed וכתיבת פוסטים | `src/app/songs/page.tsx`, `src/app/songs/new/page.tsx`, `src/c/sng/SongGrid.tsx`, `UploadSongForm.tsx` — הכרטיס עוד לא מציג זמן פרסום ומספר תגובות (בעבודה) |
 | תגובות | `src/c/sng/SongSuggestions.tsx` |
 | Likes | **דירוג בכוכבים במקום Like** — החלטה, ראו "החלטות מוצר" למטה. `src/c/sng/SongRatingControl.tsx` |
-| מעקב אחרי משתמשים | **בתכנון** — [`docs/design/follow.md`](./docs/design/follow.md). היום האזור האישי (`src/app/dash/page.tsx`) מציג רק פעילות על התוכן שלך |
+| מעקב אחרי משתמשים | `src/c/pro/FollowButton.tsx`, `src/lib/follow.ts`, `src/app/following/page.tsx`, `src/c/dash/DashFollowing.tsx`, `db/m036_user_follows.sql` — כפתור "עקוב", מספרי עוקבים, "רק ממי שאני עוקב/ת" ב־Feed, התראה. המספרים ציבוריים, הרשימות פרטיות. התכנון: [`docs/design/follow.md`](./docs/design/follow.md) |
 | צ'אט בזמן אמת | `src/c/msg/ChatPane.tsx`, `src/c/msg/MessagesClient.tsx` |
 | התראות בזמן אמת | `src/app/inbox/page.tsx`, `db/m008_notifications_realtime.sql` |
 | תמונות בפוסט (בונוס) | `src/c/sng/CoverPicker.tsx`, `src/c/pro/ImageUploadField.tsx` |
@@ -193,7 +193,7 @@
 
 ## מסד הנתונים
 
-PostgreSQL עם כ־25 טבלאות, סכמה בסיסית (`db/schema.sql`) ו־35 מיגרציות (`db/m001_…sql` עד `db/m035_…sql`). טבלאות מרכזיות: `profiles`, `songs`, `song_files`, `song_versions`, `song_ratings`, `song_saves`, `song_suggestions`, `messages`, `notifications`, `creator_teams`. לכל הטבלאות יש הרשאות ברמת השורה (RLS) — כל משתמש קורא וכותב רק את מה שמותר לו. כל מיגרציה כתובה כך שאפשר להריץ אותה שוב בלי נזק (ויש בדיקה שאוכפת את זה), ומיגרציות מורכבות נבדקו על PostgreSQL 16 מקומי לפני שעלו. תכונה בולטת: `rights_log` — יומן שאי אפשר למחוק ממנו, שבו כל רשומה קשורה לקודמת בקוד אימות (SHA-256) ומקבלת אישור זמן חיצוני (RFC 3161). תיעוד: `docs/project/database.md`, `docs/project/security.md`.
+PostgreSQL עם כ־26 טבלאות, סכמה בסיסית (`db/schema.sql`) ו־36 מיגרציות (`db/m001_…sql` עד `db/m036_…sql`). טבלאות מרכזיות: `profiles`, `songs`, `song_files`, `song_versions`, `song_ratings`, `song_saves`, `song_suggestions`, `messages`, `notifications`, `creator_teams`. לכל הטבלאות יש הרשאות ברמת השורה (RLS) — כל משתמש קורא וכותב רק את מה שמותר לו. כל מיגרציה כתובה כך שאפשר להריץ אותה שוב בלי נזק (ויש בדיקה שאוכפת את זה), ומיגרציות מורכבות נבדקו על PostgreSQL 16 מקומי לפני שעלו. תכונה בולטת: `rights_log` — יומן שאי אפשר למחוק ממנו, שבו כל רשומה קשורה לקודמת בקוד אימות (SHA-256) ומקבלת אישור זמן חיצוני (RFC 3161). תיעוד: `docs/project/database.md`, `docs/project/security.md`.
 
 ---
 
@@ -205,9 +205,9 @@ PostgreSQL עם כ־25 טבלאות, סכמה בסיסית (`db/schema.sql`) ו�
 - `.github/workflows/deploy-cloudflare.yml` — העלאה ידנית מ־GitHub Actions, רק כגיבוי (לא רץ אוטומטית).
 - בדיקת איכות קוד אוטומטית (lint) — 0 שגיאות.
 
-**בדיקות — 99 קבצי בדיקה בתיקייה `src/test/`**
+**בדיקות — 101 קבצי בדיקה בתיקייה `src/test/`**
 
-- **בדיקות תצוגה (36 קבצים)** — בודקות שרכיבים מציגים את מה שהם אמורים להציג. למשל: שבדף הבית יש 8 אריחים עם הקישורים הנכונים, ושחלון ההתחברות מציג את השדות הנכונים.
+- **בדיקות תצוגה (37 קבצים)** — בודקות שרכיבים מציגים את מה שהם אמורים להציג. למשל: שבדף הבית יש 8 אריחים עם הקישורים הנכונים, ושחלון ההתחברות מציג את השדות הנכונים.
 - **בדיקות לוגיקה** — בודקות פונקציות בלי ממשק. למשל: ששרשרת קודי האימות ביומן הזכויות נכונה, ששיר מקבל תמיד את אותה עטיפה, ושכל קובץ מיגרציה אפשר להריץ פעמיים בלי נזק.
 - **בדיקות אבטחה** — שמשתמש לא יכול לקרוא נתונים של משתמש אחר, ושפעולות במסד רצות עם ההרשאות הנכונות.
 
@@ -222,7 +222,6 @@ PostgreSQL עם כ־25 טבלאות, סכמה בסיסית (`db/schema.sql`) ו�
 
 הרשימה המלאה, עם גודל משוער וסדר עדיפות: `docs/operational/status-board.md` ו־`docs/operational/deferred-work.md`.
 
-- **מעקב אחרי משתמשים** — כפתור "עקוב" בפרופיל, מספר עוקבים, שירים ממי שאני עוקב אחריו ב־Feed, והתראה למי שעוקבים אחריו. התכנון: [`docs/design/follow.md`](./docs/design/follow.md).
 - **זמן ומספר תגובות בכרטיס השיר ב־Feed.**
 - **שותפים לשיר** — רישום מסודר של מי שותף ביצירה, עם צ'אט שנפתח עם סיכום ההסכם.
 - **שינוי הסכם בהסכמה** — שינוי סוג ההסכם רק כשכל השותפים מסכימים, עם זכות וטו לבעל השיר.

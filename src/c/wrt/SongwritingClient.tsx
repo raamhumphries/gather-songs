@@ -131,6 +131,9 @@ export function SongwritingClient() {
     // v0.11.107 (§0.11.107-B) — phones stack the drafts above the editor
     // (a fixed 240px sidebar left the editor ~100px wide at 390px).
     <div className="h-[calc(100vh-4rem)] flex flex-col md:flex-row overflow-hidden">
+      {/* v0.11.148 — the page's heading, for screen readers (every other page
+          has a visible h1; here the editor fills the screen). */}
+      <h1 className="sr-only">{t('meta.write.title')}</h1>
       {/* Drafts sidebar
           v0.11.57 — `border-l` → `border-e`. The aside contains the
           drafts list and sits next to the editor pane; the dividing
