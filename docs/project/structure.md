@@ -13,6 +13,7 @@
 gather-songs/
 ├── CLAUDE.md                  # Product, how to run, the workflow cycle (agent instructions)
 ├── FOR_COURSE_MENTOR.md       # Course requirements → this project (Hebrew)
+#   (the full feature list lives in docs/project/feature-tour.md)
 ├── specs/                     # Course specs: product.md, stage-1.md, stage-1-checks.md
 ├── .claude/agents/            # code-reviewer.md — the review subagent
 ├── worker.ts                  # Cloudflare Worker wrapper: probe 404s + edge cache
