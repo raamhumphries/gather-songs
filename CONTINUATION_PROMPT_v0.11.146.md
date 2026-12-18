@@ -676,7 +676,9 @@ when two items have uploaded files.
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
    - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
-     hashes), or anything new. Migration numbers: R-3 = m034, R-4 = m035
+     hashes), **A11Y-1** (image descriptions for screen readers — the
+     operator raised it 2026-12-18; no upload form asks what is in the
+     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m034, R-4 = m035
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
@@ -754,9 +756,8 @@ when two items have uploaded files.
    v0.11.111: `src/lib/contractBuilder.ts` (questions, type rules, warnings,
    clauses, `parseDraft`) + `src/c/deals/` (ContractBuilder, BuilderQuestion,
    BuilderTerms, BuilderSummary) on `/deals#builder`; draft in localStorage
-   `gs_contract_builder_draft_v1`. **Next K-2** (saving on the song, owner-only
-   via RLS, JSON column) and K-3 (both sides approve) need a migration — the
-   operator's call; K-4 is a lawyer review. 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
+   `gs_contract_builder_draft_v1`. K-2 ✅ v0.11.120 and K-3 ✅ v0.11.121 (see
+   0a above; their SQL ran 2026-12-15). Open: K-4, a lawyer review (👤). 🔗 items: F-1 karaoke, F-3 reviews phase 2, F-5
    private checklist notes, S-6 sing-along, S-7 chords.
 
 ---
