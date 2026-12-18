@@ -43,6 +43,7 @@ Read these before writing any query or policy:
 
 - **[operational/component-map.md](./operational/component-map.md)** — which folder holds what (`src/c/sng/`, `src/c/lay/`, etc.).
 - **[project/structure.md](./project/structure.md)** — full folder layout.
+- **[project/feature-tour.md](./project/feature-tour.md)** — every feature the site has, with its files (split out of `FOR_COURSE_MENTOR.md`, Convention #22).
 - **[conventions/INDEX.md](./conventions/INDEX.md)** — the 22 established patterns (naming, RTL, tests, etc.).
 - **[project/design-system.md](./project/design-system.md)** — glassmorphic dark tokens, `<LLink>`, spacing, mobile-first.
 
