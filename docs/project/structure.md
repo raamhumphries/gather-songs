@@ -2,9 +2,62 @@
 
 > **Extracted from `.ai-context.md` during v0.11.82 docs reorg.**
 >
-> ⚠️ **Historical accuracy note**: some folder names below (e.g. `profile/`) reflect the project's earlier structure. Current folders under `src/app/` use the shorter names (`pro/`, `sng/` under `src/c/`, etc.). See [component-map.md](../operational/component-map.md) for the current mapping. Convention #22 preserves this historical record rather than editing it.
+> **Rewritten in v0.11.148** to match the code (the course's spec points here).
+> The previous tree is kept below as history (Convention #22). Screens, URLs and
+> navigation: [`specs/stage-1.md`](../../specs/stage-1.md). Every component and
+> where it lives: [component-map.md](../operational/component-map.md).
 
 ---
+
+```
+gather-songs/
+├── CLAUDE.md                  # Product, how to run, the workflow cycle (agent instructions)
+├── FOR_COURSE_MENTOR.md       # Course requirements → this project (Hebrew)
+├── specs/                     # Course specs: product.md, stage-1.md, stage-1-checks.md
+├── .claude/agents/            # code-reviewer.md — the review subagent
+├── worker.ts                  # Cloudflare Worker wrapper: probe 404s + edge cache
+├── src/
+│   ├── middleware.ts          # Locale routing (/en), Supabase session refresh
+│   ├── app/                   # Next.js App Router — one folder per URL
+│   │   ├── songs/             # Feed, song page, new, edit, versions, compare, behind
+│   │   ├── pro/[username]/    # Profile + edit
+│   │   ├── net/  map/  deals/ # Partner search, creator map, agreements guide
+│   │   ├── dash/  inbox/      # Personal area, real-time chat
+│   │   ├── mine/  favs/  sugg/  write/  search/
+│   │   ├── auth/              # /auth/callback, reset-password
+│   │   ├── api/               # Route handlers: rights/stamp, media-check
+│   │   ├── about/  contact/  tos/
+│   │   ├── sitemap.ts  robots.ts
+│   ├── c/                     # Components, by area
+│   │   ├── auth/  dash/  deals/  home/  lay/ (Navbar)  map/  msg/
+│   │   ├── net/  pro/  search/  seo/  sng/  ui/  wrt/
+│   ├── lib/                   # Logic shared by pages and components
+│   │   ├── sb/                # Supabase clients (browser + server)
+│   │   ├── media/             # The player: drivers, source resolution
+│   │   ├── covers/            # Generated song covers
+│   │   ├── monitoring/        # Sentry + personal-data sanitising
+│   │   ├── og/                # Share-image helpers
+│   │   └── *.ts               # constants, search, listQuery, rights*, tsa, …
+│   ├── i18n/                  # translations.csv (he / en) → generated TS, locale config
+│   ├── t/database.ts          # Types for every table
+│   └── test/                  # Vitest — logic, render, RLS, migrations
+├── db/
+│   ├── schema.sql             # Base schema + RLS policies
+│   ├── pol.sql                # Storage bucket policies
+│   └── m001_…sql … m035_…sql  # Migrations — run by the owner (docs/operator-tasks/)
+├── docs/                      # project/, design/, conventions/, operational/,
+│                              # operator-tasks/, changelog/, root-cause-log/ — start at INDEX.md
+├── scripts/                   # build-translations, build-boundaries (map data)
+├── .env.local.example         # Environment variable template
+└── package.json
+```
+
+---
+
+## History — the tree before v0.11.148
+
+Kept as written (Convention #22). Folders like `profile/`, `contracts/`,
+`(auth)/` and `c/layout/` no longer exist.
 
 ```
 gather-songs/

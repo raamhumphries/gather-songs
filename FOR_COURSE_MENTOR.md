@@ -12,7 +12,7 @@
 |---|---|
 | `specs/product.md` | **`specs/product.md`** — עונה על חמש שאלות האפיון, כולל תרשים ישויות ונימוק לבחירת הטכנולוגיות. הפירוט: `docs/project/` (`tech-stack.md`, `database.md`, `design-system.md`) |
 | `specs/stage-1.md` | **`specs/stage-1.md`** — תרשים מסכים, כל הכתובות, מה מוצג בכל מסך, איך זה נראה בטלפון, ותנאי קבלה |
-| `specs/stage-1-checks.md` | **`specs/stage-1-checks.md`** — הבדיקות הורצו על האתר החי ב־2026-12-18: 16 עברו, 1 חלקית, 1 לא נבדקה |
+| `specs/stage-1-checks.md` | **`specs/stage-1-checks.md`** — הבדיקות הורצו על האתר החי ב־2026-12-18: 17 עברו, 1 חלקית |
 | `CLAUDE.md` | **`CLAUDE.md`** — המוצר, איך מריצים, ומחזור העבודה כהוראות ל־agent. בנוסף: `AGENTS.md` (נוצר ע"י Next.js) ו־`.ai-context.md` (מפה לתיעוד) |
 | `.claude/agents/code-reviewer.md` | **`.claude/agents/code-reviewer.md`** — סקירה לפי התאמה לאפיון, באגים, אבטחה וקריאות |
 
@@ -40,15 +40,30 @@
 | התחברות Google | `src/c/auth/GoogleSignInButton.tsx` |
 | אימות מייל + איפוס סיסמה (Resend) | `src/app/auth/reset-password/page.tsx`, `src/c/auth/ResetPasswordForm.tsx`, `ConfirmationPendingRecovery.tsx` — תיעוד: `docs/operator-tasks/OT-1-email-delivery-resend.md` |
 | פרופיל משתמש | `src/app/pro/[username]/page.tsx`, `src/c/pro/ProfileHero.tsx`, `ProfileAbout.tsx`, `ProfileEditForm.tsx` |
-| Feed וכתיבת פוסטים | `src/app/songs/page.tsx`, `src/app/songs/new/page.tsx`, `src/c/sng/SongGrid.tsx`, `UploadSongForm.tsx` |
+| Feed וכתיבת פוסטים | `src/app/songs/page.tsx`, `src/app/songs/new/page.tsx`, `src/c/sng/SongGrid.tsx`, `UploadSongForm.tsx` — הכרטיס עוד לא מציג זמן פרסום ומספר תגובות (בעבודה) |
 | תגובות | `src/c/sng/SongSuggestions.tsx` |
-| Likes ודירוגים | `src/c/sng/SongRatingControl.tsx` |
-| מעקב פעילות משתמשים | `src/app/dash/page.tsx`, `src/app/inbox/page.tsx` |
+| Likes | **דירוג בכוכבים במקום Like** — החלטה, ראו "החלטות מוצר" למטה. `src/c/sng/SongRatingControl.tsx` |
+| מעקב אחרי משתמשים | **בתכנון** — [`docs/design/follow.md`](./docs/design/follow.md). היום האזור האישי (`src/app/dash/page.tsx`) מציג רק פעילות על התוכן שלך |
 | צ'אט בזמן אמת | `src/c/msg/ChatPane.tsx`, `src/c/msg/MessagesClient.tsx` |
 | התראות בזמן אמת | `src/app/inbox/page.tsx`, `db/m008_notifications_realtime.sql` |
 | תמונות בפוסט (בונוס) | `src/c/sng/CoverPicker.tsx`, `src/c/pro/ImageUploadField.tsx` |
 | חיפוש משתמשים (בונוס) | `src/app/search/page.tsx`, `src/c/search/NavSearch.tsx` |
-| קבוצות (בונוס) | `src/c/map/TeamCard.tsx`, `src/c/map/TeamsPanel.tsx`, `src/c/map/AddToTeamMenu.tsx` |
+| קבוצות (בונוס) | **לא נבנה, בכוונה** — ראו "החלטות מוצר" למטה. במקומן: "הצוותים שלי" במפה (`src/c/map/TeamsPanel.tsx`, `TeamCard.tsx`, `AddToTeamMenu.tsx`) |
+
+---
+
+## החלטות מוצר
+
+שתי דרישות של הקורס הוחלפו בכוונה. הנימוק המלא: [`specs/product.md` §6](./specs/product.md#6-החלטות-מוצר-ולמה).
+
+**דירוג בכוכבים במקום Like.** רוב השירים באתר עדיין בעבודה. היוצר צריך לראות אם השיר משתפר, ולא רק אם אהבו אותו או לא. דירוג 1–5 נותן תמונה מדורגת, ומי שדירג יכול לעדכן את הדירוג כשהשיר משתפר — כך הממוצע זז יחד עם השיר.
+
+**אין קבוצות קהילתיות.** האתר בנוי סביב תהליך: יוצר פונה לאנשי המקצוע שחסרים לו כדי להשלים שיר מלא. לכל שיר יש בעלים אחד, וכל שיתוף פעולה הוא אישי — הסכם וקרדיט מול איש מקצוע אחד. בקבוצה לא ברור למי שייך איזה חלק מהשיר ומי מקבל עליו קרדיט. במקום קבוצות יש:
+- **"הצוותים שלי"** — רשימות פרטיות של אנשים שאני רוצה לעבוד איתם.
+- **קול קורא** על שיר — אילו תפקידים חסרים לו.
+- **רשימת הפקה** לכל שיר — מי עובד על מה, ובאיזה שלב.
+- **הסכם לכל שיר** מול שותף אחד, שמאשר או מעיר.
+- **קרדיטים** לכל גרסה, ו"שירים שעבדתי עליהם" בפרופיל.
 
 ---
 
@@ -207,6 +222,8 @@ PostgreSQL עם כ־25 טבלאות, סכמה בסיסית (`db/schema.sql`) ו�
 
 הרשימה המלאה, עם גודל משוער וסדר עדיפות: `docs/operational/status-board.md` ו־`docs/operational/deferred-work.md`.
 
+- **מעקב אחרי משתמשים** — כפתור "עקוב" בפרופיל, מספר עוקבים, שירים ממי שאני עוקב אחריו ב־Feed, והתראה למי שעוקבים אחריו. התכנון: [`docs/design/follow.md`](./docs/design/follow.md).
+- **זמן ומספר תגובות בכרטיס השיר ב־Feed.**
 - **שותפים לשיר** — רישום מסודר של מי שותף ביצירה, עם צ'אט שנפתח עם סיכום ההסכם.
 - **שינוי הסכם בהסכמה** — שינוי סוג ההסכם רק כשכל השותפים מסכימים, עם זכות וטו לבעל השיר.
 - **טביעת אצבע לתוכן** — קוד אימות למילים ולקבצים, שנרשם ביומן הזכויות עם אישור זמן.
