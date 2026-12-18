@@ -580,7 +580,8 @@ approved live.
    R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.
    v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.
    v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.
-   v0.11.143: m034 went to U-9; v0.11.147: m035 went to SEC-2; R-3 / R-4 move to m036 / m037.)_
+   v0.11.143: m034 went to U-9; v0.11.147: m035 went to SEC-2; v0.11.148: m036 went to
+   CRS-1 follow; R-3 / R-4 move to m037 / m038.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { SongCard } from './SongCard'
 import { useTranslation } from '@/i18n/I18nProvider'
 import type { SongWithProfile } from '@/t/database'
@@ -13,9 +14,11 @@ interface SongGridProps {
    *  string (e.g. server components going through getServerT) continue
    *  to work unchanged. */
   emptyMessage?: string
+  /** v0.11.148 — an optional next step under the empty message ("people I follow" → find partners). */
+  emptyAction?: { href: string; label: string }
 }
 
-export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage }: SongGridProps) {
+export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage, emptyAction }: SongGridProps) {
   const { t } = useTranslation()
   const message = emptyMessage ?? t('songs.empty_no_songs_yet')
 
@@ -23,7 +26,12 @@ export function SongGrid({ songs, currentUserId, savedIds = [], emptyMessage }: 
     return (
       <div className="col-span-full py-20 text-center">
         <p className="text-4xl mb-4" aria-hidden="true">🎵</p>
-        <p className="text-white/60">{message}</p>
+        <p className="text-white/60 max-w-md mx-auto">{message}</p>
+        {emptyAction && (
+          <Link href={emptyAction.href} className="btn-cyan inline-flex mt-5">
+            {emptyAction.label}
+          </Link>
+        )}
       </div>
     )
   }

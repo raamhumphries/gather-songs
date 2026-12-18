@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-12-17T20:33:34.074Z
-// Source size:     230393 bytes
-// Source SHA-256:  e0c81e3bf9dce87f33b1474eca643affaaa63a6b73b26898735696fcf6233971
+// Generated at:    2026-12-18T06:19:45.398Z
+// Source size:     233938 bytes
+// Source SHA-256:  8e7d380f8fc6f0e04132acddbee6488951ea35849036c9cdd58d563412b9a8d9
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2208,4 +2208,38 @@ username.prompt_body_derived,"התיוג שלך, @{username}, נגזר מכתו�
 username.prompt_cta,בחירת תיוג,Choose a handle
 username.prompt_dismiss,לא עכשיו,Not now
 username.saving,שומרים…,Saving…
+follow.follow,עקוב,Follow
+follow.following,במעקב,Following
+follow.follow_aria,עקוב אחרי {name},Follow {name}
+follow.unfollow_title,לחיצה תפסיק את המעקב,Press to unfollow
+follow.save_error,לא הצלחנו לשמור את המעקב. נסו שוב.,We couldn't save the follow. Try again.
+follow.followers_one,עוקב/ת אחד/ת,1 follower
+follow.followers_many,{n} עוקבים,{n} followers
+follow.following_one,עוקב/ת אחרי אחד/ת,Following 1
+follow.following_many,עוקב/ת אחרי {n},Following {n}
+follow.counts_link_title,רשימות המעקב שלך,Your follow lists
+songs.filter_following,רק ממי שאני עוקב/ת אחריו,Only people I follow
+songs.empty_following,אין עדיין שירים ממי שאת/ה עוקב/ת אחריו. אפשר לעקוב אחרי יוצרים ואנשי מקצוע מהפרופיל שלהם.,No songs yet from people you follow. You can follow creators and professionals from their profile.
+dash.following_title,חדש ממי שאני עוקב/ת אחריו,New from people I follow
+dash.following_all,לכל השירים שלהם,All their songs
+dash.following_manage,ניהול המעקב,Manage who you follow
+dash.following_empty,עוד אין שירים ציבוריים ממי שאת/ה עוקב/ת אחריו.,No public songs yet from people you follow.
+following.title,המעקב שלי,Who I follow
+following.tabs_aria,רשימות המעקב,Follow lists
+following.tab_following,אני עוקב/ת אחרי ({count}),I follow ({count})
+following.tab_followers,עוקבים אחריי ({count}),Following me ({count})
+following.private_note,רק את/ה רואה את הרשימות האלה. בפרופיל שלך אחרים רואים רק את המספרים.,"Only you see these lists. On your profile, others see only the numbers."
+following.empty_following,"עוד לא עקבת אחרי אף אחד. בפרופיל של כל יוצר יש כפתור ""עקוב"".","You don't follow anyone yet. Every creator's profile has a ""Follow"" button."
+following.empty_followers,עוד אף אחד לא עוקב אחריך.,No one follows you yet.
+following.empty_cta,לחיפוש שותפים,Find partners
+meta.following.title,המעקב שלי,Who I follow
+meta.following.description,מי את/ה עוקב/ת אחריו ומי עוקב אחריך ב־Gather Songs.,Who you follow and who follows you on Gather Songs.
+guide.following.title,המעקב שלי,Who I follow
+guide.following.what,"האנשים שאת/ה עוקב/ת אחריהם, ומי שעוקב אחריך.","The people you follow, and the people who follow you."
+guide.following.do1,להפסיק לעקוב אחרי מישהו,Stop following someone
+guide.following.do2,לעקוב בחזרה אחרי מי שעוקב אחריך,Follow back someone who follows you
+auth.reason.follow,"כדי לעקוב אחרי יוצרים ואנשי מקצוע, התחבר/י. ההרשמה חינמית.",Sign in to follow creators and professionals. Registration is free.
+auth.reason.follow.aria,חלון התחברות — נדרש כדי לעקוב,Sign-in dialog — required to follow
+auth.reason.view-following,"כדי לראות את רשימות המעקב שלך, התחבר/י. ההרשמה חינמית.",Sign in to see your follow lists. Registration is free.
+auth.reason.view-following.aria,חלון התחברות — נדרש כדי לראות את רשימות המעקב,Sign-in dialog — required to view your follow lists
 `

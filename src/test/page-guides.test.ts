@@ -39,6 +39,7 @@ describe('guideKeyForPath', () => {
     ['/mine', 'mine'],
     ['/favs', 'favs'],
     ['/sugg', 'sugg'],
+    ['/following', 'following'],
     ['/inbox', 'inbox'],
     ['/search', 'search'],
     ['/about', 'about'],

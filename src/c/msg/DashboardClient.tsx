@@ -48,6 +48,8 @@ interface DashboardClientProps {
    *  (the fallback). Always available on the dashboard page itself. */
   currentUsername: string | null
   initialNotifications: DashboardNotification[]
+  /** v0.11.148 — follower id → their current @handle, for new_follower links. */
+  followerHandles?: Record<string, string>
 }
 
 const TYPE_ICON: Record<string, typeof Bell> = {
@@ -77,7 +79,7 @@ const TYPE_ACCENT: Record<string, string> = {
 }
 
 /** Where should a click on this notification take the user? */
-function targetHref(n: DashboardNotification, currentUsername: string | null): string {
+function targetHref(n: DashboardNotification, currentUsername: string | null, followerHandles: Record<string, string> = {}): string {
   switch (n.type) {
     case 'new_message':
       // A message notification's reference_id is the message row. We don't
@@ -95,8 +97,11 @@ function targetHref(n: DashboardNotification, currentUsername: string | null): s
     case 'agreement_request':  // v0.11.121 — reference_id = the song (m027)
     case 'agreement_response':
       return n.reference_id ? `/songs/${n.reference_id}?tab=agreement` : '/dash'
-    case 'new_follower':
-      return '/dash'
+    case 'new_follower': {
+      // v0.11.148 (m036) — reference_id = the follower; their profile.
+      const handle = n.reference_id ? followerHandles[n.reference_id] : undefined
+      return handle ? `/pro/${handle}` : '/dash'
+    }
     case 'new_creator_review':
       // The reviewee (= the user reading this notification) wants to see
       // the new review on their own profile, scrolled to the reviews
@@ -111,6 +116,7 @@ export function DashboardClient({
   currentUserId,
   currentUsername,
   initialNotifications,
+  followerHandles,
 }: DashboardClientProps) {
   // v0.11.58 — t() drives the visible strings, locale flows into the
   // relative-date formatter so timestamps read in the user's language.
@@ -119,6 +125,10 @@ export function DashboardClient({
   const [markingAll, setMarkingAll] = useState(false)
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
+  // v0.11.148 — handles of followers whose notification arrived live
+  // (the server only resolved the ones it rendered).
+  const [liveHandles, setLiveHandles] = useState<Record<string, string>>({})
+  const handles = useMemo(() => ({ ...(followerHandles ?? {}), ...liveHandles }), [followerHandles, liveHandles])
 
   // When a fresh server render lands with a different initial list (e.g. the
   // user navigated away and back), resync.
@@ -142,6 +152,13 @@ export function DashboardClient({
         },
         (payload) => {
           const row = payload.new as DashboardNotification
+          if (row.type === 'new_follower' && row.reference_id) {
+            const followerId = row.reference_id
+            void supabase.from('profiles').select('username').eq('id', followerId).maybeSingle().then(({ data }) => {
+              const username = (data as { username: string | null } | null)?.username
+              if (username) setLiveHandles((prev) => ({ ...prev, [followerId]: username }))
+            })
+          }
           setNotifications((prev) => {
             if (prev.some((n) => n.id === row.id)) return prev
             return [row, ...prev]
@@ -240,7 +257,7 @@ export function DashboardClient({
           {notifications.map((n) => {
             const Icon = TYPE_ICON[n.type] ?? Bell
             const accent = TYPE_ACCENT[n.type] ?? 'text-white/60'
-            const href = targetHref(n, currentUsername)
+            const href = targetHref(n, currentUsername, handles)
             return (
               <li key={n.id}>
                 <Link

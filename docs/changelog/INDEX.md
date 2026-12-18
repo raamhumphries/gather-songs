@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.147)
+## Active release entries (0.11.60 → 0.11.148)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.147** | 2026-12-18 | The course files — `CLAUDE.md` with the workflow cycle, a `code-reviewer` subagent, `specs/product.md` (incl. why the browser talks to Supabase directly), `specs/stage-1.md` with a screen diagram, `specs/stage-1-checks.md` run on the live site; and SEC-2: the `suggestion-files` read policy let any signed-in member read and list every attachment, fixed by `m035` (OT-26, §0.11.147-A, Convention #32) | [→](./v0-11-147.md) |
+| **0.11.148** | 2026-12-18 | CRS-1: follow other members — `user_follows` + `follow_stats()` + a `new_follower` trigger (`m036`, OT-27); a Follow button on profiles and the song page, public counts, private lists on `/following`, "only people I follow" on `/songs`, a dashboard card; a hidden h1 for `/write` | [→](./v0-11-148.md) |
+| 0.11.147 | 2026-12-18 | The course files — `CLAUDE.md` with the workflow cycle, a `code-reviewer` subagent, `specs/product.md` (incl. why the browser talks to Supabase directly), `specs/stage-1.md` with a screen diagram, `specs/stage-1-checks.md` run on the live site; and SEC-2: the `suggestion-files` read policy let any signed-in member read and list every attachment, fixed by `m035` (OT-26, §0.11.147-A, Convention #32) | [→](./v0-11-147.md) |
 | 0.11.146 | 2026-12-17 | PW-2: the recovery link that came back in a fragment — v0.11.144 routed recovery from `/auth/callback` by `exchangeCodeForSession`'s `redirectType`, which only exists in the `?code=` shape; Supabase returned `#access_token=…&type=recovery`, a fragment no server route can see, so the reader was signed in on the home page with nothing to type a password into. Recovery is now recognised three ways: `redirectType`, a one-hour `gather_pwreset` cookie read by the callback, and `<PasswordRecoveryWatcher>` on the fragment and the `PASSWORD_RECOVERY` event | [→](./v0-11-146.md) |
 | 0.11.145 | 2026-12-17 | The dashboard's "הצעות שנשלחו" card opened "השירים שלי" — it counts the suggestions the member wrote on OTHER people's songs, so the page it opened could never hold one; the missing page was built: `/sugg` ("ההצעות ששלחתי") lists them newest first with the song, the owner, the type and what was written, paged in the database, gated and guided like every other member page (§0.11.145-A) | [→](./v0-11-145.md) |
 | 0.11.144 | 2026-12-17 | PW-1: password reset actually resets the password — the reset email's `redirectTo` dropped its `?next=` query string, which Supabase's Redirect URLs allow list was rejecting (sending the reader to a scheme-less Site URL and from there to a Supabase JSON error page), and the new `/auth/reset-password` screen gives the recovery link somewhere to land: `updateUser({ password })` existed nowhere before, so the link only ever signed people in with the password they had forgotten | [→](./v0-11-144.md) |

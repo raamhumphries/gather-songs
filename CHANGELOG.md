@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.147 (2026-12-18)
+> **Current version**: 0.11.148 (2026-12-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.147). Full detail preserved
+  per active release (0.11.60 → 0.11.148). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,6 +30,16 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.148 — CRS-1: follow other members](./docs/changelog/v0-11-148.md)** —
+The fullstack course's "follow users", on the plan the operator approved (`docs/design/follow.md`):
+a "Follow" button on profiles and the song page's creator card, public counts, private lists
+(`/following`), "only people I follow" on `/songs` (one `!inner` query, no id list), a dashboard card and
+a `new_follower` notification (one per pair per 7 days). `m036` / OT-27; works as before until it runs.
+Plus a hidden `<h1>` for `/write`.
+Tests: 1499 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.147 — the course files · SEC-2: suggestion attachments readable by every signed-in member](./docs/changelog/v0-11-147.md)** —
 For the operator's fullstack course: `CLAUDE.md` (the workflow cycle), a `code-reviewer` subagent, `specs/product.md`
 (with why the browser talks to Supabase directly), `specs/stage-1.md` (screen diagram, acceptance criteria) and
@@ -37,17 +47,6 @@ For the operator's fullstack course: `CLAUDE.md` (the workflow cycle), a `code-r
 `auth.uid() IS NOT NULL`, so any account could read and list every attachment, private songs included
 (§0.11.147-A). `m035` (OT-26) makes it repeat the row's rule — Convention #32.
 Tests: 1467 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.146 — PW-2: the recovery link that came back in a fragment](./docs/changelog/v0-11-146.md)** —
-v0.11.144 fixed the dead link and built the screen; the routing to it never fired. It recognised recovery in
-one place by one signal — `exchangeCodeForSession`'s `redirectType`, which only exists when the link returns
-as `?code=`. Supabase returned the session in the URL **fragment** instead, which no server route can see, so
-`/auth/callback` found nothing and the browser signed the reader in on the home page with no way to set a
-password (§0.11.146-A). Recovery is now recognised three ways: `redirectType`, a one-hour `gather_pwreset`
-cookie read by the callback, and a client watcher on the fragment and the `PASSWORD_RECOVERY` event.
-Tests: 1450 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

@@ -7,6 +7,7 @@ import { SongsPageClient } from '@/c/sng/SongsPageClient'
 import { getServerT } from '@/i18n/serverT'
 import { buildPageMetadata, localePath } from '@/lib/seo'
 import { openCallSupported } from '@/lib/openCall'
+import { FOLLOWING_EMBED, FOLLOWING_FILTER_PATH, getFollowStats } from '@/lib/follow'
 import { sanitizeSearchTerm } from '@/lib/search'
 import { GENRES, SONG_TYPE_LABELS, READINESS_LABELS, CONTRACT_LABELS } from '@/lib/constants'
 import { SONGS_PAGE_SIZE, firstParam, oneOf, pageCount, pageQuery, pageRange, parsePage } from '@/lib/listQuery'
@@ -48,6 +49,10 @@ type SongsResult = {
   total: number
   page: number
   callSupported: boolean
+  /** v0.11.148 (CRS-1) — m036 has run and the reader is signed in: the "people I follow" toggle shows. */
+  followSupported: boolean
+  /** `?following=1` is on (and allowed). */
+  following: boolean
   /** v0.11.140 — 'mix' = this visit's shuffled order (seed below). */
   order: 'mix' | 'new'
   mixSeed: string | null
@@ -103,10 +108,16 @@ async function getMixedPage(supabase: ServerClient, seed: string, from: number, 
  * v0.11.140 — with no search and no filter, the order is this visit's mix
  * (`?mix=`), unless `?sort=new`.
  */
-async function getSongs(params: Record<string, string | string[] | undefined>): Promise<SongsResult> {
+async function getSongs(params: Record<string, string | string[] | undefined>, userPromise: Promise<{ id: string } | null>): Promise<SongsResult> {
   const supabase = await createClient()
   // v0.11.118 (#7) — the open-call columns exist only after m025.
-  const callSupported = await openCallSupported(supabase)
+  // v0.11.148 (CRS-1) — "people I follow" needs m036 and a signed-in reader;
+  // the user call runs alongside, not before, the rest.
+  const [callSupported, followCheck] = await Promise.all([
+    openCallSupported(supabase),
+    userPromise.then(async (u) => ({ userId: u?.id ?? null, supported: u ? (await getFollowStats(supabase, u.id)).supported : false })),
+  ])
+  const { userId, supported: followSupported } = followCheck
   const page = parsePage(params.page)
   const [from, to] = pageRange(page, SONGS_PAGE_SIZE)
 
@@ -116,22 +127,25 @@ async function getSongs(params: Record<string, string | string[] | undefined>): 
   const readiness = oneOf(firstParam(params.readiness), READINESS)
   const contract = oneOf(firstParam(params.contract), CONTRACTS)
   const call = firstParam(params.call) === '1' && callSupported
+  const following = firstParam(params.following) === '1' && followSupported && !!userId
 
-  const canMix = !q && !(genre || type || readiness || contract || call)
+  const canMix = !q && !(genre || type || readiness || contract || call || following)
   const order = songListOrder({
     searching: !!q,
-    filtered: !!(genre || type || readiness || contract || call),
+    filtered: !!(genre || type || readiness || contract || call || following),
     sort: firstParam(params.sort),
   })
   if (order === 'mix') {
     const mixSeed = parseMixSeed(firstParam(params.mix)) ?? newMixSeed()
     const { songs, total } = await getMixedPage(supabase, mixSeed, from, to)
-    return { songs, total, page, callSupported, order, mixSeed, canMix }
+    return { songs, total, page, callSupported, followSupported, following, order, mixSeed, canMix }
   }
 
   let query = supabase
     .from('songs')
-    .select(SONG_COLUMNS, { count: 'exact' })
+    // v0.11.148 — "people I follow": one query, an `!inner` embed through the
+    // owner to user_follows (RLS shows only my own follows), never an id list.
+    .select(following ? `${SONG_COLUMNS}, ${FOLLOWING_EMBED}` : SONG_COLUMNS, { count: 'exact' })
     .eq('is_public', true)
     // `id` breaks ties so a page never repeats or skips a song.
     .order('created_at', { ascending: false })
@@ -144,10 +158,11 @@ async function getSongs(params: Record<string, string | string[] | undefined>): 
   if (readiness) query = query.eq('readiness', readiness)
   if (contract) query = query.eq('contract_type', contract)
   if (call) query = query.not('open_call_roles', 'is', null)
+  if (following && userId) query = query.eq(FOLLOWING_FILTER_PATH, userId)
 
   const { data, count } = await query
   const songs = (data as SongWithProfile[]) ?? []
-  return { songs, total: count ?? songs.length, page, callSupported, order, mixSeed: null, canMix }
+  return { songs, total: count ?? songs.length, page, callSupported, followSupported, following, order, mixSeed: null, canMix }
 }
 
 async function getUser() {
@@ -158,7 +173,8 @@ async function getUser() {
 
 export default async function SongsPage({ searchParams }: PageProps) {
   const params = await searchParams
-  const [{ t, locale }, { songs, total, page, callSupported, order, mixSeed, canMix }, user] = await Promise.all([getServerT(), getSongs(params), getUser()])
+  const userPromise = getUser()
+  const [{ t, locale }, { songs, total, page, callSupported, followSupported, following, order, mixSeed, canMix }, user] = await Promise.all([getServerT(), getSongs(params, userPromise), userPromise])
   // v0.11.140 — the pager links and the URL carry this visit's mix seed.
   const listParams = mixSeed ? { ...params, mix: mixSeed } : params
   // v0.11.138 — an old link past the last page (fewer songs now) → page 1.
@@ -183,10 +199,12 @@ export default async function SongsPage({ searchParams }: PageProps) {
           </Suspense>
         ) : null}
         currentUserId={user?.id}
+        emptyMessage={following ? t('songs.empty_following') : undefined}
+        emptyAction={following ? { href: localePath('/net', locale), label: t('following.empty_cta') } : undefined}
         initialListenOpen={firstParam(params.listen) === '1'}
         filtersComponent={
           <Suspense fallback={null}>
-            <SongFilters openCallSupported={callSupported} />
+            <SongFilters openCallSupported={callSupported} followingSupported={followSupported} />
           </Suspense>
         }
         pager={

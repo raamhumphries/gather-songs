@@ -5,6 +5,8 @@ import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import type { SongListItem, TeamMember } from '@/lib/songPage'
 import type { ContractType } from '@/t/database'
+import type { FollowStats } from '@/lib/follow'
+import { FollowButton } from '@/c/pro/FollowButton'
 import { KeepListening } from './KeepListening'
 
 /**
@@ -20,6 +22,9 @@ import { KeepListening } from './KeepListening'
  *      description and tags.
  *   4. Collaborate — contract + readiness, and a message CTA for others.
  *   5. Keep listening — more by the creator / similar songs.
+ *
+ * v0.11.148 (CRS-1) — a small "Follow" pill beside the creator's name,
+ * once m036 has run and the song is not yours.
  */
 
 interface SongSidePanelProps {
@@ -45,6 +50,9 @@ interface SongSidePanelProps {
   similar: SongListItem[]
   isOwner: boolean
   isAuthenticated: boolean
+  /** v0.11.148 — m036: does the reader follow the creator; unsupported → no pill. */
+  follow?: FollowStats
+  viewerId?: string | null
   locale: LocaleCode
   t: (key: string) => string
 }
@@ -66,7 +74,7 @@ function Avatar({ name, url, size }: { name: string; url: string | null; size: n
 
 export function SongSidePanel({
   creator, team, versionTitle, versionAbout, description, tags, contractLabel, contractType, songId, agreementSupported = false, hasAgreement = false, genre, readinessLabel,
-  more, similar, isOwner, isAuthenticated, locale, t,
+  more, similar, isOwner, isAuthenticated, follow, viewerId = null, locale, t,
 }: SongSidePanelProps) {
   const messageHref = isAuthenticated
     ? localePath(`/inbox?to=${creator.id}`, locale)
@@ -80,13 +88,25 @@ export function SongSidePanel({
           <User className="w-4 h-4" aria-hidden="true" />
           {t('songs.creator_section')}
         </h2>
-        <Link href={localePath(`/pro/${creator.username}`, locale)} className="flex items-center gap-3 hover:opacity-85 transition-opacity">
-          <Avatar name={creator.displayName} url={creator.avatarUrl} size={48} />
-          <span className="flex flex-col min-w-0">
-            <span className="font-bold text-white truncate">{creator.displayName}</span>
-            <span className="text-xs text-white/60" dir="ltr" style={{ textAlign: 'start' }}>@{creator.username}</span>
-          </span>
-        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Link href={localePath(`/pro/${creator.username}`, locale)} className="flex items-center gap-3 min-w-0 hover:opacity-85 transition-opacity">
+            <Avatar name={creator.displayName} url={creator.avatarUrl} size={48} />
+            <span className="flex flex-col min-w-0">
+              <span className="font-bold text-white truncate">{creator.displayName}</span>
+              <span className="text-xs text-white/60" dir="ltr" style={{ textAlign: 'start' }}>@{creator.username}</span>
+            </span>
+          </Link>
+          {follow?.supported && !isOwner && (
+            <FollowButton
+              profileId={creator.id}
+              name={creator.displayName}
+              viewerId={viewerId}
+              initialFollowing={follow.iFollow}
+              returnPath={songId ? `/songs/${songId}` : `/pro/${creator.username}`}
+              variant="compact"
+            />
+          )}
+        </div>
         {creator.bio && <p className="text-sm text-white/65 leading-relaxed line-clamp-3">{creator.bio}</p>}
         <div className="flex gap-2">
           {!isOwner && (

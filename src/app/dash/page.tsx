@@ -17,6 +17,8 @@ import { getProfileExtras } from '@/lib/profileExtras'
 import { getUsernameState } from '@/lib/usernameChange'
 import { DashOpenCalls } from '@/c/dash/DashOpenCalls'
 import { getOpenCallsFor } from '@/lib/openCall'
+import { DashFollowing } from '@/c/dash/DashFollowing'
+import { getFollowStats, getFollowingSongs } from '@/lib/follow'
 import { formatRelativeDate } from '@/lib/utils'
 import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
@@ -84,6 +86,7 @@ export default async function DashboardPage() {
     matches,
     extras,
     usernameState,
+    followSelf,
   ] = await Promise.all([
     supabase.from('songs').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
     supabase.from('song_saves').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -122,13 +125,34 @@ export default async function DashboardPage() {
     // Its own query: before m034 the two columns don't exist, and the
     // dashboard must still render.
     getUsernameState(supabase, user.id),
+    // v0.11.148 (CRS-1) — do I follow anyone? (m036; NO_FOLLOW before it)
+    getFollowStats(supabase, user.id),
   ])
-
-  // v0.11.118 (#7) — open calls asking for one of my roles (m025; null before it).
-  const openCalls = await getOpenCallsFor(supabase, user.id, matches.myExpertise)
 
   const profile = profileRes.data as ProfileForDash | null
   const notifications = (notificationsRes.data ?? []) as unknown as DashboardNotification[]
+
+  // v0.11.148 — a new_follower notification opens the follower's profile.
+  // Its reference_id is the follower; read their CURRENT @handle (it may
+  // have changed, U-9). At most the 15 notifications above, so a bounded list.
+  const followerIds = [...new Set(notifications
+    .filter((n) => n.type === 'new_follower' && n.reference_id)
+    .map((n) => n.reference_id as string))]
+
+  // Three reads that need only what is loaded above — in parallel.
+  const [openCalls, followingSongs, followersRes] = await Promise.all([
+    // v0.11.118 (#7) — open calls asking for one of my roles (m025; null before it).
+    getOpenCallsFor(supabase, user.id, matches.myExpertise),
+    // v0.11.148 (CRS-1) — the newest songs of the people I follow (only if I follow someone).
+    followSelf.supported && followSelf.following > 0 ? getFollowingSongs(supabase, user.id) : Promise.resolve(null),
+    followerIds.length > 0
+      ? supabase.from('profiles').select('id, username').in('id', followerIds)
+      : Promise.resolve({ data: [] as { id: string; username: string | null }[] }),
+  ])
+  const followerHandles: Record<string, string> = {}
+  for (const f of (followersRes.data ?? []) as { id: string; username: string | null }[]) {
+    if (f.username) followerHandles[f.id] = f.username
+  }
   const recentMessages = (recentMessagesRes.data ?? []) as unknown as RecentMessage[]
 
   const stats = [
@@ -208,6 +232,8 @@ export default async function DashboardPage() {
 
       <DashMatches data={matches} username={profile?.username ?? null} locale={locale} t={t} />
 
+      {followingSongs && <DashFollowing songs={followingSongs} locale={locale} t={t} />}
+
       {/* ── Main grid: notifications + recent messages ───────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
         {/* Notifications panel — interactive (client) */}
@@ -215,6 +241,7 @@ export default async function DashboardPage() {
           currentUserId={user.id}
           currentUsername={profile?.username ?? null}
           initialNotifications={notifications}
+          followerHandles={followerHandles}
         />
 
         {/* Recent messages panel — server-rendered list of latest activity */}

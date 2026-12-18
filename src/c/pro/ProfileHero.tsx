@@ -1,9 +1,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { MapPin, Edit, MessageCircle, Music2, Star, Award } from 'lucide-react'
+import { MapPin, Edit, MessageCircle, Music2, Star, Award, Users } from 'lucide-react'
 import type { LocaleCode } from '@/i18n/config'
 import { localePath } from '@/lib/seo'
 import { localizeRole } from '@/lib/constants'
+import { followCountLabel, type FollowStats } from '@/lib/follow'
+import { FollowButton } from './FollowButton'
 
 /**
  * src/c/pro/ProfileHero.tsx  (v0.11.89 — status-board U-2 / U-4)
@@ -22,6 +24,12 @@ import { localizeRole } from '@/lib/constants'
  * gradient in the site palette, so the layout is the same either way.
  *
  * No hooks — rendered by the server profile page.
+ *
+ * v0.11.148 (CRS-1) — once m036 has run (`follow.supported`): a "Follow"
+ * button beside the main one (others' profiles) and a followers /
+ * following chip in the stats row. The numbers are public; the lists
+ * behind them are the owner's only, so the chip links to /following on
+ * your own profile and is plain text elsewhere.
  */
 
 interface ProfileHeroProps {
@@ -51,6 +59,10 @@ interface ProfileHeroProps {
   creditsFirst?: boolean
   isOwnProfile: boolean
   isAuthenticated: boolean
+  /** v0.11.148 — m036's numbers + whether the reader follows; absent / unsupported → no button, no chip. */
+  follow?: FollowStats
+  /** v0.11.148 — the signed-in reader's id (the follow button writes as them). */
+  viewerId?: string | null
   locale: LocaleCode
   t: (key: string) => string
 }
@@ -68,7 +80,7 @@ function readonlyStars(value: number) {
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
   avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false,
-  roles = [], facts = [], ctaKey = 'profile.send_message', ctaHref, creditsFirst = false, isOwnProfile, isAuthenticated, locale, t,
+  roles = [], facts = [], ctaKey = 'profile.send_message', ctaHref, creditsFirst = false, isOwnProfile, isAuthenticated, follow, viewerId = null, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -113,6 +125,17 @@ export function ProfileHero({
             </div>
           )}
 
+          <div className="flex flex-wrap items-center gap-2">
+          {follow?.supported && !isOwnProfile && (
+            <FollowButton
+              profileId={profileId}
+              name={displayName}
+              viewerId={viewerId}
+              initialFollowing={follow.iFollow}
+              returnPath={`/pro/${username}`}
+              tall={!isAuthenticated && !ctaHref}
+            />
+          )}
           {isOwnProfile ? (
             <Link href={localePath(`/pro/${username}/edit`, locale)} className="btn-ghost flex items-center gap-2 text-sm">
               <Edit className="w-4 h-4" aria-hidden="true" />
@@ -140,6 +163,7 @@ export function ProfileHero({
               {ctaKey === 'profile.send_message' ? t('profile.contact_signin') : t('role.cta_signin').replace('{action}', t(ctaKey))}
             </Link>
           )}
+          </div>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold text-white mt-3">{displayName}</h1>
@@ -191,6 +215,21 @@ export function ProfileHero({
             </a>
           )}
           {!creditsFirst && creditsChip}
+          {follow?.supported && (() => {
+            const text = `${followCountLabel('followers', follow.followers, t)} · ${followCountLabel('following', follow.following, t)}`
+            const chip = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/80'
+            return isOwnProfile ? (
+              <Link href={localePath('/following', locale)} className={`${chip} hover:text-white transition-colors`} title={t('follow.counts_link_title')}>
+                <Users className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                {text}
+              </Link>
+            ) : (
+              <span className={chip}>
+                <Users className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                {text}
+              </span>
+            )
+          })()}
           {city && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bg-white/5 border border-white/10 text-white/70">
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />

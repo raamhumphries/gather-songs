@@ -1,8 +1,9 @@
 # 👥 מעקב אחרי משתמשים — התכנון
 
 > **Follow — a member follows another member and sees their new songs.**
-> Written 2026-12-18 (CRS-1). Status: **plan — waiting for the owner's approval
-> and two decisions (§2)**. Nothing is built yet. Status board:
+> Written 2026-12-18 (CRS-1). Status: **built in v0.11.148** — the owner approved
+> the plan and both recommendations (F-A, F-B) on 2026-12-18; live after **OT-27**
+> (`m036`). Status board:
 > [`../operational/status-board.md`](../operational/status-board.md).
 
 ---
