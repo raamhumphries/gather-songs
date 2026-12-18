@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 28 established patterns
+# 🧰 Conventions Index — the 32 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -47,6 +47,7 @@
 | 29 | A column members must not write needs a column-level GRANT; a CHECK on a live column is looser than the data + `NOT VALID` | [deployment-domain.md](./deployment-domain.md) | v0.11.143 |
 | 30 | An operator task's status is a CLAIM — verify it against the data before planning around it | [documentation.md](./documentation.md) | v0.11.143 |
 | 31 | A diagnostic query has to be able to fail for the right reason (reserved words, positive controls, schema, sort order) | [deployment-domain.md](./deployment-domain.md) | v0.11.143 |
+| 32 | A stored file is exactly as private as the row it belongs to — a bucket's read policy repeats the row policy | [deployment-domain.md](./deployment-domain.md) | v0.11.147 |
 
 ---
 
@@ -62,7 +63,7 @@
 → [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
 
 ### 🚀 Deployment + localisation + RPC + Link + grants — before touching CF setup, i18n, or who may write a column
-→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26, #29, #31)
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26, #29, #31, #32)
 
 ### 📡 Error monitoring — before touching Sentry init or capture helpers
 → [monitoring.md](./monitoring.md) (Convention #21)

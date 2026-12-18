@@ -1,11 +1,39 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.146
+# CONTINUATION PROMPT — gather-songs v0.11.148
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.146.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.148.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.145 (the dashboard's "הצעות שנשלחו" card opened
+> **Continuation from**: v0.11.147 (the course files + SEC-2). **The operator is
+> presenting this project in a fullstack course (10X DEV)**; `FOR_COURSE_MENTOR.md`
+> at the root maps the course's requirements onto the project, in Hebrew, for the
+> mentor — keep it true when features change. This release added the course's
+> files: **`CLAUDE.md`** (the workflow cycle as agent instructions — READ IT; it is
+> now loaded every session), **`.claude/agents/code-reviewer.md`** (run it on the
+> branch diff before a PR), **`specs/product.md`** (incl. the justification for the
+> browser talking to Supabase directly: RLS as the authorisation layer, Workers
+> Free's 10 ms CPU / 100K requests, Realtime WebSockets), **`specs/stage-1.md`**
+> (Mermaid screen diagram, acceptance criteria) and **`specs/stage-1-checks.md`**
+> (run on the live site 2026-12-18: 16 pass / 1 partial / 1 not checked; `/write`
+> has no `<h1>`). And **SEC-2 (§0.11.147-A)**: the `suggestion-files` read policy
+> in `db/pol.sql` was `auth.uid() IS NOT NULL`, so any account could read and
+> `list()` every attachment, private songs included; **`m035` / OT-26** replaces it
+> with the row's rule (uploader's folder, or a non-deleted suggestion on a song
+> that is public or the reader's) — **Convention #32**, test
+> `src/test/suggestion-files-policy.test.ts`. **OT-26 is the operator task worth
+> pushing gently.** Also: `tech-stack.md` no longer says Vercel; K-2 / K-3 were
+> still listed as open in deferred-work / status-board although they shipped in
+> 0.11.120–121 — corrected; A11Y-1 (image descriptions for screen readers) added
+> to the backlog. **Open course gaps, in the operator's order**: CRS-2 (comment
+> count + Likes on the feed card) and CRS-3 (community groups — today's
+> `creator_teams` are private lists) — the operator asked to start these next;
+> CRS-1 (follow) — the operator asked what "follow" means; explained, no decision
+> yet. Before it: v0.11.146 (PW-2 — the reset link came back with the session in
+> the URL fragment, which no server route sees; recovery is now recognised by
+> `redirectType`, a one-hour `gather_pwreset` cookie, and
+> `<PasswordRecoveryWatcher>` on the fragment / `PASSWORD_RECOVERY` event —
+> §0.11.146-A). Before it: v0.11.145 (the dashboard's "הצעות שנשלחו" card opened
 > "השירים שלי" — §0.11.145-A. The card counts `song_suggestions.author_id` = me,
 > i.e. what the member wrote on OTHER people's songs; `/mine` lists songs they own,
 > so the page it opened could never hold one of the things it counted. The right
@@ -462,7 +490,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks — EVERY SQL FILE IS APPLIED (2026-12-15)
+## §3 — Operator tasks — every SQL file up to m034 is applied (2026-12-15); m035 (OT-26) is new
 
 > **`m019` … `m034` have all been run, and `m034` was re-run last so the
 > column grants cover the columns the later files added.** Verified with
@@ -492,6 +520,7 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
+| OT-26 | run `m035` — **the one worth pushing gently** (security) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
 | OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
 | OT-20 | WAF custom rule blocking probe paths (optional, free) | probes stop before the Worker | `OT-20-block-bot-probes.md` |
@@ -675,10 +704,10 @@ when two items have uploaded files.
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
-   - **Next:** ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
+   - **Next (operator's order, 2026-12-18): the course gaps CRS-2 (comment count + Likes on the feed card), then CRS-3 (community groups)** — both need a plan the operator approves first (CLAUDE.md step 3); CRS-1 (follow) waits for their decision. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
-     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m034, R-4 = m035
+     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m036, R-4 = m037 (m034 went to U-9, m035 to SEC-2)
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
@@ -841,5 +870,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.146.md.
+End of CONTINUATION_PROMPT_v0.11.148.md.
 ````

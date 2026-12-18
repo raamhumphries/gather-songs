@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.146** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.147** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,11 +20,11 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`), and `WORKDAY.md` — all of them in one batch day.
-- **[`docs/changelog/v0-11-146.md`](./docs/changelog/v0-11-146.md)** —
-  latest release notes (PW-2: the recovery link that came back in a fragment).
-- **[`INSTALL_GUIDE_v0.11.146.md`](./INSTALL_GUIDE_v0.11.146.md)** —
-  upgrade guide for existing operators (this release: deploy and retest the reset link; OT-25 from 0.11.144 is still a two-minute safety net).
-- **[`CONTINUATION_PROMPT_v0.11.146.md`](./CONTINUATION_PROMPT_v0.11.146.md)** —
+- **[`docs/changelog/v0-11-147.md`](./docs/changelog/v0-11-147.md)** —
+  latest release notes (the course files + SEC-2: suggestion attachments).
+- **[`INSTALL_GUIDE_v0.11.147.md`](./INSTALL_GUIDE_v0.11.147.md)** —
+  upgrade guide for existing operators (this release: run OT-26 / `m035`, a two-minute security fix).
+- **[`CONTINUATION_PROMPT_v0.11.148.md`](./CONTINUATION_PROMPT_v0.11.148.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 
 > Historical release notices that used to live at the top of this
