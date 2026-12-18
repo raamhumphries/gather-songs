@@ -9,6 +9,7 @@ import { INPUT_CLASS as inputClass, type UploadFieldIds } from './form'
 import type { UploadSongState } from './useUploadSong'
 import { MediaLinkProblem } from '../MediaLinkProblem'
 import { CoverPicker } from '@/c/sng/CoverPicker'
+import { ImageAltInput } from '@/c/ui/ImageAltInput'
 
 /**
  * src/c/sng/upload/MediaStep.tsx  (v0.11.93)
@@ -32,7 +33,7 @@ interface MediaStepProps {
 
 export function MediaStep({ id, upload }: MediaStepProps) {
   const { t } = useTranslation()
-  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep, kind, linkErrors, step2Block, coverPicker } = upload
+  const { form, set, coverPreview, audioFile, handleCover, handleAudio, setStep, kind, linkErrors, step2Block, coverPicker, coverAlt } = upload
   const err = (key: keyof typeof linkErrors) => ({
     'aria-invalid': linkErrors[key] ? true : undefined,
     'aria-describedby': linkErrors[key] ? `${id[key]}-problem` : undefined,
@@ -57,7 +58,7 @@ export function MediaStep({ id, upload }: MediaStepProps) {
           )}
         >
           {coverPreview ? (
-            <img src={coverPreview} alt="" className="w-full h-40 object-cover rounded-xl" />
+            <img src={coverPreview} alt={coverAlt?.value.trim() ?? ''} className="w-full h-40 object-cover rounded-xl" />
           ) : (
             <div className="py-8 text-center">
               <Upload className="w-8 h-8 text-white/65 mx-auto mb-2" aria-hidden="true" />
@@ -73,6 +74,10 @@ export function MediaStep({ id, upload }: MediaStepProps) {
             aria-label={t('upload.cover_input_aria')}
           />
         </label>
+        {/* v0.11.149 (A11Y-1, m037) — what the picture shows, for screen readers. */}
+        {coverPreview && coverAlt && (
+          <div className="mt-3"><ImageAltInput value={coverAlt.value} onChange={coverAlt.onChange} /></div>
+        )}
       </div>
 
       {/* v0.11.133 (CV-2) — the owner picks the generated cover (after m031). */}

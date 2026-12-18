@@ -23,6 +23,7 @@ import {
   type UploadKind,
   type UploadLinks,
 } from './form'
+import { cleanImageAlt } from '@/lib/imageAlt'
 
 /**
  * src/c/sng/upload/useUploadSong.ts  (v0.11.93)
@@ -73,8 +74,11 @@ export type UploadSaveWarning = 'audio' | 'tags'
  * The new song's id is made in the browser after mount, so the cover the
  * owner picks in the preview is exactly the one saved; the insert carries
  * that id + the choice only when the picker is on.
+ *
+ * v0.11.149 (A11Y-1) — `altSupported`: m037 is there; the uploaded cover's
+ * description goes into the insert (`cover_alt`), and only then.
  */
-export function useUploadSong(userId: string, contractDefault?: ContractDefault, coverPicker = false) {
+export function useUploadSong(userId: string, contractDefault?: ContractDefault, coverPicker = false, altSupported = false) {
   const { t, locale } = useTranslation()
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -92,6 +96,7 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
   const [audioFile, setAudioFile] = useState<File | null>(null)
   const [coverFile, setCoverFile] = useState<File | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [coverAlt, setCoverAlt] = useState('')
   const [draftId, setDraftId] = useState<string | null>(null)
   const [coverChoice, setCoverChoice] = useState<CoverChoice>(AUTO_COVER)
   useEffect(() => {
@@ -279,7 +284,8 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
         links: linkValues,
         lyricsSourceId: kind === 'lyrics_version' ? lyricsSource?.id ?? null : null,
       })
-      const withCover = coverPicker && draftId ? { ...songData, id: draftId, ...coverChoiceUpdate(coverChoice) } : songData
+      const withChoice = coverPicker && draftId ? { ...songData, id: draftId, ...coverChoiceUpdate(coverChoice) } : songData
+      const withCover = altSupported && cover_url ? { ...withChoice, cover_alt: cleanImageAlt(coverAlt) } : withChoice
       const { data: song, error: songError } = (await supabase
         .from('songs')
         .insert(withCover as never)
@@ -374,6 +380,7 @@ export function useUploadSong(userId: string, contractDefault?: ContractDefault,
     audioFile,
     coverPreview,
     handleCover,
+    coverAlt: altSupported ? { value: coverAlt, onChange: setCoverAlt } : null,
     coverPicker: coverPicker && !!draftId ? { songId: draftId as string, value: coverChoice, onChange: setCoverChoice } : null,
     handleAudio,
     submit,

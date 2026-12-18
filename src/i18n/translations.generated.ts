@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-12-18T06:19:45.398Z
-// Source size:     233938 bytes
-// Source SHA-256:  8e7d380f8fc6f0e04132acddbee6488951ea35849036c9cdd58d563412b9a8d9
+// Generated at:    2026-12-18T07:05:32.466Z
+// Source size:     234688 bytes
+// Source SHA-256:  093026478045712fac77fd70484dfa5fa6acf2db723016d446bf23802edfcd8a
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -2242,4 +2242,10 @@ auth.reason.follow,"כדי לעקוב אחרי יוצרים ואנשי מקצו�
 auth.reason.follow.aria,חלון התחברות — נדרש כדי לעקוב,Sign-in dialog — required to follow
 auth.reason.view-following,"כדי לראות את רשימות המעקב שלך, התחבר/י. ההרשמה חינמית.",Sign in to see your follow lists. Registration is free.
 auth.reason.view-following.aria,חלון התחברות — נדרש כדי לראות את רשימות המעקב,Sign-in dialog — required to view your follow lists
+image_alt.label,תיאור התמונה (לא חובה),Image description (optional)
+image_alt.label_song_cover,תיאור עטיפת השיר (לא חובה),Cover image description (optional)
+image_alt.placeholder,"למשל: הלהקה מנגנת על במה, באור כחול","For example: the band playing on stage, in blue light"
+image_alt.hint,מה רואים בתמונה — בשביל מי שמשתמש/ת בקורא מסך. עד 300 תווים.,What the picture shows — for people using a screen reader. Up to 300 characters.
+image_alt.label_avatar,תיאור תמונת הפרופיל (לא חובה),Profile photo description (optional)
+image_alt.label_banner,תיאור הבאנר (לא חובה),Banner description (optional)
 `

@@ -214,3 +214,50 @@ describe('<ProfileEditForm> services', () => {
     expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('services')
   })
 })
+
+describe('<ProfileEditForm> image descriptions (v0.11.149, A11Y-1 / m037)', () => {
+  beforeEach(() => { mocks.update.mockReset() })
+
+  it('before m037: no description field, and the update never names the columns', async () => {
+    renderForm(true, { ...PROFILE, cover_url: 'https://cdn/cover.jpg' })
+    expect(screen.queryByLabelText('image_alt.label_avatar')).toBeNull()
+    expect(screen.queryByLabelText('image_alt.label_banner')).toBeNull()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('avatar_alt')
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('cover_alt')
+  })
+
+  it('after m037: each image has its own named field; the descriptions are cleaned and saved', async () => {
+    render(<ProfileEditForm profile={{ ...PROFILE, cover_url: 'https://cdn/cover.jpg', avatar_alt: '', cover_alt: '' } as never} expertiseTags={[]} lookingForTags={[]} coverSupported altSupported />)
+    const banner = screen.getByLabelText('image_alt.label_banner') as HTMLInputElement
+    const photo = screen.getByLabelText('image_alt.label_avatar') as HTMLInputElement
+    expect(photo.maxLength).toBe(300)
+    await userEvent.type(banner, '  נוף   של ים  ')
+    await userEvent.type(photo, 'נועה עם גיטרה')
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ cover_alt: 'נוף של ים', avatar_alt: 'נועה עם גיטרה' })
+  })
+
+  it('a removed image takes its description with it', async () => {
+    render(<ProfileEditForm profile={{ ...PROFILE, avatar_alt: 'נועה עם גיטרה' } as never} expertiseTags={[]} lookingForTags={[]} coverSupported={false} altSupported />)
+    await userEvent.click(screen.getByRole('button', { name: 'profile_edit.image_remove' }))
+    expect(screen.queryByLabelText('image_alt.label_avatar')).toBeNull()
+    await save()
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ avatar_url: null, avatar_alt: null })
+    expect(mocks.update.mock.calls[0][0]).not.toHaveProperty('cover_alt')
+  })
+
+  it('remove, then pick another picture: the field starts empty (the old text does not carry over)', async () => {
+    const created = URL.createObjectURL
+    URL.createObjectURL = () => 'blob:new'
+    try {
+      const { container } = render(<ProfileEditForm profile={{ ...PROFILE, avatar_alt: 'נועה עם גיטרה' } as never} expertiseTags={[]} lookingForTags={[]} coverSupported={false} altSupported />)
+      await userEvent.click(screen.getByRole('button', { name: 'profile_edit.image_remove' }))
+      const input = container.querySelector('input[type="file"]') as HTMLInputElement
+      await userEvent.upload(input, new File(['x'], 'dog.png', { type: 'image/png' }))
+      expect((screen.getByLabelText('image_alt.label_avatar') as HTMLInputElement).value).toBe('')
+    } finally {
+      URL.createObjectURL = created
+    }
+  })
+})

@@ -1,4 +1,4 @@
-# 🧰 Conventions Index — the 32 established patterns
+# 🧰 Conventions Index — the 33 established patterns
 
 > One-line summary + link per convention. When you spot a pattern in
 > the code you don't recognise, check the number in a comment or
@@ -48,6 +48,7 @@
 | 30 | An operator task's status is a CLAIM — verify it against the data before planning around it | [documentation.md](./documentation.md) | v0.11.143 |
 | 31 | A diagnostic query has to be able to fail for the right reason (reserved words, positive controls, schema, sort order) | [deployment-domain.md](./deployment-domain.md) | v0.11.143 |
 | 32 | A stored file is exactly as private as the row it belongs to — a bucket's read policy repeats the row policy | [deployment-domain.md](./deployment-domain.md) | v0.11.147 |
+| 33 | Squash-merge: one commit on `main` per release — on purpose (many small AI commits; one release = one deploy = one revert) | [documentation.md](./documentation.md) | v0.11.149 |
 
 ---
 
@@ -69,7 +70,7 @@
 → [monitoring.md](./monitoring.md) (Convention #21)
 
 ### 📚 Documentation lifecycle — before deleting/trimming docs OR cutting a release
-→ [documentation.md](./documentation.md) (Conventions #22, #23, #24, #30)
+→ [documentation.md](./documentation.md) (Conventions #22, #23, #24, #30, #33)
 
 ---
 

@@ -60,9 +60,10 @@ Cloudflare Workers Builds when `main` changes. **Merging to `main` publishes.**
    for a bug, a new convention if a pattern emerged.
 8. **Commit, PR, merge.** Clear commit messages. Open a Pull Request; merge
    it into `main` only after the checks pass and the owner said yes. The
-   project squash-merges with the PR number in the subject
-   (`v0.11.NNN — <item>: <summary> (#NN)`), so each PR is one commit on
-   `main` and the PR keeps the branch's history.
+   project squash-merges **on purpose** (Convention #33) with the PR number in
+   the subject (`v0.11.NNN — <item>: <summary> (#NN)`): each PR is one commit
+   on `main` — one release, one deploy — and the PR keeps the branch's history.
+   Never merge with a merge commit.
 
 ## Rules that are easy to break
 
@@ -84,6 +85,9 @@ Cloudflare Workers Builds when `main` changes. **Merging to `main` publishes.**
   member's row runs in a `SECURITY DEFINER` function with a fixed
   `search_path` (Convention #25). A stored file is exactly as private as the
   row it belongs to (Convention #32).
+- **No end-to-end test suite — on purpose.** Test what matters: logic, the
+  render of complex components, permissions, migrations; walk whole flows in
+  a real browser before merging. Don't add an E2E framework.
 - **Don't trust a status line in the docs** — check the data or the code
   before repeating it (Convention #30).
 - No secrets in the repo: keys live in `.env.local` (git-ignored) and in the

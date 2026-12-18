@@ -6,6 +6,7 @@ import { localePath } from '@/lib/seo'
 import { localizeRole } from '@/lib/constants'
 import { followCountLabel, type FollowStats } from '@/lib/follow'
 import { FollowButton } from './FollowButton'
+import { imageAltText } from '@/lib/imageAlt'
 
 /**
  * src/c/pro/ProfileHero.tsx  (v0.11.89 — status-board U-2 / U-4)
@@ -63,6 +64,9 @@ interface ProfileHeroProps {
   follow?: FollowStats
   /** v0.11.148 — the signed-in reader's id (the follow button writes as them). */
   viewerId?: string | null
+  /** v0.11.149 (A11Y-1, m037) — the owner's descriptions of the photo and the banner. */
+  avatarAlt?: string | null
+  coverAlt?: string | null
   locale: LocaleCode
   t: (key: string) => string
 }
@@ -80,7 +84,7 @@ function readonlyStars(value: number) {
 export function ProfileHero({
   profileId, username, displayName, avatarUrl, coverUrl, city,
   avgReview, reviewCount, songCount, creditCount = 0, tagline = null, openToCollab = false,
-  roles = [], facts = [], ctaKey = 'profile.send_message', ctaHref, creditsFirst = false, isOwnProfile, isAuthenticated, follow, viewerId = null, locale, t,
+  roles = [], facts = [], ctaKey = 'profile.send_message', ctaHref, creditsFirst = false, isOwnProfile, isAuthenticated, follow, viewerId = null, avatarAlt = null, coverAlt = null, locale, t,
 }: ProfileHeroProps) {
   const reviewLabel = (reviewCount === 1 ? t('profile.review_count_one') : t('profile.review_count_many'))
     .replace('{n}', String(reviewCount))
@@ -99,10 +103,10 @@ export function ProfileHero({
 
   return (
     <div className="glass rounded-2xl overflow-hidden mb-6">
-      {/* Banner — decorative (alt=""): the name below carries the meaning. */}
+      {/* Banner — decorative (alt="") unless the owner described it (v0.11.149, A11Y-1). */}
       <div className="relative h-32 sm:h-44 bg-gradient-to-br from-cyan-500/30 via-violet-500/25 to-lime-400/15">
         {coverUrl && (
-          <Image src={coverUrl} alt="" fill sizes="(max-width: 1024px) 100vw, 1024px" className="object-cover" priority />
+          <Image src={coverUrl} alt={imageAltText(coverAlt, '')} fill sizes="(max-width: 1024px) 100vw, 1024px" className="object-cover" priority />
         )}
       </div>
 
@@ -111,7 +115,7 @@ export function ProfileHero({
           {avatarUrl ? (
             <Image
               src={avatarUrl}
-              alt={displayName}
+              alt={imageAltText(avatarAlt, displayName)}
               width={96}
               height={96}
               className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-4 ring-[#0A0A12] relative"

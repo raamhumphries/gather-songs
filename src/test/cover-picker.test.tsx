@@ -166,6 +166,33 @@ describe('<EditSongForm> (the owner\'s page)', () => {
   })
 })
 
+describe('<EditSongForm> cover description (v0.11.149, A11Y-1 / m037)', () => {
+  const SONG = { id: ID, title: 'שיר', genre: 'רוק', song_type: 'complete_song', readiness: 'draft', contract_type: 'A', is_public: true } as const
+
+  it('before m037 or without an uploaded cover (no coverAlt): no field, the update never names cover_alt', async () => {
+    render(<EditSongForm song={SONG as never} tags={[]} />)
+    expect(screen.queryByLabelText('image_alt.label_song_cover')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'edit.submit_btn' }))
+    await waitFor(() => expect(mocks.updates).toHaveLength(1))
+    expect(mocks.updates[0].payload).not.toHaveProperty('cover_alt')
+  })
+
+  it('after m037, with an uploaded cover: a field named for the song cover; saved cleaned, empty → null', async () => {
+    const { unmount } = render(<EditSongForm song={SONG as never} tags={[]} coverAlt="" />)
+    fireEvent.change(screen.getByLabelText('image_alt.label_song_cover'), { target: { value: '  להקה   על במה ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'edit.submit_btn' }))
+    await waitFor(() => expect(mocks.updates).toHaveLength(1))
+    expect(mocks.updates[0].payload).toMatchObject({ cover_alt: 'להקה על במה' })
+    unmount()
+    mocks.updates = []
+    render(<EditSongForm song={SONG as never} tags={[]} coverAlt="ישן" />)
+    fireEvent.change(screen.getByLabelText('image_alt.label_song_cover'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'edit.submit_btn' }))
+    await waitFor(() => expect(mocks.updates).toHaveLength(1))
+    expect(mocks.updates[0].payload).toMatchObject({ cover_alt: null })
+  })
+})
+
 describe('every cover follows the owner\'s choice', () => {
   it('song card and profile credits', () => {
     const song = {

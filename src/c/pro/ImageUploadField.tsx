@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslation } from '@/i18n/I18nProvider'
+import { ImageAltInput } from '@/c/ui/ImageAltInput'
 
 /**
  * src/c/pro/ImageUploadField.tsx  (v0.11.89 — status-board U-2 / U-4)
@@ -34,10 +35,12 @@ interface ImageUploadFieldProps {
   onSelect: (file: File) => void
   onRemove?: () => void
   disabled?: boolean
+  /** v0.11.149 (A11Y-1, m037) — the image's description; shown once there is an image. */
+  alt?: { value: string; onChange: (value: string) => void; label?: string }
 }
 
 export function ImageUploadField({
-  label, hint, previewUrl, shape, fallbackLetter, onSelect, onRemove, disabled,
+  label, hint, previewUrl, shape, fallbackLetter, onSelect, onRemove, disabled, alt,
 }: ImageUploadFieldProps) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -72,7 +75,7 @@ export function ImageUploadField({
       <div className={shape === 'wide' ? 'space-y-3' : 'flex items-center gap-4'}>
         <div className={`${frame} overflow-hidden bg-gradient-to-br from-cyan-500/30 via-violet-500/25 to-lime-400/15 flex items-center justify-center`}>
           {previewUrl ? (
-            <img src={previewUrl} alt="" className="w-full h-full object-cover" />
+            <img src={previewUrl} alt={alt?.value.trim() ?? ''} className="w-full h-full object-cover" />
           ) : shape === 'square' && fallbackLetter ? (
             <span className="text-2xl font-bold text-white" aria-hidden="true">{fallbackLetter}</span>
           ) : (
@@ -107,6 +110,10 @@ export function ImageUploadField({
           {error && <p id={errorId} role="alert" className="text-xs text-red-400">{error}</p>}
         </div>
       </div>
+      {/* Under the whole row, full width — beside a square photo it was too narrow on a phone. */}
+      {previewUrl && alt && (
+        <div className="mt-3"><ImageAltInput value={alt.value} onChange={alt.onChange} disabled={disabled} label={alt.label} /></div>
+      )}
       <input
         ref={inputRef}
         type="file"

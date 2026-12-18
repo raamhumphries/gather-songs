@@ -27,6 +27,8 @@ import { RecordDownload } from '@/c/deals/RecordDownload'
 import { SONG_REASONS, needsReason, saveSongContract, type ContractChange, type RightsReason } from '@/lib/rightsRecord'
 import type { SongType, ReadinessType, ContractType } from '@/t/database'
 import { CoverPicker } from '@/c/sng/CoverPicker'
+import { ImageAltInput } from '@/c/ui/ImageAltInput'
+import { cleanImageAlt } from '@/lib/imageAlt'
 import { AUTO_COVER, coverChoiceUpdate, type CoverChoice } from '@/lib/covers'
 import { BehindHint } from '@/c/sng/behind/BehindHint'
 
@@ -60,11 +62,13 @@ interface EditSongFormProps {
   rights?: { defaultType: ContractType | null; history: ContractChange[] }
   /** v0.11.133 (CV-2, m031 / OT-18) — the generated-cover choice; absent before m031. */
   cover?: { choice: CoverChoice; hasImage: boolean }
+  /** v0.11.149 (A11Y-1, m037 / OT-28) — the uploaded cover's description; absent before m037 or without an uploaded cover. */
+  coverAlt?: string
   /** v0.11.142 — the "Behind the song" page, once m033 (OT-22) ran. */
   behindHref?: string
 }
 
-export function EditSongForm({ song: initialSong, tags: initialTags, rights, cover, behindHref }: EditSongFormProps) {
+export function EditSongForm({ song: initialSong, tags: initialTags, rights, cover, coverAlt: initialCoverAlt, behindHref }: EditSongFormProps) {
   // v0.11.58 — all visible strings + every aria-label + Hebrew error
   // fallbacks routed through the dictionary. `locale` flows into the
   // `localize*()` helpers so the select-option labels render in the
@@ -77,6 +81,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights, cov
 
   const [form, setForm] = useState(initialSong)
   const [coverChoice, setCoverChoice] = useState<CoverChoice>(cover?.choice ?? AUTO_COVER)
+  const [coverAlt, setCoverAlt] = useState(initialCoverAlt ?? '')
   const [tags, setTags] = useState<string[]>(initialTags)
   const [tagInput, setTagInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -156,6 +161,7 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights, cov
         suno_url: mediaLinkValue(r.suno), suno_embed_url: mediaLinkValue(r.sunoEmbed),
         is_public: form.is_public,
         ...(cover ? coverChoiceUpdate(coverChoice) : {}),
+        ...(initialCoverAlt !== undefined ? { cover_alt: cleanImageAlt(coverAlt) } : {}),
       } as never).eq('id', form.id)
       if (err) throw err
 
@@ -275,6 +281,10 @@ export function EditSongForm({ song: initialSong, tags: initialTags, rights, cov
       </div>
       {cover && (
         <CoverPicker songId={form.id} genre={form.genre || null} value={coverChoice} onChange={setCoverChoice} hasImage={cover.hasImage} />
+      )}
+      {/* v0.11.149 (A11Y-1) — what the uploaded cover shows, for screen readers. */}
+      {initialCoverAlt !== undefined && (
+        <ImageAltInput value={coverAlt} onChange={setCoverAlt} disabled={loading} label={t('image_alt.label_song_cover')} />
       )}
       <div>
         <label htmlFor={id.readiness} className="block text-sm text-white/65 mb-1">{t('edit.field_readiness')}</label>

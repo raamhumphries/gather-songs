@@ -1,11 +1,25 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.149
+# CONTINUATION PROMPT — gather-songs v0.11.150
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.149.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.150.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.148 (CRS-1 — follow other members, on the plan the
+> **Continuation from**: v0.11.149 (A11Y-1 — image descriptions for screen
+> readers: `db/m037_image_descriptions.sql` / **OT-28, not run yet** — `songs.cover_alt`,
+> `profiles.avatar_alt` / `cover_alt`, CHECK ≤ 300, and `GRANT UPDATE (avatar_alt,
+> cover_alt) ON profiles` because `profiles` is per-column since m034 and the
+> profile form sends ONE update. `src/lib/imageAlt.ts`, `src/c/ui/ImageAltInput.tsx`;
+> asked in `ImageUploadField` (full width under the image row), the upload form and
+> `EditSongForm` — only once the columns exist and only with an image; read in
+> `SongCard` (or decorative), `SongHero` (or the title), `ProfileHero` (photo: or the
+> name; banner: or decorative). **The operator's decisions this release, all written
+> down — don't re-open them:** squash-merge is deliberate (Convention #33: AI work =
+> many small commits; one commit on main = one release = one deploy = one revert);
+> **no end-to-end test suite is the STRATEGY, not a gap** — never describe it as
+> missing, never propose adding one; the mentor file's opening says the project
+> predates CLAUDE.md and the course's method. OT-27 (m036) ran 2026-12-18; its step 3
+> (two accounts) is still the operator's. Before it: v0.11.148 (CRS-1 — follow other members, on the plan the
 > operator approved: `docs/design/follow.md`; decisions F-A = public counts,
 > private lists, F-B = no new-song notifications). `db/m036_user_follows.sql` /
 > **OT-27** (not run yet): `user_follows` (RLS: read only rows you are in),
@@ -510,7 +524,7 @@ song production checklist, ratings / reviews, listening mode.
 
 ---
 
-## §3 — Operator tasks — m001–m035 applied (m035 on 2026-12-18); m036 (OT-27) is new
+## §3 — Operator tasks — m001–m036 applied (m035, m036 on 2026-12-18); m037 (OT-28) is new
 
 > **`m019` … `m034` have all been run, and `m034` was re-run last so the
 > column grants cover the columns the later files added.** Verified with
@@ -540,7 +554,8 @@ song production checklist, ratings / reviews, listening mode.
 | ~~OT-11~~ ✅ | ran `m024` | "קצת עליי" line + "open to collaborate" (badge, /net filter) | `OT-11-run-m024.md` |
 | ~~OT-22~~ ✅ | ran `m033` | "Behind the song": the tab on the song page + the owner's `/songs/[id]/behind` page | `OT-22-run-m033.md` |
 | ~~OT-23~~ ✅ | ran `m034` — **the one worth pushing gently** | the member chooses their own @handle (editor card + dashboard prompt); **and it closes §0.11.143-A (self-written review average) + the unconstrained handle**. Has a read-only pre-flight query to run FIRST | `OT-23-run-m034.md` |
-| OT-27 | run `m036` — follow other members (v0.11.148). Independent: no m034 re-run | the Follow button, counts, `/following`, "only people I follow", the dashboard card, `new_follower` | `OT-27-run-m036.md` |
+| OT-28 | run `m037` — image descriptions (v0.11.149). Then save the profile form with a description — it must succeed. Independent: no m034 re-run | the description field under uploaded images; screen readers read it | `OT-28-run-m037.md` |
+| OT-27 ◐ | ran `m036` 2026-12-18 (steps 1–2); step 3, the two-account check, still open. Was: run `m036` — follow other members (v0.11.148) | the Follow button, counts, `/following`, "only people I follow", the dashboard card, `new_follower` | `OT-27-run-m036.md` |
 | ~~OT-26~~ ✅ | ran `m035` (2026-12-18; broad check passed) | attachments in suggestions readable only by someone who can see the suggestion (SEC-2, §0.11.147-A). Independent: no m034 re-run after it | `OT-26-run-m035.md` |
 | OT-25 | fix the **Site URL** in Supabase — one field, saved without `https://`, so a rejected email link resolves against Supabase's own host (v0.11.144, PW-1). A safety net: the code no longer depends on it | every email link keeps working even if a `redirectTo` is ever rejected again | `OT-25-supabase-site-url.md` |
 | OT-21 | enable Cloudflare R2 + create `gather-songs-audio` / `gather-songs-cache` (no public access) | SC-11 (audio to R2) and SC-2 in full | `OT-21-enable-r2.md` |
@@ -728,7 +743,7 @@ when two items have uploaded files.
    - **Next (operator's order, 2026-12-18): CRS-2's remainder — publish time + comment count on the feed card (small, no SQL).** CRS-1 follow shipped in v0.11.148 (live after OT-27). CRS-3 and Likes are closed as product decisions — do not build them. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
-     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m037, R-4 = m038 (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow)
+     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m038, R-4 = m039 (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow, m037 to A11Y-1)
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend
@@ -891,5 +906,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.149.md.
+End of CONTINUATION_PROMPT_v0.11.150.md.
 ````

@@ -30,7 +30,8 @@ Everything Tier 1 can do, **PLUS** any action that needs identity:
     `authenticated` no longer holds UPDATE on the `profiles` table; it holds
     UPDATE on a LIST of columns. `username` and the cached review aggregates
     are not on it. See "The @handle" below — and if you add a member-editable
-    column to `profiles`, it is NOT writable until it is granted.
+    column to `profiles`, it is NOT writable until it is granted. (v0.11.149:
+    m037 grants `avatar_alt` / `cover_alt` itself.)
 
 **Since v0.11.85 — email confirmation gate**: a fresh signup does NOT
 land the user in Tier 2 immediately. Supabase's `signUp()` returns a

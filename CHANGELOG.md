@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.148 (2026-12-18)
+> **Current version**: 0.11.149 (2026-12-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.148). Full detail preserved
+  per active release (0.11.60 → 0.11.149). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -30,6 +30,15 @@ split structure fresh — every future release entry lands under
 
 ### 🆕 Latest release
 
+**[0.11.149 — A11Y-1: image descriptions for screen readers](./docs/changelog/v0-11-149.md)** —
+An optional "what the picture shows" field under every uploaded image — song cover (upload and edit),
+profile photo, banner — read by screen readers (WCAG 2.1 1.1.1). `m037` / OT-28 adds the three columns and
+grants the two `profiles` ones (column-level since m034). Also: squash-merge written down as deliberate
+(Convention #33), no end-to-end suite as the test strategy, a new opening for the mentor file.
+Tests: 1524 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
+
 **[0.11.148 — CRS-1: follow other members](./docs/changelog/v0-11-148.md)** —
 The fullstack course's "follow users", on the plan the operator approved (`docs/design/follow.md`):
 a "Follow" button on profiles and the song page's creator card, public counts, private lists
@@ -37,16 +46,6 @@ a "Follow" button on profiles and the song page's creator card, public counts, p
 a `new_follower` notification (one per pair per 7 days). `m036` / OT-27; works as before until it runs.
 Plus a hidden `<h1>` for `/write`.
 Tests: 1499 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.147 — the course files · SEC-2: suggestion attachments readable by every signed-in member](./docs/changelog/v0-11-147.md)** —
-For the operator's fullstack course: `CLAUDE.md` (the workflow cycle), a `code-reviewer` subagent, `specs/product.md`
-(with why the browser talks to Supabase directly), `specs/stage-1.md` (screen diagram, acceptance criteria) and
-`specs/stage-1-checks.md`, run on the live site (16 pass). While reviewing: the `suggestion-files` read policy was
-`auth.uid() IS NOT NULL`, so any account could read and list every attachment, private songs included
-(§0.11.147-A). `m035` (OT-26) makes it repeat the row's rule — Convention #32.
-Tests: 1467 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 
