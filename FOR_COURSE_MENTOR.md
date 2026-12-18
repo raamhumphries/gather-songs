@@ -45,7 +45,7 @@
 | התחברות Google | `src/c/auth/GoogleSignInButton.tsx` |
 | אימות מייל + איפוס סיסמה (Resend) | `src/app/auth/reset-password/page.tsx`, `src/c/auth/ResetPasswordForm.tsx`, `ConfirmationPendingRecovery.tsx` — תיעוד: `docs/operator-tasks/OT-1-email-delivery-resend.md` |
 | פרופיל משתמש | `src/app/pro/[username]/page.tsx`, `src/c/pro/ProfileHero.tsx`, `ProfileAbout.tsx`, `ProfileEditForm.tsx` |
-| Feed וכתיבת פוסטים | `src/app/songs/page.tsx`, `src/app/songs/new/page.tsx`, `src/c/sng/SongGrid.tsx`, `UploadSongForm.tsx` — הכרטיס עוד לא מציג זמן פרסום ומספר תגובות (בעבודה) |
+| Feed וכתיבת פוסטים | `src/app/songs/page.tsx`, `src/app/songs/new/page.tsx`, `src/c/sng/SongGrid.tsx`, `UploadSongForm.tsx`. כרטיס השיר מציג שם, יוצר, ז'אנר, זמן פרסום ("לפני 3 ימים"), דירוג ומספר תגובות — `src/c/sng/SongCard.tsx`, `src/lib/songCardStats.ts` |
 | תגובות | `src/c/sng/SongSuggestions.tsx` |
 | Likes | **דירוג בכוכבים במקום Like** — החלטה, ראו "החלטות מוצר" למטה. `src/c/sng/SongRatingControl.tsx` |
 | מעקב אחרי משתמשים | `src/c/pro/FollowButton.tsx`, `src/lib/follow.ts`, `src/app/following/page.tsx`, `src/c/dash/DashFollowing.tsx`, `db/m036_user_follows.sql` — כפתור "עקוב", מספרי עוקבים, "רק ממי שאני עוקב/ת" ב־Feed, התראה. המספרים ציבוריים, הרשימות פרטיות. התכנון: [`docs/design/follow.md`](./docs/design/follow.md) |
@@ -228,7 +228,6 @@ PostgreSQL עם כ־26 טבלאות, סכמה בסיסית (`db/schema.sql`) ו�
 
 הרשימה המלאה, עם גודל משוער וסדר עדיפות: `docs/operational/status-board.md` ו־`docs/operational/deferred-work.md`.
 
-- **זמן ומספר תגובות בכרטיס השיר ב־Feed.**
 - **שותפים לשיר** — רישום מסודר של מי שותף ביצירה, עם צ'אט שנפתח עם סיכום ההסכם.
 - **שינוי הסכם בהסכמה** — שינוי סוג ההסכם רק כשכל השותפים מסכימים, עם זכות וטו לבעל השיר.
 - **טביעת אצבע לתוכן** — קוד אימות למילים ולקבצים, שנרשם ביומן הזכויות עם אישור זמן.

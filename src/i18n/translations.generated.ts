@@ -3,9 +3,9 @@
 // Source of truth: src/i18n/translations.csv
 // Regenerate:      npm run build:i18n
 //
-// Generated at:    2026-12-18T07:05:32.466Z
-// Source size:     234688 bytes
-// Source SHA-256:  093026478045712fac77fd70484dfa5fa6acf2db723016d446bf23802edfcd8a
+// Generated at:    2026-12-18T07:48:00.896Z
+// Source size:     234868 bytes
+// Source SHA-256:  c775f1df44d5ba5d84cbdbf5f82d68d5d7da4e29f33ba7ffe452778a1574c50c
 //
 // This file embeds the CSV content as a string literal so the runtime
 // loader (src/i18n/load.ts) does not need to read from the filesystem.
@@ -447,6 +447,8 @@ songs.card_save_signin_aria,התחבר/י כדי לשמור שיר. ההרשמה
 songs.card_save_signin_title,התחבר/י כדי לשמור שיר — ההרשמה חינמית ומיידית,Sign in to save a song — registration is free and instant
 songs.card_save,שמור שיר,Save song
 songs.card_unsave,הסר משמורים,Remove from saved
+songs.card_suggestions_one,הצעה או תגובה אחת,1 suggestion or comment
+songs.card_suggestions_many,{count} הצעות ותגובות,{count} suggestions and comments
 songs.empty_emoji_text,לא נמצאו שירים,No songs found
 favs.title,שירים שמורים,Saved songs
 favs.empty,עדיין לא שמרת שירים — לחץ על הלב בכרטיס שיר,You haven't saved any songs yet — click the heart on a song card

@@ -16,6 +16,7 @@ import { MixSeedSync } from '@/c/sng/MixSeedSync'
 import { SongOrderToggle } from '@/c/sng/SongOrderToggle'
 import { mixDescending, mixPivot, newMixSeed, parseMixSeed, planMixPage, songListOrder } from '@/lib/songOrder'
 import type { SongWithProfile, SongType, ReadinessType, ContractType } from '@/t/database'
+import { SUGGESTION_COUNT_EMBED, reportSongListError } from '@/lib/songCardStats'
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -64,7 +65,8 @@ const SONG_COLUMNS = `
       *,
       profiles:owner_id (id, username, display_name, avatar_url),
       song_tags (id, tag),
-      song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at)
+      song_files (id, song_id, owner_id, file_path, file_name, file_type, file_size_bytes, is_primary, created_at),
+      ${SUGGESTION_COUNT_EMBED}
     `
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
@@ -89,7 +91,8 @@ async function getMixedPage(supabase: ServerClient, seed: string, from: number, 
     let q = supabase.from('songs').select(SONG_COLUMNS).eq('is_public', true)
     if (r.segment === 'first') q = desc ? q.lte('id', pivot) : q.gte('id', pivot)
     else q = desc ? q.gt('id', pivot) : q.lt('id', pivot)
-    const { data } = await q.order('id', { ascending: !desc }).range(r.from, r.to)
+    const { data, error } = await q.order('id', { ascending: !desc }).range(r.from, r.to)
+    reportSongListError(error, 'songs')
     return (data as SongWithProfile[]) ?? []
   }))
   return { songs: parts.flat(), total }
@@ -160,7 +163,8 @@ async function getSongs(params: Record<string, string | string[] | undefined>, u
   if (call) query = query.not('open_call_roles', 'is', null)
   if (following && userId) query = query.eq(FOLLOWING_FILTER_PATH, userId)
 
-  const { data, count } = await query
+  const { data, count, error } = await query
+  reportSongListError(error, 'songs')
   const songs = (data as SongWithProfile[]) ?? []
   return { songs, total: count ?? songs.length, page, callSupported, followSupported, following, order, mixSeed: null, canMix }
 }

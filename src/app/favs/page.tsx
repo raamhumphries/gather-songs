@@ -6,6 +6,7 @@ import { getServerT } from '@/i18n/serverT'
 import { buildAuthRedirectUrl } from '@/lib/constants'
 import { buildPageMetadata } from '@/lib/seo'
 import type { SongWithProfile } from '@/t/database'
+import { SUGGESTION_COUNT_EMBED, reportSongListError } from '@/lib/songCardStats'
 
 type SavedSongRow = {
   songs: SongWithProfile | null
@@ -33,11 +34,12 @@ export default async function SavedPage() {
   // v0.11.75 — `locale` threaded for same-language post-sign-in.
   if (!user) redirect(buildAuthRedirectUrl('view-favorites', '/favs', locale))
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('song_saves')
-    .select(`songs (*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary))`)
+    .select(`songs (*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary), ${SUGGESTION_COUNT_EMBED})`)
     .eq('user_id', user.id)
-    .order('created_at', { ascending: false }) as { data: SavedSongRow[] | null }
+    .order('created_at', { ascending: false }) as { data: SavedSongRow[] | null; error: { code?: string; message?: string } | null }
+  reportSongListError(error, 'favs')
 
   const songs = (data?.map((d) => d.songs).filter(Boolean) as SongWithProfile[]) ?? []
 

@@ -4,9 +4,9 @@ import { LLink as Link } from '@/c/ui/LLink'
 import { useState } from 'react'
 import {
   Play, Heart, Star, Clock, Music2, FileText, Mic2,
-  BookOpen, Megaphone
+  BookOpen, Megaphone, MessageCircle
 } from 'lucide-react'
-import { cn, formatDuration, truncate } from '@/lib/utils'
+import { cn, formatDuration, truncate, formatRelativeDate, formatAbsoluteDateIL } from '@/lib/utils'
 import {
   READINESS_COLORS,
   CONTRACT_COLORS,
@@ -19,6 +19,7 @@ import { createClient } from '@/lib/sb/client'
 import { useTranslation } from '@/i18n/I18nProvider'
 import { localePath } from '@/lib/seo'
 import { imageAltText } from '@/lib/imageAlt'
+import { readSuggestionCount } from '@/lib/songCardStats'
 
 interface SongCardProps {
   song: SongWithProfile
@@ -42,6 +43,13 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
 
   const TypeIcon = SONG_TYPE_ICONS[song.song_type as keyof typeof SONG_TYPE_ICONS] ?? Music2
   const openCall = readOpenCall(song)
+  // v0.11.150 (CRS-2) — null when this page's query did not ask for it.
+  const suggestionCount = readSuggestionCount(song)
+  const suggestionLabel = suggestionCount === null
+    ? ''
+    : suggestionCount === 1
+    ? t('songs.card_suggestions_one')
+    : t('songs.card_suggestions_many').replace('{count}', String(suggestionCount))
 
   async function handleSave(e: React.MouseEvent) {
     e.preventDefault()
@@ -246,6 +254,24 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
             )}
           </div>
 
+          {/* v0.11.150 (CRS-2) — when it was published, on its own line: in
+              the creator row it squeezed the name to a few letters on
+              desktop's narrow cards. Relative time is worked out against
+              "now", which differs by a moment between the server's render
+              and the browser's, hence suppressHydrationWarning on this one
+              element. */}
+          {song.created_at && (
+            <p className="text-xs -mt-2" style={{ color: 'var(--text-muted)' }}>
+              <time
+                dateTime={song.created_at}
+                title={`${t('songs.uploaded_on')} ${formatAbsoluteDateIL(song.created_at, locale)}`}
+                suppressHydrationWarning
+              >
+                {formatRelativeDate(song.created_at, locale)}
+              </time>
+            </p>
+          )}
+
           {/* v0.11.118 (#7) — the open call (m025; nothing before it). */}
           {openCall && (
             <p className="flex items-start gap-1.5 text-xs text-amber-100">
@@ -285,7 +311,7 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
           <div className="flex items-center justify-between pt-1"
             style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               {/* Rating */}
               {song.rating_count > 0 && (
                 <div className="flex items-center gap-1">
@@ -295,6 +321,21 @@ export function SongCard({ song, currentUserId, isSaved = false, onSaveToggle }:
                   </span>
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     ({song.rating_count})
+                  </span>
+                </div>
+              )}
+
+              {/* v0.11.150 (CRS-2) — suggestions (the site's comments) */}
+              {suggestionCount !== null && (
+                <div
+                  className="flex items-center gap-1"
+                  role="img"
+                  aria-label={suggestionLabel}
+                  data-testid="song-card-suggestions"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+                  <span className="text-xs" style={{ color: 'var(--text-secondary)' }} aria-hidden="true">
+                    {suggestionCount}
                   </span>
                 </div>
               )}

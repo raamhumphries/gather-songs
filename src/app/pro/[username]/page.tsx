@@ -35,6 +35,7 @@ import type { SongWithProfile, CreatorReviewWithReviewer } from '@/t/database'
 import { withCoverColumns } from '@/lib/covers/choice'
 import { getFollowStats } from '@/lib/follow'
 import { getProfileImageAlts } from '@/lib/imageAlt'
+import { SUGGESTION_COUNT_EMBED, reportSongListError } from '@/lib/songCardStats'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -265,7 +266,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const [songsRes, reviewsRes, ownReviewRes, coverRes, checklistCreditsRes, versionCreditsRes, extras, roleProfile, contractDefault, contractHistory, followStats, imageAlts] = await Promise.all([
     supabase
       .from('songs')
-      .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary)`)
+      .select(`*, profiles:owner_id (id, username, display_name, avatar_url), song_tags (id, tag), song_files (id, file_type, is_primary), ${SUGGESTION_COUNT_EMBED}`)
       .eq('owner_id', profile.id)
       .eq('is_public', true)
       .order('created_at', { ascending: false }),
@@ -313,6 +314,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const coverSupported = !coverRes.error
   const coverUrl = coverSupported ? coverRes.data?.cover_url ?? null : null
 
+  reportSongListError(songsRes.error, 'pro')
   const songs = songsRes.data as SongWithProfile[] | null
   const rawReviews = (reviewsRes.data ?? []) as unknown as RawReviewRow[]
   const reviews: CreatorReviewWithReviewer[] = rawReviews

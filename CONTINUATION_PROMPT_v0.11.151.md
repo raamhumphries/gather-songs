@@ -1,11 +1,19 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.150
+# CONTINUATION PROMPT — gather-songs v0.11.151
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.150.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.151.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.149 (A11Y-1 — image descriptions for screen
+> **Continuation from**: v0.11.150 (CRS-2 — publish time and suggestion count on
+> the song card, the last open course gap: a relative `<time>` on its own line under the creator
+> (exact date as its title, `suppressHydrationWarning` on that element only) and the
+> suggestion count, zero included, in the footer — on `/songs`, `/mine`, `/favs`,
+> `/pro/:handle`. `src/lib/songCardStats.ts`: `SUGGESTION_COUNT_EMBED` =
+> `suggestion_count:song_suggestions(count)` in the card's own query, under
+> `song_suggestions_select` RLS (so it equals the song page's tab); a row without it
+> shows no number. No SQL, no operator task. Course gaps are now all closed — CRS-1
+> built, CRS-2 built, CRS-3 and Likes closed as decisions). Before it: v0.11.149 (A11Y-1 — image descriptions for screen
 > readers: `db/m037_image_descriptions.sql` / **OT-28, ran 2026-12-18** (steps 1–2 passed) — `songs.cover_alt`,
 > `profiles.avatar_alt` / `cover_alt`, CHECK ≤ 300, and `GRANT UPDATE (avatar_alt,
 > cover_alt) ON profiles` because `profiles` is per-column since m034 and the
@@ -740,7 +748,7 @@ when two items have uploaded files.
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
-   - **Next (operator's order, 2026-12-18): CRS-2's remainder — publish time + comment count on the feed card (small, no SQL).** CRS-1 follow shipped in v0.11.148 (live after OT-27). CRS-3 and Likes are closed as product decisions — do not build them. Then ask the operator: D-3 (R-3 after D-2 (+ R-4), R-5 content
+   - **CRS-2 ✅ v0.11.150** — publish time + suggestion count on the song card (see the top). CRS-1 follow shipped in v0.11.148. CRS-3 and Likes are closed as product decisions — do not build them. **Next: ask the operator**: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
      picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m038, R-4 = m039 (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow, m037 to A11Y-1)
@@ -906,5 +914,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.150.md.
+End of CONTINUATION_PROMPT_v0.11.151.md.
 ````

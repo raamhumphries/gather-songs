@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.149 (2026-12-18)
+> **Current version**: 0.11.150 (2026-12-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.149). Full detail preserved
+  per active release (0.11.60 → 0.11.150). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,15 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.150 — CRS-2: publish time and suggestion count on the song card](./docs/changelog/v0-11-150.md)** —
+The last open course gap: every song card now says when it was published ("לפני 3 ימים", the exact date
+as a tooltip) and how many suggestions it has (zero included), on `/songs`, `/mine`, `/favs` and profiles.
+The count is a PostgREST embedded count in the card's own query, under the same RLS as the song page's
+suggestions tab — no SQL, no operator task.
+Tests: 1537 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.149 — A11Y-1: image descriptions for screen readers](./docs/changelog/v0-11-149.md)** —
 An optional "what the picture shows" field under every uploaded image — song cover (upload and edit),

@@ -234,6 +234,9 @@ export interface SongWithProfile extends Song {
   profiles: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'>
   song_tags: SongTag[]
   song_files: SongFile[]
+  /** v0.11.150 (CRS-2) — present only when the query asked for
+   *  `SUGGESTION_COUNT_EMBED` (src/lib/songCardStats.ts). */
+  suggestion_count?: { count: number }[] | null
 }
 
 export interface SongWithDetails extends SongWithProfile {

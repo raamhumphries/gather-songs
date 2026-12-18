@@ -431,6 +431,8 @@ songs.card_save_signin_aria,התחבר/י כדי לשמור שיר. ההרשמה
 songs.card_save_signin_title,התחבר/י כדי לשמור שיר — ההרשמה חינמית ומיידית,Sign in to save a song — registration is free and instant
 songs.card_save,שמור שיר,Save song
 songs.card_unsave,הסר משמורים,Remove from saved
+songs.card_suggestions_one,הצעה או תגובה אחת,1 suggestion or comment
+songs.card_suggestions_many,{count} הצעות ותגובות,{count} suggestions and comments
 songs.empty_emoji_text,לא נמצאו שירים,No songs found
 favs.title,שירים שמורים,Saved songs
 favs.empty,עדיין לא שמרת שירים — לחץ על הלב בכרטיס שיר,You haven't saved any songs yet — click the heart on a song card
