@@ -9,7 +9,7 @@
 | `avatars` | YES | anyone | anyone | own folder only |
 | `song-covers` | YES | anyone | anyone | own folder only |
 | **`song-files`** | **NO** | **public songs only** ⭐ | own files + public songs | own folder only |
-| `suggestion-files` | NO | none | authenticated | own folder only |
+| `suggestion-files` | NO | none | uploader (own folder), or anyone who can see the suggestion row — not deleted, song public or owned (m035, v0.11.147; was: any authenticated) | own folder only |
 
 ⭐ **`song-files` semantics changed in 0.11.27** — see migration `db/m002_public_song_files_select.sql`. The policy joins `storage.objects` → `song_files` → `songs` and allows SELECT when `songs.is_public = true`. This means `createSignedUrl()` works for anon users on public songs, which is what enables the in-app player for guests.
 

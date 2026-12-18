@@ -11,7 +11,7 @@ Can do **passive consumption**:
 - Browse home page, song lists, profiles
 - View the creator map
 - **Listen to public songs** (incl. uploaded audio files — added in 0.11.27)
-- View comments/suggestions on public songs
+- View comments/suggestions on public songs (the text — not their attachments)
 
 Cannot do **anything that requires user identity**:
 - Rate, save, suggest, message, upload, download, appear on map
@@ -19,6 +19,10 @@ Cannot do **anything that requires user identity**:
 ### Tier 2 — Authenticated registered user
 Everything Tier 1 can do, **PLUS** any action that needs identity:
 - Rate, save, suggest, message, upload, **download**, appear on map
+- Open a suggestion's attachment — **only one they could see as a row**
+  (not deleted; song public or theirs), or one they uploaded. Since v0.11.147
+  (m035 / OT-26); before it, any signed-in member could read every attachment
+  (§0.11.147-A, Convention #32).
 - Edit own profile, see private inbox
   - **Since v0.11.143 (m034), "edit own profile" is column-scoped.**
     `authenticated` no longer holds UPDATE on the `profiles` table; it holds

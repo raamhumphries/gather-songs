@@ -40,4 +40,4 @@ notification_type_enum: 'new_suggestion' | 'new_rating' | 'new_message' | 'song_
 | `avatars` | Public | Profile images | `{user_id}/{filename}` |
 | `song-covers` | Public | Song cover images | `{user_id}/{song_id}/{filename}` |
 | `song-files` | Private | Audio/video source files | `{user_id}/{song_id}/{filename}` |
-| `suggestion-files` | Private | Attached suggestion files | `{user_id}/{suggestion_id}/{filename}` |
+| `suggestion-files` | Private | Attached suggestion files — readable by the uploader, or by anyone who can see the suggestion (m035) | `{user_id}/{song_id}/{ts}_{filename}` |

@@ -424,3 +424,38 @@ that way on purpose.
 zero result be told apart from a broken query; do the labels sort the way
 they read; does every object reference name the right schema; did the
 expected values come from the code they describe?
+
+## 32. A stored file is exactly as private as the row it belongs to (v0.11.147)
+
+**Why.** The browser talks to Supabase with the anon key, so a Storage policy
+is the only thing between a member and every object in a bucket — the app's
+own screens are not a gate. The `suggestion-files` read policy said only
+`auth.uid() IS NOT NULL`, while the `song_suggestions` row it belongs to was
+limited to public songs and the song's owner. So any signed-in member could
+read, and `list()`, every attachment: on private songs, on deleted
+suggestions, and orphans left by a failed send. Nothing looked wrong in the
+UI, because the UI only ever asked for files it was allowed to show
+(§0.11.147-A, fixed by `db/m035_suggestion_files_privacy.sql`).
+
+**What.**
+- A bucket's SELECT policy says, in SQL, **the same rule as the row policy of
+  the table that points at the file** — usually by joining on the column that
+  stores the path (`s.file_path = objects.name`) and repeating its
+  conditions (`is_deleted = FALSE`, `is_public OR owner_id = auth.uid()`).
+- **If the path column is written by the member** (here `file_path` —
+  the insert policy checks only `author_id`), also require that the file
+  sits in that row's author's folder
+  (`(storage.foldername(objects.name))[1] = s.author_id::TEXT`). Otherwise
+  anyone can point a row of their own at someone else's file and read it.
+- Plus the uploader's own folder (`(storage.foldername(objects.name))[1] =
+  auth.uid()::TEXT`), so an upload is never unreadable to its author.
+- Index the path column the policy looks up.
+- `auth.uid() IS NOT NULL` alone is never a read rule for a private bucket.
+  It means "anyone with an account", and anyone can make one.
+
+**Check.** `src/test/suggestion-files-policy.test.ts` replays every storage
+policy in install order and fails if the blanket policy comes back. For a new
+private bucket, add the same kind of test. On the live database, list every
+`SELECT` / `ALL` policy on `storage.objects` — not only the ones with the
+bucket's name, since permissive policies are OR'd — and read each `qual` next
+to its table's row policy (m035's last query does this for one bucket).

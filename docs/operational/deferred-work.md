@@ -229,8 +229,8 @@ design stays open. Design: [`../design/contract-builder.md`](../design/contract-
 - ✅ **K-0** (v0.11.110) the new names everywhere, one source; fixed the
   contradiction between `CONTRACT_LABELS` and `/deals` (§0.11.110-A).
 - ✅ **K-1** (v0.11.111) client-only builder on `/deals#builder`.
-- **K-2** persist on the song, owner-only edits via RLS. **Who acts**: 🔗.
-- **K-3** mutual acceptance + partner comments. **Who acts**: 🔗.
+- ✅ **K-2** (v0.11.120, m026 / OT-13 — run 2026-12-15) persist on the song, owner-only edits via RLS.
+- ✅ **K-3** (v0.11.121, m027 / OT-14 — run 2026-12-15) the partner approves or comments; notifications both ways.
 - **K-4** lawyer review. **Who acts**: 👤.
 
 ### 🧾 The rights record — R-3 … R-6 (surfaced by v0.11.125)
@@ -579,7 +579,8 @@ approved live.
 1. **A migration** — the next free number; m031 / m032 are earmarked for
    R-3 / R-4. _(v0.11.133: took m031; R-3 / R-4 move to m032 / m033.
    v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.
-   v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.)_
+   v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.
+   v0.11.143: m034 went to U-9; v0.11.147: m035 went to SEC-2; R-3 / R-4 move to m036 / m037.)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
@@ -926,3 +927,55 @@ history; it costs one small folder and one extra `git mv` per release.
 
 **Who acts**: 🤖, whenever the docs are next tidied — it is a documentation
 chore, not a bug in the site, and it does not block anything.
+
+---
+
+### 🖼️ Image descriptions for screen readers (A11Y-1, surfaced 2026-12-18)
+
+The operator asked: _"משתמש שמעלה תמונה חייב לכתוב לה תיאור? אם לא אז איך
+יכול להיות שאנחנו עומדים בתנאי נגישות?"_ — checked in the code.
+
+**What happens today** (every `<img>` / `<Image>` in `src/c/`):
+
+| Image | `alt` today | Verdict |
+|---|---|---|
+| Generated cover (`src/c/ui/SongCover.tsx`) | `""` + `aria-hidden` | Right — decorative, the title is always beside it |
+| Uploaded song cover — card (`src/c/sng/SongCard.tsx:122`), song page (`src/c/sng/page/SongHero.tsx:62`) | the song title | Names the song, says nothing about the picture; on the card the title is also written next to it, so a screen reader hears it twice |
+| Uploaded cover elsewhere (`KeepListening`, `ProfileCredits`, `ListeningTrackInfo`) | `""` | Acceptable only while the picture adds nothing beyond the title next to it |
+| Avatar — profile (`src/c/pro/ProfileHero.tsx:102`) | the display name | Names the person, not the picture |
+| Small avatars beside a name (cards, reviews, lists, team chips) | `""` | Right — the name is beside them |
+| Profile banner (`ProfileHero.tsx:93`) | `""` (comment: decorative) | Only true if the banner carries no information; a member can upload anything |
+| Upload previews (`MediaStep.tsx:60`, `ImageUploadField.tsx:75`) | `""` | Gives the uploader no confirmation of which file they picked |
+
+**The gap:** no upload form (song upload, edit song, profile edit) asks for a
+description, so a picture with real content (a band photo, text on the image,
+a poster) reaches a screen-reader user as the title or name only. WCAG 2.1
+**1.1.1 Non-text Content (level A)** asks for a text alternative that serves the
+same purpose. The axe-core sweep of v0.11.107 (WCAG 2.1 AA, public pages) was
+clean, and that is expected: an automated check sees that `alt` exists, not
+whether it describes the picture. So "axe is clean" does not cover this.
+
+**What to build:**
+1. **A migration** (the next free number; idempotent, Convention #19):
+   `songs.cover_alt TEXT NULL`, `profiles.avatar_alt TEXT NULL`,
+   `profiles.cover_alt TEXT NULL` (banner), each `CHECK (char_length(...) <= 300)`.
+   Owner-only writes come from the existing `songs_update_own` /
+   profile RLS; check that m009 (immutable song fields) doesn't block it.
+2. **Works before the migration runs** — detect the columns the same way
+   `openCallSupported` does; without them, no field and today's behaviour.
+3. **A field "תיאור התמונה (לא חובה)"** with the hint "מה רואים בתמונה — בשביל
+   מי שמשתמש/ת בקורא מסך", under each image picker: the upload form's media
+   step, `EditSongForm`, `ProfileEditForm` (avatar + banner). Shown only after an
+   image is chosen. Not mandatory — forcing it gets "תמונה" typed in.
+4. **Display:** `alt = description ?? today's value`. On `SongCard`, when there
+   is no description, use `alt=""` instead of the title (the title is already
+   written next to it). The banner gets `alt` only when a description exists.
+5. **Upload previews:** `alt` = the chosen file's name, so the uploader hears
+   what they picked.
+6. **Translations** in `translations.csv` (he / en); a test that every uploaded
+   image component passes the description through.
+
+**Estimated size**: medium — about one release.
+
+**Who acts**: 🔗 — Claude writes the code, the migration and its OT guide; the
+operator runs the SQL. Status-board item **A11Y-1**.

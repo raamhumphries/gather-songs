@@ -145,7 +145,10 @@ CREATE POLICY "song_files_delete_own"
 -- ============================================================
 -- BUCKET: suggestion-files (PRIVATE)
 -- Audio/video/text files attached to song suggestions
--- Path format: {user_id}/{suggestion_id}/{filename}
+-- Path format: {user_id}/{song_id}/{ts}_{filename}  (generateStoragePath)
+-- v0.11.147: the SELECT policy below is REPLACED by m035
+-- (suggestion_files_select_visible) — it let any signed-in member read
+-- every attachment (§0.11.147-A).
 -- ============================================================
 
 CREATE POLICY "suggestion_files_select_authenticated"

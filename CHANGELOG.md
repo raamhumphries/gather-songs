@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.146 (2026-12-17)
+> **Current version**: 0.11.147 (2026-12-18)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.146). Full detail preserved
+  per active release (0.11.60 → 0.11.147). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,16 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.147 — the course files · SEC-2: suggestion attachments readable by every signed-in member](./docs/changelog/v0-11-147.md)** —
+For the operator's fullstack course: `CLAUDE.md` (the workflow cycle), a `code-reviewer` subagent, `specs/product.md`
+(with why the browser talks to Supabase directly), `specs/stage-1.md` (screen diagram, acceptance criteria) and
+`specs/stage-1-checks.md`, run on the live site (16 pass). While reviewing: the `suggestion-files` read policy was
+`auth.uid() IS NOT NULL`, so any account could read and list every attachment, private songs included
+(§0.11.147-A). `m035` (OT-26) makes it repeat the row's rule — Convention #32.
+Tests: 1467 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.146 — PW-2: the recovery link that came back in a fragment](./docs/changelog/v0-11-146.md)** —
 v0.11.144 fixed the dead link and built the screen; the routing to it never fired. It recognised recovery in
@@ -38,15 +48,6 @@ as `?code=`. Supabase returned the session in the URL **fragment** instead, whic
 password (§0.11.146-A). Recovery is now recognised three ways: `redirectType`, a one-hour `gather_pwreset`
 cookie read by the callback, and a client watcher on the fragment and the `PASSWORD_RECOVERY` event.
 Tests: 1450 pass / 16 skipped / 0 fail.
-
-### 🆕 Prior release
-
-**[0.11.145 — the "suggestions sent" card has a page behind it](./docs/changelog/v0-11-145.md)** —
-The dashboard counted the suggestions a member sent on other people's songs and opened "השירים שלי",
-where none of them can appear (§0.11.145-A). The missing page was built: `/sugg` ("ההצעות ששלחתי")
-lists them newest first — the song, whose song it is, the type, what was written and when — paged in the
-database and gated like every other member page. No SQL.
-Tests: 1447 pass / 16 skipped / 0 fail.
 
 ### 🆕 Prior release
 

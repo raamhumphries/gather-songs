@@ -9,6 +9,16 @@
 ---
 
 
+## §0.11.147-A — Every suggestion attachment was readable by every signed-in member.
+
+  Found 2026-12-18 while reviewing the project against a fullstack course's requirements, reading `db/pol.sql` next to `db/schema.sql`. Not reported by anyone; no sign it was used.
+
+  **Cause.** The `suggestion-files` bucket's read policy was `bucket_id = 'suggestion-files' AND auth.uid() IS NOT NULL`. The row it belongs to (`song_suggestions_select`) is visible only when the suggestion is not deleted and the song is public or the reader owns it. Because the browser talks to Supabase with the anon key, the storage policy is the whole gate, and it was looser than the row: any account could `createSignedUrl` for any path and `list()` the bucket — attachments on private songs, on deleted suggestions, and files left by a send whose upload succeeded and insert failed, with their file names (Latin characters survive `generateStoragePath`'s cleaning). The UI (`SongSuggestions.tsx`) only asks for files of suggestions it already shows, so nothing ever looked wrong. The comment in `pol.sql` also gave the wrong path shape (`{suggestion_id}`; it is `{uploader}/{songId}/{ts}_{name}`).
+
+  **Fix (v0.11.147, `db/m035_suggestion_files_privacy.sql`, OT-26).** The blanket policy is replaced by `suggestion_files_select_visible`, `TO authenticated`: the uploader's own folder, or a non-deleted suggestion whose `file_path` is this object, on a song that is public or the reader's — and whose author is the uploader, because `file_path` is written by the member and could otherwise point at someone else's file (found by the new code-review subagent). A partial index on `song_suggestions.file_path` keeps the lookup cheap. Guests still read nothing; upload, update and delete were already own-folder only. Test: `src/test/suggestion-files-policy.test.ts` replays every storage policy in install order. Not run against a live Postgres from this machine; OT-26's last query lists every read policy on `storage.objects`, since permissive policies are OR'd.
+
+  **Lesson.** A file is exactly as private as its row (Convention #32). When reviewing storage, read each bucket's policy next to the row policy of the table that points at the file — "signed in" is not a privacy rule, since anyone can sign up.
+
 ## §0.11.146-A — The reset link came back alive, and nothing was listening: signed in on the home page, no way to set a password.
 
   Reported by the operator on 2026-12-17, hours after v0.11.144 shipped: _"הקישור שמקבלים למייל פותח את האתר עם המשתמש, אבל לא מאפשר איפוס של הסיסמה, הוא פשוט פותח את הדף הראשי כמשתמש מחובר"_.
