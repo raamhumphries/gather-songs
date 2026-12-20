@@ -113,6 +113,22 @@ GRANT EXECUTE ON FUNCTION auth.uid(), auth.role(), auth.jwt()
   TO anon, authenticated, service_role;
 
 -- ------------------------------------------------------------
+-- Realtime's publication
+-- ------------------------------------------------------------
+-- Supabase ships a `supabase_realtime` publication and several
+-- migrations do `ALTER PUBLICATION supabase_realtime ADD TABLE ...`
+-- so the browser gets live chat and notifications. Without it those
+-- ALTERs abort their transaction and everything after them in the same
+-- file is skipped — which is how the first CI run failed.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    CREATE PUBLICATION supabase_realtime;
+  END IF;
+END
+$$;
+
+-- ------------------------------------------------------------
 -- storage
 -- ------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS storage;
