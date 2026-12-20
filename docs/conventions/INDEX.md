@@ -49,6 +49,7 @@
 | 31 | A diagnostic query has to be able to fail for the right reason (reserved words, positive controls, schema, sort order) | [deployment-domain.md](./deployment-domain.md) | v0.11.143 |
 | 32 | A stored file is exactly as private as the row it belongs to — a bucket's read policy repeats the row policy | [deployment-domain.md](./deployment-domain.md) | v0.11.147 |
 | 33 | Squash-merge: one commit on `main` per release — on purpose (many small AI commits; one release = one deploy = one revert) | [documentation.md](./documentation.md) | v0.11.149 |
+| 34 | `npm audit fix --force` may propose a DOWNGRADE — read the version before running it (npm walks backwards when the advisory is in the newest line) | [deployment-domain.md](./deployment-domain.md) | v0.11.151 |
 
 ---
 
@@ -64,7 +65,7 @@
 → [seo-metadata.md](./seo-metadata.md) (Conventions #14–#18)
 
 ### 🚀 Deployment + localisation + RPC + Link + grants — before touching CF setup, i18n, or who may write a column
-→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26, #29, #31, #32)
+→ [deployment-domain.md](./deployment-domain.md) (Conventions #11, #12, #19, #20, #25, #26, #29, #31, #32, #34)
 
 ### 📡 Error monitoring — before touching Sentry init or capture helpers
 → [monitoring.md](./monitoring.md) (Convention #21)

@@ -1,0 +1,93 @@
+# ============================================================
+# GATHER SONGS — checks on every Pull Request
+# ============================================================
+#
+# WHY THIS FILE EXISTS (v0.11.151, QA-2):
+#   Until now the only automatic check on a PR was `Workers Builds:
+#   gather-songs`, which BUILDS the site. A type error that the build
+#   tolerates, a lint error, or a failing test could all reach `main` —
+#   and merging to `main` publishes. The four checks below are the ones
+#   CLAUDE.md step 5 already requires by hand; this file runs them for
+#   every PR so nobody has to remember.
+#
+#   This does NOT replace Workers Builds. That check is still the gate
+#   that decides whether the site can be deployed, and `npm run
+#   build:cloudflare` is deliberately not run here (it needs Cloudflare
+#   credentials, and Workers Builds already does it).
+#
+# COST: the repository is public, so GitHub Actions minutes are free.
+#
+# WHAT IT RUNS — the same four commands from CLAUDE.md:
+#   npx tsc --noEmit   npm run lint   npm test   npm run build
+#
+# NOTE ON ENV VARS: `npm run build` needs the two public Supabase values
+# to exist, not to be real — the build only reads them at module load.
+# Placeholders are used on purpose so no secret is needed, which also
+# means this workflow runs on Dependabot's PRs, where secrets are not
+# available.
+
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the previous run.
+concurrency:
+  group: checks-${{ github.ref }}
+  # Only for a PR. On `main` each commit is a release (Convention #33) and
+  # wants its own verdict — two merges minutes apart must not leave the
+  # first one cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: tsc · lint · tests · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Placeholders: present, not real. See the note above.
+      # `.invalid` is reserved by RFC 2606 and can never resolve — the build
+      # prerenders /sitemap.xml, which really does query PostgREST at build
+      # time, so a resolvable host would send requests to whoever owns it and
+      # make the step wait out a TCP timeout. sitemap.ts catches the failure
+      # and falls through to the static-only sitemap.
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22, not 20. v0.11.151's dependency update pulled `undici@8`
+      # into wrangler (via @opennextjs/cloudflare, which next.config.ts
+      # loads), and undici 8 declares `node >= 22.19.0`. On Node 20 the
+      # build dies with "Cannot read properties of undefined (reading
+      # 'bind')" inside undici's decompress interceptor. This workflow's
+      # FIRST run is what found that; package.json now declares the floor.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` installs exactly the lockfile, so a PR that edits
+      # package.json without the lock fails here rather than on the site.
+      - name: Install
+        run: npm ci
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build

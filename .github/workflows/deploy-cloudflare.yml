@@ -101,7 +101,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # 22, not 20: since v0.11.151 `undici@8` (reached through
+          # @opennextjs/cloudflare -> wrangler) needs node >= 22.19.0, and
+          # `opennextjs-cloudflare build` below dies on 20. See .nvmrc.
+          node-version: 22
           cache: npm
 
       - name: Install dependencies

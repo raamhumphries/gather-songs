@@ -17,11 +17,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.150)
+## Active release entries (0.11.60 → 0.11.151)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.150** | 2026-12-18 | CRS-2: publish time and suggestion count on the song card — a relative `<time>` under the creator and a suggestion count (zero included) in the footer, on every song grid; `suggestion_count:song_suggestions(count)` in the card's own query (`src/lib/songCardStats.ts`), under RLS, no SQL | [→](./v0-11-150.md) |
+| **0.11.151** | 2026-12-20 | SEC-3: the dependency backlog — `npm audit fix` + `happy-dom` 15 → 21 (the reachable critical); the `@opennextjs/cloudflare` cluster refused because npm's "fix" is a downgrade to 0.2.1 (**Convention #34**), the vitest cluster deferred. QA-2: `.github/workflows/ci.yml` runs tsc, lint, tests and build on every PR, with placeholder env vars so Dependabot's PRs are checked too. CHK-1 confirmed | [→](./v0-11-151.md) |
+| 0.11.150 | 2026-12-18 | CRS-2: publish time and suggestion count on the song card — a relative `<time>` under the creator and a suggestion count (zero included) in the footer, on every song grid; `suggestion_count:song_suggestions(count)` in the card's own query (`src/lib/songCardStats.ts`), under RLS, no SQL | [→](./v0-11-150.md) |
 | 0.11.149 | 2026-12-18 | A11Y-1: image descriptions for screen readers — `songs.cover_alt`, `profiles.avatar_alt` / `cover_alt` (`m037`, OT-28, with the column grant m034 requires); an optional field under every uploaded image; the song card's cover is decorative without one. Squash-merge as Convention #33; no E2E as the test strategy; the mentor file's new opening | [→](./v0-11-149.md) |
 | 0.11.148 | 2026-12-18 | CRS-1: follow other members — `user_follows` + `follow_stats()` + a `new_follower` trigger (`m036`, OT-27); a Follow button on profiles and the song page, public counts, private lists on `/following`, "only people I follow" on `/songs`, a dashboard card; a hidden h1 for `/write` | [→](./v0-11-148.md) |
 | 0.11.147 | 2026-12-18 | The course files — `CLAUDE.md` with the workflow cycle, a `code-reviewer` subagent, `specs/product.md` (incl. why the browser talks to Supabase directly), `specs/stage-1.md` with a screen diagram, `specs/stage-1-checks.md` run on the live site; and SEC-2: the `suggestion-files` read policy let any signed-in member read and list every attachment, fixed by `m035` (OT-26, §0.11.147-A, Convention #32) | [→](./v0-11-147.md) |

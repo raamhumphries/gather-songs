@@ -459,3 +459,41 @@ private bucket, add the same kind of test. On the live database, list every
 `SELECT` / `ALL` policy on `storage.objects` — not only the ones with the
 bucket's name, since permissive policies are OR'd — and read each `qual` next
 to its table's row policy (m035's last query does this for one bucket).
+
+---
+
+## 34. `npm audit fix --force` may propose a DOWNGRADE — read the version before running it (v0.11.151)
+
+**Why.** On 2026-12-20 the project had ~56 open Dependabot alerts. `npm audit`
+offered, for four of them (`terser`, `@node-minify/terser`, `@opennextjs/aws`
+and `@opennextjs/cloudflare` itself):
+
+```
+fix available via `npm audit fix --force`
+  → @opennextjs/cloudflare@0.2.1
+```
+
+The project ran `@opennextjs/cloudflare@1.20.18` at the time (`1.21.2` from v0.11.151 on). **`0.2.1` is a downgrade of
+more than a major version**, to a release from before the adapter supported the
+project's Next.js version at all. `npm audit fix --force` would have taken it,
+the Cloudflare build would have broken, and the break would have landed on the
+one path that publishes the live site.
+
+npm picks the newest version with no known advisory, and when the advisory is
+in the newest line it will happily walk backwards. "Fix available" is not a
+promise that the fix is forward.
+
+**What.**
+- Never run `npm audit fix --force` unreviewed. Run plain `npm audit fix`
+  (semver-compatible only), then look at what is left.
+- For each remaining advisory read the proposed version and compare it with the
+  installed one. A proposal lower than what is installed is rejected, and the
+  advisory is recorded in `docs/operational/deferred-work.md` instead.
+- Judge a dev-only advisory by what it can reach. The test runner and the
+  bundler never run on the live site; a bump that needs a coordinated major
+  upgrade (vitest + `@vitejs/plugin-react` together) is its own piece of work,
+  not something smuggled into another release.
+- Whatever the audit says, the release is only safe once `npx tsc --noEmit`,
+  `npm run lint`, `npm test` and `npm run build` all pass on the new lockfile.
+
+**Check.** `npm ls @opennextjs/cloudflare` prints a 1.x version.

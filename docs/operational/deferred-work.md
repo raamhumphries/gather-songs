@@ -989,6 +989,76 @@ operator runs the SQL. Status-board item **A11Y-1**.
 
 ---
 
+### 🧪 Three small gaps the v0.11.151 review left open
+
+**1. The committed generated translations can go stale without any check
+failing.** `scripts/build-translations.mjs` writes a `// Generated at:
+<timestamp>` banner into `src/i18n/translations.generated.ts`, which is
+committed and which the tests read. A PR that edits `translations.csv` and
+forgets `npm run build:i18n` passes tsc, lint, tests and build with a stale
+module. A `git diff --exit-code` freshness guard in CI is the obvious fix, and
+it is impossible while the timestamp changes on every run — the banner already
+carries the source SHA-256, which is the part that actually identifies
+staleness. **Size**: small. **Who acts**: Claude, with the operator's nod,
+since dropping the timestamp changes a file every local build touches.
+
+**2. `npm run lint` cannot fail on warnings.** It is `eslint .`, which exits 0
+with `48 problems (0 errors, 48 warnings)`. The 48 can become 148 with no
+signal from QA-2. A `--max-warnings 48` ratchet would catch growth, but it
+also changes the owner's local runs — **ask before adding it**.
+
+**3. wrangler's subtree is no longer dev-only in the lockfile.** Because
+`@opennextjs/cloudflare` is a production dependency and *peer*-depends on
+`wrangler`, wrangler 4.176 and everything under it — including a nested
+`vitest@5.1.2` and `happy-dom` — are now non-dev entries. Nothing about what
+ships changed (the Worker bundle contains none of it), but `npm audit
+--omit=dev` and Dependabot will now classify some of those packages as
+*production* findings. **Expect the vitest cluster below to look different at
+the next triage, and read the dependency path before believing the label.**
+
+---
+
+### 📦 Two dependency clusters left open on purpose (SEC-3, v0.11.151)
+
+v0.11.151 closed most of the ~56 Dependabot alerts with `npm audit fix` plus
+`happy-dom` 15 → 21. Two clusters were left, each for a stated reason.
+
+**1. `@opennextjs/cloudflare` — 4 moderate advisories (`terser`,
+`@node-minify/terser`, `@opennextjs/aws`, the adapter itself).**
+npm's proposed fix is `@opennextjs/cloudflare@0.2.1`, a **downgrade** from the
+installed `1.21.2` (`1.20.18` before v0.11.151) — a release from before the adapter supported this
+project's Next.js. Taking it would break `build:cloudflare`, which is the only
+path that publishes the site. **Do not run `npm audit fix --force` here**
+(Convention #34).
+
+- What they actually are: sourcemap / minifier issues in a **build-time**
+  tool. The Worker that serves the site does not contain `terser`.
+- **When this closes by itself:** when the adapter ships a 1.x release that
+  bumps its own `terser`. Watch `@opennextjs/cloudflare` releases; re-run
+  `npm audit` after any adapter upgrade.
+- **Who acts**: Claude, on a future release — check the adapter's version
+  first, never the audit's suggestion.
+
+**2. The `vitest` cluster — 9 packages, 3 critical (`vitest`, `tinypool`,
+`vite`, `@vitest/coverage-v8`, `@vitest/mocker`, `vite-node`, `esbuild`,
+`glob`, `minimatch`, `test-exclude`).**
+All dev-only: the test runner and its bundler, which never reach the live
+site. The fix is `vitest@5` + `@vitest/coverage-v8@5`, **three majors** up
+from `2.1.9`. `npm i -D vitest@^5 @vitest/coverage-v8@^5` is refused on a peer
+conflict, so `@vitejs/plugin-react` has to move in the same step.
+
+- **Size**: medium. It is a toolchain upgrade, not a dependency bump: vitest 3,
+  4 and 5 each changed config and mocking APIs, and the project has **103 test
+  files / 1,537 tests** riding on them.
+- **How to do it when it is its own release**: bump `vitest`,
+  `@vitest/coverage-v8` and `@vitejs/plugin-react` together, read each major's
+  migration notes, run the suite, and expect `vitest.config.ts` and the
+  `vi.mock` call sites to need edits. Do not bundle it with feature work — if
+  it goes wrong, it should be one revert.
+- **Who acts**: Claude, when the operator schedules it.
+
+---
+
 ### 🚫 Not deferred — rejected, with reasons: community groups and Likes (CRS-2 / CRS-3, decided 2026-12-18)
 
 The fullstack course lists "groups" as an optional extension and asks for a

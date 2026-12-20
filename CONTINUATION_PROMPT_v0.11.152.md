@@ -1,11 +1,33 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.151
+# CONTINUATION PROMPT — gather-songs v0.11.152
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.151.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.152.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.150 (CRS-2 — publish time and suggestion count on
+> **Continuation from**: v0.11.151 (SEC-3 + QA-2, from the 2026-12-18 project
+> review). **SEC-3** — the repo went public, Dependabot woke up, and nobody had
+> looked: ~56 open alerts (7 critical, 19 high) and 16 open bot PRs. Closed with
+> `npm audit fix` (semver-only, two passes) + `happy-dom` 15 → 21 (the one
+> reachable critical: VM context escape in the TEST DOM). **Two clusters left
+> open on purpose, both in `deferred-work.md` — do not "fix" them casually:**
+> (a) `@opennextjs/cloudflare` — npm's proposed fix is `0.2.1`, a DOWNGRADE from
+> `1.20.18` that would break the only path that publishes the site; this is now
+> **Convention #34**, and `npm audit fix --force` is banned unreviewed;
+> (b) the `vitest` cluster (9 packages, 3 critical, dev-only) — needs
+> `vitest` + `@vitest/coverage-v8` + `@vitejs/plugin-react` moved together,
+> three majors, with 103 test files riding on it: its own release, never a
+> passenger. **QA-2** — `.github/workflows/ci.yml` (new) runs tsc, lint, tests
+> and build on every PR and push to `main`, with PLACEHOLDER Supabase env vars
+> on purpose, so it also runs on Dependabot's PRs where secrets are
+> unavailable. It does NOT replace `Workers Builds`, which is still the deploy
+> gate. **A fact worth keeping: Netlify is NOT failing** — it went green when
+> the repo went public; the red X on PRs is `Workers Builds` on Dependabot's
+> PRs, and `Pages changed` = neutral is informational, not a failure.
+> **CHK-1 is done** (operator, 2026-12-20: the two-account follow check —
+> "הוספתי עוקב והורדתי אותו ממשתמש ונראה שעובד מצוין"), so m036's embeds are
+> confirmed against the real database; **CHK-2 (image descriptions) is still
+> open**. Before it: v0.11.150 (CRS-2 — publish time and suggestion count on
 > the song card, the last open course gap: a relative `<time>` on its own line under the creator
 > (exact date as its title, `suppressHydrationWarning` on that element only) and the
 > suggestion count, zero included, in the footer — on `/songs`, `/mine`, `/favs`,
@@ -748,6 +770,7 @@ when two items have uploaded files.
    - **MIX-1 ✅ v0.11.140** — mixed song order (see §2).
    - **BH-1 ✅ v0.11.141** — "Behind the song" (see §2; works after OT-22).
    - **BH-1b ✅ v0.11.142** — entry points + messages by situation (see §2).
+   - **SEC-3 + QA-2 ✅ v0.11.151** — the dependency backlog and PR checks (see the top). **Still open from the 2026-12-18 review, in the operator's likely order**: (1) re-run `specs/stage-1-checks.md` on the current version — it still says it ran on 0.11.146; (2) the 16 skipped security tests, which need a separate test database; (3) the vitest toolchain upgrade; (4) ~32 `any` in `src/`; (5) 55 dead links in archived changelog entries, all to deleted `CONTINUATION_PROMPT` / `INSTALL_GUIDE` files.
    - **CRS-2 ✅ v0.11.150** — publish time + suggestion count on the song card (see the top). CRS-1 follow shipped in v0.11.148. CRS-3 and Likes are closed as product decisions — do not build them. **Next: ask the operator**: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
@@ -914,5 +937,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.151.md.
+End of CONTINUATION_PROMPT_v0.11.152.md.
 ````
