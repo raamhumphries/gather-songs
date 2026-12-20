@@ -37,7 +37,10 @@ on:
 # A new push to the same PR cancels the previous run.
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # Only for a PR. On `main` each commit is a release (Convention #33) and
+  # wants its own verdict — two merges minutes apart must not leave the
+  # first one cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -50,7 +53,12 @@ jobs:
 
     env:
       # Placeholders: present, not real. See the note above.
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      # `.invalid` is reserved by RFC 2606 and can never resolve — the build
+      # prerenders /sitemap.xml, which really does query PostgREST at build
+      # time, so a resolvable host would send requests to whoever owns it and
+      # make the step wait out a TCP timeout. sitemap.ts catches the failure
+      # and falls through to the static-only sitemap.
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
 
     steps:

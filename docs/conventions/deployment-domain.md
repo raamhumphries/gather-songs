@@ -473,7 +473,7 @@ fix available via `npm audit fix --force`
   → @opennextjs/cloudflare@0.2.1
 ```
 
-The project runs `@opennextjs/cloudflare@^1.20.18`. **`0.2.1` is a downgrade of
+The project ran `@opennextjs/cloudflare@1.20.18` at the time (`1.21.2` from v0.11.151 on). **`0.2.1` is a downgrade of
 more than a major version**, to a release from before the adapter supported the
 project's Next.js version at all. `npm audit fix --force` would have taken it,
 the Cloudflare build would have broken, and the break would have landed on the
