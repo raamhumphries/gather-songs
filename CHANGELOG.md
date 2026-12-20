@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.151 (2026-12-20)
+> **Current version**: 0.11.152 (2026-12-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.151). Full detail preserved
+  per active release (0.11.60 → 0.11.152). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,16 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.152 — DOC-1: the handoff archive, and 0 broken links](./docs/changelog/v0-11-152.md)** —
+Convention #23 deleted each release's handoff and install guide when it wrote the next pair, while every
+past changelog entry's footer linked to its own — 55 dead links across 45 entries, reported at every
+release and unfixable without editing history or losing the targets. The ten guides those footers actually
+reach were recovered from the commits that deleted them into `docs/changelog/handoffs/`; step 6 now says
+`git mv`, not delete. The link check reports 0 for the first time since v0.11.82.
+Tests: 1537 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.151 — SEC-3: the dependency backlog · QA-2: checks on every Pull Request](./docs/changelog/v0-11-151.md)** —
 ~56 open Dependabot alerts (7 critical, 19 high) and 16 open bot PRs, found while answering why Netlify

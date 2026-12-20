@@ -216,11 +216,20 @@ NOT a checklist violation):
 - Root `CHANGELOG.md` → Current version banner + Latest release
   pointer.
 - Root `README.md` → version banner line (near line 3).
-- Delete previous `INSTALL_GUIDE_v0.11.NN.md`; create new one
-  (Hebrew + English sections).
-- Delete previous `CONTINUATION_PROMPT_v0.11.NN.md`; create new
-  one for the version AFTER this release (so the NEXT session has
-  its own prompt ready).
+- **`git mv` the previous `INSTALL_GUIDE_v0.11.NN.md` to
+  `docs/changelog/handoffs/`** (NOT delete — v0.11.152); create the
+  new one at the root (Hebrew + English sections).
+- **`git mv` the previous `CONTINUATION_PROMPT_v0.11.NN.md` to
+  `docs/changelog/handoffs/`**; create the new one at the root, for
+  the version AFTER this release (so the NEXT session has its own
+  prompt ready).
+- **Why the move**: every past changelog entry's footer links to its
+  own pair. Deleting them produced 55 dead links across 45 entries,
+  which step 9 reported at every release and which could not be
+  fixed without editing history. Archiving keeps the links alive and
+  the root clean — history is split, not shortened (#22). Add a row
+  to [`docs/changelog/handoffs/INDEX.md`](../changelog/handoffs/INDEX.md)
+  only if a changelog entry links to the moved file.
 
 **7. Audit before packaging**:
 ```bash
