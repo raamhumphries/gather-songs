@@ -54,8 +54,17 @@ export class Db {
     sql: string,
     params: unknown[] = [],
   ): Promise<R[]> {
-    const res = await this.client.query(sql, params)
-    return res.rows as R[]
+    try {
+      const res = await this.client.query(sql, params)
+      return res.rows as R[]
+    } catch (err) {
+      // vitest serialises a pg error without its message, which cost two
+      // CI rounds of guessing. Re-throw something readable.
+      const e = err as { code?: string; message?: string }
+      throw new Error(
+        `${e.code ?? 'error'}: ${e.message ?? String(err)}\n  in: ${sql.trim().slice(0, 160)}`,
+      )
+    }
   }
 
   /** The error a statement raises, or null if it succeeded. */
@@ -69,22 +78,40 @@ export class Db {
     }
   }
 
+  /**
+   * Switching role is done HERE, from the client, not in a SQL helper.
+   *
+   * The connection's session user is the database owner, and only the
+   * session user may switch to an arbitrary role. Once a test has become
+   * `authenticated`, that role cannot SET ROLE anon — so every switch
+   * RESETs first. A SECURITY DEFINER helper looked tidier and cost two CI
+   * rounds: role changes inside one do not behave the way they read.
+   */
+  private async becomeRole(role: string | null, claims: string) {
+    await this.client.query('RESET ROLE')
+    await this.client.query('SELECT set_config($1, $2, true)', [
+      'request.jwt.claims',
+      claims,
+    ])
+    if (role) await this.client.query(`SET LOCAL ROLE ${role}`)
+  }
+
   /** Act as this member — the role and the JWT claim a request carries. */
   asUser(id: string) {
-    // The ::uuid cast is required, not decoration: without it Postgres
-    // cannot infer the parameter's type through the function call and
-    // raises 42P18, "could not determine data type of parameter".
-    return this.client.query('SELECT test.as_user($1::uuid)', [id])
+    return this.becomeRole(
+      'authenticated',
+      JSON.stringify({ sub: id, role: 'authenticated' }),
+    )
   }
 
-  /** Act as a signed-out visitor. */
+  /** Act as a signed-out visitor: the anon role, no claims. */
   asGuest() {
-    return this.client.query('SELECT test.as_guest()')
+    return this.becomeRole('anon', '')
   }
 
-  /** Back to the owner, for seeding and for restoring a dropped policy. */
+  /** Back to the owner, for seeding and for dropping a policy. */
   asOwner() {
-    return this.client.query('SELECT test.as_owner()')
+    return this.becomeRole(null, '')
   }
 
   /**

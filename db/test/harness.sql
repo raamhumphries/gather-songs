@@ -201,64 +201,11 @@ INSERT INTO storage.buckets (id, name, public) VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- ------------------------------------------------------------
--- Becoming a member, the way a request does
+-- Becoming a member
 -- ------------------------------------------------------------
--- The tests call these instead of writing the GUC by hand, so the
--- "how" lives in one place next to auth.uid() above.
-CREATE SCHEMA IF NOT EXISTS test;
-
--- Every role may reach these, and they are SECURITY DEFINER so they run
--- as the owner. Both are needed: once a test has become `authenticated`,
--- that role cannot by itself switch to `anon` or back to the owner, and
--- without USAGE on this schema it cannot even call the function that
--- would. (That is what the fourth CI run failed on: 42501, "permission
--- denied for schema test".)
-GRANT USAGE ON SCHEMA test TO anon, authenticated, service_role;
-
--- Act as this member: the authenticated role plus their `sub` claim.
-CREATE OR REPLACE FUNCTION test.as_user(user_id UUID)
-RETURNS VOID
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
-AS $$
-BEGIN
-  PERFORM set_config(
-    'request.jwt.claims',
-    json_build_object('sub', user_id::TEXT, 'role', 'authenticated')::TEXT,
-    true  -- local to the transaction
-  );
-  EXECUTE 'SET LOCAL ROLE authenticated';
-END
-$$;
-
--- Act as a signed-out visitor: no claims, the anon role.
-CREATE OR REPLACE FUNCTION test.as_guest()
-RETURNS VOID
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
-AS $$
-BEGIN
-  PERFORM set_config('request.jwt.claims', '', true);
-  EXECUTE 'SET LOCAL ROLE anon';
-END
-$$;
-
--- Back to the owner, to seed or to clean up. BYPASSRLS belongs here and
--- nowhere else: a test that seeds as the owner and then asserts as the
--- owner proves nothing.
-CREATE OR REPLACE FUNCTION test.as_owner()
-RETURNS VOID
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
-AS $$
-BEGIN
-  PERFORM set_config('request.jwt.claims', '', true);
-  EXECUTE 'RESET ROLE';
-END
-$$;
-
-GRANT EXECUTE ON FUNCTION test.as_user(UUID), test.as_guest(), test.as_owner()
-  TO anon, authenticated, service_role;
+-- Deliberately NOT here. The tests switch role from the client
+-- (`src/test/helpers/db.ts`), because only the connection's session user
+-- may switch to an arbitrary role, and a SECURITY DEFINER helper in SQL
+-- does not behave the way it reads: `RESET ROLE` inside one returns to
+-- the role in force before the call, not to the session user. Two CI
+-- rounds were spent learning that, so it is written down here.
