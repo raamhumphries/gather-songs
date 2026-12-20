@@ -3,6 +3,10 @@
 > One-line summary per release, newest at top. Full release notes
 > live in per-version files (`v0-11-82.md`, `v0-11-81.md`, …).
 >
+> **Handoff / install guides**: the per-release pairs that used to be
+> deleted now live in [handoffs/](./handoffs/INDEX.md) (v0.11.152) — the
+> footers of the entries below link there.
+>
 > **Archives**: releases pre-0.11.60 are consolidated in
 > [archived/pre-0-11-60.md](./archived/pre-0-11-60.md) (renamed from
 > `CHANGELOG_archive_pre_0_11_60.md` during v0.11.82 docs reorg).
@@ -17,11 +21,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.151)
+## Active release entries (0.11.60 → 0.11.152)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.151** | 2026-12-20 | SEC-3: the dependency backlog — `npm audit fix` + `happy-dom` 15 → 21 (the reachable critical); the `@opennextjs/cloudflare` cluster refused because npm's "fix" is a downgrade to 0.2.1 (**Convention #34**), the vitest cluster deferred. QA-2: `.github/workflows/ci.yml` runs tsc, lint, tests and build on every PR, with placeholder env vars so Dependabot's PRs are checked too. CHK-1 confirmed | [→](./v0-11-151.md) |
+| **0.11.152** | 2026-12-20 | DOC-1: the handoff archive — the ten guides that changelog footers link to, recovered from the commits that deleted them into `docs/changelog/handoffs/` with an INDEX; Convention #23 step 6 now `git mv`s instead of deleting. 55 broken links → **0**, the first clean link check since v0.11.82 | [→](./v0-11-152.md) |
+| 0.11.151 | 2026-12-20 | SEC-3: the dependency backlog — `npm audit fix` + `happy-dom` 15 → 21 (the reachable critical); the `@opennextjs/cloudflare` cluster refused because npm's "fix" is a downgrade to 0.2.1 (**Convention #34**), the vitest cluster deferred. QA-2: `.github/workflows/ci.yml` runs tsc, lint, tests and build on every PR, with placeholder env vars so Dependabot's PRs are checked too. CHK-1 confirmed | [→](./v0-11-151.md) |
 | 0.11.150 | 2026-12-18 | CRS-2: publish time and suggestion count on the song card — a relative `<time>` under the creator and a suggestion count (zero included) in the footer, on every song grid; `suggestion_count:song_suggestions(count)` in the card's own query (`src/lib/songCardStats.ts`), under RLS, no SQL | [→](./v0-11-150.md) |
 | 0.11.149 | 2026-12-18 | A11Y-1: image descriptions for screen readers — `songs.cover_alt`, `profiles.avatar_alt` / `cover_alt` (`m037`, OT-28, with the column grant m034 requires); an optional field under every uploaded image; the song card's cover is decorative without one. Squash-merge as Convention #33; no E2E as the test strategy; the mentor file's new opening | [→](./v0-11-149.md) |
 | 0.11.148 | 2026-12-18 | CRS-1: follow other members — `user_follows` + `follow_stats()` + a `new_follower` trigger (`m036`, OT-27); a Follow button on profiles and the song page, public counts, private lists on `/following`, "only people I follow" on `/songs`, a dashboard card; a hidden h1 for `/write` | [→](./v0-11-148.md) |

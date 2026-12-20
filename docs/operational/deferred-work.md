@@ -890,10 +890,13 @@ extra attack surface.
 
 ---
 
-### 🔗 53 dead "Handoff / install" links in the changelog archive (surfaced by v0.11.145)
+### ✅ 55 dead "Handoff / install" links in the changelog archive — CLOSED in v0.11.152
 
 Convention #23 step 9 (doc link integrity) reports **53 broken internal
-links** — and none of them are new. Every per-release changelog entry ends
+links** — and none of them are new. _(53 when this was written; 55 by
+v0.11.151, as two more releases deleted their pair. And see the v0.11.152
+entry: the script in step 9 could not actually see these links at all — the
+53 and 55 both came from ad-hoc checkers.)_ Every per-release changelog entry ends
 with a footer linking to the handoff and install guides of its own release:
 
 ```
@@ -926,8 +929,17 @@ edited. The cheap and honest fixes, for whoever picks this up:
 Option 2 is the only one that makes the link check pass *and* keeps the
 history; it costs one small folder and one extra `git mv` per release.
 
-**Who acts**: 🤖, whenever the docs are next tidied — it is a documentation
-chore, not a bug in the site, and it does not block anything.
+**Done in v0.11.152, by option 2.** The ten guides that changelog entries
+actually link to were recovered from the commits that deleted them and now
+live in `docs/changelog/handoffs/` with an INDEX; the 55 footers point there;
+the files' own `./docs/…` paths were adjusted for the new depth and each
+carries a banner saying so. Convention #23 step 6 now says `git mv` instead of
+delete, so it stays at zero. The repository's history holds 104 such guides —
+only the reachable ones were copied in, deliberately, to keep the folder from
+becoming a megabyte nobody reads.
+
+**The link check is now meaningful**: `0` broken links across `docs/`,
+`specs/` and the root files, for the first time since v0.11.82.
 
 ---
 
