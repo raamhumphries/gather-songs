@@ -29,6 +29,13 @@
  *   - `#anchors`, whether alone or on a path: a heading's slug depends on the
  *     renderer, and GitHub's Hebrew slugs are not reproducible here.
  *   - Untracked files — if git does not have it, GitHub does not serve it.
+ *
+ * ONE GOTCHA, because it cost a confused minute: this resolves against
+ * git's INDEX, so a file you have just moved but not yet `git add`ed
+ * reads as missing and the test fails. That is correct — the index is
+ * what gets pushed — but it means that during a release which moves docs
+ * (Convention #23 step 6 archives a guide every time), you stage first
+ * and run the test second.
  */
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'

@@ -1,6 +1,6 @@
 {
   "name": "gather-songs",
-  "version": "0.11.152",
+  "version": "0.11.153",
   "private": true,
   "engines": {
     "node": ">=22.19.0"

@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.152 (2026-12-20)
+> **Current version**: 0.11.153 (2026-12-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.152). Full detail preserved
+  per active release (0.11.60 → 0.11.153). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,17 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.153 — D-6 (1 of 2): RLS tested on a real Postgres](./docs/changelog/v0-11-153.md)** —
+16 security tests have been written-but-skipped since v0.11.77, covering the one layer that actually
+enforces authorisation here: 56 policies, with the browser holding only the anon key. The stubs asked for a
+second live Supabase project; a `postgres:16` service container in CI needs no account resource, no secrets
+and no money. `db/test/apply.sh` builds the database from the project's own SQL unchanged — 26 tables,
+98 policies, RLS on all 26 — and the first three tests run against it, including a negative control that
+makes the hidden row appear twice over. That control caught itself being wrong first.
+Tests: 1540 pass / 6 skipped / 0 fail, plus 3 against Postgres in CI.
+
+### 🆕 Prior release
 
 **[0.11.152 — DOC-1: the handoff archive, and 0 broken links](./docs/changelog/v0-11-152.md)** —
 Convention #23 deleted each release's handoff and install guide when it wrote the next pair, while every
