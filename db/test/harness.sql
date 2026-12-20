@@ -207,10 +207,20 @@ ON CONFLICT (id) DO NOTHING;
 -- "how" lives in one place next to auth.uid() above.
 CREATE SCHEMA IF NOT EXISTS test;
 
+-- Every role may reach these, and they are SECURITY DEFINER so they run
+-- as the owner. Both are needed: once a test has become `authenticated`,
+-- that role cannot by itself switch to `anon` or back to the owner, and
+-- without USAGE on this schema it cannot even call the function that
+-- would. (That is what the fourth CI run failed on: 42501, "permission
+-- denied for schema test".)
+GRANT USAGE ON SCHEMA test TO anon, authenticated, service_role;
+
 -- Act as this member: the authenticated role plus their `sub` claim.
 CREATE OR REPLACE FUNCTION test.as_user(user_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   PERFORM set_config(
@@ -226,6 +236,8 @@ $$;
 CREATE OR REPLACE FUNCTION test.as_guest()
 RETURNS VOID
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   PERFORM set_config('request.jwt.claims', '', true);
@@ -239,9 +251,14 @@ $$;
 CREATE OR REPLACE FUNCTION test.as_owner()
 RETURNS VOID
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   PERFORM set_config('request.jwt.claims', '', true);
   EXECUTE 'RESET ROLE';
 END
 $$;
+
+GRANT EXECUTE ON FUNCTION test.as_user(UUID), test.as_guest(), test.as_owner()
+  TO anon, authenticated, service_role;
