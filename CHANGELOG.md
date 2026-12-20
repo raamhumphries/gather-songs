@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.150 (2026-12-18)
+> **Current version**: 0.11.151 (2026-12-20)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.150). Full detail preserved
+  per active release (0.11.60 → 0.11.151). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,17 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.151 — SEC-3: the dependency backlog · QA-2: checks on every Pull Request](./docs/changelog/v0-11-151.md)** —
+~56 open Dependabot alerts (7 critical, 19 high) and 16 open bot PRs, found while answering why Netlify
+"keeps failing" — it does not; the red X on PRs is Workers Builds, and only on Dependabot's. `npm audit fix`
+plus `happy-dom` 15 → 21 closes the reachable critical; the `@opennextjs/cloudflare` cluster is refused
+because npm's "fix" is a DOWNGRADE to 0.2.1 (Convention #34), and the vitest cluster is deferred as its own
+job. New `.github/workflows/ci.yml` runs tsc, lint, tests and build on every PR — with placeholder env vars,
+so it also runs on Dependabot's PRs. CHK-1 (two-account follow) confirmed by the operator.
+Tests: 1537 pass / 16 skipped / 0 fail.
+
+### 🆕 Prior release
 
 **[0.11.150 — CRS-2: publish time and suggestion count on the song card](./docs/changelog/v0-11-150.md)** —
 The last open course gap: every song card now says when it was published ("לפני 3 ימים", the exact date
