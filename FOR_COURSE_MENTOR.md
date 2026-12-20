@@ -36,7 +36,7 @@
 |---|---|
 | `specs/product.md` | [`specs/product.md`](./specs/product.md) — חמש שאלות האפיון, תרשים ישויות, ונימוק לבחירת הטכנולוגיות |
 | `specs/stage-1.md` | [`specs/stage-1.md`](./specs/stage-1.md) — תרשים מסכים (Mermaid), כל הכתובות, מה מוצג בכל מסך, איך זה נראה בטלפון, ותנאי קבלה |
-| `specs/stage-1-checks.md` | [`specs/stage-1-checks.md`](./specs/stage-1-checks.md) — הבדיקות הורצו על האתר החי: 17 עברו, 1 חלקית |
+| `specs/stage-1-checks.md` | [`specs/stage-1-checks.md`](./specs/stage-1-checks.md) — הבדיקות הורצו על האתר החי בגרסה הנוכחית (2026-12-20): **18 עברו, 0 חלקיים** |
 | `CLAUDE.md` | [`CLAUDE.md`](./CLAUDE.md) — המוצר, איך מריצים, ומחזור העבודה כהוראות ל־agent |
 | `.claude/agents/code-reviewer.md` | [`.claude/agents/code-reviewer.md`](./.claude/agents/code-reviewer.md) — סוקר שבודק התאמה לאפיון, באגים, אבטחה וקריאות |
 
