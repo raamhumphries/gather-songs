@@ -88,32 +88,53 @@ onDb('RLS isolation across users', () => {
    * THE NEGATIVE CONTROL.
    *
    * Everything above passes if the policies work. It ALSO passes if the
-   * harness quietly grants everyone BYPASSRLS, if `auth.uid()` returns
-   * NULL and the queries happen to return nothing, or if `asUser` never
-   * took effect — a suite that connects to a database and asserts
-   * nothing looks exactly like a suite that works.
+   * seed silently created nothing, if `asUser` never took effect, or if
+   * the query was wrong — a suite that asserts emptiness looks exactly
+   * like a suite that works. v0.11.152 found that failure mode in the
+   * documented link check: a check that could not fail, quoted as proof.
    *
-   * v0.11.152 found precisely that failure mode in the documented link
-   * check: a check that could not fail, quoted for two years as proof.
-   * So this test drops a policy, proves the isolation above FAILS
-   * without it, and puts it back (the ROLLBACK does that anyway).
+   * So this proves the hiding comes from RLS, and from the policy's
+   * CONDITION, by making the row appear twice over:
    *
-   * If this test ever fails, do not "fix" it — it means the other tests
-   * stopped measuring anything.
+   *   1. turn RLS off on the table  → the row appears
+   *   2. turn it back on, replace the policy with `USING (true)`
+   *                                 → the row appears again
+   *
+   * The first attempt at this test dropped the policy instead, and was
+   * wrong: with RLS enabled and no policy left, Postgres denies
+   * everything, so the row stayed hidden and the control "passed" for
+   * the opposite of the intended reason. That is exactly the trap this
+   * test exists to catch, and it caught itself.
+   *
+   * If this ever fails, do not "fix" it — it means the tests above
+   * stopped measuring the policies.
    */
-  it('the isolation test fails when the policy is removed (proving it tests the policy)', async () => {
+  it('the private song IS visible once RLS, and then the policy condition, is taken away', async () => {
     await withRollback(async (db) => {
       const { a, b, privateSongOfB } = await db.seed()
 
-      // With the policy in place: hidden.
-      await db.asUser(a.id)
-      const before = await db.query<{ id: string }>(
-        'SELECT id FROM songs WHERE id = $1',
-        [privateSongOfB],
-      )
-      expect(before).toHaveLength(0)
+      const aSees = async () => {
+        await db.asUser(a.id)
+        return db.query<{ id: string }>('SELECT id FROM songs WHERE id = $1', [
+          privateSongOfB,
+        ])
+      }
 
-      // Take the policy away, inside this transaction only.
+      // As it ships: hidden.
+      expect(await aSees()).toHaveLength(0)
+
+      // 1. RLS off — if the row still does not appear, the test above was
+      //    passing for some reason other than row-level security.
+      await db.asOwner()
+      await db.query('ALTER TABLE songs DISABLE ROW LEVEL SECURITY')
+      expect(await aSees()).toHaveLength(1)
+
+      // 2. RLS back on, and a policy that allows everything. Now it is the
+      //    CONDITION being tested, not merely whether RLS is enabled.
+      await db.asOwner()
+      await db.query('ALTER TABLE songs ENABLE ROW LEVEL SECURITY')
+      expect(await aSees()).toHaveLength(0)
+
       await db.asOwner()
       const policies = await db.query<{ policyname: string }>(
         `SELECT policyname FROM pg_policies
@@ -123,26 +144,20 @@ onDb('RLS isolation across users', () => {
       for (const p of policies) {
         await db.query(`DROP POLICY "${p.policyname}" ON songs`)
       }
-
-      // Now the same read must expose it — otherwise the test above was
-      // passing for some reason other than the policy.
-      await db.asUser(a.id)
-      const after = await db.query<{ id: string }>(
-        'SELECT id FROM songs WHERE id = $1',
-        [privateSongOfB],
+      await db.query(
+        'CREATE POLICY "negative_control_allow_all" ON songs FOR SELECT USING (true)',
       )
-      expect(after).toHaveLength(1)
-      expect(after[0].id).toBe(privateSongOfB)
+      expect(await aSees()).toHaveLength(1)
 
-      // And prove the switch itself works: a guest with no claim is not B.
+      // And the role switch itself is real: a guest is nobody, A is A.
       await db.asGuest()
-      const whoami = await db.query<{ uid: string | null }>(
-        'SELECT auth.uid() AS uid',
-      )
-      expect(whoami[0].uid).toBeNull()
+      expect(
+        (await db.query<{ uid: string | null }>('SELECT auth.uid() AS uid'))[0].uid,
+      ).toBeNull()
       await db.asUser(b.id)
-      const asB = await db.query<{ uid: string }>('SELECT auth.uid() AS uid')
-      expect(asB[0].uid).toBe(b.id)
+      expect(
+        (await db.query<{ uid: string }>('SELECT auth.uid() AS uid'))[0].uid,
+      ).toBe(b.id)
     })
   })
 })
