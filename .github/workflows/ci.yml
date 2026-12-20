@@ -56,9 +56,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Node 22, not 20. v0.11.151's dependency update pulled `undici@8`
+      # into wrangler (via @opennextjs/cloudflare, which next.config.ts
+      # loads), and undici 8 declares `node >= 22.19.0`. On Node 20 the
+      # build dies with "Cannot read properties of undefined (reading
+      # 'bind')" inside undici's decompress interceptor. This workflow's
+      # FIRST run is what found that; package.json now declares the floor.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       # `npm ci` installs exactly the lockfile, so a PR that edits

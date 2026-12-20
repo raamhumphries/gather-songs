@@ -2,6 +2,9 @@
   "name": "gather-songs",
   "version": "0.11.151",
   "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "build:i18n": "node scripts/build-translations.mjs",
     "predev": "node scripts/build-translations.mjs",
