@@ -71,7 +71,10 @@ export class Db {
 
   /** Act as this member — the role and the JWT claim a request carries. */
   asUser(id: string) {
-    return this.client.query('SELECT test.as_user($1)', [id])
+    // The ::uuid cast is required, not decoration: without it Postgres
+    // cannot infer the parameter's type through the function call and
+    // raises 42P18, "could not determine data type of parameter".
+    return this.client.query('SELECT test.as_user($1::uuid)', [id])
   }
 
   /** Act as a signed-out visitor. */
@@ -97,7 +100,7 @@ export class Db {
       const email = `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.invalid`
       const [row] = await this.query<{ id: string }>(
         `INSERT INTO auth.users (email, raw_user_meta_data)
-         VALUES ($1, jsonb_build_object('display_name', $2))
+         VALUES ($1::text, jsonb_build_object('display_name', $2::text))
          RETURNING id`,
         [email, tag],
       )
