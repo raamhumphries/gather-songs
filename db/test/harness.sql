@@ -81,8 +81,12 @@ RETURNS UUID
 LANGUAGE sql
 STABLE
 AS $$
+  -- NULLIF on the SETTING, before the ::JSONB cast. A signed-out request
+  -- leaves the GUC empty or unset, and '' is not valid JSON — casting it
+  -- raises 22P02 and the query dies instead of answering "nobody", which
+  -- is what every `auth.uid() IS NULL` branch in the policies expects.
   SELECT NULLIF(
-    current_setting('request.jwt.claims', true)::JSONB ->> 'sub',
+    NULLIF(current_setting('request.jwt.claims', true), '')::JSONB ->> 'sub',
     ''
   )::UUID;
 $$;
@@ -93,7 +97,7 @@ LANGUAGE sql
 STABLE
 AS $$
   SELECT COALESCE(
-    current_setting('request.jwt.claims', true)::JSONB ->> 'role',
+    NULLIF(current_setting('request.jwt.claims', true), '')::JSONB ->> 'role',
     'anon'
   );
 $$;
@@ -104,7 +108,7 @@ LANGUAGE sql
 STABLE
 AS $$
   SELECT COALESCE(
-    current_setting('request.jwt.claims', true)::JSONB,
+    NULLIF(current_setting('request.jwt.claims', true), '')::JSONB,
     '{}'::JSONB
   );
 $$;
