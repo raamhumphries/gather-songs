@@ -91,3 +91,62 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # ----------------------------------------------------------
+  # RLS — the project's policies, on a real Postgres
+  # ----------------------------------------------------------
+  # Why a second job: these need a database, the `checks` job does not,
+  # and keeping them apart means a failure here names itself.
+  #
+  # Why a service container and not a Supabase test project (the plan the
+  # stubs asked for, docs/design/rls-tests.md): no account resource, no
+  # service-role key in secrets, no drift between two live projects — and
+  # because it needs no secrets it also runs on Dependabot's PRs.
+  #
+  # What it proves and what it does not is written down in §4 and §5 of
+  # that design file. Short version: it proves the POLICIES behave, on the
+  # same engine the live database runs; it does not prove Supabase wires
+  # auth.uid() the way the harness assumes.
+  rls:
+    name: RLS policies on Postgres 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gather_test
+        ports: ['5432:5432']
+        # Do not start the job before the server answers.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/gather_test
+      # The build is not run here, but vitest loads the same setup file.
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Builds the database from db/schema.sql, db/pol.sql and every
+      # migration, unchanged. Reports every error in one run.
+      - name: Apply schema and migrations
+        run: bash db/test/apply.sh
+
+      - name: RLS tests
+        run: npx vitest run src/test/rls-isolation.test.ts src/test/profile-trigger.test.ts
