@@ -34,3 +34,7 @@ yarn-error.log*
 Thumbs.db
 *.pem
 .vercel
+
+# v0.11.152 — the handoff archive exists so changelog links resolve, not to
+# be read. Every file in it is also in git history.
+docs/changelog/handoffs/

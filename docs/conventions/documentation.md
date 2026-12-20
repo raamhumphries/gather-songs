@@ -219,17 +219,19 @@ NOT a checklist violation):
 - **`git mv` the previous `INSTALL_GUIDE_v0.11.NN.md` to
   `docs/changelog/handoffs/`** (NOT delete — v0.11.152); create the
   new one at the root (Hebrew + English sections).
-- **`git mv` the previous `CONTINUATION_PROMPT_v0.11.NN.md` to
-  `docs/changelog/handoffs/`**; create the new one at the root, for
-  the version AFTER this release (so the NEXT session has its own
-  prompt ready).
-- **Why the move**: every past changelog entry's footer links to its
-  own pair. Deleting them produced 55 dead links across 45 entries,
-  which step 9 reported at every release and which could not be
-  fixed without editing history. Archiving keeps the links alive and
-  the root clean — history is split, not shortened (#22). Add a row
-  to [`docs/changelog/handoffs/INDEX.md`](../changelog/handoffs/INDEX.md)
-  only if a changelog entry links to the moved file.
+- **Rename the `CONTINUATION_PROMPT_v0.11.NN.md` in place** at the
+  root — it is rewritten into the next version's prompt, so there is
+  no "previous one" to keep. Archive a prompt **only when a changelog
+  entry links to it** (`git mv` it then, and add an INDEX row).
+- **Why the install guide moves and the prompt does not.** Every past
+  changelog entry's footer links to its own pair, so deleting the
+  guides produced 55 dead links across 45 entries (v0.11.152 repaired
+  them). Install guides are small and linked; prompts are 45–65 KB
+  each and the recent ones are linked by nothing — archiving every
+  one would add ~50 KB a release that no reader reaches, which is the
+  cost [`handoffs/INDEX.md`](../changelog/handoffs/INDEX.md) argues
+  against. History is split, not shortened (#22), and git history
+  still holds every prompt ever written.
 
 **7. Audit before packaging**:
 ```bash
@@ -248,8 +250,19 @@ grep -h "0\.11\.NN" package.json README.md .ai-context.md CHANGELOG.md
 # every root file should show the new version
 ```
 
-**9. Doc link integrity** — every internal Markdown link inside
-`docs/` must resolve to an existing file. Script:
+**9. Doc link integrity** — every relative Markdown link in `docs/`,
+`specs/` and the root files must resolve to a tracked file.
+
+**This is `src/test/doc-links.test.ts` (v0.11.152), so `npm test` and
+QA-2's Pull Request check both run it.** Nothing to run by hand.
+
+> **Why it is a test now.** The snippet below lived here from v0.11.83
+> and never worked: `[\w/-]` excludes `.`, so
+> `../../CONTINUATION_PROMPT_v0.11.141.md` — the exact shape of the 55
+> links v0.11.152 repaired — never matched it. Run on the tree that had
+> all 55 broken, it printed nothing and was quoted as proof the docs were
+> clean. A check that cannot fail is worse than no check. Kept here only
+> as the record of what was wrong with it:
 ```python
 import re
 from pathlib import Path

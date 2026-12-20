@@ -893,7 +893,10 @@ extra attack surface.
 ### ✅ 55 dead "Handoff / install" links in the changelog archive — CLOSED in v0.11.152
 
 Convention #23 step 9 (doc link integrity) reports **53 broken internal
-links** — and none of them are new. Every per-release changelog entry ends
+links** — and none of them are new. _(53 when this was written; 55 by
+v0.11.151, as two more releases deleted their pair. And see the v0.11.152
+entry: the script in step 9 could not actually see these links at all — the
+53 and 55 both came from ad-hoc checkers.)_ Every per-release changelog entry ends
 with a footer linking to the handoff and install guides of its own release:
 
 ```
