@@ -1,7 +1,8 @@
 /**
  * src/test/profile-trigger.test.ts (v0.11.77)
  *
- * STUB. All tests in this file are `it.skip` for v0.11.77.
+ * WRITTEN in v0.11.154. (A stub from v0.11.77 until then — the text below
+ * is kept because it explains why it stayed one for 77 releases.)
  *
  * What we WANT to verify:
  *   - When a new user signs up via Supabase Auth, the
@@ -21,7 +22,8 @@
  *     trigger DDL into JavaScript and tell us nothing about what
  *     production actually does.
  *
- * HOW TO COMPLETE THESE — updated v0.11.153.
+ * HOW THESE WERE COMPLETED — v0.11.153 built the machinery, v0.11.154 the
+ * bodies.
  *
  * The plan below this line used to say "create a dedicated
  * `gather-songs-test` project in Supabase and wire a service-role key".
@@ -39,8 +41,8 @@
  * trigger these assert on), and `hasDb` so the file still skips itself
  * on the owner's machine.
  *
- * They are items 10–12 of release 2 of 2; the list is at the foot of
- * `rls-isolation.test.ts`.
+ * These are items 10–12 of the D-6 contract, plus a fourth on handle
+ * collisions; the full list is at the foot of `rls-isolation.test.ts`.
  */
 import { describe, it, expect } from 'vitest'
 import { hasDb, withRollback, type Db } from './helpers/db'
@@ -119,18 +121,30 @@ onDb('handle_new_user trigger creates profile rows', () => {
     })
   })
 
-  it('is idempotent: the same user id twice inserts once', async () => {
+  it('is idempotent: firing the trigger twice for one user inserts once', async () => {
     await withRollback(async (db) => {
       await db.asOwner()
-      const id = await signUp(db, `idem-${Date.now()}@test.invalid`)
+      const id = await signUp(db, `idem-${Date.now()}@test.invalid`, {
+        display_name: 'מקורי',
+      })
 
-      // Fire the trigger's function again for the same user, which is what
-      // a retried signup would do. It is ON CONFLICT DO NOTHING, so the
-      // second run must change nothing — not raise, and not duplicate.
+      // Re-enter handle_new_user() ITSELF for a user that already has a
+      // profile. A scratch table shaped like auth.users carries the same
+      // trigger, so inserting the existing id makes the function hit its
+      // own ON CONFLICT — which is the invariant being tested.
+      //
+      // The first draft ran the test's own `INSERT … ON CONFLICT DO
+      // NOTHING` instead, which never re-entered the function at all: it
+      // asserted that Postgres implements ON CONFLICT. Deleting the clause
+      // from m034 would have left it green.
+      await db.query(`
+        CREATE TEMP TABLE retry_users (LIKE auth.users INCLUDING DEFAULTS);
+        CREATE TRIGGER retry_trigger AFTER INSERT ON retry_users
+          FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+      `)
       await db.query(
-        `INSERT INTO profiles (id, username, display_name)
-         VALUES ($1::uuid, 'duplicate_attempt', 'כפילות')
-         ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO retry_users (id, email, raw_user_meta_data)
+         VALUES ($1::uuid, 'retry@test.invalid', '{"display_name":"כפילות"}'::jsonb)`,
         [id],
       )
 
@@ -139,7 +153,14 @@ onDb('handle_new_user trigger creates profile rows', () => {
         [id],
       )
       expect(p.n).toBe('1')
-      expect(p.display_name).not.toBe('כפילות')
+      // The second run did not overwrite the first.
+      expect(p.display_name).toBe('מקורי')
+
+      const [pp] = await db.query<{ n: string }>(
+        'SELECT count(*)::text AS n FROM profile_private WHERE id = $1::uuid',
+        [id],
+      )
+      expect(pp.n).toBe('1')
     })
   })
 

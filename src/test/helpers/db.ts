@@ -170,11 +170,17 @@ export class Db {
       return row.id
     }
 
-    // handle_new_user() ends in `EXCEPTION WHEN OTHERS → RAISE WARNING`,
-    // so a broken trigger leaves auth.users populated and profiles empty
-    // with only a warning in a log nothing reads. Every test built on this
-    // seed would then be asserting against nothing — the same argument as
-    // the negative control, applied to the fixture.
+    // Prove the signup trigger produced what every test here builds on.
+    //
+    // The reason this guard was first written is itself a cautionary tale:
+    // "handle_new_user() ends in EXCEPTION WHEN OTHERS → RAISE WARNING, so a
+    // broken trigger leaves auth.users populated and profiles empty". True of
+    // the version in db/schema.sql, m003 and m018 — and NOT of m034's, which
+    // is the one that runs and has no EXCEPTION block at all (that is D-8 in
+    // deferred-work). Today a trigger failure aborts the INSERT and the seed
+    // throws by itself. The guard stays because it is cheap, it keeps working
+    // whichever way D-8 is decided, and a seed that silently produces nothing
+    // would make every assertion below meaningless.
     const seeded = await this.query<{ n: string }>(
       'SELECT count(*)::text AS n FROM profiles WHERE id = ANY($1::uuid[])',
       [[a.id, b.id, c.id]],

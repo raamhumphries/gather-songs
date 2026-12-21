@@ -1071,48 +1071,92 @@ conflict, so `@vitejs/plugin-react` has to move in the same step.
 
 ---
 
-### 🔍 The author of a suggestion loses it when the song goes private (found by the RLS tests, v0.11.154)
+### 🔍 D-7 — a member's suggestion disappears when the song is unpublished (surfaced by the RLS tests, v0.11.154)
 
-**Found by writing a test, which is the point of them.** While filling in the
-SEC-2 storage test, the soft-delete step failed — and the assertion added to
-find out why showed the UPDATE had matched no rows.
+**What is true.** `song_suggestions_select` (`db/schema.sql:960`) is
+`is_deleted = false AND EXISTS (the song is public OR mine)` — there is **no
+`author_id = auth.uid()` branch**, and no migration adds one. So for a
+suggestion on a song that is neither public nor yours, the author cannot
+SELECT their own row. The attachment follows (m035 mirrors this policy, which
+is correct — the RLS tests confirm both).
 
-`song_suggestions_select` (`db/schema.sql:960`) is:
+**Reachable:** B unpublishes a song after A commented on it. A's suggestion
+then vanishes from `/sugg` ("ההצעות ששלחתי") and from the dashboard count.
+
+**Three corrections to the first draft of this entry, because the owner was
+nearly asked to decide on a false premise:**
+
+1. **This was already a conscious decision, not a discovery.** `src/lib/sentSuggestions.ts:12-16`
+   (v0.11.145) says it plainly: _"when a song's owner makes it private, the
+   suggestion leaves the count and the page together."_ The tests confirmed an
+   intended behaviour; they did not find a bug.
+2. **"A cannot withdraw it" was wrong.** Nothing in the application writes
+   `is_deleted` — there is no delete path in `SongSuggestions.tsx` at all. A
+   could not withdraw a suggestion in *any* state, so nothing was lost here.
+3. **Adding the `author_id` branch would NOT bring the `/sugg` listing back.**
+   That query embeds the song with `songs!inner` (`src/lib/sentSuggestions.ts:99`),
+   and `songs_select` still hides an unpublished song from A, so PostgREST
+   drops the parent row from the rows *and* the count. Restoring the listing
+   needs a second change as well — a left join with a placeholder, or relaxing
+   `songs_select`, which is a much bigger privacy decision.
+
+**So the real choice is narrower than it looked:**
+
+- **Leave it.** It is the documented intent, nothing is actually lost, and the
+  owner's "this is not for anyone" extends to what is attached.
+- **Add `OR author_id = auth.uid()`** to the SELECT policy. The author's row
+  becomes readable again — which matters if a withdraw button is ever built —
+  at the cost of leaking one bit (the song still exists) to someone who had
+  already seen it. **It does not fix `/sugg` on its own.**
+
+**Size**: small for the policy alone; medium if the listing is meant to come
+back too. **Who acts**: the operator decides, then Claude. The behaviour is
+pinned by a test either way (`rls-isolation.test.ts` asserts the author's
+UPDATE matches no rows), so a drift would now be caught.
+
+---
+
+### 🚨 D-8 — m034 dropped the guard m003 added after a real signup outage (found 2026-12-21)
+
+**This one is a genuine regression, live since v0.11.143, and the migration's
+own comment says it did not happen.**
+
+`m003_fix_handle_new_user.sql` exists because of an incident: every new signup
+failed with _"Database error saving new user"_. The root cause was a missing
+`SET search_path`, and m003 fixed it two ways — the search_path, **and** a
+belt-and-braces handler so a failed profile insert could never again roll back
+the `auth.users` INSERT:
 
 ```sql
-is_deleted = false
-AND EXISTS (SELECT 1 FROM songs
-             WHERE songs.id = song_suggestions.song_id
-               AND (songs.is_public = true OR songs.owner_id = auth.uid()))
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'handle_new_user() failed for user % : %', NEW.id, SQLERRM;
+    RETURN NEW;
 ```
 
-There is **no `author_id = auth.uid()` branch**, and no migration adds one. So
-for a suggestion on a song that is not public and not mine, the author cannot
-SELECT their own row — and therefore cannot UPDATE it either, since the
-`WHERE` has to read it. `song_suggestions_update_own` (`USING (auth.uid() =
-author_id)`) never gets the chance.
+`m018` kept it. **`m034` (U-9, v0.11.143) rewrote the function without it** —
+while its own header states: _"The only change to handle_new_user(): `username`
+becomes a neutral placeholder … Everything else in the function … is unchanged
+from m018."_ Verified: `m018`'s body has the `EXCEPTION` block, `m034`'s has no
+`EXCEPTION` at all. The `SET search_path` — the actual m003 fix — **is** still
+there, so the original failure mode stays closed.
 
-**Is it reachable?** Yes, though not instantly: A cannot see a private song to
-comment on it, but **B can unpublish a song after A has commented**. From that
-moment A's own suggestion is invisible to A, including on `/sugg`
-("ההצעות ששלחתי"), and A cannot withdraw it. The attachment goes the same way
-(m035 mirrors this policy — which is correct and is what the test confirms).
+**How bad is it?** Narrow today. The `user_<hex8>` placeholder cannot fail the
+username CHECK, the UNIQUE loop handles collisions, and `profiles` has no
+length constraints to trip. But the safety net is gone: **any** future error in
+that function now fails the signup outright, which is exactly the class of
+outage m003 was written for, and nothing would warn first.
 
-**Is it wrong?** That is the operator's call, and there is a real argument each
-way:
+**Options:**
 
-- **Leave it.** Unpublishing a song is the owner saying "this is not for
-  anyone"; everything attached going quiet with it is consistent, and the
-  owner's privacy outranks the commenter's tidiness.
-- **Add `OR author_id = auth.uid()` to the SELECT policy.** Then A keeps
-  seeing and can withdraw what A wrote. It leaks one bit — that the song still
-  exists — to someone who had already seen it, and `/sugg` stops silently
-  dropping rows.
+- **Restore the handler** in a new migration — four lines, no behaviour change
+  while nothing errors.
+- **Decide it is not wanted** and correct m034's comment, so the next session
+  is not told the function is unchanged when it is not.
 
-**Size**: small either way (one policy line in a new migration, plus a test
-that already has the fixture for it). **Who acts**: the operator decides; then
-Claude. Until then the behaviour is at least now *known and tested*, rather
-than a surprise.
+**Size**: small. **Who acts**: the operator chooses; the second option is a
+docs-only change. Either way the comment in m034 should stop claiming the
+function is unchanged.
 
 ---
 

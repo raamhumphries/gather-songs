@@ -1,9 +1,14 @@
 # RLS tests on a real Postgres — the plan
 
-> **Status: waiting for the owner's approval** (CLAUDE.md step 3). Nothing is
-> built. Written 2026-12-20, after v0.11.152.
+> **Status: DONE.** Approved by the owner on 2026-12-20 (two releases), built
+> in **v0.11.153** (harness, CI job, three tests) and **v0.11.154** (the
+> remaining invariants — 17 tests pass against Postgres 16 in CI).
 >
-> **The decision asked for is in §6.** Everything above it is the reasoning.
+> Kept as the record of why it was built this way. **§5 — what this does NOT
+> prove — is still live and still true**: these tests measure the policies on
+> the same engine the live database runs, not Supabase's own wiring of
+> `auth.uid()`. §6 is the decision as it was put, and the owner chose two
+> releases.
 
 ---
 
