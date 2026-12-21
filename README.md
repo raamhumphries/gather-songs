@@ -1,6 +1,6 @@
 # 🎵 Gather Songs — Full Setup Guide
 
-**Version 0.11.153** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
+**Version 0.11.154** | Next.js 16 + Supabase + **Cloudflare Workers (OpenNext)**
 
 > 🇮🇱 **Israeli Music Creators Platform** — Hebrew-first RTL, English at `/en/…`
 > via middleware rewrite.
@@ -20,11 +20,11 @@
   waits on the operator (v0.11.86, Convention #24).
 - **[`docs/operator-tasks/`](./docs/operator-tasks/)** — permanent
   step-by-step guides for the operator's pending tasks (`OT-N`), and `WORKDAY.md` — all of them in one batch day.
-- **[`docs/changelog/v0-11-153.md`](./docs/changelog/v0-11-153.md)** —
-  latest release notes (D-6 1/2: RLS tested on a real Postgres in CI).
-- **[`INSTALL_GUIDE_v0.11.153.md`](./INSTALL_GUIDE_v0.11.153.md)** —
+- **[`docs/changelog/v0-11-154.md`](./docs/changelog/v0-11-154.md)** —
+  latest release notes (D-6 2/2: every RLS invariant is tested).
+- **[`INSTALL_GUIDE_v0.11.154.md`](./INSTALL_GUIDE_v0.11.154.md)** —
   upgrade guide for existing operators (this release: nothing to run).
-- **[`CONTINUATION_PROMPT_v0.11.154.md`](./CONTINUATION_PROMPT_v0.11.154.md)** —
+- **[`CONTINUATION_PROMPT_v0.11.155.md`](./CONTINUATION_PROMPT_v0.11.155.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 
 > Historical release notices that used to live at the top of this

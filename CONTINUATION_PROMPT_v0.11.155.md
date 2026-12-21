@@ -1,11 +1,29 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.154
+# CONTINUATION PROMPT — gather-songs v0.11.155
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.154.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.155.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.153 (**D-6 release 1 of 2 — RLS tested on a real
+> **Continuation from**: v0.11.154 (**D-6 release 2 of 2 — DONE: all 17 RLS
+> tests pass against Postgres 16 in CI**, and the `it.skip` stubs that sat in
+> the repo since v0.11.77 are gone). Covered: `profile_private` isolation,
+> `profiles` insert/update, `songs` update/delete, the m009 immutable lock,
+> `messages` both halves, the SEC-2 suggestion-files regression, and the signup
+> trigger. **Every deny test has Carol — a third member party to nothing — or a
+> positive half beside it; keep that shape when adding more.**
+> **TWO THINGS WRITING THEM FOUND, both worth knowing:**
+> (1) **A DECISION IS WAITING FOR THE OPERATOR** — `song_suggestions_select` is
+> `is_deleted = false AND EXISTS (song public OR mine)` with **no `author_id`
+> branch**, so when an owner unpublishes a song the person who commented loses
+> their own suggestion (invisible on `/sugg`, cannot withdraw it). Reachable,
+> not a security hole, arguable either way; written up in `deferred-work.md`.
+> **Ask the operator before changing it** — it is a product call, not a bug fix.
+> (2) **The @handle has NOT come from the email since m034** (U-9, v0.11.143):
+> it is a neutral `user_<uuid8>` placeholder, and that shape is how the CHECK
+> recognises "never chosen". Two tests asserted the old behaviour and failed.
+> **The function a migration last rewrote is the one that runs** — read the
+> migrations, not just `db/schema.sql`. Before it: v0.11.153 (**D-6 release 1 of 2 — RLS tested on a real
 > Postgres**; the operator approved `docs/design/rls-tests.md` on 2026-12-20 and
 > chose two releases). **`.github/workflows/ci.yml` now has an `rls` job** on a
 > `postgres:16` service container: `db/test/apply.sh` builds the database from
@@ -980,5 +998,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.154.md.
+End of CONTINUATION_PROMPT_v0.11.155.md.
 ````
