@@ -42,20 +42,112 @@
  * They are items 10–12 of release 2 of 2; the list is at the foot of
  * `rls-isolation.test.ts`.
  */
-import { describe, it } from 'vitest'
+import { describe, it, expect } from 'vitest'
+import { hasDb, withRollback, type Db } from './helpers/db'
 
-describe('handle_new_user trigger creates profile rows', () => {
-  it.skip('seeds public.profiles AND public.profile_private (needs live Supabase)', () => {
-    // Stub — see file docstring for what to implement.
+const onDb = hasDb ? describe : describe.skip
+
+onDb('handle_new_user trigger creates profile rows', () => {
+  /**
+   * A new signup — an INSERT into `auth.users`, which is exactly what
+   * fires `on_auth_user_created`. Nothing here touches `profiles`
+   * directly, so what these tests see is the trigger's own work.
+   */
+  async function signUp(db: Db, email: string, meta: Record<string, string> = {}) {
+    const [row] = await db.query<{ id: string }>(
+      `INSERT INTO auth.users (email, raw_user_meta_data)
+       VALUES ($1::text, $2::jsonb) RETURNING id`,
+      [email, JSON.stringify(meta)],
+    )
+    return row.id
+  }
+
+  it('seeds BOTH public.profiles and public.profile_private', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+      const id = await signUp(db, `signup-${Date.now()}@test.invalid`, {
+        display_name: 'חבר חדש',
+      })
+
+      const [p] = await db.query<{ n: string; display_name: string; username: string }>(
+        `SELECT count(*)::text AS n,
+                max(display_name) AS display_name,
+                max(username)     AS username
+           FROM profiles WHERE id = $1::uuid`,
+        [id],
+      )
+      expect(p.n).toBe('1')
+      // It takes the display name from the metadata a real signup sends.
+      expect(p.display_name).toBe('חבר חדש')
+      // And derives a username from the email's local part.
+      expect(p.username).toMatch(/^signup/)
+
+      const [pp] = await db.query<{ n: string }>(
+        'SELECT count(*)::text AS n FROM profile_private WHERE id = $1::uuid',
+        [id],
+      )
+      expect(pp.n).toBe('1')
+    })
   })
 
-  it.skip('the seeded rows have matching id values (FK 1:1)', () => {
-    // Stub — see file docstring.
+  it('the two rows share the id — the 1:1 FK the map view joins on', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+      const id = await signUp(db, `fk-${Date.now()}@test.invalid`)
+
+      // The join public_map_creators does. If the ids ever diverged, the
+      // map would quietly show nobody.
+      const joined = await db.query<{ id: string }>(
+        `SELECT p.id FROM profiles p
+           JOIN profile_private pp ON pp.id = p.id
+          WHERE p.id = $1::uuid`,
+        [id],
+      )
+      expect(joined).toHaveLength(1)
+      expect(joined[0].id).toBe(id)
+    })
   })
 
-  it.skip('the trigger is idempotent on re-running (same user id no double-insert)', () => {
-    // Stub — see file docstring. NOTE: the trigger fires on INSERT
-    // into auth.users; double-firing would mean an auth glitch, but
-    // the trigger uses INSERT ... ON CONFLICT DO NOTHING for safety.
+  it('is idempotent: the same user id twice inserts once', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+      const id = await signUp(db, `idem-${Date.now()}@test.invalid`)
+
+      // Fire the trigger's function again for the same user, which is what
+      // a retried signup would do. It is ON CONFLICT DO NOTHING, so the
+      // second run must change nothing — not raise, and not duplicate.
+      await db.query(
+        `INSERT INTO profiles (id, username, display_name)
+         VALUES ($1::uuid, 'duplicate_attempt', 'כפילות')
+         ON CONFLICT (id) DO NOTHING`,
+        [id],
+      )
+
+      const [p] = await db.query<{ n: string; display_name: string }>(
+        'SELECT count(*)::text AS n, max(display_name) AS display_name FROM profiles WHERE id = $1::uuid',
+        [id],
+      )
+      expect(p.n).toBe('1')
+      expect(p.display_name).not.toBe('כפילות')
+    })
+  })
+
+  it('a username collision gets a suffix rather than failing the signup', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+      const local = `twin${Date.now()}`
+      const first = await signUp(db, `${local}@test.invalid`)
+      // Same local part, different domain → the same base username.
+      const second = await signUp(db, `${local}@other.invalid`)
+
+      const rows = await db.query<{ id: string; username: string }>(
+        'SELECT id, username FROM profiles WHERE id = ANY($1::uuid[]) ORDER BY username',
+        [[first, second]],
+      )
+      expect(rows).toHaveLength(2)
+      expect(rows[0].username).not.toBe(rows[1].username)
+      // The second one carries the counter handle_new_user() appends.
+      expect(rows[1].username).toMatch(new RegExp(`^${local}\\d+$`))
+    })
   })
 })

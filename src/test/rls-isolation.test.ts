@@ -164,6 +164,258 @@ onDb('RLS isolation across users', () => {
       ).toBe(b.id)
     })
   })
+
+  // ────────────────────────────────────────────────────────────
+  // Release 2 of 2 — the remaining invariants.
+  //
+  // Every DENY test below has Carol in it, or a positive half beside it.
+  // "A cannot see B's thing" is weak on its own: it is satisfied by A
+  // simply being the wrong one of two, by an empty seed, or by a grant
+  // the harness got wrong. The negative control above guards the shape;
+  // these guard themselves.
+  // ────────────────────────────────────────────────────────────
+
+  describe("profile_private — the v0.11.74 hardening", () => {
+    it('a member reads only their own private row, and an outsider reads none', async () => {
+      await withRollback(async (db) => {
+        const { a, b, c } = await db.seed()
+        await db.asOwner()
+        await db.query(
+          "UPDATE profile_private SET phone = '050-0000000' WHERE id = $1::uuid",
+          [b.id],
+        )
+
+        await db.asUser(b.id)
+        const own = await db.query<{ phone: string | null }>(
+          'SELECT phone FROM profile_private WHERE id = $1::uuid',
+          [b.id],
+        )
+        expect(own).toHaveLength(1)
+        expect(own[0].phone).toBe('050-0000000')
+
+        for (const other of [a, c]) {
+          await db.asUser(other.id)
+          expect(
+            await db.query('SELECT id FROM profile_private WHERE id = $1::uuid', [b.id]),
+          ).toHaveLength(0)
+        }
+
+        await db.asGuest()
+        expect(await db.query('SELECT id FROM profile_private')).toHaveLength(0)
+      })
+    })
+
+    it("a member cannot UPDATE another member's private row", async () => {
+      await withRollback(async (db) => {
+        const { a, b } = await db.seed()
+
+        await db.asUser(a.id)
+        // RLS does not raise on a blocked UPDATE — it matches no rows.
+        // Asserting the error would pass for the wrong reason.
+        await db.query(
+          "UPDATE profile_private SET phone = '050-9999999' WHERE id = $1::uuid",
+          [b.id],
+        )
+
+        await db.asOwner()
+        const [row] = await db.query<{ phone: string | null }>(
+          'SELECT phone FROM profile_private WHERE id = $1::uuid',
+          [b.id],
+        )
+        expect(row.phone).toBeNull()
+
+        // And the same statement DOES work on one's own row, so the test
+        // above is not passing because the UPDATE was broken.
+        await db.asUser(b.id)
+        await db.query(
+          "UPDATE profile_private SET phone = '050-1111111' WHERE id = $1::uuid",
+          [b.id],
+        )
+        await db.asOwner()
+        expect(
+          (
+            await db.query<{ phone: string }>(
+              'SELECT phone FROM profile_private WHERE id = $1::uuid',
+              [b.id],
+            )
+          )[0].phone,
+        ).toBe('050-1111111')
+      })
+    })
+  })
+
+  describe('profiles', () => {
+    it('a guest CAN read every profile — the public-by-design half', async () => {
+      await withRollback(async (db) => {
+        const { a, b, c } = await db.seed()
+        await db.asGuest()
+        const rows = await db.query<{ id: string }>(
+          'SELECT id FROM profiles WHERE id = ANY($1::uuid[])',
+          [[a.id, b.id, c.id]],
+        )
+        expect(rows.map((r) => r.id).sort()).toEqual([a.id, b.id, c.id].sort())
+      })
+    })
+
+    it('a member cannot INSERT a profile row under another id', async () => {
+      await withRollback(async (db) => {
+        const { a } = await db.seed()
+        await db.asUser(a.id)
+        // A WITH CHECK violation DOES raise — 42501.
+        const code = await db.errorOf(
+          `INSERT INTO profiles (id, username, display_name)
+           VALUES (gen_random_uuid(), 'stolen', 'מתחזה')`,
+        )
+        expect(code).toBe('42501')
+      })
+    })
+
+    it("a member cannot UPDATE another member's profile", async () => {
+      await withRollback(async (db) => {
+        const { a, b } = await db.seed()
+        await db.asUser(a.id)
+        await db.query(
+          "UPDATE profiles SET display_name = 'נחטף' WHERE id = $1::uuid",
+          [b.id],
+        )
+        await db.asGuest()
+        expect(
+          (
+            await db.query<{ display_name: string }>(
+              'SELECT display_name FROM profiles WHERE id = $1::uuid',
+              [b.id],
+            )
+          )[0].display_name,
+        ).not.toBe('נחטף')
+      })
+    })
+  })
+
+  describe('songs', () => {
+    it("a member cannot UPDATE or DELETE another member's song", async () => {
+      await withRollback(async (db) => {
+        const { a, publicSongOfB } = await db.seed()
+
+        await db.asUser(a.id)
+        await db.query("UPDATE songs SET title = 'נגנב' WHERE id = $1::uuid", [
+          publicSongOfB,
+        ])
+        await db.query('DELETE FROM songs WHERE id = $1::uuid', [publicSongOfB])
+
+        await db.asOwner()
+        const rows = await db.query<{ title: string }>(
+          'SELECT title FROM songs WHERE id = $1::uuid',
+          [publicSongOfB],
+        )
+        expect(rows).toHaveLength(1)
+        expect(rows[0].title).not.toBe('נגנב')
+      })
+    })
+
+    it('the immutable columns hold even against the owner (m009)', async () => {
+      await withRollback(async (db) => {
+        const { a, b, publicSongOfB } = await db.seed()
+
+        // m009's trigger RESTORES silently rather than raising, so the
+        // assertion is on the value, not on an error. Asserting a throw
+        // here would fail against a working lock.
+        await db.asUser(b.id)
+        await db.query(
+          `UPDATE songs
+              SET owner_id = $1::uuid,
+                  created_at = NOW() - INTERVAL '10 years',
+                  title = 'שם חדש מותר'
+            WHERE id = $2::uuid`,
+          [a.id, publicSongOfB],
+        )
+
+        await db.asOwner()
+        const [row] = await db.query<{ owner_id: string; created_at: string; title: string }>(
+          'SELECT owner_id, created_at, title FROM songs WHERE id = $1::uuid',
+          [publicSongOfB],
+        )
+        expect(row.owner_id).toBe(b.id)
+        expect(new Date(row.created_at).getFullYear()).toBeGreaterThan(2020)
+        // The mutable column in the SAME statement did change — so the
+        // test is not passing because the UPDATE never ran.
+        expect(row.title).toBe('שם חדש מותר')
+      })
+    })
+  })
+
+  describe('messages', () => {
+    it('both parties read the conversation; an outsider reads nothing', async () => {
+      await withRollback(async (db) => {
+        const { a, b, c, messageAtoB } = await db.seed()
+
+        // The ALLOW half first: if this breaks, the chat is broken.
+        for (const party of [a, b]) {
+          await db.asUser(party.id)
+          expect(
+            await db.query('SELECT id FROM messages WHERE id = $1::uuid', [messageAtoB]),
+          ).toHaveLength(1)
+        }
+
+        // Carol is neither sender nor recipient.
+        await db.asUser(c.id)
+        expect(await db.query('SELECT id FROM messages')).toHaveLength(0)
+
+        await db.asGuest()
+        expect(await db.query('SELECT id FROM messages')).toHaveLength(0)
+      })
+    })
+  })
+
+  describe('suggestion files — the SEC-2 regression (m035)', () => {
+    it('the author and the song owner reach the file; another member does not', async () => {
+      await withRollback(async (db) => {
+        const { a, b, c, suggestionOfA } = await db.seed()
+        const reach = async (id: string) => {
+          await db.asUser(id)
+          return db.query<{ name: string }>(
+            "SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'",
+          )
+        }
+
+        // The author uploaded it; the owner of the song it is attached to
+        // must be able to hear it. Both halves are the feature.
+        expect(await reach(a.id)).toHaveLength(1)
+        expect((await reach(b.id))[0].name).toBe(suggestionOfA.filePath)
+
+        // Carol is a signed-in member with no relationship to either.
+        // Before m035 the policy was `auth.uid() IS NOT NULL` and she
+        // could read — and list — every attachment on the site.
+        expect(await reach(c.id)).toHaveLength(0)
+
+        await db.asGuest()
+        expect(
+          await db.query("SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'"),
+        ).toHaveLength(0)
+      })
+    })
+
+    it('soft-deleting the suggestion takes the file with it', async () => {
+      await withRollback(async (db) => {
+        const { a, b, suggestionOfA } = await db.seed()
+
+        await db.asUser(b.id)
+        expect(
+          await db.query("SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'"),
+        ).toHaveLength(1)
+
+        await db.asUser(a.id)
+        await db.query(
+          'UPDATE song_suggestions SET is_deleted = TRUE WHERE id = $1::uuid',
+          [suggestionOfA.id],
+        )
+
+        await db.asUser(b.id)
+        expect(
+          await db.query("SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'"),
+        ).toHaveLength(0)
+      })
+    })
+  })
 })
 
 /**
