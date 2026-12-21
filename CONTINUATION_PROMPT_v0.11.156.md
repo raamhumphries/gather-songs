@@ -1,11 +1,24 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.155
+# CONTINUATION PROMPT — gather-songs v0.11.156
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.155.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.156.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.154 (**D-6 release 2 of 2 — DONE: all 17 RLS
+> **Continuation from**: v0.11.155 (**D-8 — the signup guard restored**).
+> `m003` was written after a real outage where EVERY signup failed; it fixed
+> the cause (`SET search_path`) AND added an `EXCEPTION WHEN OTHERS` handler so
+> a failed profile insert could never roll back the account. m018 kept both;
+> **m034 rewrote the function with only the first**, while its header says the
+> rest is unchanged. **`db/m038_restore_signup_guard.sql` / OT-29 — WAITING ON
+> THE OPERATOR**; the site behaves identically until it runs. m034's body is
+> carried over verbatim and only the handler is added; **m034 itself got a
+> correction note, COMMENT ONLY — never change SQL in a migration that has
+> already run.** Tested behaviourally with a negative control: force the
+> profile insert to fail, assert the account survives, then put m034's version
+> back and assert the same signup fails with 23514. **Migration numbers moved:
+> m038 went to D-8, so R-3 = m039 and R-4 = m040.** Before it: v0.11.154
+> (**D-6 release 2 of 2 — DONE: all 17 RLS
 > tests pass against Postgres 16 in CI**, and the `it.skip` stubs that sat in
 > the repo since v0.11.77 are gone). Covered: `profile_private` isolation,
 > `profiles` insert/update, `songs` update/delete, the m009 immutable lock,
@@ -998,5 +1011,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.155.md.
+End of CONTINUATION_PROMPT_v0.11.156.md.
 ````

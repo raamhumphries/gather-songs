@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.154 (2026-12-21)
+> **Current version**: 0.11.155 (2026-12-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.154). Full detail preserved
+  per active release (0.11.60 → 0.11.155). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,16 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.155 — D-8: the guard that keeps a signup alive, restored](./docs/changelog/v0-11-155.md)** —
+m003 was written after a real outage in which every new signup failed, and it fixed the cause AND added a
+handler so a failed profile insert could never roll back the account. m034 rewrote the function with only
+the first, while saying everything else was unchanged. `m038` / OT-29 restores it, m034's comment is
+corrected (comment only — it has already run), and the behaviour is now tested with a negative control
+that puts m034's version back and watches the same signup fail.
+Tests: 1541 pass locally / 20 against Postgres in CI.
+
+### 🆕 Prior release
 
 **[0.11.154 — D-6 (2 of 2): every RLS invariant is tested](./docs/changelog/v0-11-154.md)** —
 All 17 security tests now run against a real Postgres in CI, and the `it.skip` stubs that had sat in the

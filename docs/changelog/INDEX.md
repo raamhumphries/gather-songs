@@ -21,11 +21,12 @@
 
 ---
 
-## Active release entries (0.11.60 → 0.11.154)
+## Active release entries (0.11.60 → 0.11.155)
 
 | Version | Date | Title | File |
 |---|---|---|---|
-| **0.11.154** | 2026-12-21 | D-6 (2/2): every RLS invariant is tested — the remaining 13 filled in, 17 passing against Postgres 16 in CI, the v0.11.77 stubs gone. Each deny has a third member or a positive half beside it. Found: the author of a suggestion loses it when the song is unpublished (`song_suggestions_select` has no `author_id` branch — deferred for the owner), and that the @handle stopped coming from the email at m034 | [→](./v0-11-154.md) |
+| **0.11.155** | 2026-12-21 | D-8: the signup guard restored — m034 rewrote `handle_new_user()` without the `EXCEPTION` handler m003 added after a real signup outage, while claiming the function was unchanged. `m038` / **OT-29** puts it back (m034's body otherwise verbatim); m034 gets a correction note, comment only. Tested behaviourally, with a negative control that restores m034's version and watches the signup fail | [→](./v0-11-155.md) |
+| 0.11.154 | 2026-12-21 | D-6 (2/2): every RLS invariant is tested — the remaining 13 filled in, 17 passing against Postgres 16 in CI, the v0.11.77 stubs gone. Each deny has a third member or a positive half beside it. Found: the author of a suggestion loses it when the song is unpublished (`song_suggestions_select` has no `author_id` branch — deferred for the owner), and that the @handle stopped coming from the email at m034 | [→](./v0-11-154.md) |
 | 0.11.153 | 2026-12-20 | D-6 (1/2): RLS tested on a real Postgres — `db/test/harness.sql` + `apply.sh` build the database from the project's own SQL on a `postgres:16` service container (26 tables, 98 policies, no secrets, runs on Dependabot PRs); the first three of the 16 skipped security tests now run, including a negative control that proves the hiding comes from the policy's condition | [→](./v0-11-153.md) |
 | 0.11.152 | 2026-12-20 | DOC-1: the handoff archive — the ten guides that changelog footers link to, recovered from the commits that deleted them into `docs/changelog/handoffs/` with an INDEX; Convention #23 step 6 now `git mv`s instead of deleting. 55 broken links → **0**, the first clean link check since v0.11.82 | [→](./v0-11-152.md) |
 | 0.11.151 | 2026-12-20 | SEC-3: the dependency backlog — `npm audit fix` + `happy-dom` 15 → 21 (the reachable critical); the `@opennextjs/cloudflare` cluster refused because npm's "fix" is a downgrade to 0.2.1 (**Convention #34**), the vitest cluster deferred. QA-2: `.github/workflows/ci.yml` runs tsc, lint, tests and build on every PR, with placeholder env vars so Dependabot's PRs are checked too. CHK-1 confirmed | [→](./v0-11-151.md) |
