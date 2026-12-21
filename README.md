@@ -23,7 +23,7 @@
 - **[`docs/changelog/v0-11-155.md`](./docs/changelog/v0-11-155.md)** —
   latest release notes (D-8: the signup guard restored — m038 / OT-29).
 - **[`INSTALL_GUIDE_v0.11.155.md`](./INSTALL_GUIDE_v0.11.155.md)** —
-  upgrade guide for existing operators (this release: nothing to run).
+  upgrade guide for existing operators (this release: **OT-29 — run `m038`**).
 - **[`CONTINUATION_PROMPT_v0.11.156.md`](./CONTINUATION_PROMPT_v0.11.156.md)** —
   handoff for a new AI chat: context, where things are, what's next.
 

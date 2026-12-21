@@ -85,6 +85,11 @@ SELECT * FROM (
         (SELECT count(*)::text FROM public.profiles WHERE username !~ '^[a-z0-9_.-]{1,64}$')
  UNION ALL SELECT 'C CHECK validated (optional, see below)', 'false or true',
         (SELECT COALESCE(convalidated::text,'MISSING') FROM pg_constraint WHERE conname='username_format')
+ -- m038 (OT-29): the signup guard. m034 removes it every time it runs, so
+ -- this row is how you catch an m034 re-run that was not followed by m038.
+ UNION ALL SELECT 'C m038 signup guard present', 'true',
+        (SELECT (pg_get_functiondef(oid) ~ 'EXCEPTION\s+WHEN\s+OTHERS')::text
+           FROM pg_proc WHERE oid = 'public.handle_new_user'::regproc)
 ) t ORDER BY item;
 
 -- If every row matches, the whole sequence is in.

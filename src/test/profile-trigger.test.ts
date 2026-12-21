@@ -199,6 +199,13 @@ onDb('handle_new_user trigger creates profile rows', () => {
       // Make the profile insert fail, inside this transaction only. A
       // CHECK that nothing can satisfy stands in for "something in there
       // raised" without pretending to know what.
+      //
+      // NOTE: this ALTER takes ACCESS EXCLUSIVE on `profiles` until the
+      // rollback, and rls-isolation.test.ts runs in a parallel worker and
+      // seeds `profiles` in every test. No deadlock is possible — this
+      // transaction holds nothing else while it waits — but those tests
+      // block meanwhile. Do not add a second `profiles` DDL test beside
+      // this one without setting fileParallelism: false for the rls job.
       await db.query(
         `ALTER TABLE profiles
            ADD CONSTRAINT d8_force_failure CHECK (username = '__never__')`,
@@ -225,11 +232,14 @@ onDb('handle_new_user trigger creates profile rows', () => {
       ).toHaveLength(0)
 
       // ── THE NEGATIVE CONTROL ──
-      // Put m034's version back — the same function minus the EXCEPTION
-      // block — and the same signup now fails outright. This is what the
-      // site has been doing since v0.11.143, and it is the shape of the
-      // outage m003 was written for. Without this half, the assertions
-      // above would also pass if the CHECK were never violated.
+      // Put a STAND-IN for m034's version back — not its whole body, just
+      // enough to be the same mechanism: a trigger that inserts into
+      // profiles with no EXCEPTION handler. The same signup now fails
+      // outright. That is what the site has been doing since v0.11.143,
+      // and it is the shape of the outage m003 was written for.
+      //
+      // Without this half the assertions above would also pass if the
+      // CHECK were never violated, i.e. if nothing was being tested.
       await db.query(`
         CREATE OR REPLACE FUNCTION public.handle_new_user()
         RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
@@ -261,9 +271,16 @@ onDb('handle_new_user trigger creates profile rows', () => {
       )
 
       // The two halves of m003. Losing either is how D-8 happened, and
-      // the first time nobody noticed for eleven releases.
-      expect(fn.def).toContain('EXCEPTION')
-      expect(fn.def).toContain('RETURN NEW')
+      // nobody noticed for eleven releases.
+      //
+      // Match the EXECUTABLE shape, not the word: pg_get_functiondef
+      // returns the body's comments too, and m038's body contains a
+      // comment saying "Never remove this block" — which is exactly what
+      // a future copy-paste would keep while dropping the four lines that
+      // matter. `toContain('EXCEPTION')` would have stayed green through
+      // the very regression this test exists for (Convention #31).
+      expect(fn.def).toMatch(/EXCEPTION\s+WHEN\s+OTHERS\s+THEN/)
+      expect(fn.def).toMatch(/RAISE\s+WARNING/)
       expect(fn.config).toContain('search_path=public, pg_temp')
     })
   })

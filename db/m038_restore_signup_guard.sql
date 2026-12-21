@@ -56,11 +56,17 @@
 --   the account was not created; after, the account is created and the
 --   profile is missing, with a WARNING in the Postgres log.
 --
---   That trade is deliberate and is m003's: an account with no profile row
---   is recoverable (the member can be seeded by hand, and the app already
---   tolerates it — `getProfile` returns null and the UI asks them to
---   complete their profile). A signup that silently fails is not
---   recoverable: the person leaves.
+--   That trade is deliberate and is m003's, but be accurate about it: a
+--   member with no `profiles` row is NOT having a normal experience. The
+--   Navbar renders the signed-out state (`src/c/lay/Navbar.tsx` gates on
+--   `user && profile`), and the dashboard shows no name and skips the
+--   "choose your @" prompt. The one self-heal is
+--   `src/c/sng/upload/useUploadSong.ts`, which seeds a missing profile
+--   when they upload a song.
+--
+--   The point is recoverability, not comfort: an account that EXISTS can
+--   be given a profile row in two minutes (OT-29 has the query). An
+--   account that was never created is a person who saw an error and left.
 --
 -- SAFE TO RE-RUN: it is a single CREATE OR REPLACE FUNCTION. Running it
 -- twice leaves the same function. Checked by
@@ -70,8 +76,26 @@
 -- SAFE BEFORE IT RUNS: the app does not call this function; Postgres does,
 -- on signup. Nothing in `src/` changes in this release.
 --
--- ROLLBACK: re-apply the function body from m034 (it is in that file,
--- lines 518-562, verbatim). Nothing else to undo.
+-- ⚠️ ORDER — THE ONE THING TO REMEMBER ABOUT THIS FILE
+--   `m034` section 10 contains an unconditional CREATE OR REPLACE of this
+--   same function, WITHOUT the handler. It is left that way on purpose
+--   (a migration that has run is not edited). So **every time m034 runs,
+--   it silently removes this guard again** — no error, no warning.
+--
+--   Therefore: **m038 must run AFTER m034, every time.** That is step 17
+--   of docs/operator-tasks/RUN-ORDER.md today, and it stays true for any
+--   future re-run of m034 (which happens whenever a new `profiles`
+--   column needs its grants rebuilt).
+--
+--   `docs/operator-tasks/verify-all-done.sql` checks for the handler, so
+--   the end-of-sequence verification catches it if the order slips.
+--
+-- ROLLBACK: re-apply the function body from m034 — the CREATE OR REPLACE
+-- in its section 10, down to the `$$;` that closes it. Do NOT copy the
+-- `COMMIT;` that follows it there (no transaction is open; it warns).
+-- Deliberately not quoting line numbers: adding the correction note to
+-- m034 moved them once already. Nothing else to undo — and note that
+-- rolling back removes the guard again.
 -- ============================================================
 
 BEGIN;
@@ -153,7 +177,11 @@ COMMIT;
 -- 1. The handler is back — expects `t`:
 --
 --      SELECT pg_get_functiondef('public.handle_new_user'::regproc)
---             LIKE '%EXCEPTION%' AS guard_restored;
+--             ~ 'EXCEPTION\s+WHEN\s+OTHERS' AS guard_restored;
+--
+--    (The regex matches the CODE. `LIKE '%EXCEPTION%'` would also match
+--    the comment inside the body, and would answer `true` even after the
+--    handler was removed — Convention #31.)
 --
 -- 2. The search_path is still set — expects `{search_path=public, pg_temp}`:
 --

@@ -523,6 +523,11 @@ GRANT EXECUTE ON FUNCTION public.resolve_username(TEXT) TO service_role;
 --    this to learn what the function looks like, read m038 instead; it
 --    is the current definition.
 --
+--    ⚠️ **IF YOU RUN THIS MIGRATION AGAIN, RUN m038 AFTER IT.** The
+--    CREATE OR REPLACE below is unconditional, so a re-run of m034 —
+--    which the operator does whenever a new `profiles` column needs its
+--    grants rebuilt — silently removes the guard a second time.
+--
 -- The only change to handle_new_user(): `username` becomes a neutral
 -- placeholder for everyone, email or Google alike. The member is asked
 -- to choose on their first visit to the dashboard. Everything else in

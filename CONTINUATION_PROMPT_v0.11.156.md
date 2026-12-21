@@ -848,7 +848,7 @@ when two items have uploaded files.
    - **CRS-2 ✅ v0.11.150** — publish time + suggestion count on the song card (see the top). CRS-1 follow shipped in v0.11.148. CRS-3 and Likes are closed as product decisions — do not build them. **Next: ask the operator**: D-3 (R-3 after D-2 (+ R-4), R-5 content
      hashes), **A11Y-1** (image descriptions for screen readers — the
      operator raised it 2026-12-18; no upload form asks what is in the
-     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: R-3 = m038, R-4 = m039 (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow, m037 to A11Y-1)
+     picture; plan in deferred-work, one migration → 🔗), or anything new. Migration numbers: **R-3 = m039, R-4 = m040** (m038 went to D-8 in v0.11.155) (m034 went to U-9, m035 to SEC-2, m036 to CRS-1 follow, m037 to A11Y-1)
      (m031 went to CV-2, m032 to SC-12, m033 to BH-1).
    - Then M-1 (below). **Map overlays (§0.11.122-B):** while
    the filters are open they own the map (`CreatorMap` hides search / legend

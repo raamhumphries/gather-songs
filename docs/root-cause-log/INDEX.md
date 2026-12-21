@@ -24,6 +24,7 @@
 
 | Tag | One-line summary |
 |---|---|
+| §0.11.155-A | A migration rewrote `handle_new_user()` to change one line and dropped the handler that keeps a failed profile insert from rolling back the signup — while its header said everything else was unchanged. Eleven releases. Restored by `m038` / OT-29 |
 | §0.11.147-A | Any signed-in member could read and list every suggestion attachment — on private songs, on deleted suggestions, orphans included. The bucket's read policy was `auth.uid() IS NOT NULL`, looser than the row it belongs to; the UI never showed it because it only asked for allowed files. m035 makes the policy repeat the row's rule (Convention #32) |
 | `§0.11.146-A` | **The reset link worked and nobody was listening** — v0.11.144 routed recovery from `/auth/callback` by `redirectType` alone, but Supabase returned the session in the URL **fragment**, which no server route can see; the reader was signed in on the home page with no new-password screen. Now three signals: `redirectType`, a one-hour cookie, and a client watcher on the fragment + `PASSWORD_RECOVERY` |
 | `§0.11.145-A` | **The dashboard's "הצעות שנשלחו" card opened `/mine`** — the count was `song_suggestions.author_id` = me (suggestions on OTHER people's songs), the link was the member's own songs, so the page could never hold one; the missing page `/sugg` was built and a test pins the card's href |

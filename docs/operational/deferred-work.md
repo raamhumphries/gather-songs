@@ -581,7 +581,8 @@ approved live.
    v0.11.135: m032 went to SC-12; R-3 / R-4 move to m033 / m034.
    v0.11.141: m033 went to BH-1 "Behind the song"; R-3 / R-4 move to m034 / m035.
    v0.11.143: m034 went to U-9; v0.11.147: m035 went to SEC-2; v0.11.148: m036 went to
-   CRS-1 follow; v0.11.149: m037 went to A11Y-1; R-3 / R-4 move to m038 / m039.)_
+   CRS-1 follow; v0.11.149: m037 went to A11Y-1; **v0.11.155: m038 went to
+   D-8 — R-3 = m039, R-4 = m040.**)_
    - `songs.cover_style TEXT NULL`, with a CHECK limiting it to the nine
      keys. NULL means automatic.
    - `songs.cover_variant INTEGER NOT NULL DEFAULT 0`, with
@@ -1116,7 +1117,7 @@ UPDATE matches no rows), so a drift would now be caught.
 
 ---
 
-### ✅ D-8 — m034 dropped the guard m003 added after a real signup outage — FIXED in v0.11.155
+### ◐ D-8 — m034 dropped the guard m003 added after a real signup outage — CLOSED in v0.11.155, **live only once OT-29 runs**
 
 **This one is a genuine regression, live since v0.11.143, and the migration's
 own comment says it did not happen.**
@@ -1146,8 +1147,6 @@ username CHECK, the UNIQUE loop handles collisions, and `profiles` has no
 length constraints to trip. But the safety net is gone: **any** future error in
 that function now fails the signup outright, which is exactly the class of
 outage m003 was written for, and nothing would warn first.
-
-**Options:**
 
 **The operator chose to restore it** (2026-12-21). Done in v0.11.155:
 

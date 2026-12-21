@@ -497,3 +497,44 @@ promise that the fix is forward.
   `npm run lint`, `npm test` and `npm run build` all pass on the new lockfile.
 
 **Check.** `npm ls @opennextjs/cloudflare` prints a 1.x version.
+
+---
+
+## 35. `CREATE OR REPLACE FUNCTION` replaces the WHOLE body — diff it, and read the migrations, not `schema.sql` (v0.11.155)
+
+**Why.** `m034` set out to change one line of `handle_new_user()` — the
+`username` placeholder — and restated the body without m003's
+`EXCEPTION WHEN OTHERS` handler. Postgres has no notion of a partial change:
+what the new body does not restate is gone, with no error and no warning. The
+handler existed because every signup once failed; it was gone for eleven
+releases, and **m034's own header says "Everything else in the function … is
+unchanged from m018"** (§0.11.155-A).
+
+The same release hit the other half of this twice over: two tests asserted the
+`@handle` is derived from the email, which is what `db/schema.sql` says — and
+which m034 changed in v0.11.143. **`db/schema.sql` is the starting point, not
+the current definition.** The function that runs is whichever migration last
+rewrote it.
+
+**What.**
+- A migration that rewrites a function **diffs the old body first**, and says
+  in its header what changed *and what it deliberately kept*. Never retype a
+  body from memory or from `schema.sql`.
+- To learn what a function does today: `pg_get_functiondef` on the live
+  database, or the newest `db/mNNN_*.sql` that touches it — in that order.
+  `grep -l '<function name>' db/m*.sql | sort -V | tail -1`.
+- A `CREATE OR REPLACE` in a migration that the operator may run **again**
+  (m034 is re-run whenever a `profiles` column needs its grants rebuilt) makes
+  every later fix to that function conditional on running after it. Say so in
+  `RUN-ORDER.md`, in both files, and add a check to `verify-all-done.sql`.
+- Check for a restored property by its **executable shape**, not a keyword:
+  `pg_get_functiondef` returns the body's comments too, so
+  `LIKE '%EXCEPTION%'` matches a comment that says "never remove this
+  EXCEPTION block" — exactly what a copy-paste keeps while dropping the code
+  (Convention #31).
+
+**Check.** For any function a migration has rewritten more than once:
+
+```sql
+SELECT pg_get_functiondef('public.handle_new_user'::regproc) ~ 'EXCEPTION\s+WHEN\s+OTHERS';
+```
