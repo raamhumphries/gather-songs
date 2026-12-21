@@ -23,9 +23,10 @@
  *     then test the copy.
  *   - They skip themselves when `DATABASE_URL` is unset, which is every
  *     run on the owner's machine, so `npm test` here is unaffected.
- *   - Three of the sixteen are written (v0.11.153); the rest are listed at
- *     the foot of `rls-isolation.test.ts`. The plan, and what these tests
- *     do NOT prove, is `docs/design/rls-tests.md`.
+ *   - All of them are written (v0.11.153 the first three, v0.11.154 the
+ *     rest): 17 run. The contract they cover is listed at the foot of
+ *     `rls-isolation.test.ts`, and what they do NOT prove is §5 of
+ *     `docs/design/rls-tests.md`.
  *
  * Why Vitest (not Jest):
  *   - Native ESM support — our app code is ESM-first via Next.js 15.

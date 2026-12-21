@@ -1,6 +1,6 @@
 # CHANGELOG — Gather Songs
 
-> **Current version**: 0.11.153 (2026-12-20)
+> **Current version**: 0.11.154 (2026-12-21)
 > **Project**: gather-songs.com
 
 ---
@@ -21,7 +21,7 @@ split structure fresh — every future release entry lands under
 - **[`docs/changelog/INDEX.md`](./docs/changelog/INDEX.md)** — the
   master index. One-liner per release with date + title + link.
 - **[`docs/changelog/v0-11-NN.md`](./docs/changelog/)** — one file
-  per active release (0.11.60 → 0.11.153). Full detail preserved
+  per active release (0.11.60 → 0.11.154). Full detail preserved
   verbatim from the pre-reorg CHANGELOG.
 - **[`docs/changelog/archived/`](./docs/changelog/archived/)** —
   older releases (0.11.15 → 0.11.59 as full entries; 0.11.25 →
@@ -29,6 +29,16 @@ split structure fresh — every future release entry lands under
   studies).
 
 ### 🆕 Latest release
+
+**[0.11.154 — D-6 (2 of 2): every RLS invariant is tested](./docs/changelog/v0-11-154.md)** —
+All 17 security tests now run against a real Postgres in CI, and the `it.skip` stubs that had sat in the
+repository since v0.11.77 are gone. Every deny test has a third member in it or a positive half beside it,
+so none can pass by accident. Writing them found two things: a member loses their own suggestion when the
+song owner unpublishes the song (recorded for the owner to decide on), and two tests that asserted the
+@handle comes from the email — which m034 changed eleven releases ago.
+Tests: 1540 pass locally / 17 against Postgres in CI.
+
+### 🆕 Prior release
 
 **[0.11.153 — D-6 (1 of 2): RLS tested on a real Postgres](./docs/changelog/v0-11-153.md)** —
 16 security tests have been written-but-skipped since v0.11.77, covering the one layer that actually

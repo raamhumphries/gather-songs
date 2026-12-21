@@ -23,10 +23,21 @@ export interface SeededUser {
 }
 
 export interface Seed {
+  /** Alice — the member most tests act as. */
   a: SeededUser
+  /** Bob — owns the songs, and is the other end of the conversation. */
   b: SeededUser
+  /** Carol — a third member, party to nothing. The outsider every
+   *  "cannot read" test needs: without her, "A cannot see B's thing"
+   *  can be satisfied by A simply being the wrong one of two. */
+  c: SeededUser
   publicSongOfB: string
   privateSongOfB: string
+  /** A message from A to B — neither sender nor recipient is Carol. */
+  messageAtoB: string
+  /** A suggestion by A on B's PRIVATE song, carrying a file. The SEC-2
+   *  shape: the file is as private as the row it belongs to. */
+  suggestionOfA: { id: string; filePath: string }
 }
 
 /**
@@ -148,6 +159,7 @@ export class Db {
     }
     const a = await mk('alice')
     const b = await mk('bob')
+    const c = await mk('carol')
 
     const song = async (owner: string, isPublic: boolean, title: string) => {
       const [row] = await this.query<{ id: string }>(
@@ -158,28 +170,61 @@ export class Db {
       return row.id
     }
 
-    // handle_new_user() ends in `EXCEPTION WHEN OTHERS → RAISE WARNING`,
-    // so a broken trigger leaves auth.users populated and profiles empty
-    // with only a warning in a log nothing reads. Every test built on this
-    // seed would then be asserting against nothing — the same argument as
-    // the negative control, applied to the fixture.
+    // Prove the signup trigger produced what every test here builds on.
+    //
+    // The reason this guard was first written is itself a cautionary tale:
+    // "handle_new_user() ends in EXCEPTION WHEN OTHERS → RAISE WARNING, so a
+    // broken trigger leaves auth.users populated and profiles empty". True of
+    // the version in db/schema.sql, m003 and m018 — and NOT of m034's, which
+    // is the one that runs and has no EXCEPTION block at all (that is D-8 in
+    // deferred-work). Today a trigger failure aborts the INSERT and the seed
+    // throws by itself. The guard stays because it is cheap, it keeps working
+    // whichever way D-8 is decided, and a seed that silently produces nothing
+    // would make every assertion below meaningless.
     const seeded = await this.query<{ n: string }>(
       'SELECT count(*)::text AS n FROM profiles WHERE id = ANY($1::uuid[])',
-      [[a.id, b.id]],
+      [[a.id, b.id, c.id]],
     )
-    if (seeded[0].n !== '2') {
+    if (seeded[0].n !== '3') {
       throw new Error(
-        `seed: the signup trigger seeded ${seeded[0].n} of 2 profiles — ` +
+        `seed: the signup trigger seeded ${seeded[0].n} of 3 profiles — ` +
           'handle_new_user() swallowed an error, so every test here would ' +
           'be asserting against an empty database',
       )
     }
 
+    const publicSongOfB = await song(b.id, true, 'שיר ציבורי של בוב')
+    const privateSongOfB = await song(b.id, false, 'שיר פרטי של בוב')
+
+    const [msg] = await this.query<{ id: string }>(
+      `INSERT INTO messages (sender_id, recipient_id, content)
+       VALUES ($1::uuid, $2::uuid, $3::text) RETURNING id`,
+      [a.id, b.id, 'הי בוב, יש לי רעיון לשיר'],
+    )
+
+    // The file path follows the real convention the storage policies read:
+    // the FIRST folder is the uploader's id, which is what
+    // `(storage.foldername(name))[1] = auth.uid()::TEXT` matches.
+    const filePath = `${a.id}/${privateSongOfB}/demo.mp3`
+    const [sug] = await this.query<{ id: string }>(
+      `INSERT INTO song_suggestions (song_id, author_id, suggestion_type, content, file_path)
+       VALUES ($1::uuid, $2::uuid, 'file', $3::text, $4::text) RETURNING id`,
+      [privateSongOfB, a.id, 'הקלטתי גרסה', filePath],
+    )
+    await this.query(
+      `INSERT INTO storage.objects (bucket_id, name, owner)
+       VALUES ('suggestion-files', $1::text, $2::uuid)`,
+      [filePath, a.id],
+    )
+
     return {
       a,
       b,
-      publicSongOfB: await song(b.id, true, 'שיר ציבורי של בוב'),
-      privateSongOfB: await song(b.id, false, 'שיר פרטי של בוב'),
+      c,
+      publicSongOfB,
+      privateSongOfB,
+      messageAtoB: msg.id,
+      suggestionOfA: { id: sug.id, filePath },
     }
   }
 }

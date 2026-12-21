@@ -22,8 +22,8 @@ History is split, not shortened — Convention #22.
 Only the files a link points at. The repository's history holds 104 such
 guides; copying all of them in would add a megabyte of text that every future
 session has to scroll past, to fix links that nobody follows. These ten are
-the ones that were actually reachable and broken (an eleventh joined them on
-rotation — see the last row):
+the ones that were actually reachable and broken; the rest arrived on rotation,
+one per release, and are linked by nothing:
 
 | File | Linked from |
 |---|---|
@@ -37,9 +37,16 @@ rotation — see the last row):
 | [`INSTALL_GUIDE_v0.11.86.md`](./INSTALL_GUIDE_v0.11.86.md) | 1 entry |
 | [`CONTINUATION_PROMPT_v0.11.136.md`](./CONTINUATION_PROMPT_v0.11.136.md) | from `INSTALL_GUIDE_v0.11.135.md` here |
 | [`CONTINUATION_PROMPT_v0.11.137.md`](./CONTINUATION_PROMPT_v0.11.137.md) | from `INSTALL_GUIDE_v0.11.136.md` here |
-| [`INSTALL_GUIDE_v0.11.151.md`](./INSTALL_GUIDE_v0.11.151.md) | **nothing** — parked here by v0.11.152's rotation, the first under the new step 6. Unchanged from the root, so it carries no banner |
+| [`INSTALL_GUIDE_v0.11.151.md`](./INSTALL_GUIDE_v0.11.151.md) | **nothing** — parked here by v0.11.152's rotation, the first under the new step 6 |
+| [`INSTALL_GUIDE_v0.11.152.md`](./INSTALL_GUIDE_v0.11.152.md) | **nothing** — parked by v0.11.153's rotation |
+| [`INSTALL_GUIDE_v0.11.153.md`](./INSTALL_GUIDE_v0.11.153.md) | **nothing** — parked by v0.11.154's rotation |
 
-**Eleven files, and two of them are a trade-off worth naming.**
+Guides parked on rotation carry **no banner**: they moved from the root with
+nothing changed. Only the ten recovered from deleting commits were edited at
+all, and each of those says so at its top.
+
+**Fourteen files now — ten recovered plus one per release since — and two of
+them are a trade-off worth naming.**
 `CONTINUATION_PROMPT_v0.11.136` and `.137` (1,316 lines, ~91 KB between them)
 are here for one reason: so that footers *inside two other archived files*
 resolve. No changelog reader reaches them. They were kept so the folder is
