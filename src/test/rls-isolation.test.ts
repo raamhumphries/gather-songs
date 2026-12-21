@@ -403,16 +403,31 @@ onDb('RLS isolation across users', () => {
           await db.query("SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'"),
         ).toHaveLength(1)
 
-        await db.asUser(a.id)
+        // Soft-deleted as the OWNER, not as the author, and that is not a
+        // shortcut — it is a finding this test made.
+        //
+        // `song_suggestions_select` is `is_deleted = false AND EXISTS (the
+        // song is public OR mine)`. It has no `author_id = auth.uid()`
+        // branch, so once a song goes private the person who wrote a
+        // suggestion on it can no longer SELECT their own row — and an
+        // UPDATE whose WHERE reads the row therefore matches nothing. A
+        // cannot soft-delete their own suggestion here. That is reachable
+        // in the product (B unpublishes a song after A commented), and it
+        // is recorded in `deferred-work.md` for the owner to decide on.
+        //
+        // This test is about the STORAGE policy, so it does the soft-delete
+        // the way that works today and leaves the row question to that
+        // decision.
+        await db.asOwner()
         await db.query(
           'UPDATE song_suggestions SET is_deleted = TRUE WHERE id = $1::uuid',
           [suggestionOfA.id],
         )
 
         // Prove the soft-delete actually landed before asserting what it
-        // caused. The first draft skipped this and failed here, which could
-        // equally have meant "the storage policy ignores is_deleted" or
-        // "the UPDATE matched no rows" — two very different bugs.
+        // caused. Without this the failure could equally have meant "the
+        // storage policy ignores is_deleted" or "the UPDATE matched no
+        // rows" — two very different bugs, and it was the second.
         await db.asOwner()
         const [row] = await db.query<{ is_deleted: boolean }>(
           'SELECT is_deleted FROM song_suggestions WHERE id = $1::uuid',

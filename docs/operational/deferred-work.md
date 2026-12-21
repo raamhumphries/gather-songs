@@ -1071,6 +1071,51 @@ conflict, so `@vitejs/plugin-react` has to move in the same step.
 
 ---
 
+### 🔍 The author of a suggestion loses it when the song goes private (found by the RLS tests, v0.11.154)
+
+**Found by writing a test, which is the point of them.** While filling in the
+SEC-2 storage test, the soft-delete step failed — and the assertion added to
+find out why showed the UPDATE had matched no rows.
+
+`song_suggestions_select` (`db/schema.sql:960`) is:
+
+```sql
+is_deleted = false
+AND EXISTS (SELECT 1 FROM songs
+             WHERE songs.id = song_suggestions.song_id
+               AND (songs.is_public = true OR songs.owner_id = auth.uid()))
+```
+
+There is **no `author_id = auth.uid()` branch**, and no migration adds one. So
+for a suggestion on a song that is not public and not mine, the author cannot
+SELECT their own row — and therefore cannot UPDATE it either, since the
+`WHERE` has to read it. `song_suggestions_update_own` (`USING (auth.uid() =
+author_id)`) never gets the chance.
+
+**Is it reachable?** Yes, though not instantly: A cannot see a private song to
+comment on it, but **B can unpublish a song after A has commented**. From that
+moment A's own suggestion is invisible to A, including on `/sugg`
+("ההצעות ששלחתי"), and A cannot withdraw it. The attachment goes the same way
+(m035 mirrors this policy — which is correct and is what the test confirms).
+
+**Is it wrong?** That is the operator's call, and there is a real argument each
+way:
+
+- **Leave it.** Unpublishing a song is the owner saying "this is not for
+  anyone"; everything attached going quiet with it is consistent, and the
+  owner's privacy outranks the commenter's tidiness.
+- **Add `OR author_id = auth.uid()` to the SELECT policy.** Then A keeps
+  seeing and can withdraw what A wrote. It leaks one bit — that the song still
+  exists — to someone who had already seen it, and `/sugg` stops silently
+  dropping rows.
+
+**Size**: small either way (one policy line in a new migration, plus a test
+that already has the fixture for it). **Who acts**: the operator decides; then
+Claude. Until then the behaviour is at least now *known and tested*, rather
+than a surprise.
+
+---
+
 ### 🚫 Not deferred — rejected, with reasons: community groups and Likes (CRS-2 / CRS-3, decided 2026-12-18)
 
 The fullstack course lists "groups" as an optional extension and asks for a
