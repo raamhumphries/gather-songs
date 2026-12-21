@@ -186,4 +186,85 @@ onDb('handle_new_user trigger creates profile rows', () => {
       for (const r of rows) expect(r.username).toMatch(/^user_[0-9a-f]{8}$/)
     })
   })
+
+  // ────────────────────────────────────────────────────────────
+  // D-8 — the guard that keeps a signup alive when the profile
+  // insert fails (m003, lost in m034, restored in m038).
+  // ────────────────────────────────────────────────────────────
+
+  it('a failing profile insert does NOT take the account with it — and DOES without the guard', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+
+      // Make the profile insert fail, inside this transaction only. A
+      // CHECK that nothing can satisfy stands in for "something in there
+      // raised" without pretending to know what.
+      await db.query(
+        `ALTER TABLE profiles
+           ADD CONSTRAINT d8_force_failure CHECK (username = '__never__')`,
+      )
+
+      const signUpAttempt = () =>
+        db.errorOf(
+          `INSERT INTO auth.users (email) VALUES ($1::text)`,
+          [`guard-${Date.now()}-${Math.random()}@test.invalid`],
+        )
+
+      // ── With the guard (m038), which is what is installed ──
+      expect(await signUpAttempt()).toBeNull()
+
+      const survived = await db.query<{ id: string }>(
+        "SELECT id FROM auth.users WHERE email LIKE 'guard-%'",
+      )
+      expect(survived).toHaveLength(1)
+      // The profile did NOT get written, which is the trade m003 chose: a
+      // member with no profile row can be seeded by hand; a signup that
+      // silently fails is a person who left.
+      expect(
+        await db.query('SELECT id FROM profiles WHERE id = $1::uuid', [survived[0].id]),
+      ).toHaveLength(0)
+
+      // ── THE NEGATIVE CONTROL ──
+      // Put m034's version back — the same function minus the EXCEPTION
+      // block — and the same signup now fails outright. This is what the
+      // site has been doing since v0.11.143, and it is the shape of the
+      // outage m003 was written for. Without this half, the assertions
+      // above would also pass if the CHECK were never violated.
+      await db.query(`
+        CREATE OR REPLACE FUNCTION public.handle_new_user()
+        RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = public, pg_temp AS $fn$
+        BEGIN
+          INSERT INTO public.profiles (id, username, display_name)
+          VALUES (NEW.id, 'user_' || SUBSTRING(NEW.id::TEXT, 1, 8), 'x')
+          ON CONFLICT (id) DO NOTHING;
+          RETURN NEW;
+        END
+        $fn$;
+      `)
+
+      // 23514 = check_violation, raised through the trigger and taking
+      // the auth.users INSERT with it.
+      expect(await signUpAttempt()).toBe('23514')
+      expect(
+        await db.query("SELECT id FROM auth.users WHERE email LIKE 'guard-%'"),
+      ).toHaveLength(1) // still just the first one — the second never landed
+    })
+  })
+
+  it('the guard is in the function that actually runs, not only in schema.sql', async () => {
+    await withRollback(async (db) => {
+      await db.asOwner()
+      const [fn] = await db.query<{ def: string; config: string[] | null }>(
+        `SELECT pg_get_functiondef(oid) AS def, proconfig AS config
+           FROM pg_proc WHERE oid = 'public.handle_new_user'::regproc`,
+      )
+
+      // The two halves of m003. Losing either is how D-8 happened, and
+      // the first time nobody noticed for eleven releases.
+      expect(fn.def).toContain('EXCEPTION')
+      expect(fn.def).toContain('RETURN NEW')
+      expect(fn.config).toContain('search_path=public, pg_temp')
+    })
+  })
 })
