@@ -503,6 +503,31 @@ GRANT EXECUTE ON FUNCTION public.resolve_username(TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_username(TEXT) TO service_role;
 
 -- ─── 10. Stop seeding the handle from the email ──────────────
+--
+-- ⚠️ CORRECTION, added 2026-12-21 (v0.11.155, D-8). THE PARAGRAPH BELOW
+--    IS NOT ACCURATE, and the SQL in this file has NOT been changed —
+--    this migration has already run on production, so only this note is
+--    added.
+--
+--    It says "Everything else in the function … is unchanged from m018".
+--    It is not: **the `EXCEPTION WHEN OTHERS` handler that m003 added is
+--    missing from the body below.** m003 added it after a real outage in
+--    which every signup failed ("Database error saving new user"), so
+--    that a failed profile insert could never again roll back the
+--    `auth.users` INSERT. m018 kept it; this migration lost it.
+--
+--    The other half of m003's fix — `SET search_path = public, pg_temp`
+--    — IS still here, so the original failure mode stayed closed.
+--
+--    Restored by `db/m038_restore_signup_guard.sql`. If you are reading
+--    this to learn what the function looks like, read m038 instead; it
+--    is the current definition.
+--
+--    ⚠️ **IF YOU RUN THIS MIGRATION AGAIN, RUN m038 AFTER IT.** The
+--    CREATE OR REPLACE below is unconditional, so a re-run of m034 —
+--    which the operator does whenever a new `profiles` column needs its
+--    grants rebuilt — silently removes the guard a second time.
+--
 -- The only change to handle_new_user(): `username` becomes a neutral
 -- placeholder for everyone, email or Google alike. The member is asked
 -- to choose on their first visit to the dashboard. Everything else in

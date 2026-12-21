@@ -175,12 +175,12 @@ export class Db {
     // The reason this guard was first written is itself a cautionary tale:
     // "handle_new_user() ends in EXCEPTION WHEN OTHERS → RAISE WARNING, so a
     // broken trigger leaves auth.users populated and profiles empty". True of
-    // the version in db/schema.sql, m003 and m018 — and NOT of m034's, which
-    // is the one that runs and has no EXCEPTION block at all (that is D-8 in
-    // deferred-work). Today a trigger failure aborts the INSERT and the seed
-    // throws by itself. The guard stays because it is cheap, it keeps working
-    // whichever way D-8 is decided, and a seed that silently produces nothing
-    // would make every assertion below meaningless.
+    // the version in db/schema.sql, m003 and m018; it was NOT true of m034's,
+    // which is how D-8 was found — and m038 (v0.11.155) has now put the
+    // handler back, so it is true again. Which means a trigger failure here
+    // does NOT abort the INSERT: the seed would get users with no profiles
+    // and every assertion below would be meaningless. That is exactly what
+    // this guard catches, and why it stays.
     const seeded = await this.query<{ n: string }>(
       'SELECT count(*)::text AS n FROM profiles WHERE id = ANY($1::uuid[])',
       [[a.id, b.id, c.id]],
