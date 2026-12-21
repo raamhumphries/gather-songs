@@ -396,7 +396,7 @@ onDb('RLS isolation across users', () => {
 
     it('soft-deleting the suggestion takes the file with it', async () => {
       await withRollback(async (db) => {
-        const { a, b, suggestionOfA } = await db.seed()
+        const { b, suggestionOfA } = await db.seed()
 
         await db.asUser(b.id)
         expect(
