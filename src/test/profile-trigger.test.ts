@@ -79,8 +79,19 @@ onDb('handle_new_user trigger creates profile rows', () => {
       expect(p.n).toBe('1')
       // It takes the display name from the metadata a real signup sends.
       expect(p.display_name).toBe('חבר חדש')
-      // And derives a username from the email's local part.
-      expect(p.username).toMatch(/^signup/)
+
+      // And the @handle is a NEUTRAL PLACEHOLDER, deliberately not derived
+      // from the email. That is U-9 / m034 (v0.11.143): the member chooses
+      // their own handle, and `user_…` is the shape the m034 CHECK uses to
+      // recognise "never chosen" and prompt for one.
+      //
+      // The first draft of this test asserted the OLD behaviour — a handle
+      // taken from the email's local part — and failed here. It was reading
+      // handle_new_user() as schema.sql defines it, before m034 replaces it.
+      // Worth remembering: the function a migration last rewrote is the one
+      // that runs.
+      expect(p.username).toMatch(/^user_[0-9a-f]{8}$/)
+      expect(p.username).not.toContain('signup')
 
       const [pp] = await db.query<{ n: string }>(
         'SELECT count(*)::text AS n FROM profile_private WHERE id = $1::uuid',
@@ -132,22 +143,26 @@ onDb('handle_new_user trigger creates profile rows', () => {
     })
   })
 
-  it('a username collision gets a suffix rather than failing the signup', async () => {
+  it('two signups from the same email local part still get distinct handles', async () => {
     await withRollback(async (db) => {
       await db.asOwner()
       const local = `twin${Date.now()}`
       const first = await signUp(db, `${local}@test.invalid`)
-      // Same local part, different domain → the same base username.
       const second = await signUp(db, `${local}@other.invalid`)
 
-      const rows = await db.query<{ id: string; username: string }>(
-        'SELECT id, username FROM profiles WHERE id = ANY($1::uuid[]) ORDER BY username',
+      const rows = await db.query<{ username: string }>(
+        'SELECT username FROM profiles WHERE id = ANY($1::uuid[])',
         [[first, second]],
       )
       expect(rows).toHaveLength(2)
+      // `username` is UNIQUE, and since m034 the placeholder is built from
+      // the user's uuid rather than the email — so two people with the same
+      // local part cannot collide, and neither signup can fail on it. Before
+      // m034 this was the collision-counter path; it is now unreachable, and
+      // the invariant worth holding is simply that both signups succeeded
+      // with handles of their own.
       expect(rows[0].username).not.toBe(rows[1].username)
-      // The second one carries the counter handle_new_user() appends.
-      expect(rows[1].username).toMatch(new RegExp(`^${local}\\d+$`))
+      for (const r of rows) expect(r.username).toMatch(/^user_[0-9a-f]{8}$/)
     })
   })
 })

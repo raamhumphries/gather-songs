@@ -409,6 +409,17 @@ onDb('RLS isolation across users', () => {
           [suggestionOfA.id],
         )
 
+        // Prove the soft-delete actually landed before asserting what it
+        // caused. The first draft skipped this and failed here, which could
+        // equally have meant "the storage policy ignores is_deleted" or
+        // "the UPDATE matched no rows" — two very different bugs.
+        await db.asOwner()
+        const [row] = await db.query<{ is_deleted: boolean }>(
+          'SELECT is_deleted FROM song_suggestions WHERE id = $1::uuid',
+          [suggestionOfA.id],
+        )
+        expect(row.is_deleted).toBe(true)
+
         await db.asUser(b.id)
         expect(
           await db.query("SELECT name FROM storage.objects WHERE bucket_id = 'suggestion-files'"),
