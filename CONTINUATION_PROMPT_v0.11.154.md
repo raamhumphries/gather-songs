@@ -1,11 +1,38 @@
 ````
-# CONTINUATION PROMPT — gather-songs v0.11.153
+# CONTINUATION PROMPT — gather-songs v0.11.154
 
 > **How to use**: in a new chat, the operator writes something like
-> _"המשך מ־CONTINUATION_PROMPT_v0.11.153.md"_. Read this file top to bottom,
+> _"המשך מ־CONTINUATION_PROMPT_v0.11.154.md"_. Read this file top to bottom,
 > then `docs/operational/status-board.md`, then answer in Hebrew.
 >
-> **Continuation from**: v0.11.152 (DOC-1 — the handoff archive). Convention #23
+> **Continuation from**: v0.11.153 (**D-6 release 1 of 2 — RLS tested on a real
+> Postgres**; the operator approved `docs/design/rls-tests.md` on 2026-12-20 and
+> chose two releases). **`.github/workflows/ci.yml` now has an `rls` job** on a
+> `postgres:16` service container: `db/test/apply.sh` builds the database from
+> `db/test/harness.sql` + `db/schema.sql` + `db/pol.sql` + every migration
+> UNCHANGED (26 tables, 98 policies, RLS on all 26), then runs the tests. No
+> secrets, no Supabase test project, so it runs on Dependabot's PRs too.
+> **`m001` is skipped and only it** — it reshapes the ORIGINAL songs table and
+> cannot apply to today's schema.sql; the reason is in the script, keep that
+> list short. **Three of the 16 skipped security tests now run**
+> (`src/test/rls-isolation.test.ts` + `src/test/helpers/db.ts`): cross-user song
+> isolation (both halves), the `public_map_creators` opt-in, and **a negative
+> control** that makes the hidden row appear twice — RLS off, then the policy
+> replaced by `USING (true)`. **Do not "simplify" that control**: its first
+> version dropped the policy and passed for the opposite reason (RLS on with no
+> policy denies everything), which is the exact trap it exists to catch.
+> **Four things the real database taught us, all noted in the code — do not
+> re-learn them**: (a) three migrations ALTER the `supabase_realtime`
+> publication, which the harness must create; (b) 42P18 — cast a parameter that
+> passes through a function call or `jsonb_build_object`; (c) 22P02 — a guest
+> leaves the claims GUC empty and `''` is not JSON, so `auth.uid()` must NULLIF
+> the setting BEFORE the ::JSONB cast or it dies instead of answering "nobody";
+> (d) role switching belongs in the TS client, always RESET before SET — only
+> the session user may switch to an arbitrary role, and `RESET ROLE` inside a
+> SECURITY DEFINER function returns to the role before the call. Locally
+> `DATABASE_URL` is unset so the file skips itself; `npm test` is unchanged.
+> **Release 2 of 2 is the remaining 13**, kept as names at the foot of the test
+> file. Before it: v0.11.152 (DOC-1 — the handoff archive). Convention #23
 > step 6 deleted each release's `CONTINUATION_PROMPT` / `INSTALL_GUIDE` pair when
 > it wrote the next, while every past changelog entry's footer links to its own:
 > 55 dead links across 45 entries, which step 9 reported at every release for two
@@ -953,5 +980,5 @@ Convention #23 (10 items) + #24:
 - audit greps, `npx tsc --noEmit`, `npm test`, `npm run build`, doc links →
   commit → push → PR → wait for "כן".
 
-End of CONTINUATION_PROMPT_v0.11.153.md.
+End of CONTINUATION_PROMPT_v0.11.154.md.
 ````
