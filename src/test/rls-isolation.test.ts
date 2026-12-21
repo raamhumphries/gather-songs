@@ -125,6 +125,10 @@ onDb('RLS isolation across users', () => {
 
       // 1. RLS off — if the row still does not appear, the test above was
       //    passing for some reason other than row-level security.
+      //    NOTE: this takes an ACCESS EXCLUSIVE lock on `songs` until the
+      //    rollback. Fine while the DB files run in one worker; if release 2
+      //    makes them run in parallel, set fileParallelism: false for this
+      //    job or a concurrent read of `songs` will wait out the timeout.
       await db.asOwner()
       await db.query('ALTER TABLE songs DISABLE ROW LEVEL SECURITY')
       expect(await aSees()).toHaveLength(1)
@@ -163,8 +167,34 @@ onDb('RLS isolation across users', () => {
 })
 
 /**
- * Still to come in release 2 of 2, kept as names so the invariants stay
- * visible: A cannot SELECT or UPDATE B's `profile_private`; A cannot read
- * messages it is not party to; A cannot UPDATE B's profile, song or
- * suggestion; A cannot INSERT a `profiles` row under another id.
+ * RELEASE 2 OF 2 — the remaining 13, kept as names so the invariants stay
+ * visible. This list is the contract; do not shorten it silently (the
+ * first draft of this release dropped four of them, which the code review
+ * caught — Convention #30).
+ *
+ * Isolation, the DENY half:
+ *   1. A cannot SELECT B's `profile_private` columns (the v0.11.74 hardening)
+ *   2. A cannot UPDATE B's `profile_private`
+ *   3. A cannot UPDATE B's profile, song or suggestion (the WITH CHECK half)
+ *   4. A cannot DELETE B's songs
+ *   5. A cannot SELECT messages where A is neither sender nor recipient
+ *   6. A cannot INSERT a `profiles` row under an id that is not A's
+ *   7. immutable columns reject UPDATE even by the owner (the m009 lock)
+ *
+ * And the ALLOW half, which is what makes the deny half mean anything —
+ * every one of these is a test that a policy has not been written too
+ * tightly:
+ *   8. A CAN SELECT messages where A is sender OR recipient
+ *   9. an anon caller CAN SELECT every profile (the public columns only)
+ *
+ * The signup trigger (`profile-trigger.test.ts`, already wired into the
+ * `rls` job):
+ *   10. inserting into `auth.users` seeds `profiles` AND `profile_private`
+ *   11. the seeded rows share an id (the 1:1 FK)
+ *   12. the trigger is idempotent — the same user id twice inserts once
+ *
+ * And one more control, for the storage half §5 of the design doc is
+ * honest about:
+ *   13. a member cannot read another member's `suggestion-files` object
+ *       (the SEC-2 regression, as a row-level test)
  */

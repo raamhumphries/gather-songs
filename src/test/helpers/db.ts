@@ -67,12 +67,25 @@ export class Db {
     }
   }
 
-  /** The error a statement raises, or null if it succeeded. */
+  /**
+   * The error a statement raises, or null if it succeeded.
+   *
+   * Wrapped in a SAVEPOINT, which is not optional: in Postgres a raised
+   * statement aborts the whole transaction, so without this the FIRST
+   * expected error would make every later statement in the test return
+   * 25P02 "current transaction is aborted" — reading as a mystery
+   * failure rather than as the result the test was asking for. Release 2
+   * leans on this for the WITH CHECK cases (an RLS-blocked INSERT raises
+   * 42501; a blocked SELECT or UPDATE just returns nothing).
+   */
   async errorOf(sql: string, params: unknown[] = []): Promise<string | null> {
+    await this.client.query('SAVEPOINT errorof')
     try {
       await this.client.query(sql, params)
+      await this.client.query('RELEASE SAVEPOINT errorof')
       return null
     } catch (err) {
+      await this.client.query('ROLLBACK TO SAVEPOINT errorof')
       return (err as { code?: string; message?: string }).code
         ?? (err as Error).message
     }
@@ -143,6 +156,23 @@ export class Db {
         [owner, title, isPublic],
       )
       return row.id
+    }
+
+    // handle_new_user() ends in `EXCEPTION WHEN OTHERS → RAISE WARNING`,
+    // so a broken trigger leaves auth.users populated and profiles empty
+    // with only a warning in a log nothing reads. Every test built on this
+    // seed would then be asserting against nothing — the same argument as
+    // the negative control, applied to the fixture.
+    const seeded = await this.query<{ n: string }>(
+      'SELECT count(*)::text AS n FROM profiles WHERE id = ANY($1::uuid[])',
+      [[a.id, b.id]],
+    )
+    if (seeded[0].n !== '2') {
+      throw new Error(
+        `seed: the signup trigger seeded ${seeded[0].n} of 2 profiles — ` +
+          'handle_new_user() swallowed an error, so every test here would ' +
+          'be asserting against an empty database',
+      )
     }
 
     return {

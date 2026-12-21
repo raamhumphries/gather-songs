@@ -14,16 +14,18 @@
  *     — pure-function coverage on `localePath()` from `src/lib/seo.ts`,
  *     including the v0.11.77 EN-button-bug regression vector.
  *
- * What's STUBBED (`it.skip`) at this stage:
- *   - `profile-trigger.test.ts` — wants a live Supabase test project
- *     (or a comprehensive PostgREST mock) to verify the `handle_new_user`
- *     trigger seeds BOTH `profiles` AND `profile_private` rows.
- *   - `rls-isolation.test.ts` — wants a live Supabase test project for
- *     cross-user policy enforcement. Mock would have to model every
- *     RLS policy in m001-m018 to be meaningful.
- *
- * Both stubs are documented as Open Issues in `.ai-context.md` and
- * should be the first work for whoever wires a dev Supabase project.
+ * THE DATABASE TESTS (updated v0.11.153 — D-6):
+ *   - `rls-isolation.test.ts` and `profile-trigger.test.ts` run against a
+ *     REAL Postgres, not a mock: `db/test/apply.sh` builds one on a
+ *     `postgres:16` service container from the project's own SQL, and the
+ *     `rls` job in `.github/workflows/ci.yml` runs them there. A mock was
+ *     never an option — it would re-encode every policy in JavaScript and
+ *     then test the copy.
+ *   - They skip themselves when `DATABASE_URL` is unset, which is every
+ *     run on the owner's machine, so `npm test` here is unaffected.
+ *   - Three of the sixteen are written (v0.11.153); the rest are listed at
+ *     the foot of `rls-isolation.test.ts`. The plan, and what these tests
+ *     do NOT prove, is `docs/design/rls-tests.md`.
  *
  * Why Vitest (not Jest):
  *   - Native ESM support — our app code is ESM-first via Next.js 15.

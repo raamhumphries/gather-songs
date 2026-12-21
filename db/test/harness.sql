@@ -55,6 +55,18 @@ $$;
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
+-- Supabase's bootstrap also sets default privileges, so ANY table the
+-- owner creates in `public` is granted to the three roles at once and
+-- **RLS is the only guard**. Without this the harness is stricter than
+-- production: a migration that forgot its GRANT would be denied here by
+-- 42501, and CI would report "isolation works" while on Supabase the row
+-- is readable and only the policy stands in the way. Mirror it, so these
+-- tests measure RLS and not grants.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+
 -- ------------------------------------------------------------
 -- auth
 -- ------------------------------------------------------------
@@ -197,7 +209,7 @@ INSERT INTO storage.buckets (id, name, public) VALUES
   ('song-files',       'song-files',       false),
   ('suggestion-files', 'suggestion-files', false),
   ('avatars',          'avatars',          true),
-  ('covers',           'covers',           true)
+  ('song-covers',      'song-covers',      true)
 ON CONFLICT (id) DO NOTHING;
 
 -- ------------------------------------------------------------

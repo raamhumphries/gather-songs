@@ -21,21 +21,26 @@
  *     trigger DDL into JavaScript and tell us nothing about what
  *     production actually does.
  *
- * To complete this test (v0.11.78 or later):
- *   1. Create a dedicated `gather-songs-test` project in Supabase
- *      (or use Supabase Local Dev — see `.ai-context.md` Open
- *      Issues).
- *   2. Run all of `db/m*.sql` against it.
- *   3. Add a test that:
- *        - Inserts a user via `supabase.auth.admin.createUser(...)`
- *          (requires the service-role key — server-side only).
- *        - SELECT-counts both target tables; expects exactly 1
- *          row each, with `id` matching the auth user id.
- *        - Cleans up by deleting the auth user (cascade should
- *          take care of the profile rows).
- *   4. Wire env vars `TEST_SUPABASE_URL` / `TEST_SUPABASE_SERVICE_KEY`
- *      via a `.env.test` file (gitignored), loaded by the Vitest
- *      setup file.
+ * HOW TO COMPLETE THESE — updated v0.11.153.
+ *
+ * The plan below this line used to say "create a dedicated
+ * `gather-songs-test` project in Supabase and wire a service-role key".
+ * **That plan was considered and rejected** (`docs/design/rls-tests.md`
+ * §2): it needs an account resource, a secret in GitHub, and keeping two
+ * live projects in step — which is why it sat undone for 75 releases.
+ *
+ * There is a database now, and no secret. `db/test/apply.sh` builds one
+ * on a `postgres:16` service container from `db/test/harness.sql` plus
+ * the project's own SQL, and the `rls` job in `.github/workflows/ci.yml`
+ * already runs THIS FILE against it. So these three need no new
+ * infrastructure at all — only bodies, written like the ones in
+ * `rls-isolation.test.ts`: `withRollback` from `./helpers/db`, `seed()`
+ * for two members (which inserts into `auth.users`, i.e. fires the very
+ * trigger these assert on), and `hasDb` so the file still skips itself
+ * on the owner's machine.
+ *
+ * They are items 10–12 of release 2 of 2; the list is at the foot of
+ * `rls-isolation.test.ts`.
  */
 import { describe, it } from 'vitest'
 
